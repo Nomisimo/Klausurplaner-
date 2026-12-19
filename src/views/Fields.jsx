@@ -6,17 +6,21 @@ import { fieldStats, topicCoverage, recall } from '../srs.js';
 import { getSample, lessonForGap, applyCheck, aiError } from '../ai.js';
 import { newId } from '../store.js';
 import { Bar, pct, Card } from './ui.jsx';
+import { FORMULAS } from '../data/formulas.js';
 
 export function Fields({ ctx }) {
   const [open, setOpen] = useState(null);
   const [lesson, setLesson] = useState(null);
-  useEffect(() => scrollTo(0, 0), [open, lesson]);
+  useEffect(() => {
+    scrollTo(0, 0);
+  }, [open, lesson]);
   if (lesson) return <Lesson ctx={ctx} lesson={lesson} onBack={() => setLesson(null)} />;
   if (open) return <FieldDetail ctx={ctx} field={fieldById[open]} onBack={() => setOpen(null)} onLesson={setLesson} />;
   const fs = fieldStats(ctx.items, ctx.data);
   return (
     <div className="stack-v">
       <h1 className="page">Lernfelder</h1>
+      <TaskCount ctx={ctx} />
       <div className="fields">
         {FIELDS.map((f) => {
           const s = fs[f.id];
@@ -221,5 +225,19 @@ function Lesson({ ctx, lesson, onBack }) {
         </ul>
       </Card>
     </div>
+  );
+}
+
+function TaskCount({ ctx }) {
+  const { items } = ctx;
+  const by = (f) => items.filter(f).length;
+  const own = by((it) => it.src === 'material');
+  const ki = by((it) => it.src === 'ki');
+  return (
+    <p className="muted">
+      {items.length} Aufgaben: {by((it) => it.type === 'mc')} Auswahl, {by((it) => it.type === 'card')} Karten, {by((it) => it.type === 'open')} offene Fragen
+      {own ? `, davon ${own} aus deinem Material` : ''}
+      {ki ? `, ${ki} von Claude` : ''}. Dazu Rechenaufgaben mit Zufallszahlen aus {FORMULAS.length} Formeln, ohne Ende.
+    </p>
   );
 }

@@ -15,6 +15,7 @@ test('Jede Aufgabe gehört zu einem Lernfeld und einem Lehrplan-Thema und hat ei
     assert.ok(f.topics.includes(it.topic), `${it.id}: Thema "${it.topic}" fehlt in ${f.id}`);
     assert.ok(it.q && it.a, it.id);
     assert.ok(it.erkl, `${it.id}: Erklärung fehlt`);
+    assert.ok(it.quelle, `${it.id}: Quelle fehlt`);
     if (it.type === 'mc') assert.ok(it.options.length === 4 && it.options.includes(it.a), it.id);
   }
 });

@@ -22,7 +22,7 @@ export function aiError(e) {
 // Einheitliche Aufgabenliste aus Claudes Antwort.
 export function toItems(r) {
   const arr = (x) => (Array.isArray(x) ? x : []);
-  const base = (k, type) => ({ type, q: String(k.q), a: String(k.a), erkl: String(k.erkl || ''), calc: !!k.rechnen });
+  const base = (k, type) => ({ type, q: String(k.q), a: String(k.a), erkl: String(k.erkl || ''), calc: !!k.rechnen, quelle: String(k.quelle || '').slice(0, 160) });
   return [
     ...arr(r.mc)
       .filter((k) => k && k.q && k.a && arr(k.falsch).length >= 2)
@@ -75,6 +75,7 @@ ursache: wissen = Wissen fehlt, formel = Formel verwechselt, einheit = Einheit f
 const ITEM_RULES = `Regeln für Aufgaben:
 - Jede Frage muss für sich verständlich sein: nenne den Zusammenhang (Gerät, Situation, Norm) in der Frage selbst, nie nur "dies" oder "das oben".
 - Zu jeder Aufgabe gehört "erkl": 1-3 Sätze, warum das so ist, mit einem Praxisbeispiel oder einer Merkhilfe. Nicht nur die Formel wiederholen.
+- Zu jeder Aufgabe gehört "quelle": bei Aufgaben aus Material die Überschrift oder Stelle im Material (z. B. "Abschnitt RCD"), sonst das Gesetz, die Norm oder Regel (z. B. "DIN VDE 0100-520").
 - "rechnen": true, wenn man zum Lösen Stift, Papier oder Taschenrechner braucht, sonst false.
 - Multiple Choice (mc): leichte Einstiegsfragen, eine richtige Antwort "a" und drei plausible falsche in "falsch".
 - Karteikarten (karten): eine klare Frage, kurze eindeutige Antwort. Rechenfragen mit Rechenweg in der Antwort.
@@ -97,7 +98,7 @@ ${ITEM_RULES}
 ${text ? `Material:\n"""\n${text}\n"""` : 'Das Material steht im Bild. Lies den Text vollständig ab.'}
 
 Gib nur JSON zurück:
-{"titel": "kurzer Titel", "lf": "lf1".."lf11" oder "wiso", "thema": "eines der Themen des Lernfelds oder ein kurzes eigenes", "text": ${images && images.length ? '"der abgelesene Text, sinngemäß vollständig"' : '""'}, "punkte": ["Kernaussage", ...höchstens 10], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false}], "zweifel": [{"stelle": "...", "korrektur": "..."}]}
+{"titel": "kurzer Titel", "lf": "lf1".."lf11" oder "wiso", "thema": "eines der Themen des Lernfelds oder ein kurzes eigenes", "text": ${images && images.length ? '"der abgelesene Text, sinngemäß vollständig"' : '""'}, "punkte": ["Kernaussage", ...höchstens 10], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "...", "quelle": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false, "quelle": "..."}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false, "quelle": "..."}], "zweifel": [{"stelle": "...", "korrektur": "..."}]}
 Höchstens 4 Multiple-Choice-Fragen, 12 Karten und 3 offene Fragen.`;
   const r = await askJson(prompt, { modelTier: 'complex', images: images && images.length ? images : undefined });
   const lf = FIELDS.some((f) => f.id === r.lf) ? r.lf : 'lf1';
@@ -141,7 +142,7 @@ Schreibe eine kurze Lektion zum Thema "${topic}" im ${fieldLabel(field)} "${fiel
 ${ITEM_RULES}
 
 Gib nur JSON zurück:
-{"titel": "...", "punkte": ["Kernaussage", ... 5-8], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false}], "quellen": ["Name der Regel", ...]}
+{"titel": "...", "punkte": ["Kernaussage", ... 5-8], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "...", "quelle": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false, "quelle": "..."}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false, "quelle": "..."}], "quellen": ["Name der Regel", ...]}
 2 bis 3 Multiple-Choice-Fragen, 6 bis 8 Karten und 1 offene Frage.`;
   const r = await askJson(prompt, { modelTier: 'complex' });
   const arr = (x) => (Array.isArray(x) ? x : []);
@@ -198,7 +199,7 @@ ${ITEM_RULES}
 ${noCalc ? '- Keine Rechenaufgaben: der Azubi ist unterwegs ohne Stift und Papier.' : ''}
 
 Gib nur JSON zurück:
-{"mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "...", "thema": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false, "thema": "..."}]}
+{"mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "...", "thema": "...", "quelle": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false, "thema": "...", "quelle": "..."}]}
 2 Multiple-Choice-Fragen und 4 Karten. "thema" ist eines der Themen des Lernfelds.`;
   const r = await askJson(prompt, { modelTier: 'default' });
   const topics = new Map([...arr2(r.mc), ...arr2(r.karten)].map((k) => [k.q, k.thema]));

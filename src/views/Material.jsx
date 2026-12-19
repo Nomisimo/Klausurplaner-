@@ -9,17 +9,18 @@ import { FormulaBook } from './FormulaBook.jsx';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
+const MAX_FILES = 25;
 
 export function Material({ ctx }) {
   const { data, store } = ctx;
   const [hasAi, setHasAi] = useState(null);
-  const [file, setFile] = useState(null);
+  const [files, setFiles] = useState([]);
   const [paste, setPaste] = useState('');
   const [name, setName] = useState('');
   const [status, setStatus] = useState('');
   const [err, setErr] = useState('');
   const [drafts, setDrafts] = useState(null);
-  const [source, setSource] = useState(null); // { name, kind, text, file }
+  const [sources, setSources] = useState([]); // [{ name, kind, text, file }]
 
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
@@ -28,40 +29,55 @@ export function Material({ ctx }) {
   async function run() {
     setErr('');
     setDrafts(null);
-    try {
-      let text = paste.trim();
-      let images = [];
-      let kind = 'text';
-      const nm = name.trim() || (file ? file.name : 'Eingefügter Text');
-      if (file) {
-        setStatus('Datei wird gelesen …');
-        const r = await extract(file, setStatus);
-        text = r.text.trim();
-        images = r.images;
-        kind = r.kind;
-      }
-      if (!text && !images.length) throw new Error('Kein Text gefunden. Bei gescannten PDFs bitte Fotos der Seiten hochladen.');
-      const out = [];
-      if (images.length) {
-        setStatus('Claude liest das Foto …');
-        out.push(await analyzeMaterial({ images, name: nm }));
-        text = out[0].text;
-      } else {
-        const parts = chunkText(text).slice(0, MAX_CHUNKS);
-        for (let i = 0; i < parts.length; i++) {
-          setStatus(`Claude wertet Teil ${i + 1} von ${parts.length} aus …`);
-          out.push(await analyzeMaterial({ text: parts[i], name: nm }));
+    const list = files.length ? files.slice(0, MAX_FILES) : [null];
+    const srcs = [];
+    const all = [];
+    const problems = [];
+    for (let fi = 0; fi < list.length; fi++) {
+      const file = list[fi];
+      const tag = list.length > 1 ? `Datei ${fi + 1} von ${list.length}: ` : '';
+      try {
+        let text = paste.trim();
+        let images = [];
+        let kind = 'text';
+        const nm = (list.length === 1 && name.trim()) || (file ? file.name.replace(/\.[^.]+$/, '') : 'Eingefügter Text');
+        if (file) {
+          setStatus(tag + 'Datei wird gelesen …');
+          const r = await extract(file, (m) => setStatus(tag + m));
+          text = r.text.trim();
+          images = r.images;
+          kind = r.kind;
         }
+        if (!text && !images.length) throw new Error('kein Text gefunden (bei gescannten PDFs bitte Fotos der Seiten hochladen)');
+        const out = [];
+        if (images.length) {
+          setStatus(tag + 'Claude liest das Foto …');
+          out.push(await analyzeMaterial({ images, name: nm }));
+          text = out[0].text;
+        } else {
+          const parts = chunkText(text).slice(0, MAX_CHUNKS);
+          for (let i = 0; i < parts.length; i++) {
+            setStatus(`${tag}Claude wertet Teil ${i + 1} von ${parts.length} aus …`);
+            out.push(await analyzeMaterial({ text: parts[i], name: nm }));
+          }
+        }
+        setStatus(tag + 'Zweite Prüfung der Aufgaben …');
+        for (const d of out) {
+          d.items = (await applyCheck(d.items)).map((it) => ({ ...it, keep: true }));
+          if (!d.thema) d.thema = fieldById[d.lf].topics[0];
+          d.src = srcs.length;
+          all.push(d);
+        }
+        srcs.push({ name: nm, kind, text, file });
+      } catch (e) {
+        problems.push(`${file ? file.name : 'Text'}: ${aiError(e)}`);
+        if (e && (e.code === 'rate_limited' || e.code === 'not_granted')) break;
       }
-      setStatus('Zweite Prüfung der Aufgaben …');
-      for (const d of out) {
-        d.items = (await applyCheck(d.items)).map((it) => ({ ...it, keep: true }));
-        if (!fieldById[d.lf].topics.includes(d.thema) && !d.thema) d.thema = fieldById[d.lf].topics[0];
-      }
-      setSource({ name: nm, kind, text, file });
-      setDrafts(out);
-    } catch (e) {
-      setErr(aiError(e));
+    }
+    if (problems.length) setErr('Nicht ausgewertet: ' + problems.join(' · '));
+    if (all.length) {
+      setSources(srcs);
+      setDrafts(all);
     }
     setStatus('');
   }
@@ -69,41 +85,44 @@ export function Material({ ctx }) {
   async function save() {
     setStatus('Wird gespeichert …');
     try {
-      let assetId = null;
-      if (source.file && source.kind !== 'text') {
-        const assets = await window.claude?.use?.('assets');
-        if (assets) {
+      const assets = await window.claude?.use?.('assets');
+      const now = new Date().toISOString();
+      for (let si = 0; si < sources.length; si++) {
+        const source = sources[si];
+        const mine = drafts.filter((d) => d.src === si);
+        if (!mine.length) continue;
+        setStatus(`Wird gespeichert: ${source.name} …`);
+        let assetId = null;
+        if (assets && source.file && source.kind !== 'text') {
           try {
             assetId = (await assets.upload(source.file)).id;
           } catch (e) {
             console.warn('Original nicht hochgeladen', e);
           }
         }
-      }
-      const mid = newId('m');
-      const now = new Date().toISOString();
-      const first = drafts[0];
-      await store.put('materials', mid, {
-        name: source.name,
-        kind: source.kind,
-        lf: first.lf,
-        topic: first.thema,
-        text: source.text.slice(0, MAX_TEXT),
-        truncated: source.text.length > MAX_TEXT,
-        assetId,
-        created: now,
-      });
-      for (const d of drafts) {
-        const lid = newId('l');
-        await store.put('lessons', lid, { lf: d.lf, topic: d.thema, title: d.titel, points: d.punkte, zweifel: d.zweifel, src: 'material', materialId: mid, created: now });
-        for (const it of d.items.filter((x) => x.keep)) {
-          const { keep, ...rest } = it;
-          await store.put('cards', newId('c'), { ...rest, lf: d.lf, topic: d.thema, src: 'material', materialId: mid, lessonId: lid, created: now });
+        const mid = newId('m');
+        await store.put('materials', mid, {
+          name: source.name,
+          kind: source.kind,
+          lf: mine[0].lf,
+          topic: mine[0].thema,
+          text: source.text.slice(0, MAX_TEXT),
+          truncated: source.text.length > MAX_TEXT,
+          assetId,
+          created: now,
+        });
+        for (const d of mine) {
+          const lid = newId('l');
+          await store.put('lessons', lid, { lf: d.lf, topic: d.thema, title: d.titel, points: d.punkte, zweifel: d.zweifel, src: 'material', materialId: mid, created: now });
+          for (const it of d.items.filter((x) => x.keep)) {
+            const { keep, ...rest } = it;
+            await store.put('cards', newId('c'), { ...rest, lf: d.lf, topic: d.thema, src: 'material', materialId: mid, lessonId: lid, created: now });
+          }
         }
       }
       setDrafts(null);
-      setSource(null);
-      setFile(null);
+      setSources([]);
+      setFiles([]);
       setPaste('');
       setName('');
       const input = document.getElementById('m-file');
@@ -135,36 +154,36 @@ export function Material({ ctx }) {
       <Card>
         <h2>Lernzettel importieren</h2>
         <p className="muted">
-          Foto, PDF, Word oder Text. Claude ordnet es einem Lernfeld zu, macht eine Lektion und Aufgaben daraus und prüft sie ein zweites Mal. Du bestätigst vor dem Speichern. Alles bleibt in deinem privaten Speicher dieser Seite.
+          Fotos, PDFs, Word-Dateien oder Text, auch viele auf einmal (z. B. alle Arbeitsblätter aus Moodle). Claude ordnet es einem Lernfeld zu, macht eine Lektion und Aufgaben daraus und prüft sie ein zweites Mal. Du bestätigst vor dem Speichern. Alles bleibt in deinem privaten Speicher dieser Seite.
         </p>
         {hasAi === false && <p className="error">Claude ist hier nicht verfügbar. Import funktioniert nur, wenn die App als Claude-Seite geöffnet ist.</p>}
         <div className="form">
           <label className="file">
-            <Upload size={18} /> {file ? file.name : 'Datei wählen'}
-            <input id="m-file" type="file" accept="image/*,.pdf,.docx,.txt,.md" onChange={(e) => setFile(e.target.files[0] || null)} />
+            <Upload size={18} /> {files.length > 1 ? `${files.length} Dateien gewählt` : files.length ? files[0].name : 'Dateien wählen (auch mehrere)'}
+            <input id="m-file" type="file" multiple accept="image/*,.pdf,.docx,.txt,.md" onChange={(e) => setFiles([...e.target.files])} />
           </label>
           <label>
             oder Text einfügen
-            <textarea id="m-paste" rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} disabled={!!file} placeholder="Text aus Notion, Google Docs …" />
+            <textarea id="m-paste" rows={5} value={paste} onChange={(e) => setPaste(e.target.value)} disabled={files.length > 0} placeholder="Text aus Notion, Google Docs …" />
           </label>
           <label>
             Name (optional)
-            <input id="m-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="z. B. Block 2, LS05" />
+            <input id="m-name" value={name} disabled={files.length > 1} onChange={(e) => setName(e.target.value)} placeholder={files.length > 1 ? 'Dateiname wird verwendet' : 'z. B. Block 2, LS05'} />
           </label>
         </div>
         <div className="actions">
-          <button className="primary" disabled={busy || !hasAi || (!file && !paste.trim())} onClick={run}>
+          <button className="primary" disabled={busy || !hasAi || (!files.length && !paste.trim())} onClick={run}>
             <Sparkles size={18} /> Auswerten
           </button>
-          {file && (
+          {files.length > 0 && (
             <button
               className="link"
               onClick={() => {
-                setFile(null);
+                setFiles([]);
                 document.getElementById('m-file').value = '';
               }}
             >
-              Datei entfernen
+              Auswahl leeren
             </button>
           )}
         </div>
@@ -178,7 +197,7 @@ export function Material({ ctx }) {
 
       <FormulaBook ctx={ctx} />
 
-      {drafts && <Review drafts={drafts} setDrafts={setDrafts} onSave={save} onCancel={() => setDrafts(null)} busy={busy} />}
+      {drafts && <Review drafts={drafts} sources={sources} setDrafts={setDrafts} onSave={save} onCancel={() => setDrafts(null)} busy={busy} />}
 
       <Card>
         <h2>Dein Material</h2>
@@ -235,7 +254,7 @@ function DeleteButton({ onConfirm }) {
   );
 }
 
-function Review({ drafts, setDrafts, onSave, onCancel, busy }) {
+function Review({ drafts, sources, setDrafts, onSave, onCancel, busy }) {
   const upd = (i, patch) => setDrafts(drafts.map((d, j) => (j === i ? { ...d, ...patch } : d)));
   const total = drafts.reduce((n, d) => n + d.items.filter((x) => x.keep).length, 0);
   return (
@@ -243,6 +262,7 @@ function Review({ drafts, setDrafts, onSave, onCancel, busy }) {
       <h2>Vorschlag prüfen</h2>
       {drafts.map((d, i) => (
         <div key={i} className="draft">
+          {sources.length > 1 && <p className="src">Aus: {sources[d.src] && sources[d.src].name}</p>}
           <div className="form">
             <label>
               Titel
@@ -307,6 +327,7 @@ function Review({ drafts, setDrafts, onSave, onCancel, busy }) {
                       {it.options ? ` (falsch: ${it.options.slice(1).join(' | ')})` : ''}
                     </span>
                     {it.erkl && <small className="muted">{it.erkl}</small>}
+                    {it.quelle && <small className="muted">Stelle: {it.quelle}</small>}
                     {it.checkNote && <small className="fix">Korrigiert: {it.checkNote}</small>}
                   </span>
                 </label>

@@ -72,7 +72,7 @@ export const FORMULAS = [
       const p = pick([500, 650, 1000, 1200]);
       const per = k / 3;
       const I = (per * p) / 230;
-      return { q: `${k} Scheinwerfer mit je ${n(p)} W (230 V) sollen auf einen Drehstromanschluss verteilt werden. Wie viele je Außenleiter, und welcher Strom fließt dann je Außenleiter?`, a: `${per} je Außenleiter. I = ${per} · ${n(p)} W / 230 V ≈ ${n(I)} A`, d: { I: `${n(I, 1)} A` } };
+      return { q: `${k} Scheinwerfer mit je ${n(p)} W (230 V) sollen auf einen Drehstromanschluss verteilt werden. Wie viele je Außenleiter, und welcher Strom fließt dann je Außenleiter?`, a: `${per} je Außenleiter. I = ${per} · ${n(p)} W / 230 V ≈ ${n(I)} A`, d: {} };
     },
   },
   {
@@ -266,9 +266,9 @@ export const ITEM_FORMULA = {
 
 // Zahlen zu den Schaubildern der festen Aufgaben.
 export const ITEM_DIAGRAM_DATA = {
-  b001: { U: '230 V', P: '?' }, b002: { R1: '100 Ω', R2: '100 Ω' }, b003: { R1: 'R₁', R2: 'R₂' }, b026: { b: '45°', G: '500 kg' },
+  b001: { U: '230 V', I: '4,35 A' }, b002: { R1: '100 Ω', R2: '100 Ω' }, b026: { b: '45°', G: '500 kg' },
   b031: { r: '10 m', I: '20 000 cd' }, b034: { s: '33', ch: '16' }, b041: { w: '4 m', t: '1,5:1' }, b048: { l: '8 m', a: '2 m', F: '200 kg' },
-  b049: { n: '4', G: '100 kg' }, b053: { s: '34 m' }, b054: { L1: 'L', r2: '2 · r' }, b068: { U: '230 V', P: '3,68 kW' },
-  b069: { I: '32 A' }, b070: { I: '' }, b071: { l: '50 m', I: '32 A', A: '6 mm²' }, b072: { l: 'l', I: 'I', A: 'A' }, b074: { I: 'B16' },
-  o004: { s: '1', ch: '24' }, o006: { l: '80 m', I: '63 A', A: '16 mm²' }, o007: { I: '?' },
+  b049: { n: '4', G: '100 kg' }, b053: { s: '34 m' }, b068: { U: '230 V', P: '3,68 kW' },
+  b069: { I: '32 A' }, b071: { l: '50 m', I: '32 A', A: '6 mm²' }, b074: { I: 'B16' },
+  o004: { ch: '24' }, o006: { l: '80 m', I: '63 A', A: '16 mm²' }, o007: {},
 };

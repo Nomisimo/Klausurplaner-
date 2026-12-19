@@ -48,7 +48,7 @@ const D = {
       <rect x="250" y="55" width="60" height="40" rx="4" className="acc-f" />
       <T x="280" y="80" c="on">{d.P || d.R || 'Last'}</T>
       <Arrow x1="120" y1="30" x2="180" y2="30" />
-      <T x="150" y="22">I = ?</T>
+      <T x="150" y="22">{d.I || 'I'}</T>
     </>
   ),
   reihe: (d) => (
@@ -58,7 +58,6 @@ const D = {
       <rect x="180" y="60" width="60" height="30" className="acc-f" />
       <T x="110" y="80" c="on">{d.R1 || 'R₁'}</T>
       <T x="210" y="80" c="on">{d.R2 || 'R₂'}</T>
-      <T x="160" y="125" c="mu">ein Weg: Strom überall gleich</T>
     </>
   ),
   parallel: (d) => (
@@ -73,7 +72,6 @@ const D = {
       <rect x="130" y="95" width="60" height="30" className="acc-f" />
       <T x="160" y="45" c="on">{d.R1 || 'R₁'}</T>
       <T x="160" y="115" c="on">{d.R2 || 'R₂'}</T>
-      <T x="160" y="145" c="mu">zwei Wege: gleiche Spannung</T>
     </>
   ),
   leitung: (d) => (
@@ -102,7 +100,7 @@ const D = {
           <rect x={95 + i * 70} y="125" width="30" height="16" className="acc-f" />
         </g>
       ))}
-      <T x="170" y="165" c="mu">230 V gegen N · 400 V zwischen L {d.I ? `· ${d.I}` : ''}</T>
+      {d.I && <T x="170" y="165" c="mu">Anschluss {d.I}</T>}
     </>
   ),
   schleife: (d) => (
@@ -115,7 +113,6 @@ const D = {
       <T x="160" y="60" s={11}>{d.I || 'LS'}</T>
       <rect x="250" y="40" width="50" height="70" rx="4" className="acc-f" />
       <T x="275" y="80" c="on">Fehler</T>
-      <T x="170" y="135" c="mu">Schleife: L hin, über Fehler, PE zurück</T>
     </>
   ),
   licht: (d) => (
@@ -137,14 +134,14 @@ const D = {
           <line x1={60 + i * 80} y1="75" x2={90 + i * 80} y2="75" className="ln" />
           <rect x={90 + i * 80} y="55" width="50" height="40" rx="4" className="acc-f" />
           <T x={115 + i * 80} y="80" c="on" s={11}>
-            {i === 0 && d.s ? d.s : i === 0 ? 'Start' : '?'}
+            {i === 0 && d.s ? d.s : ''}
           </T>
         </g>
       ))}
       <line x1="300" y1="75" x2="315" y2="75" className="ln" />
       <rect x="312" y="66" width="8" height="18" className="ln bgf" />
       <T x="316" y="110" s={11}>120 Ω</T>
-      <T x="170" y="135" c="mu">{d.ch ? `je ${d.ch} Kanäle` : 'Kanäle je Gerät'}</T>
+      {d.ch && <T x="170" y="135" c="mu">je {d.ch} Kanäle</T>}
     </>
   ),
   projektion: (d) => (
@@ -153,7 +150,8 @@ const D = {
       <path d="M60 77 L 290 20 L 290 135 Z" className="beam" />
       <line x1="290" y1="20" x2="290" y2="135" className="ln" strokeWidth="4" />
       <T x="305" y="82" a="start">{d.w || 'B'}</T>
-      <Dim x1="60" x2="290" y="160" label={`Abstand = ? · Throw ${d.t || ''}`} />
+      <Dim x1="60" x2="290" y="160" label="Abstand" />
+      {d.t && <T x="160" y="40" c="mu">Throw {d.t}</T>}
     </>
   ),
   traverse: (d) => (
@@ -189,7 +187,6 @@ const D = {
       <line x1="142" y1="40" x2="142" y2="105" className="acc" stroke="currentColor" strokeWidth="2" />
       <line x1="178" y1="40" x2="178" y2="105" className="acc" stroke="currentColor" strokeWidth="2" />
       <line x1="200" y1="40" x2="200" y2="150" className="mu-l" />
-      <T x="215" y="140" a="start" c="mu">F = ?</T>
       <rect x="135" y="125" width="50" height="30" rx="3" className="acc-f" />
       <T x="160" y="145" c="on">{d.G || 'G'}</T>
       <T x="100" y="75" a="end" c="mu">n = {d.n || 'n'}</T>
@@ -216,8 +213,7 @@ const D = {
       <circle cx="90" cy="80" r="4" className="acc-fc" />
       <circle cx="270" cy="80" r="4" className="acc-fc" />
       <T x="90" y="105">1 m · {d.L1 || 'L₁'}</T>
-      <T x="270" y="105">{d.r2 || 'r₂'} · L₂ = ?</T>
-      <T x="170" y="145" c="mu">−6 dB je Verdopplung der Entfernung</T>
+      <T x="270" y="105">{d.r2 || 'r₂'}</T>
     </>
   ),
 };

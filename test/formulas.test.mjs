@@ -25,3 +25,21 @@ test('Spannungsfall Drehstrom bezieht sich im Generator auf 400 V', () => {
   const f = formulaByKey.du3;
   for (let i = 0; i < 20; i++) assert.match(f.gen().a, /400 V/);
 });
+
+// Ein Schaubild darf nur Werte zeigen, die schon in der Frage stehen.
+function leaks(q, d) {
+  return Object.values(d || {}).filter((v) => v && !q.includes(v));
+}
+
+test('Schaubilder verraten keine Lösung (feste Aufgaben)', () => {
+  for (const it of BASIS_ITEMS) if (it.dd) assert.deepEqual(leaks(it.q, it.dd), [], it.id);
+});
+
+test('Schaubilder verraten keine Lösung (Zufallsaufgaben)', () => {
+  for (const f of FORMULAS) {
+    for (let i = 0; i < 50; i++) {
+      const g = f.gen();
+      assert.deepEqual(leaks(g.q, g.d), [], `${f.key}: ${g.q}`);
+    }
+  }
+});

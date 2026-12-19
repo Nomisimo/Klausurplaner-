@@ -20,7 +20,7 @@ async function assemble(result) {
 const options = {
   entryPoints: ['src/main.jsx'],
   bundle: true,
-  minify: !watch,
+  minify: !watch && !process.env.NOMIN,
   format: 'iife',
   target: ['es2020'],
   jsx: 'automatic',

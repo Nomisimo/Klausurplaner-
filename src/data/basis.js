@@ -2,7 +2,7 @@
 // Bewusst NICHT aus den eigenen Lernzetteln: die kommen nur per Import in die App-Datenbank.
 // check: true heißt, der Wert soll mit dem eigenen Tabellenbuch abgeglichen werden.
 
-import { EXPLAIN, CALC_IDS, MC_ITEMS } from './extra.js';
+import { EXPLAIN, CALC_IDS, MC_ITEMS, TOPIC_SOURCE } from './extra.js';
 import { ITEM_FORMULA, ITEM_DIAGRAM_DATA } from './formulas.js';
 
 const L = (lf, title, points) => ({ lf, title, points });
@@ -193,7 +193,7 @@ const CARDS = [
   // LF 10
   ['lf10', 'Leistungsarten', 'Wie hängen Schein-, Wirk- und Blindleistung zusammen?', 'S² = P² + Q². cos φ = P / S.'],
   ['lf10', 'Leistungsarten', 'Ein Gerät nimmt 3,68 kW bei cos φ = 1 an 230 V auf. Welcher Strom fließt?', 'I = P / (U · cos φ) = 3680 / 230 = 16 A.'],
-  ['lf10', 'Drehstrom und Lastverteilung', 'Welche Leistung kann ein 32-A-CEE-Drehstromanschluss bei cos φ = 1 liefern?', 'P = √3 · 400 V · 32 A ≈ 22,2 kW.'],
+  ['lf10', 'Drehstrom und Lastverteilung', 'Welche Leistung kann ein CEE-Drehstromanschluss mit 32 A bei cos φ = 1 liefern?', 'P = √3 · 400 V · 32 A ≈ 22,2 kW.'],
   ['lf10', 'Drehstrom und Lastverteilung', 'Warum verteilt man Lasten gleichmäßig auf L1, L2 und L3?', 'Damit sich die Ströme im Neutralleiter weitgehend aufheben und kein Außenleiter überlastet wird.'],
   ['lf10', 'Spannungsfall', 'Drehstrom, 32 A, 50 m, 6 mm² Kupfer, cos φ = 1. Wie groß ist der Spannungsfall in Volt und Prozent?', 'ΔU = √3 · 50 · 32 / (56 · 6) ≈ 8,25 V. Bezogen auf 400 V: ≈ 2,1 %.'],
   ['lf10', 'Spannungsfall', 'Auf welche Spannung bezieht man den prozentualen Spannungsfall bei Drehstrom?', 'Auf 400 V. Die Formel mit √3 liefert den Wert zwischen zwei Außenleitern.'],
@@ -251,10 +251,11 @@ const withExtra = (it) => ({
   calc: CALC_IDS.has(it.id),
   formula: ITEM_FORMULA[it.id] || null,
   dd: ITEM_DIAGRAM_DATA[it.id] || null,
+  quelle: TOPIC_SOURCE[it.topic] || '',
 });
 
 export const BASIS_ITEMS = [
-  ...MC_ITEMS.map((it) => ({ ...it, calc: false })),
+  ...MC_ITEMS.map((it) => ({ ...it, calc: false, quelle: TOPIC_SOURCE[it.topic] || '' })),
   ...CARDS.map(([lf, topic, q, a, check], i) => withExtra({ id: id('b', i), type: 'card', lf, topic, q, a, check: !!check, src: 'basis' })),
   ...OPEN.map(([lf, topic, q, a], i) => withExtra({ id: id('o', i), type: 'open', lf, topic, q, a, src: 'basis' })),
 ];

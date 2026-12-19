@@ -297,10 +297,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 </p>
               )}
               <p className="src">
-                {it.src === 'basis' && 'Grundbestand'}
-                {it.src === 'material' && `Aus deinem Material${srcName ? ': ' + srcName : ''}`}
-                {it.src === 'ki' && 'Von Claude erzeugt, bitte gegenprüfen'}
+                {it.src === 'basis' && `Quelle: ${it.quelle || 'Grundbestand'}`}
+                {it.src === 'material' && `Quelle: dein Material${srcName ? ' „' + srcName + '“' : ''}${it.quelle ? ', ' + it.quelle : ''}`}
+                {it.src === 'ki' && `Von Claude erzeugt, bitte gegenprüfen${it.quelle ? ' · Quelle laut Claude: ' + it.quelle : ''}`}
                 {it.src === 'gen' && 'Zufallswerte, Lösung vom Code gerechnet'}
+                {formula && page && ` · Formelsammlung S. ${page}`}
                 {it.check && ' · Wert mit deinem Tabellenbuch abgleichen'}
                 {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
               </p>
