@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.2.1]
+
+- macOS: Die App startet jetzt wirklich, auf Intel und Apple Silicon. Ursache der Abstürze war das „ü“ im Namen des App-Pakets. Das Paket heißt jetzt „Pruefungsplaner.app“, im Dock und Menü steht weiter „Prüfungsplaner“. Bitte die alte „Prüfungsplaner.app“ aus „Programme“ löschen. Lernstand und Anmeldung bleiben erhalten.
+- Jeder Build startet die Mac-App jetzt zur Probe auf einem Intel- und einem Apple-Silicon-Mac.
+
 ## [0.2.0]
 
 - Rechenaufgaben: Eingabefeld für das Ergebnis. Die App prüft Zahl und Einheit (mit Vorsätzen wie k, m, µ) mit 2 % Toleranz und schlägt danach die passende Bewertung vor. Das Ergebnis steht im neuen Feld `ergebnis` im Aufgaben-Format oder wird aus der Lösung gelesen.
