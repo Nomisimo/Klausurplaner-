@@ -1,10 +1,12 @@
-// „Einfach lernen“: liefert immer neue Aufgaben – fällige und neue aus dem Bestand,
-// Rechenaufgaben mit Zufallszahlen aus dem Formelkatalog und regelmäßig frische
-// Fragen von Claude für das schwächste Lernfeld.
+// „Einfach lernen“: liefert immer neue Aufgaben – fällige und neue aus dem Bestand nach dem
+// Lernmodell, eine Rechenaufgabe mit Zufallszahlen aus dem Formelkatalog je Block und
+// regelmäßig frische Fragen von Claude für das schwächste Lernfeld.
 import { FORMULAS, BOOK } from './data/formulas.js';
 import { fieldById } from './data/curriculum.js';
-import { planRound, fieldStats, recall } from './srs.js';
+import { fieldStats, recall } from './srs.js';
 import { fieldWeight } from './data/curriculum.js';
+import { naechsterBlock } from './auswahl.js';
+import { modellAus, kompetenz, niveau } from './lernmodell.js';
 import { getSample, freshQuestions, applyCheck } from './ai.js';
 import { newId } from './store.js';
 
@@ -28,15 +30,20 @@ export function genTask(f) {
   };
 }
 
-// Formel wählen: schwache und prüfungswichtige zuerst, mit etwas Zufall.
+// Formel wählen: gewichtet nach Schwäche im Thema und Prüfungsgewicht, mit Zufall.
 function pickFormula(data) {
-  const scored = FORMULAS.map((f) => ({ f, s: fieldWeight(f.lf) * (1.2 - recall(data.state['f-' + f.key])) * (0.6 + Math.random()) }));
-  scored.sort((a, b) => b.s - a.s);
-  return scored[0].f;
+  const m = modellAus(data.settings);
+  const w = FORMULAS.map((f) => {
+    const schwach = 1 - niveau(kompetenz(m, f.lf, f.topic));
+    return fieldWeight(f.lf) * (0.3 + schwach) * (1.2 - recall(data.state['f-' + f.key]));
+  });
+  let x = Math.random() * w.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < FORMULAS.length; i++) if ((x -= w[i]) <= 0) return FORMULAS[i];
+  return FORMULAS[FORMULAS.length - 1];
 }
 
 export function makeEndless(ctx, { noCalc }) {
-  const seen = new Set();
+  const seen = new Map(); // stateId → Block, in dem sie zuletzt kam
   let batches = 0;
   let pending = null;
   const ready = [];
@@ -63,10 +70,14 @@ export function makeEndless(ctx, { noCalc }) {
   return async function next() {
     batches++;
     const { data, items } = ctx;
-    const pool = items.filter((it) => !seen.has(it.id) && (!noCalc || !it.calc));
-    const plan = planRound(pool, data, { newPerDay: 1000, max: noCalc ? 10 : 7 });
-    const out = plan.round.slice(0, noCalc ? 10 : 7);
-    if (!noCalc) for (let i = 0; i < 3; i++) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, genTask(pickFormula(data)));
+    // Wiederholungen und Neues gemischt, nach Lernmodell (auswahl.js). Daten frisch aus dem Speicher.
+    const cur = ctx.store ? ctx.store.data : data;
+    // Was in den letzten drei Blöcken kam, pausiert; danach darf es wieder, wenn FSRS es fällig nennt.
+    const ausser = new Set([...seen].filter(([, b]) => batches - b < 3).map(([k]) => k));
+    const out = naechsterBlock(items, cur, { groesse: noCalc ? 10 : 8, ausser, noCalc });
+    // eine Rechenaufgabe mit Zufallswerten je Block
+    if (!noCalc) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, genTask(pickFormula(cur)));
+    const plan = { freshTotal: items.filter((it) => !cur.state[it.stateId || it.id]).length };
     // Alle drei Runden (oder wenn der Bestand knapp wird) neue Fragen bei Claude holen.
     const hasAi = !!(await getSample());
     if (hasAi && !pending && (batches % 3 === 1 || plan.freshTotal < 10)) {
@@ -77,7 +88,7 @@ export function makeEndless(ctx, { noCalc }) {
     }
     if (out.length < 3 && pending) await pending;
     out.push(...ready.splice(0));
-    for (const it of out) seen.add(it.id);
+    for (const it of out) seen.set(it.stateId || it.id, batches);
     return out;
   };
 }

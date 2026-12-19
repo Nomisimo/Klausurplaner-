@@ -378,6 +378,30 @@ export class Store {
     return api('POST', '/api/lernen/meldungen', { aufgabe: it.id, q: it.q, text: text || '', ...(vorschlag ? { vorschlag } : {}) });
   }
 
+  // Anonyme Kalibrierung (nur mit Zustimmung, settings.modell.teilen): Aufgabe, Antwortqualität,
+  // Zeit und Kompetenz-Schätzung, ohne Konto. Der Server rechnet daraus die Schwierigkeit jeder Aufgabe.
+  kalibrieren(e) {
+    if (this.mode !== 'server') return;
+    this.kalib = [...(this.kalib || []), e].slice(-500);
+    clearTimeout(this.kalibTimer);
+    this.kalibTimer = setTimeout(() => this.sendeKalibrierung(), 5000);
+  }
+
+  async sendeKalibrierung() {
+    const batch = this.kalib || [];
+    if (!batch.length) return;
+    this.kalib = [];
+    try {
+      await api('POST', '/api/lernen/kalibrierung', { antworten: batch });
+    } catch (e) {
+      // Alter Server ohne Kalibrierung (404): verwerfen. Sonst später noch einmal.
+      if (e.status !== 404) {
+        this.kalib = [...batch, ...(this.kalib || [])].slice(-500);
+        this.kalibTimer = setTimeout(() => this.sendeKalibrierung(), 60000);
+      }
+    }
+  }
+
   async bewerten(id, sterne) {
     const alt = this.meineSterne[id];
     this.meineSterne = { ...this.meineSterne, [id]: sterne || undefined };

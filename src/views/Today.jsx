@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
-import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X } from 'lucide-react';
+import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X, Compass } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { makeEndless } from '../endless.js';
-import { planRound, fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
+import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
+import { planeRunde, neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
+import { modellAus } from '../lernmodell.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 
 export function Today({ ctx }) {
-  const { data, items, examDay, newPerDay } = ctx;
+  const { data, items, examDay } = ctx;
   const [showSettings, setShowSettings] = useState(false);
   const days = daysUntil(examDay);
   const onTheGo = !!data.settings.onTheGo;
-  const plan = planRound(items, data, { newPerDay, noCalc: onTheGo });
+  const max = Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2));
+  const plan = planeRunde(items, data, { examDay, max, noCalc: onTheGo });
+  const neu = neuProTag(items, data, examDay);
+  const tipps = empfehlungen(items, data).slice(0, 3);
+  const komp = kompetenzen(data);
+  const mod = modellAus(data.settings);
   const fstats = fieldStats(items, data);
   const areas = areaStats(fstats);
   const today = data.days[localDay()] || {};
@@ -67,7 +74,7 @@ export function Today({ ctx }) {
         <button className="icon-btn" aria-label="Einstellungen" onClick={() => setShowSettings((v) => !v)}>
           <Settings size={20} />
         </button>
-        {showSettings && <SettingsBox ctx={ctx} />}
+        {showSettings && <SettingsBox ctx={ctx} neu={neu} mod={mod} />}
         <div className="round">
           <div>
             <h2>Heutige Runde</h2>
@@ -83,6 +90,11 @@ export function Today({ ctx }) {
               </span>
             </label>
             {today.n ? <p className="muted">Heute schon {today.n} beantwortet, {today.ok || 0} richtig.</p> : null}
+            <p className="muted plan">
+              {neu.offen
+                ? `Noch ${neu.offen} Aufgaben nie gesehen. Mit ${neu.anzahl} neuen pro Tag ${neu.anzahl >= neu.auto ? 'hast du alle bis ' + neu.zielTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ' einmal gesehen' : 'reicht es nicht bis ' + neu.zielTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ' (nötig: ' + neu.auto + ')'}, danach nur noch Wiederholung.`
+                : 'Alle Aufgaben hast du schon gesehen. Jetzt zählt Wiederholen.'}
+            </p>
           </div>
           <div className="round-btns">
             <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
@@ -96,6 +108,48 @@ export function Today({ ctx }) {
       </Card>
 
       <Markiert ctx={ctx} />
+
+      {(tipps.length > 0 || Object.keys(mod.theta).length > 0) && (
+        <Card>
+          <h2>
+            <Compass size={18} /> Empfehlungen
+          </h2>
+          {tipps.length ? (
+            <ul className="plain empf">
+              {tipps.map((t) => (
+                <li key={t.art + t.lf + t.topic}>
+                  <div>
+                    <b>{t.text}</b>
+                    <small className="muted">{t.info}</small>
+                  </div>
+                  <button
+                    className="small"
+                    onClick={() => {
+                      const list = items.filter((it) => it.lf === t.lf && it.topic === t.topic);
+                      ctx.startSession(t.topic, naechsterBlock(list, data, { groesse: 10 }));
+                    }}
+                  >
+                    <Play size={16} /> Üben
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Gerade nichts Dringendes. Die Tagesrunde passt sich deinem Stand an.</p>
+          )}
+          <h3>Dein Stand je Lernfeld</h3>
+          <p className="muted">Chance auf eine mittelschwere Prüfungsaufgabe, aus deinen Antworten geschätzt.</p>
+          <div className="rows">
+            {komp.map((k) => (
+              <div className="row" key={k.id}>
+                <span className="lbl">{fieldLabel(FIELDS.find((f) => f.id === k.id))}</span>
+                <Bar value={k.niveau} />
+                <span className="num">{pct(k.niveau)}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card>
         <h2>Prüfungsreife</h2>
@@ -149,7 +203,7 @@ export function Today({ ctx }) {
   );
 }
 
-function SettingsBox({ ctx }) {
+function SettingsBox({ ctx, neu, mod }) {
   const s = ctx.data.settings;
   return (
     <div className="settings">
@@ -158,16 +212,42 @@ function SettingsBox({ ctx }) {
         <input type="date" id="set-exam" value={ctx.examDay} onChange={(e) => e.target.value && ctx.store.putSettings({ examDay: e.target.value })} />
       </label>
       <label>
-        Neue Aufgaben pro Tag
+        Lernzeit pro Tag in Minuten (bestimmt die Länge der Tagesrunde)
         <input
           type="number"
-          id="set-new"
-          min="0"
-          max="60"
-          value={s.newPerDay ?? 12}
-          onChange={(e) => ctx.store.putSettings({ newPerDay: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })}
+          id="set-min"
+          min="5"
+          max="120"
+          value={s.minuten || 20}
+          onChange={(e) => ctx.store.putSettings({ minuten: Math.max(5, Math.min(120, Number(e.target.value) || 20)) })}
         />
       </label>
+      <label className="check">
+        <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
+        <span>Neue Aufgaben pro Tag automatisch ({neu.auto}), damit alles bis drei Wochen vor der Prüfung einmal dran war</span>
+      </label>
+      {Number.isFinite(s.newPerDay) && (
+        <label>
+          Neue Aufgaben pro Tag
+          <input
+            type="number"
+            id="set-new"
+            min="0"
+            max="60"
+            value={s.newPerDay}
+            onChange={(e) => ctx.store.putSettings({ newPerDay: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })}
+          />
+        </label>
+      )}
+      {ctx.store.mode === 'server' && (
+        <label className="check">
+          <input type="checkbox" id="set-teilen" checked={!!mod.teilen} onChange={(e) => ctx.store.putSettings({ modell: { ...mod, teilen: e.target.checked } })} />
+          <span>Anonym helfen, die Schwierigkeit der Aufgaben zu messen (Aufgaben-ID, richtig/falsch, Zeit, ohne Konto)</span>
+        </label>
+      )}
+      <button className="small" onClick={ctx.zeigeEinstieg}>
+        Einstufung wiederholen
+      </button>
       <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
     </div>
   );

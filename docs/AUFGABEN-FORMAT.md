@@ -53,6 +53,8 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `ergebnis` | empfohlen bei `rechnung` | Zahlenergebnis für das Eingabefeld: `{ "wert": 7.25, "einheit": "A", "toleranz": 0.02, "groesse": "I" }`. `wert` als Zahl mit Punkt, `einheit` wie in der Antwort (`A`, `kW`, `Ω`, `%`, `€` …), `toleranz` relativ (0.02 = 2 %, Standard), `groesse` optional (Formelzeichen, z. B. `I`). Fragt die Aufgabe mehrere Werte, gehört hier der zuletzt gefragte hin. Ohne `ergebnis` liest die App den letzten Wert aus der `antwort`. |
 | `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
+| `varianten` | nein | andere Formulierungen derselben Frage, damit sie nicht jedes Mal gleich klingt (siehe „Varianten“). Der Lernstand gilt für alle Varianten gemeinsam. |
+| `niveau` | nein | kognitive Stufe 1 bis 4: 1 Fakten/Definition, 2 Verstehen/Erklären, 3 Anwenden/Standardrechnung, 4 Analyse/Transfer/mehrstufig. Daraus schätzt die App die Schwierigkeit, bis echte Antworten da sind. Ohne `niveau` schätzt sie aus dem Typ. |
 | `variablen`, `berechnet` | nein | macht die Aufgabe **dynamisch**: Werte ändern sich bei jedem Üben (siehe „Dynamische Aufgaben“) |
 | `rechnen` | nein | `true`, wenn man für eine `karte` oder `offen` Stift und Papier braucht (bei `rechnung` automatisch) |
 | `autor`, `agent` | nein | nur wenn eine einzelne Aufgabe von jemand anderem stammt als die Datei |
@@ -187,6 +189,26 @@ Zwei Möglichkeiten:
 "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 120\"><rect x=\"20\" y=\"20\" width=\"200\" height=\"80\" rx=\"6\" fill=\"none\" stroke=\"#555\" stroke-width=\"3\"/><text x=\"120\" y=\"64\" text-anchor=\"middle\" font-size=\"14\">R = 23 Ω</text><circle r=\"5\" fill=\"#d9655b\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M20,20 H220 V100 H20 Z\"/></circle></svg>" }
 ```
 
+## Varianten
+
+Dieselbe Frage, anders gestellt: So lernt man den Inhalt statt den Wortlaut. Die App wählt bei jedem Üben zufällig das Original oder eine Variante, möglichst nicht dieselbe wie beim letzten Mal.
+
+```json
+{
+  "id": "bs-010", "typ": "auswahl", "lf": "lf3", "thema": "Brandschutz",
+  "frage": "Welche Brandklasse gilt für brennende Flüssigkeiten wie Benzin?",
+  "antwort": "B", "falsch": ["A", "C", "D"],
+  "varianten": [
+    { "frage": "Ein Feuerlöscher trägt das Symbol B. Für welche Brände ist er gedacht?", "antwort": "Brennende Flüssigkeiten oder flüssig werdende Stoffe", "falsch": ["Feste, glutbildende Stoffe", "Gase", "Metalle"] },
+    { "frage": "Zu welcher Brandklasse gehört brennendes Wachs?" }
+  ]
+}
+```
+
+Jede Variante hat eine `frage`, optional `antwort`, `erklaerung` und bei `auswahl` eigene `falsch`. Was fehlt, kommt von der Aufgabe. Höchstens 6 Varianten. Bei dynamischen Aufgaben gelten die Platzhalter auch in den Varianten.
+
+Auch ohne Varianten wechselt die App die Form: Eine `karte` mit kurzer Antwort kommt beim ersten Mal als Auswahl (mit Antworten anderer Karten desselben Themas als falsche Antworten), danach frei. Eine `auswahl`, die seit Wochen sitzt, kommt manchmal ohne Antwortvorschläge.
+
 ## Dynamische Aufgaben
 
 Eine dynamische Aufgabe hat Werte, die sich bei jedem Üben ändern. So lernt man den Rechenweg statt eine Zahl. Text, Lösung, Ergebnis und Grafik nutzen dieselben **Platzhalter**, damit alles zusammenpasst: Steht in der Frage „100 N“, steht in der Grafik auch „100 N“. Kommt die Aufgabe mit 350 N wieder, zeigen Frage, Grafik und Lösung 350 N.
@@ -299,6 +321,8 @@ Regeln:
 - Rechnungen: alle Werte in der Frage, Rechenweg mit Einheiten in der Antwort, ergebnis mit wert und einheit, formel aus der Tabelle, wenn eine passt.
 - Grafiken nur mit Werten, die in der Frage stehen; nie das Ergebnis. Wo eine Bewegung beim Verstehen hilft (Stromfluss, Schwenk, Signalweg), darf das SVG animiert sein: SVG- oder CSS-Animation, ohne Skripte und externe Dateien.
 - Rechnungen gern dynamisch: variablen, berechnet und Platzhalter {{name}} in frage, antwort, ergebnis und grafik, damit sich Werte bei jedem Üben ändern und die Grafik mitzieht.
+- Zu wichtigen Fragen 1 bis 3 varianten: dieselbe Frage anders gestellt (andere Richtung, Praxisfall statt Definition).
+- niveau 1 bis 4 angeben (1 Fakten, 2 Verstehen, 3 Anwenden, 4 Analyse/Transfer).
 - Jede Aufgabe bekommt eine eindeutige id mit Kürzel und Nummer, z. B. rig-001.
 - Gib nur das JSON aus, ohne Text davor oder danach.
 ```

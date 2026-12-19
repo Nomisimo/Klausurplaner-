@@ -134,6 +134,12 @@ function einzeln(a, base, warn) {
     else warn(`Formel "${a.formel}" gibt es nicht, ohne Formel übernommen`);
   }
   Object.assign(it, grafik(a.grafik, warn));
+  Object.assign(it, varianten(a, it, typ, warn));
+  if (a.niveau !== undefined) {
+    const n = Number(a.niveau);
+    if ([1, 2, 3, 4].includes(n)) it.niveau = n;
+    else warn('niveau muss 1, 2, 3 oder 4 sein');
+  }
   pruefePlatzhalter(it, dyn);
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');
@@ -173,6 +179,30 @@ function beschriften(a, base, frage, warn) {
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');
   return it;
+}
+
+// Andere Formulierungen derselben Frage (gleicher Lernstand). Höchstens 6.
+function varianten(a, it, typ, warn) {
+  if (a.varianten === undefined) return {};
+  if (!Array.isArray(a.varianten)) return warn('varianten muss eine Liste sein'), {};
+  const out = [];
+  a.varianten.slice(0, 6).forEach((v, i) => {
+    const q = str(v && v.frage);
+    if (!q) return warn(`Variante ${i + 1}: frage fehlt`);
+    const x = { q };
+    const ant = str(v.antwort);
+    if (ant) x.a = ant;
+    const erkl = str(v.erklaerung);
+    if (erkl) x.erkl = erkl;
+    if (typ === 'auswahl' && Array.isArray(v.falsch)) {
+      const falsch = v.falsch.map((f) => str(f, 500)).filter((f) => f && f !== (ant || it.a));
+      if (falsch.length >= 2) x.options = [ant || it.a, ...falsch.slice(0, 5)];
+      else warn(`Variante ${i + 1}: falsch braucht mindestens 2 Antworten, sonst gelten die der Aufgabe`);
+    }
+    out.push(x);
+  });
+  if (a.varianten.length > 6) warn('höchstens 6 varianten, der Rest fehlt');
+  return out.length ? { varianten: out } : {};
 }
 
 // Platzhalter {{name}} müssen zu variablen/berechnet passen; ohne variablen gibt es keine.
