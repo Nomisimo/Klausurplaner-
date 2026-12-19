@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0]
+
+- Aufgaben-Editor mit Live-Vorschau: rechts steht die Aufgabe so, wie sie beim Lernen aussieht, mit Grafik, Antworten, Ergebnis und Lösung.
+- Grafiken im Editor: eingebautes Schaubild mit seinen Werten bearbeiten, eigenes SVG einfügen oder als Datei laden, oder die Grafik entfernen.
+- Animierte Grafiken: eigene SVGs dürfen SVG- oder CSS-Animationen enthalten, mit „Nochmal abspielen“. Das Aufgaben-Format beschreibt, wie es geht.
+- SVG-Prüfung strenger: keine eingebetteten Bilder, externen Stylesheets oder externen Verweise.
+
 ## [0.2.1]
 
 - macOS: Die App startet jetzt wirklich, auf Intel und Apple Silicon. Ursache der Abstürze war das „ü“ im Namen des App-Pakets. Das Paket heißt jetzt „Pruefungsplaner.app“, im Dock und Menü steht weiter „Prüfungsplaner“. Bitte die alte „Prüfungsplaner.app“ aus „Programme“ löschen. Lernstand und Anmeldung bleiben erhalten.

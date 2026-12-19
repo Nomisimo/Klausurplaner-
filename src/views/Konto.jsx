@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow } from 'lucide-react';
-import { parseZahl } from '../ergebnis.js';
+import { parseZahl, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
+import { DIAGRAMME, safeSvg } from '../importformat.js';
+import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
 import { api, logout } from '../server-api.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
@@ -272,6 +274,10 @@ function Editor({ store, task, onClose }) {
     topic: task.topic,
     ergWert: task.ergebnis ? String(task.ergebnis.wert).replace('.', ',') : '',
     ergEinheit: task.ergebnis ? task.ergebnis.einheit || '' : '',
+    gArt: task.bild ? 'svg' : task.dd && schaubildVon(task) ? 'schaubild' : '',
+    gTyp: schaubildVon(task) || 'kreis',
+    gWerte: { ...(task.dd || {}) },
+    svg: task.bild || '',
   });
   const [notiz, setNotiz] = useState('');
   const [reset, setReset] = useState(true);
@@ -282,8 +288,40 @@ function Editor({ store, task, onClose }) {
     scrollTo(0, 0);
   }, [task.id]);
 
+  const svgOk = f.gArt !== 'svg' || !!safeSvg(f.svg.trim());
+  const grafikFelder = () =>
+    f.gArt === 'svg'
+      ? { bild: safeSvg(f.svg.trim()), diagram: null, dd: null }
+      : f.gArt === 'schaubild'
+        ? { bild: null, diagram: f.gTyp, dd: Object.fromEntries(DIAGRAMME[f.gTyp].map((k) => [k, (f.gWerte[k] || '').trim()]).filter(([, v]) => v)) }
+        : { bild: null, diagram: null, dd: null };
+  // Die Aufgabe so, wie sie nach dem Speichern aussähe, für die Vorschau
+  const entwurf = {
+    ...task,
+    q: f.q,
+    a: f.a,
+    erkl: f.erkl,
+    quelle: f.quelle,
+    kontext: f.kontext,
+    lf: f.lf,
+    topic: f.topic,
+    options: task.type === 'mc' ? [f.a, ...f.falsch.split('\n').map((x) => x.trim()).filter(Boolean)] : task.options,
+    ergebnis: f.ergWert.trim() && Number.isFinite(parseZahl(f.ergWert)) ? { wert: parseZahl(f.ergWert), einheit: f.ergEinheit.trim() } : task.calc ? undefined : task.ergebnis,
+    ...(svgOk ? grafikFelder() : { bild: null, diagram: null, dd: null }),
+  };
+
+  function svgLaden(e) {
+    const file = e.target.files[0];
+    e.target.value = '';
+    if (file) file.text().then((t) => setF((x) => ({ ...x, gArt: 'svg', svg: t.trim() })));
+  }
+
   function save() {
-    const aufgabe = { q: f.q.trim(), a: f.a.trim(), erkl: f.erkl.trim(), quelle: f.quelle.trim(), lf: f.lf, topic: f.topic };
+    if (!svgOk)
+      return a.run(async () => {
+        throw new Error('Das SVG ist nicht sauber: keine Skripte, Links, eingebetteten Bilder oder Ereignisse.');
+      });
+    const aufgabe = { q: f.q.trim(), a: f.a.trim(), erkl: f.erkl.trim(), quelle: f.quelle.trim(), lf: f.lf, topic: f.topic, ...grafikFelder() };
     if (task.kontext || f.kontext.trim()) aufgabe.kontext = f.kontext.trim();
     if (task.type === 'mc') aufgabe.options = [aufgabe.a, ...f.falsch.split('\n').map((x) => x.trim()).filter(Boolean)];
     if (task.calc) {
@@ -305,8 +343,11 @@ function Editor({ store, task, onClose }) {
 
   return (
     <Card className="edit">
-      <h2>Aufgabe bearbeiten</h2>
-      <div className="edit-form">
+      <h2>
+        Aufgabe bearbeiten <code className="task-id">{task.id}</code>
+      </h2>
+      <div className="edit-grid">
+        <div className="edit-form">
         <div className="row">
           <label>
             Lernfeld
@@ -359,6 +400,48 @@ function Editor({ store, task, onClose }) {
             </label>
           </div>
         )}
+        <fieldset className="grafik-edit">
+          <legend>Grafik</legend>
+          <div className="row">
+            <select value={f.gArt} onChange={set('gArt')} aria-label="Art der Grafik">
+              <option value="">keine Grafik</option>
+              <option value="schaubild">eingebautes Schaubild</option>
+              <option value="svg">eigenes SVG (auch animiert)</option>
+            </select>
+            {f.gArt === 'schaubild' && (
+              <select value={f.gTyp} onChange={set('gTyp')} aria-label="Schaubild">
+                {Object.keys(DIAGRAMME).map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            )}
+          </div>
+          {f.gArt === 'schaubild' && (
+            <div className="row werte">
+              {DIAGRAMME[f.gTyp].map((k) => (
+                <label key={k}>
+                  {k}
+                  <input value={f.gWerte[k] || ''} onChange={(e) => setF({ ...f, gWerte: { ...f.gWerte, [k]: e.target.value } })} placeholder="leer = nicht zeigen" />
+                </label>
+              ))}
+            </div>
+          )}
+          {f.gArt === 'svg' && (
+            <>
+              <label>
+                SVG-Code
+                <textarea className="code" rows={6} value={f.svg} onChange={set('svg')} spellCheck={false} placeholder={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 150">…</svg>'} />
+              </label>
+              <label className="file small">
+                <Upload size={15} /> SVG-Datei laden
+                <input type="file" accept=".svg,image/svg+xml" hidden onChange={svgLaden} />
+              </label>
+              {f.svg.trim() && !svgOk && <p className="error">Das SVG ist nicht sauber: keine Skripte, Links, eingebetteten Bilder oder Ereignisse.</p>}
+              {svgOk && istAnimiert(f.svg) && <p className="muted">Animiert. In der Vorschau läuft die Animation.</p>}
+            </>
+          )}
+          <p className="muted">Nur Werte aus der Frage zeigen, nie das Ergebnis.</p>
+        </fieldset>
         <label>
           Erklärung
           <textarea rows={2} value={f.erkl} onChange={set('erkl')} />
@@ -387,8 +470,59 @@ function Editor({ store, task, onClose }) {
             Abbrechen
           </button>
         </div>
+        </div>
+        <Vorschau it={entwurf} />
       </div>
     </Card>
+  );
+}
+
+// So sieht die Aufgabe beim Lernen aus: Frage mit Grafik, darunter die aufgedeckte Lösung.
+export function Vorschau({ it }) {
+  const field = fieldById[it.lf];
+  const erg = it.type === 'card' ? ergebnisAus(it) : null;
+  return (
+    <aside className="vorschau" aria-label="Vorschau">
+      <p className="vorschau-titel">Vorschau</p>
+      <div className="ctx">
+        <span className="ctx-lf">{field ? `${fieldLabel(field)} · ${field.title}` : it.lf}</span>
+        <span className="ctx-topic">Thema: {it.topic}</span>
+      </div>
+      {it.kontext && (
+        <div className="kontext">
+          <b>Ausgangslage</b>
+          <p className="pre">{it.kontext}</p>
+        </div>
+      )}
+      <h1 className="q">{it.q || '…'}</h1>
+      <Grafik it={it} />
+      {it.type === 'mc' && (
+        <div className="mc">
+          {(it.options || []).map((o, i) => (
+            <button key={i} disabled className={o === it.a ? 'right' : 'dim'}>
+              <span className="key">{i + 1}</span> {o}
+            </button>
+          ))}
+        </div>
+      )}
+      {erg && (
+        <div className="ergebnis">
+          <label>
+            Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
+            {erg.einheit ? ` in ${erg.einheit}` : ''}
+          </label>
+          <p className="muted">
+            Richtig ist {zeigeErgebnis(erg)} (±{Math.round((erg.toleranz ?? 0.02) * 100)} %)
+          </p>
+        </div>
+      )}
+      <div className="solution">
+        <b>{it.type === 'open' ? 'Musterlösung' : 'Lösung'}</b>
+        <p className="pre">{it.a || '…'}</p>
+        {it.erkl && <p className="pre muted">{it.erkl}</p>}
+        {it.quelle && <p className="src">Quelle: {it.quelle}</p>}
+      </div>
+    </aside>
   );
 }
 
