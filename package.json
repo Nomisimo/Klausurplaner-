@@ -1,6 +1,6 @@
 {
   "name": "pruefungsplaner",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Lern-App für die Abschlussprüfung Fachkraft für Veranstaltungstechnik",
   "scripts": {
@@ -50,7 +50,8 @@
             "x64"
           ]
         }
-      ]
+      ],
+      "signAndEditExecutable": false
     },
     "nsis": {
       "oneClick": true,
@@ -62,7 +63,10 @@
       "target": [
         "dmg"
       ],
-      "category": "public.app-category.education"
+      "category": "public.app-category.education",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
     },
     "dmg": {
       "writeUpdateInfo": false
