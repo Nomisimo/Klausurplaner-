@@ -372,8 +372,9 @@ export class Store {
     return t;
   }
 
-  async melden(it, text) {
-    return api('POST', '/api/lernen/meldungen', { aufgabe: it.id, q: it.q, text });
+  // Fehlermeldung zu einer Server-Aufgabe, optional mit Korrekturvorschlag {q, a, options, erkl, quelle}.
+  async melden(it, text, vorschlag) {
+    return api('POST', '/api/lernen/meldungen', { aufgabe: it.id, q: it.q, text: text || '', ...(vorschlag ? { vorschlag } : {}) });
   }
 
   async bewerten(id, sterne) {

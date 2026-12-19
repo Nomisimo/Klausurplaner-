@@ -101,6 +101,19 @@ function einzeln(a, base, warn) {
     if (falsch.length < 2) throw new Error('auswahl braucht mindestens 2 falsche Antworten in "falsch"');
     it.options = [antwort, ...falsch.slice(0, 5)];
   }
+  if (a.ergebnis !== undefined) {
+    const e = a.ergebnis;
+    const wert = e && typeof e === 'object' ? Number(String(e.wert).replace(',', '.')) : NaN;
+    if (!Number.isFinite(wert)) warn('ergebnis.wert muss eine Zahl sein, ohne ergebnis übernommen');
+    else {
+      it.ergebnis = { wert, einheit: str(e.einheit, 20) };
+      const tol = Number(e.toleranz);
+      if (e.toleranz !== undefined && Number.isFinite(tol) && tol >= 0 && tol <= 0.5) it.ergebnis.toleranz = tol;
+      else if (e.toleranz !== undefined) warn('ergebnis.toleranz muss zwischen 0 und 0.5 liegen (0.02 = 2 %)');
+      if (e.groesse) it.ergebnis.groesse = str(e.groesse, 12);
+      if (!it.calc) warn('ergebnis passt nur zu typ rechnung');
+    }
+  }
   if (a.formel) {
     if (formulaKeys.has(a.formel)) it.formula = a.formel;
     else warn(`Formel "${a.formel}" gibt es nicht, ohne Formel übernommen`);

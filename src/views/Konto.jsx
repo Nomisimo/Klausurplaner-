@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2 } from 'lucide-react';
+import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow } from 'lucide-react';
+import { parseZahl } from '../ergebnis.js';
 import { api, logout } from '../server-api.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
@@ -16,8 +17,8 @@ export function Konto({ ctx }) {
       <h1>Konto</h1>
       <Eigenes store={store} />
       {edit && <Editor store={store} task={edit} onClose={() => setEdit(null)} />}
-      <AufgabenVerwaltung store={store} onEdit={setEdit} admin={admin} />
-      {admin && <Meldungen store={store} onEdit={setEdit} />}
+      <Meldungen store={store} onEdit={setEdit} admin={admin} />
+      <Katalog store={store} onEdit={setEdit} admin={admin} />
       {admin && <Konten store={store} />}
       {admin && <Grundbestand store={store} />}
       {admin && <WebApp />}
@@ -98,48 +99,164 @@ function Eigenes({ store }) {
   );
 }
 
-function AufgabenVerwaltung({ store, onEdit, admin }) {
+const SEITE = 30;
+
+export function typName(t) {
+  if (t.kontext) return 'Szenario';
+  if (t.bild || t.diagram) return 'Grafik';
+  if (t.calc) return 'Rechnung';
+  return t.type === 'mc' ? 'Auswahl' : t.type === 'open' ? 'Offen' : 'Karte';
+}
+
+// Aufgabenkatalog: alle Aufgaben auf dem Server mit fester ID. Admins und Uploader bearbeiten, alle anderen melden Fehler.
+function Katalog({ store, onEdit, admin }) {
   const [q, setQ] = useState('');
+  const [lf, setLf] = useState('');
+  const [typ, setTyp] = useState('');
+  const [nurMeine, setNurMeine] = useState(false);
   const [nurVerborgen, setNurVerborgen] = useState(false);
-  const mine = (store.tasks || []).filter((t) => store.darfAendern(t));
+  const [seite, setSeite] = useState(0);
+  const [melde, setMelde] = useState(null);
+  const alle = store.tasks || [];
   const s = q.trim().toLowerCase();
-  const hits = mine
+  const hits = alle
     .filter((t) => !!t.verborgen === nurVerborgen)
-    .filter((t) => !s || [t.q, t.a, t.topic, t.autor, t.agent, t.id].some((x) => String(x || '').toLowerCase().includes(s)))
-    .slice(0, s || nurVerborgen ? 40 : 0);
+    .filter((t) => !lf || t.lf === lf)
+    .filter((t) => !typ || typName(t) === typ)
+    .filter((t) => !nurMeine || store.darfAendern(t))
+    .filter((t) => !s || t.id.toLowerCase() === s || [t.q, t.a, t.topic, t.autor, t.agent, t.id].some((x) => String(x || '').toLowerCase().includes(s)))
+    .sort((a, b) => (a.id.toLowerCase() === s ? -1 : b.id.toLowerCase() === s ? 1 : 0) || String(a.lf).localeCompare(String(b.lf), 'de', { numeric: true }) || a.id.localeCompare(b.id, 'de', { numeric: true }));
+  const seiten = Math.max(1, Math.ceil(hits.length / SEITE));
+  const p = Math.min(seite, seiten - 1);
+  const zeige = hits.slice(p * SEITE, p * SEITE + SEITE);
+  const filter = (fn) => (e) => {
+    fn(e.target.type === 'checkbox' ? e.target.checked : e.target.value);
+    setSeite(0);
+  };
+  const eigene = alle.filter((t) => store.darfAendern(t)).length;
   return (
     <Card>
-      <h2>{admin ? 'Aufgaben bearbeiten' : 'Meine hochgeladenen Aufgaben'}</h2>
+      <h2>Aufgabenkatalog</h2>
       <p className="muted">
-        {admin ? `${mine.length} Aufgaben auf dem Server.` : `${mine.length} Aufgaben von dir.`} Neue Aufgaben kommen über Material → Aufgaben-Datei importieren.
+        {alle.length} Aufgaben, jede mit fester ID. Die ID steht auch unter jeder Aufgabe beim Lernen.{' '}
+        {admin ? 'Du kannst jede Aufgabe bearbeiten oder verbergen.' : eigene ? `${eigene} davon hast du hochgeladen und kannst sie bearbeiten. Bei den anderen meldest du Fehler mit einem Vorschlag.` : 'Findest du einen Fehler, melde ihn mit einem Vorschlag. Admins sehen ihn und übernehmen ihn.'}
       </p>
-      <div className="row">
-        <input id="task-search" placeholder="Suchen: Frage, Thema, Autor, Agent …" value={q} onChange={(e) => setQ(e.target.value)} />
-        <label className="check">
-          <input type="checkbox" checked={nurVerborgen} onChange={(e) => setNurVerborgen(e.target.checked)} />
-          <span>verborgene zeigen</span>
-        </label>
+      <div className="row katalog-filter">
+        <input id="task-search" placeholder="Suchen: ID, Frage, Thema, Autor …" value={q} onChange={filter(setQ)} />
+        <select value={lf} onChange={filter(setLf)} aria-label="Lernfeld">
+          <option value="">alle Lernfelder</option>
+          {FIELDS.map((x) => (
+            <option key={x.id} value={x.id}>
+              {fieldLabel(x)} {x.title}
+            </option>
+          ))}
+        </select>
+        <select value={typ} onChange={filter(setTyp)} aria-label="Typ">
+          <option value="">alle Typen</option>
+          {['Auswahl', 'Karte', 'Offen', 'Rechnung', 'Szenario', 'Grafik'].map((x) => (
+            <option key={x}>{x}</option>
+          ))}
+        </select>
+        {!admin && eigene > 0 && (
+          <label className="check">
+            <input type="checkbox" checked={nurMeine} onChange={filter(setNurMeine)} />
+            <span>nur meine</span>
+          </label>
+        )}
+        {(admin || eigene > 0) && (
+          <label className="check">
+            <input type="checkbox" checked={nurVerborgen} onChange={filter(setNurVerborgen)} />
+            <span>verborgene</span>
+          </label>
+        )}
       </div>
-      {!s && !nurVerborgen && mine.length > 0 && <p className="muted">Gib einen Suchbegriff ein, um Aufgaben zu finden.</p>}
-      <ul className="admin-list">
-        {hits.map((t) => (
+      <p className="muted">
+        {hits.length} {hits.length === 1 ? 'Treffer' : 'Treffer'}
+        {seiten > 1 && `, Seite ${p + 1} von ${seiten}`}
+      </p>
+      <ul className="admin-list katalog">
+        {zeige.map((t) => (
           <li key={t.id}>
             <span className="grow">
-              <b>{t.q.length > 110 ? t.q.slice(0, 110) + ' …' : t.q}</b>
+              <code className="task-id">{t.id}</code> <b>{t.q.length > 140 ? t.q.slice(0, 140) + ' …' : t.q}</b>
               <br />
               <small className="muted">
-                {fieldById[t.lf] ? fieldLabel(fieldById[t.lf]) : t.lf} · {t.topic} · {t.autor || 'ohne Autor'}
+                {fieldById[t.lf] ? fieldLabel(fieldById[t.lf]) : t.lf} · {t.topic} · {typName(t)} · {t.autor || 'ohne Autor'}
                 {t.agent ? ` (${t.agent})` : ''} · Version {t.version}
                 {t.bewertungen ? ` · ★ ${String(t.sterne).replace('.', ',')} (${t.bewertungen})` : ''}
               </small>
+              {melde === t.id && <MeldeForm store={store} task={t} onClose={() => setMelde(null)} />}
             </span>
-            <button className="small" onClick={() => onEdit(t)}>
-              <Pencil size={15} /> Bearbeiten
-            </button>
+            {store.darfAendern(t) ? (
+              <button className="small" onClick={() => onEdit(t)}>
+                <Pencil size={15} /> Bearbeiten
+              </button>
+            ) : (
+              melde !== t.id && (
+                <button className="small" onClick={() => setMelde(t.id)}>
+                  <Flag size={15} /> Fehler melden
+                </button>
+              )
+            )}
           </li>
         ))}
       </ul>
+      {seiten > 1 && (
+        <div className="row pager">
+          <button className="small" disabled={p === 0} onClick={() => setSeite(p - 1)}>
+            <ChevronLeft size={15} /> zurück
+          </button>
+          <button className="small" disabled={p >= seiten - 1} onClick={() => setSeite(p + 1)}>
+            weiter <ChevronRight size={15} />
+          </button>
+        </div>
+      )}
     </Card>
+  );
+}
+
+// Fehler zu einer fremden Aufgabe melden, optional mit Korrektur als Vorschlag.
+function MeldeForm({ store, task, onClose }) {
+  const [text, setText] = useState('');
+  const [q, setQ] = useState(task.q);
+  const [aw, setAw] = useState(task.a);
+  const [mitVorschlag, setMitVorschlag] = useState(false);
+  const a = useAsync();
+  const vorschlag = mitVorschlag && (q.trim() !== task.q || aw.trim() !== task.a) ? { q: q.trim(), a: aw.trim(), ...(task.type === 'mc' ? { options: [aw.trim(), ...task.options.filter((o) => o !== task.a)] } : {}) } : undefined;
+  return (
+    <div className="melde-form">
+      <label>
+        Was stimmt nicht?
+        <textarea rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder="z. B. Der Grenzwert ist seit 2023 ein anderer, siehe …" />
+      </label>
+      <label className="check">
+        <input type="checkbox" checked={mitVorschlag} onChange={(e) => setMitVorschlag(e.target.checked)} />
+        <span>Korrektur vorschlagen</span>
+      </label>
+      {mitVorschlag && (
+        <>
+          <label>
+            Frage
+            <textarea rows={2} value={q} onChange={(e) => setQ(e.target.value)} />
+          </label>
+          <label>
+            Antwort
+            <textarea rows={3} value={aw} onChange={(e) => setAw(e.target.value)} />
+          </label>
+        </>
+      )}
+      <Status a={a} />
+      {!a.msg && (
+        <div className="row">
+          <button className="primary small" disabled={a.busy || (!text.trim() && !vorschlag)} onClick={() => a.run(() => store.melden(task, text.trim() || 'Korrekturvorschlag', vorschlag), 'Danke, die Meldung ist beim Admin.')}>
+            <Flag size={15} /> Melden
+          </button>
+          <button className="link small" onClick={onClose}>
+            Abbrechen
+          </button>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -153,6 +270,8 @@ function Editor({ store, task, onClose }) {
     kontext: task.kontext || '',
     lf: task.lf,
     topic: task.topic,
+    ergWert: task.ergebnis ? String(task.ergebnis.wert).replace('.', ',') : '',
+    ergEinheit: task.ergebnis ? task.ergebnis.einheit || '' : '',
   });
   const [notiz, setNotiz] = useState('');
   const [reset, setReset] = useState(true);
@@ -167,6 +286,13 @@ function Editor({ store, task, onClose }) {
     const aufgabe = { q: f.q.trim(), a: f.a.trim(), erkl: f.erkl.trim(), quelle: f.quelle.trim(), lf: f.lf, topic: f.topic };
     if (task.kontext || f.kontext.trim()) aufgabe.kontext = f.kontext.trim();
     if (task.type === 'mc') aufgabe.options = [aufgabe.a, ...f.falsch.split('\n').map((x) => x.trim()).filter(Boolean)];
+    if (task.calc) {
+      const wert = parseZahl(f.ergWert);
+      if (f.ergWert.trim() && !Number.isFinite(wert)) return a.run(async () => {
+        throw new Error('Ergebnis muss eine Zahl sein, z. B. 7,25');
+      });
+      aufgabe.ergebnis = f.ergWert.trim() ? { ...(task.ergebnis || {}), wert, einheit: f.ergEinheit.trim() } : null;
+    }
     a.run(() => store.korrigiere(task.id, aufgabe, { notiz: notiz.trim(), zuruecksetzen: reset }), 'Gespeichert.').then((r) => r !== undefined && onClose());
   }
 
@@ -221,6 +347,18 @@ function Editor({ store, task, onClose }) {
             <textarea rows={3} value={f.falsch} onChange={set('falsch')} />
           </label>
         )}
+        {task.calc && (
+          <div className="row">
+            <label>
+              Ergebnis für das Eingabefeld
+              <input value={f.ergWert} onChange={set('ergWert')} placeholder="z. B. 7,25 (leer: aus der Lösung lesen)" inputMode="decimal" />
+            </label>
+            <label>
+              Einheit
+              <input value={f.ergEinheit} onChange={set('ergEinheit')} placeholder="z. B. A" />
+            </label>
+          </div>
+        )}
         <label>
           Erklärung
           <textarea rows={2} value={f.erkl} onChange={set('erkl')} />
@@ -254,7 +392,9 @@ function Editor({ store, task, onClose }) {
   );
 }
 
-function Meldungen({ store, onEdit }) {
+// Meldungen „Stimmt nicht“. Admins sehen alle, wer Aufgaben hochgeladen hat, die zu den eigenen.
+// Ein Korrekturvorschlag lässt sich mit einem Klick übernehmen: Lernstand bei allen auf 0 und Hinweis.
+function Meldungen({ store, onEdit, admin }) {
   const [list, setList] = useState(null);
   const a = useAsync();
   const load = () => api('GET', '/api/lernen/meldungen').then(setList, () => setList([]));
@@ -262,33 +402,73 @@ function Meldungen({ store, onEdit }) {
     load();
   }, []);
   const offen = (list || []).filter((m) => !m.erledigt).reverse();
+  if (!admin && !offen.length) return null;
+  const erledigt = (m) => api('PUT', '/api/lernen/meldungen/' + m.id, { erledigt: true });
+  const uebernehmen = (m, t) =>
+    a.run(async () => {
+      const v = m.vorschlag;
+      const patch = {};
+      for (const f of ['q', 'a', 'erkl', 'quelle']) if (v[f]) patch[f] = v[f];
+      if (t.type === 'mc') patch.options = v.options && v.options.length > 1 ? v.options : [patch.a || t.a, ...t.options.filter((o) => o !== t.a)];
+      await store.korrigiere(t.id, patch, { notiz: `Vorschlag von ${m.von}` + (m.text && m.text !== 'Korrekturvorschlag' ? `: ${m.text}` : ''), zuruecksetzen: true });
+      await erledigt(m);
+      await load();
+    }, 'Vorschlag übernommen. Alle fangen bei dieser Aufgabe wieder bei 0 an und sehen einen Hinweis.');
   return (
     <Card>
-      <h2>Meldungen „Stimmt nicht“</h2>
+      <h2>{admin ? 'Meldungen und Vorschläge' : 'Meldungen zu deinen Aufgaben'}</h2>
       {list === null && <Loader2 className="spin" size={18} />}
       {list && !offen.length && <p className="muted">Keine offenen Meldungen.</p>}
-      <ul className="admin-list">
+      <ul className="admin-list meldungen">
         {offen.map((m) => {
           const t = (store.tasks || []).find((x) => x.id === m.aufgabe);
+          const v = m.vorschlag;
+          const darf = t && store.darfAendern(t);
           return (
             <li key={m.id}>
               <span className="grow">
-                <b>{m.q || m.aufgabe}</b>
+                <code className="task-id">{m.aufgabe}</code> <b>{t ? t.q : m.q || 'Aufgabe gibt es nicht mehr'}</b>
                 <br />
-                <span className="pre">{m.text}</span>
-                <br />
+                {m.text && m.text !== 'Korrekturvorschlag' && <span className="pre">{m.text}</span>}
+                {v && (
+                  <span className="vorschlag">
+                    <b>Vorschlag:</b>
+                    {[
+                      ['Frage', 'q'],
+                      ['Antwort', 'a'],
+                      ['Erklärung', 'erkl'],
+                      ['Quelle', 'quelle'],
+                    ]
+                      .filter(([, f]) => v[f] && (!t || v[f] !== t[f]))
+                      .map(([name, f]) => (
+                        <span key={f} className="diff">
+                          <small className="muted">{name}</small>
+                          {t && t[f] && <del>{t[f]}</del>}
+                          <ins>{v[f]}</ins>
+                        </span>
+                      ))}
+                  </span>
+                )}
                 <small className="muted">
                   {m.von}, {new Date(m.zeit).toLocaleString('de-DE')}
+                  {t && m.version && t.version !== m.version && ' · Die Aufgabe wurde seit der Meldung schon geändert.'}
                 </small>
               </span>
-              {t && (
-                <button className="small" onClick={() => onEdit(t)}>
-                  <Pencil size={15} /> Aufgabe
+              <span className="stack-btn">
+                {darf && v && (
+                  <button className="small primary" disabled={a.busy} onClick={() => uebernehmen(m, t)}>
+                    <GitPullRequestArrow size={15} /> Vorschlag übernehmen
+                  </button>
+                )}
+                {darf && (
+                  <button className="small" onClick={() => onEdit(t)}>
+                    <Pencil size={15} /> Selbst bearbeiten
+                  </button>
+                )}
+                <button className="small" disabled={a.busy} onClick={() => a.run(() => erledigt(m)).then(load)}>
+                  <Check size={15} /> {v ? 'Ablehnen' : 'Erledigt'}
                 </button>
-              )}
-              <button className="small" onClick={() => a.run(() => api('PUT', '/api/lernen/meldungen/' + m.id, { erledigt: true })).then(load)}>
-                <Check size={15} /> Erledigt
-              </button>
+              </span>
             </li>
           );
         })}

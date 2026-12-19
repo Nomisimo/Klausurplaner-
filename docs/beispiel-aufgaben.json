@@ -43,6 +43,7 @@
       "thema": "Elektrische Grundgrößen",
       "frage": "Ein Verstärker nimmt an 230 V eine Leistung von 1,8 kW auf. Wie groß ist der Strom?",
       "antwort": "I = P / U = 1800 W / 230 V ≈ 7,8 A",
+      "ergebnis": { "wert": 7.83, "einheit": "A", "groesse": "I" },
       "erklaerung": "Leistung durch Spannung ergibt den Strom. Zwei solche Verstärker passen noch an einen 16-A-Kreis.",
       "quelle": "Formelsammlung Veranstaltungstechnik, Elektrische Leistung",
       "formel": "leistung",
@@ -61,6 +62,7 @@
           "typ": "rechnung",
           "frage": "Wie groß ist die Gesamtleistung der Scheinwerfer?",
           "antwort": "P = 24 · 575 W = 13 800 W = 13,8 kW",
+          "ergebnis": { "wert": 13.8, "einheit": "kW", "groesse": "P" },
           "erklaerung": "Leistungen gleichartiger Verbraucher werden addiert.",
           "formel": "leistung"
         },

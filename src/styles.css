@@ -240,7 +240,11 @@ label.pg input { width: 64px; padding: 8px; }
 /* Server-Modus: Konto, Anmeldung, Sterne, Szenario, Korrektur-Hinweis */
 .konto-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; color: var(--ink); cursor: pointer; font-size: 14px; }
 .konto-btn.on { border-color: var(--acc2); color: var(--acc2); }
-@media (min-width: 900px) { .konto-btn { margin: 10px 0 0; } }
+@media (min-width: 900px) {
+  .konto-btn { margin: 10px 0 0; }
+  .app:has(.konto-btn) .tabs { padding-top: 185px; }
+  .app:has(.konto-btn) .top { height: 180px; }
+}
 .login { max-width: 420px; margin: 8vh auto; padding: 0 16px; }
 .login form { display: flex; flex-direction: column; gap: 12px; }
 .login label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--mute); }
@@ -270,3 +274,23 @@ label.pg input { width: 64px; padding: 8px; }
 .import-res { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
 details textarea { margin: 8px 0; }
 .banner.update { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.ergebnis { margin: 4px 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.ergebnis label { font-size: 14px; color: var(--mute); }
+.ergebnis .row input { flex: 1; min-width: 160px; }
+/* Aufgabenkatalog und Meldungen */
+.task-id, .aufgaben-id { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.85em; color: var(--mute); }
+code.task-id { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; user-select: all; }
+.katalog-filter { flex-wrap: wrap; }
+.katalog-filter input { flex: 2 1 220px; }
+.katalog-filter select { flex: 1 1 160px; width: auto; }
+.admin-list.katalog li, .admin-list.meldungen li { align-items: flex-start; }
+.melde-form { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); }
+.melde-form textarea { background: var(--panel); }
+.vorschlag { display: grid; gap: 6px; margin: 8px 0; }
+.vorschlag .diff { display: grid; gap: 2px; padding-left: 10px; border-left: 3px solid var(--line); }
+.vorschlag del { color: var(--mute); }
+.vorschlag ins { text-decoration: none; color: var(--ok); }
+.stack-btn { display: grid; gap: 6px; }
+.pager { justify-content: center; }
+.katalog-filter label.check { flex: 0 0 auto; align-items: center; }
+.katalog-filter label.check input { width: 20px; height: 20px; margin: 0; flex: none; }
