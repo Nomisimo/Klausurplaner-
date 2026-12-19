@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, Play } from 'lucide-react';
+import { ChevronLeft, Play, Printer } from 'lucide-react';
+import { Arbeitsblatt } from './Arbeitsblatt.jsx';
 import { FAECHER, fachById, themenImFach } from '../data/faecher.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { recall } from '../srs.js';
@@ -74,8 +75,10 @@ export function Themen({ ctx }) {
 function FachDetail({ ctx, fach, onBack }) {
   const themen = themenImFach(fach.id, ctx.items);
   const alle = themen.flatMap((t) => t.items);
+  const [blatt, setBlatt] = useState(null);
   return (
     <div className="stack-v">
+      {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
       <button className="link back" onClick={onBack}>
         <ChevronLeft size={18} /> Alle Fächer
       </button>
@@ -84,6 +87,9 @@ function FachDetail({ ctx, fach, onBack }) {
         <div className="actions">
           <button className="primary" disabled={!alle.length} onClick={() => ctx.startSession(fach.name, themenRunde(alle, ctx.data))}>
             <Play size={18} /> Ganzes Fach lernen
+          </button>
+          <button disabled={!alle.length} onClick={() => setBlatt({ titel: fach.name, items: alle, fach: fach.id })}>
+            <Printer size={18} /> Arbeitsblatt
           </button>
         </div>
         <MoodleLinks ctx={ctx} fach={fach.id} />
@@ -105,6 +111,9 @@ function FachDetail({ ctx, fach, onBack }) {
                     <Bar value={s.ready} />
                   </span>
                   <span className="num">{pct(s.ready)}</span>
+                  <button className="small" aria-label={'Arbeitsblatt ' + t.topic} title="Arbeitsblatt drucken" onClick={() => setBlatt({ titel: t.topic, items: t.items, thema: t.topic })}>
+                    <Printer size={15} />
+                  </button>
                   <button className="small" onClick={() => ctx.startSession(t.topic, themenRunde(t.items, ctx.data))}>
                     <Play size={15} /> Lernen
                   </button>

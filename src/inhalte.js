@@ -59,3 +59,22 @@ export function pruefeMoodle(x) {
   if (!n) throw new Error('Keine gültigen Links gefunden (url muss mit http:// oder https:// beginnen).');
   return out;
 }
+
+// Nachschlagewerk vom Server prüfen: { eintraege: [{ id, titel, fach?, stichworte?, text?, tabelle?, quelle? }] }
+export function pruefeNachschlag(x) {
+  const liste = x && Array.isArray(x.eintraege) ? x.eintraege : Array.isArray(x) ? x : null;
+  if (!liste) throw new Error('Erwartet { "eintraege": [ … ] }.');
+  const s = (v, n) => (typeof v === 'string' ? v.trim().slice(0, n) : '');
+  const eintraege = liste.map((e, i) => {
+    const id = s(e && e.id, 60);
+    const titel = s(e && e.titel, 120);
+    if (!id || !titel) throw new Error(`Eintrag ${i + 1}: id und titel sind Pflicht.`);
+    const out = { id, titel, fach: s(e.fach, 20), stichworte: (Array.isArray(e.stichworte) ? e.stichworte : []).map((w) => s(w, 60)).filter(Boolean).slice(0, 20), text: s(e.text, 8000), quelle: s(e.quelle, 300) };
+    if (e.tabelle && Array.isArray(e.tabelle.kopf) && Array.isArray(e.tabelle.zeilen)) {
+      out.tabelle = { kopf: e.tabelle.kopf.map((k) => s(String(k), 80)), zeilen: e.tabelle.zeilen.slice(0, 50).map((z) => (Array.isArray(z) ? z : []).map((k) => s(String(k), 300))) };
+    }
+    if (e.aus) out.aus = true; // eingebauten Eintrag ausblenden
+    return out;
+  });
+  return { eintraege };
+}

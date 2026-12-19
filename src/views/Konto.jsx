@@ -10,7 +10,7 @@ import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
 import { VersionCard } from './Update.jsx';
 import { mitStandard, istDynamisch, standardWerte, instanz, ziehe, leseDynamik, fremdePlatzhalter, rechneNeu } from '../dynamisch.js';
-import { useInhalt, speichereInhalt, pruefeMoodle } from '../inhalte.js';
+import { useInhalt, speichereInhalt, pruefeMoodle, pruefeNachschlag } from '../inhalte.js';
 
 // Konto und Verwaltung (nur im Server-Modus).
 export function Konto({ ctx }) {
@@ -28,6 +28,7 @@ export function Konto({ ctx }) {
       {admin && <Konten store={store} />}
       {admin && <Grundbestand store={store} />}
       {admin && <MoodleVerwaltung store={store} />}
+      {admin && <NachschlagVerwaltung store={store} />}
       {admin && <WebApp />}
       <VersionCard />
     </div>
@@ -949,6 +950,31 @@ function MoodleVerwaltung({ store }) {
               async () => speichereInhalt('moodle', pruefeMoodle(JSON.parse(await f.text()))),
               () => 'Moodle-Links gespeichert.',
             );
+        }}
+      />
+      <Status a={a} />
+    </Card>
+  );
+}
+
+function NachschlagVerwaltung({ store }) {
+  const a = useAsync();
+  const n = useInhalt(store, 'nachschlagewerk');
+  return (
+    <Card>
+      <h2>Lexikon ergänzen</h2>
+      <p className="muted">
+        Eigene Einträge als JSON: {'{ "eintraege": [{ "id", "titel", "fach", "stichworte": [...], "text", "tabelle": { "kopf": [...], "zeilen": [[...]] }, "quelle" }] }'}. Gleiche id ersetzt einen
+        eingebauten Eintrag, {'"aus": true'} blendet ihn aus. Eine neue Datei ersetzt die alte.
+      </p>
+      <p>{n && n.eintraege ? `Gespeichert: ${n.eintraege.length} Einträge.` : 'Noch keine eigenen Einträge.'}</p>
+      <input
+        type="file"
+        accept=".json,application/json"
+        onChange={(e) => {
+          const f = e.target.files[0];
+          e.target.value = '';
+          if (f) a.run(async () => speichereInhalt('nachschlagewerk', pruefeNachschlag(JSON.parse(await f.text()))), () => 'Lexikon gespeichert.');
         }}
       />
       <Status a={a} />

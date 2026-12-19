@@ -227,6 +227,10 @@ Regeln:
 - Bei `auswahl` können die falschen Antworten typische Fehler sein, z. B. `"{{M_falsch}} Nm"` mit `"M_falsch": { "formel": "F / a" }`.
 - Der Lernstand gilt für die Aufgabe, nicht für eine Zahl: Wer sie dreimal mit verschiedenen Werten richtig hat, beherrscht den Rechenweg.
 
+## Lexikon (Nachschlagewerk)
+
+Unter der Erklärung zeigt die App passende Lexikon-Einträge, wenn ein Stichwort in Frage, Antwort, Erklärung oder Ausgangslage vorkommt (z. B. „Brandklasse“). Wer will, dass eine Aufgabe auf einen Eintrag verweist, nimmt das Stichwort wörtlich in die Erklärung auf. Eigene Einträge lädt ein Admin unter Konto → Lexikon ergänzen hoch (Format dort beschrieben).
+
 ## Lernfelder und Themen
 
 | lf | Lernfeld | Themen (Wert für "thema") |

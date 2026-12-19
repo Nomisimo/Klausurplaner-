@@ -5,6 +5,8 @@ import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Beschriften } from './Beschriften.jsx';
+import { MitLinks } from './ui.jsx';
+import { NachschlagLinks, NachschlagPanel } from './Nachschlagen.jsx';
 import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
@@ -33,6 +35,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const [eingabe, setEingabe] = useState('');
   const [check, setCheck] = useState(null); // Ergebnis der Prüfung bei Rechenaufgaben
   const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
+  const [nach, setNach] = useState(null); // offener Lexikon-Eintrag im Seitenfenster
   const [more, setMore] = useState('');
   const requeued = useRef(new Set());
   const [loading, setLoading] = useState(false);
@@ -201,6 +204,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
 
   return (
     <div className="session">
+      <NachschlagPanel eintrag={nach} onClose={() => setNach(null)} />
       <header className="s-top">
         <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
           <X size={22} />
@@ -380,6 +384,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                   <p>{it.erkl}</p>
                 </div>
               )}
+              <NachschlagLinks ctx={ctx} text={[it.q, it.a, it.erkl, it.kontext].join(' ')} onOpen={setNach} />
               {moreText && moreText !== '…' && (
                 <div className="erkl">
                   <h3>
@@ -524,20 +529,6 @@ function Summary({ title, results, onClose }) {
         </button>
       </div>
     </div>
-  );
-}
-
-// URLs in einem Text als Links, alles andere als Text
-export function MitLinks({ text }) {
-  const teile = String(text || '').split(/(https?:\/\/[^\s<>"]+)/g);
-  return teile.map((t, i) =>
-    i % 2 ? (
-      <a key={i} href={t.replace(/[.,;:)]+$/, '')} target="_blank" rel="noopener noreferrer">
-        {t.replace(/^https?:\/\/(www\.)?/, '').replace(/[.,;:)]+$/, '')}
-      </a>
-    ) : (
-      t
-    ),
   );
 }
 
