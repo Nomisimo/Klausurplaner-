@@ -4,6 +4,7 @@ import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { SELBST, START, modellAus, selbstStart, ausVerlauf, einstiegFrage, einstiegAntwort, niveau } from '../lernmodell.js';
 import { review, Rating } from '../srs.js';
 import { Bar, pct } from './ui.jsx';
+import { Antje } from './Antje.jsx';
 
 const FRAGEN = 10;
 const MINUTEN = [10, 20, 30, 45, 60];
@@ -23,6 +24,7 @@ export function Einstieg({ ctx, onDone }) {
   const [gewaehlt, setGewaehlt] = useState(null);
   const [richtigN, setRichtigN] = useState(0);
   const [teilen, setTeilen] = useState(vorher.teilen ?? false);
+  const [antje, setAntje] = useState(!!data.settings.antje);
   const verlaufN = useMemo(() => Object.values(data.state).filter((s) => s && s.lastRating).length, []);
 
   const optionen = useMemo(() => (frage ? [...frage.options].sort(() => Math.random() - 0.5) : []), [frage]);
@@ -70,6 +72,7 @@ export function Einstieg({ ctx, onDone }) {
     store.putSettings({
       examDay: tag,
       minuten,
+      antje,
       modell: { ...mod, teilen, einstieg: { zeit: new Date().toISOString(), fragen: gefragt.size + (gewaehlt !== null ? 1 : 0), ...extra } },
     });
     onDone();
@@ -113,6 +116,16 @@ export function Einstieg({ ctx, onDone }) {
                   ))}
                 </div>
               </div>
+            </div>
+            <div className="antje-wahl">
+              <label className="check">
+                <input type="checkbox" id="ein-antje" checked={antje} onChange={(e) => setAntje(e.target.checked)} />
+                <span>
+                  <b>Mit Antje lernen</b> (optional): Die Möwe Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Lässt sich
+                  jederzeit unter Heute → Einstellungen abschalten.
+                </span>
+              </label>
+              {antje && <Antje anlass="start" werte={{ name: '', thema: 'die Prüfung' }} klein />}
             </div>
             <div className="actions">
               <button className="primary big" onClick={() => setSchritt('selbst')}>

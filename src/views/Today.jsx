@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X, Compass } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
+import { Antje, antjeAn } from './Antje.jsx';
+import { serie, punkte } from '../antje/sprueche.js';
 import { makeEndless } from '../endless.js';
 import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { planeRunde, neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
@@ -107,6 +109,7 @@ export function Today({ ctx }) {
         </div>
       </Card>
 
+      <AntjeKarte ctx={ctx} />
       <Markiert ctx={ctx} />
 
       {(tipps.length > 0 || Object.keys(mod.theta).length > 0) && (
@@ -223,6 +226,10 @@ function SettingsBox({ ctx, neu, mod }) {
         />
       </label>
       <label className="check">
+        <input type="checkbox" id="set-antje" checked={!!s.antje} onChange={(e) => ctx.store.putSettings({ antje: e.target.checked })} />
+        <span>Antje-Modus: Möwe Antje mit Sprüchen, Lerntagen am Stück und Punkten</span>
+      </label>
+      <label className="check">
         <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
         <span>Neue Aufgaben pro Tag automatisch ({neu.auto}), damit alles bis drei Wochen vor der Prüfung einmal dran war</span>
       </label>
@@ -301,6 +308,52 @@ function Markiert({ ctx }) {
           </ul>
         </details>
       ))}
+    </Card>
+  );
+}
+
+// Antje auf der Startseite: Begrüßung, Lerntage am Stück, Punkte. Wer die Einrichtung schon
+// vor dem Antje-Modus gemacht hat, wird hier einmal gefragt.
+function AntjeKarte({ ctx }) {
+  const { data, store } = ctx;
+  const gefragt = data.settings.antje !== undefined;
+  if (!gefragt)
+    return (
+      <Card className="antje-frage">
+        <Antje anlass="start" werte={{ name: store.konto ? store.konto.name : '', thema: 'die Prüfung' }} klein />
+        <p>Neu und freiwillig: Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Mitnehmen?</p>
+        <div className="actions">
+          <button className="primary" onClick={() => store.putSettings({ antje: true })}>
+            Ja, mit Antje
+          </button>
+          <button onClick={() => store.putSettings({ antje: false })}>Nein danke</button>
+        </div>
+      </Card>
+    );
+  if (!antjeAn(ctx)) return null;
+  const tage = serie(data.days);
+  const heute = data.days[localDay()] || {};
+  const woche = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    woche.push(punkte(data.days[localDay(d)]));
+  }
+  const anlass = !heute.n ? 'pause' : tage >= 2 ? 'streak' : 'start';
+  return (
+    <Card className="antje-karte">
+      <Antje anlass={anlass} werte={{ n: tage, name: store.konto ? store.konto.name : '', thema: 'die Prüfung' }} />
+      <div className="antje-stand">
+        <span>
+          <b>{tage}</b> Lerntage am Stück
+        </span>
+        <span>
+          <b>{punkte(heute)}</b> Punkte heute
+        </span>
+        <span>
+          <b>{woche.reduce((a, b) => a + b, 0)}</b> Punkte in 7 Tagen
+        </span>
+      </div>
     </Card>
   );
 }

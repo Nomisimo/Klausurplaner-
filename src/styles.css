@@ -445,3 +445,18 @@ table.tabelle th { color: var(--mute); font-weight: 600; }
 .hero .plan { margin-top: 6px; font-size: 14px; }
 .settings input[type='checkbox'] { padding: 0; width: auto; accent-color: #fff; }
 .rows > .row { display: grid; grid-template-columns: minmax(90px, 140px) 1fr 52px; gap: 12px; align-items: center; }
+
+/* Antje-Modus */
+.antje { display: flex; gap: 12px; align-items: flex-end; margin: 14px 0; }
+.antje-bild { flex: none; width: 72px; height: 72px; }
+.antje.klein .antje-bild { width: 52px; height: 52px; }
+.antje-bild img, .antje-bild svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.antje-blase { position: relative; margin: 0 0 8px; padding: 10px 14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; font-size: 15px; animation: antje-rein 0.35s ease-out; }
+.antje-bild.pose-jubel { animation: antje-hopp 0.5s ease-out; }
+.antje-bild.pose-trost { animation: antje-wippen 0.8s ease-in-out; }
+@keyframes antje-rein { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes antje-hopp { 0%, 100% { transform: none; } 40% { transform: translateY(-8px); } }
+@keyframes antje-wippen { 0%, 100% { transform: none; } 30% { transform: rotate(-6deg); } 70% { transform: rotate(4deg); } }
+@media (prefers-reduced-motion: reduce) { .antje-blase, .antje-bild { animation: none !important; } }
+.antje-stand { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+.antje-stand b { font-size: 20px; display: block; }

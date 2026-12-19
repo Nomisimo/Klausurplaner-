@@ -7,6 +7,7 @@ import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Beschriften } from './Beschriften.jsx';
 import { MitLinks } from './ui.jsx';
 import { NachschlagLinks, NachschlagPanel } from './Nachschlagen.jsx';
+import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
@@ -206,7 +207,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     return () => removeEventListener('keydown', on);
   });
 
-  if (done) return <Summary title={title} results={results} onClose={onClose} />;
+  if (done) return <Summary title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} />;
   if (!it)
     return (
       <div className="session">
@@ -287,6 +288,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
             <p className="pre">{it.kontext}</p>
           </div>
         )}
+        {antjeAn(ctx) && idx === 0 && phase === 'ask' && <Antje klein anlass="start" werte={{ name: store.konto ? store.konto.name : '', thema: it.topic }} />}
         <h1 className="q">{it.q}</h1>
         <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
         {it.type === 'beschriften' && (
@@ -401,6 +403,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 {check.ok ? 'Richtig gerechnet.' : `Leider falsch. Richtig ist ${zeigeErgebnis(erg)}.`} {check.hinweis}
               </p>
             )}
+            {antjeAn(ctx) && <Antje klein anlass={antjeAnlass({ it, picked, check, beschr, grade })} />}
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{it.a}</p>
@@ -537,7 +540,7 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
   );
 }
 
-function Summary({ title, results, onClose }) {
+function Summary({ title, results, onClose, antje }) {
   const ok = results.filter((r) => r.r >= Rating.Good).length;
   const causes = {};
   for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
@@ -548,6 +551,7 @@ function Summary({ title, results, onClose }) {
         <p className="big-num">
           {ok} von {results.length} gewusst
         </p>
+        {antje && results.length > 0 && <Antje anlass={ok / results.length >= 0.8 ? 'endeGut' : ok / results.length >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: results.length }} />}
         {Object.keys(causes).length > 0 && (
           <div className="card">
             <h3>Fehlerursachen</h3>
@@ -608,4 +612,13 @@ function Herkunft({ it, srcName, page }) {
       </dl>
     </details>
   );
+}
+
+// Wie Antje auf die Antwort reagiert
+function antjeAnlass({ it, picked, check, beschr, grade }) {
+  if (picked) return picked === it.a ? 'richtig' : 'falsch';
+  if (check) return check.ok ? 'richtig' : 'falsch';
+  if (beschr) return beschr.richtig === beschr.gesamt ? 'richtig' : 'falsch';
+  if (grade) return grade.punkte >= 7 ? 'richtig' : 'falsch';
+  return 'aufgedeckt';
 }
