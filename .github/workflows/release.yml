@@ -77,6 +77,8 @@ jobs:
           n=$(ls release/*.dmg | wc -l | tr -d ' ')
           if [ "$n" != "1" ]; then echo "::error::$n DMGs gebaut, erwartet 1"; exit 1; fi
           hdiutil verify release/*.dmg
+          # Die App muss gültig (ad hoc) signiert sein, sonst beendet macOS sie sofort
+          codesign --verify --deep --strict --verbose=2 release/mac*/*.app
 
       - uses: actions/upload-artifact@v4
         with:
