@@ -13,9 +13,27 @@ Aufbau wie Netzwerkplaner und Stromplaner: React 18, esbuild, alles in einer HTM
 
 Wiederholungen laufen über [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT). Der längste Abstand endet immer vor dem Prüfungstag. Die Tagesrunde mischt Lernfelder und gibt der Energieversorgung doppeltes Gewicht, weil sie allein bestanden werden muss. Offene Fragen bewertet Claude mit 0 bis 10 Punkten und nennt die Fehlerursache. Mit „Stimmt nicht“ korrigierst du eine Aufgabe oder blendest sie aus.
 
+## Drei Wege, die App zu nutzen
+
+| Weg | Daten | Claude-Funktionen |
+| --- | --- | --- |
+| **Web-App** vom [Planer-Server](https://github.com/Nomisimo/Planer-Server) unter `https://<server>/lernen` (Handy, Browser, als Symbol auf dem Startbildschirm) | Konto auf dem Server: Aufgaben und Lernstand zentral, alle Geräte gleich | aus |
+| **PC-App** (Electron, `npm run desktop`, Installer mit `npm run dist:win` / `dist:mac`) | wie Web-App, Server-Adresse beim ersten Anmelden | aus |
+| **Claude-Seite** | privater Speicher der Claude-Seite | an (Bewerten, Material auswerten, Einfach lernen mit neuen Aufgaben) |
+
+Mit Server gilt:
+
+- **Konten** legt nur ein Admin an (Konto → Konten). Den ersten Admin legt der Server aus `LERN_ADMIN_NAME`/`LERN_ADMIN_PASSWORT` an.
+- **Aufgaben** liegen zentral. Der Admin spielt einmal den Grundbestand ein (Konto → Grundbestand). Neue Aufgaben schreibt jede Person mit ihrem eigenen Agenten im [Aufgaben-Format](docs/AUFGABEN-FORMAT.md) und lädt die Datei unter Material hoch. Autor und Agent stehen in der Quellenzeile jeder Aufgabe.
+- **Welche Aufgaben nutzen?** Unter Material wählt jede Person Autoren und Agenten ab, deren Aufgaben sie nicht lernen will.
+- **Sterne:** Nach dem Aufdecken kann man die Frage mit 1 bis 5 Sternen bewerten. Gut bewertete neue Aufgaben kommen zuerst dran.
+- **Korrekturen:** Admin und Autor korrigieren über „Stimmt nicht“ oder Konto → Aufgaben bearbeiten. Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
+- **Offline:** Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
+- **Web-App aktualisieren:** `npm run build`, dann `dist/pruefungsplaner.html` unter Konto → Web-App hochladen.
+
 ## Daten und Privatsphäre
 
-Eigene Lernzettel und Klausuren kommen **nie** ins Repo (siehe `.gitignore`). Sie werden in der App importiert und liegen nur im privaten Speicher der Claude-Seite (`data/users/<id>/…`), den nur du lesen kannst. Derselbe Speicher sorgt dafür, dass Handy und PC denselben Stand haben.
+Eigene Lernzettel und Klausuren kommen **nie** ins Repo (siehe `.gitignore`). Auf der Claude-Seite liegen sie im privaten Speicher (`data/users/<id>/…`), mit Server im eigenen Lernstand auf dem Server, den nur das eigene Konto liest.
 
 Im Repo steht nur ein **Grundbestand** (`src/data/basis.js`): rund 100 Karteikarten und Musteraufgaben, aus allgemein zugänglichem Fachwissen geschrieben. Werte mit dem Hinweis „mit Tabellenbuch abgleichen“ sollten gegen das eigene Tabellenbuch geprüft werden.
 
@@ -39,7 +57,10 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/data/curriculum.js` | Prüfungsbereiche, Gewichte, Lernfelder und Themen |
 | `src/data/basis.js` | Grundbestand an Lektionen, Karten, offenen Fragen; bekannte Fehler aus Lernzetteln |
 | `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
-| `src/store.js` | Speicher (Claude-Datenbank oder localStorage) |
+| `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
+| `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |
+| `src/importformat.js` | Aufgaben-Format einlesen und prüfen ([Beschreibung](docs/AUFGABEN-FORMAT.md), [Beispiel](docs/beispiel-aufgaben.json)) |
+| `electron/` | PC-App |
 | `src/ai.js` | Claude: Bewerten, Material auswerten, zweite Prüfung, Lücken füllen |
 | `src/extract.js` | Text aus PDF (pdf.js) und Word (mammoth), beide bei Bedarf von jsDelivr geladen |
 | `src/views/` | Oberfläche |

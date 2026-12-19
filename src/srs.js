@@ -137,6 +137,13 @@ function interleave(list) {
   return out;
 }
 
+// Qualität aus den Sternen der Nutzer (1 bis 5), vorsichtig gemittelt:
+// zwei gedachte 3-Sterne-Stimmen, damit eine einzelne Bewertung nicht alles umwirft.
+export function quality(it) {
+  const n = it.bewertungen || 0;
+  return n ? (2 * 3 + it.sterne * n) / (2 + n) : 3;
+}
+
 export function planRound(items, data, opts = {}, now = new Date()) {
   const newPerDay = opts.newPerDay ?? 12;
   const max = opts.max ?? 40;
@@ -157,9 +164,9 @@ export function planRound(items, data, opts = {}, now = new Date()) {
   }
   due.sort((a, b) => prio(b) * (1.1 - recall(data.state[b.id], now)) - prio(a) * (1.1 - recall(data.state[a.id], now)));
   // Neue: zuerst prüfungsstarke und schwache Lernfelder; je Lernfeld erst Multiple Choice
-  // zum Einstieg, dann Karten, dann offene Fragen.
+  // zum Einstieg, dann Karten, dann offene Fragen; innerhalb davon gut bewertete zuerst.
   const order = { mc: 0, card: 1, open: 2 };
-  fresh.sort((a, b) => prio(b) - prio(a) || order[a.type] - order[b.type]);
+  fresh.sort((a, b) => prio(b) - prio(a) || order[a.type] - order[b.type] || quality(b) - quality(a));
   const pickNew = interleave(fresh).slice(0, newLeft);
   const pickDue = due.slice(0, Math.max(0, max - pickNew.length));
   const round = interleave([...pickDue, ...pickNew]);
@@ -176,7 +183,8 @@ export function practiceSet(items, data, { lf, type, weak, kind, size = 20 }, no
       .filter((it) => data.state[it.id] && data.state[it.id].fsrs)
       .sort((a, b) => recall(data.state[a.id], now) - recall(data.state[b.id], now));
   } else {
-    list = [...list].sort(() => Math.random() - 0.5);
+    // zufällig, gut bewertete Aufgaben kommen eher dran
+    list = list.map((it) => [Math.random() * quality(it), it]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
   return list.slice(0, size);
 }

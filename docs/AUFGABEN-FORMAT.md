@@ -1,0 +1,218 @@
+# Aufgaben-Format für den Prüfungsplaner
+
+Mit diesem Format kann jede Person neue Aufgaben für den Prüfungsplaner erstellen, zum Beispiel mit dem eigenen KI-Agenten (Claude, ChatGPT, Gemini …) oder von Hand. Die fertige Datei lädst du in der App unter **Material → Aufgaben-Datei importieren** hoch. Mit Server-Konto landen die Aufgaben auf dem Server und alle können sie nutzen; ohne Server bleiben sie bei dir.
+
+Kurz:
+
+- Eine Datei ist **JSON** (UTF-8), Endung `.json`.
+- Gut bewertete Aufgaben (Sterne 1 bis 5, die alle mit Konto vergeben können) kommen beim Lernen zuerst dran.
+- Oben stehen **autor** (dein Name) und **agent** (womit die Aufgaben erstellt wurden). Beides erscheint bei jeder Aufgabe in der Quellenzeile, z. B. „Quelle: DGUV V 17 · Autor: Lea (ChatGPT)“.
+- Jede Aufgabe hat einen **typ**, ein Lernfeld **lf**, ein **thema**, eine **frage**, eine **antwort**, eine **erklaerung** und eine **quelle**.
+- Es gibt fünf Typen: **auswahl**, **karte**, **offen**, **rechnung** und **szenario**. Jede Aufgabe kann eine **grafik** haben.
+- In der App wählt jede Person unter **Material → Welche Aufgaben nutzen?**, wessen Aufgaben (Autor) und welche Agenten sie sehen will.
+
+Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.json).
+
+## Aufbau der Datei
+
+```json
+{
+  "format": "pruefungsplaner-aufgaben",
+  "version": 1,
+  "autor": "Lea",
+  "agent": "ChatGPT",
+  "titel": "Rigging und Anschlagmittel",
+  "aufgaben": [
+    { "id": "rig-001", "typ": "karte", "lf": "lf4", "thema": "Anschlagmittel und Ablegereife", "frage": "…", "antwort": "…", "erklaerung": "…", "quelle": "…" }
+  ]
+}
+```
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `format` | ja | immer `"pruefungsplaner-aufgaben"` |
+| `version` | ja | immer `1` |
+| `autor` | ja | Name der Person, die die Aufgaben erstellt hat (so wie im Prüfungsplaner-Konto) |
+| `agent` | ja | womit erstellt: `Claude`, `ChatGPT`, `Gemini`, `Copilot`, `Mensch` (von Hand) oder ein anderer Name |
+| `titel` | nein | kurzer Titel der Sammlung |
+| `aufgaben` | ja | Liste der Aufgaben |
+
+## Felder einer Aufgabe
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ohne `id` bildet die App eine aus der Frage. |
+| `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung` oder `szenario` (siehe unten) |
+| `lf` | ja | Lernfeld: `lf1` bis `lf11` oder `wiso` (auch `"LF 4"` oder `4` geht) |
+| `thema` | ja | ein Thema aus der Tabelle unten. Ein anderes Thema geht auch, wird aber beim Import angemerkt. |
+| `frage` | ja | die Aufgabe, so wie sie in der Prüfung stehen könnte. Mit allen Werten, die man zum Lösen braucht. |
+| `antwort` | ja | richtige Antwort bzw. Musterlösung. Bei Rechnungen mit Rechenweg und Einheit. |
+| `falsch` | bei `auswahl` | 2 bis 5 falsche, aber plausible Antworten |
+| `erklaerung` | empfohlen | 1 bis 3 Sätze: warum die Antwort stimmt, mit Beispiel aus der Praxis oder Merkhilfe |
+| `quelle` | empfohlen | woher das Wissen kommt: Norm/Gesetz mit Paragraf (z. B. „DGUV V 17 § 5“, „VStättVO § 7“), Lernzettel, Lehrbuch mit Seite |
+| `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
+| `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
+| `rechnen` | nein | `true`, wenn man für eine `karte` oder `offen` Stift und Papier braucht (bei `rechnung` automatisch) |
+| `autor`, `agent` | nein | nur wenn eine einzelne Aufgabe von jemand anderem stammt als die Datei |
+
+## Die Aufgabentypen
+
+### auswahl (Multiple Choice)
+
+Eine richtige Antwort, dazu 2 bis 5 falsche. Gut zum Einstieg in ein Thema. Die App mischt die Reihenfolge.
+
+```json
+{
+  "id": "rig-001", "typ": "auswahl", "lf": "lf4", "thema": "Anschlagmittel und Ablegereife",
+  "frage": "Wann ist eine Rundschlinge abzulegen?",
+  "antwort": "Wenn der Kern sichtbar ist oder das Etikett fehlt",
+  "falsch": ["Nach zwei Jahren Gebrauch", "Wenn sie nass geworden ist", "Wenn sie verschmutzt ist"],
+  "erklaerung": "Ohne lesbares Etikett ist die Tragfähigkeit unbekannt; ein sichtbarer Kern zeigt Schäden an der Schutzhülle.",
+  "quelle": "DGUV Regel 109-005"
+}
+```
+
+### karte (Karteikarte)
+
+Frage und kurze Antwort, man deckt die Antwort auf und bewertet sich selbst. Für Wissen, das man unterwegs ohne Stift lernen kann.
+
+### offen (offene Prüfungsfrage)
+
+Wie eine offene Frage in der schriftlichen Prüfung. Die `antwort` ist die Musterlösung, möglichst mit Punkten, z. B. „4 Punkte: …; 3 Punkte: …“.
+
+### rechnung (Rechenaufgabe)
+
+Wie `karte`, aber die App zeigt sie nicht im Unterwegs-Modus. Alle nötigen Werte stehen in der `frage`, die `antwort` enthält Rechenweg und Ergebnis mit Einheit. Wenn eine Formel aus der Tabelle passt, `formel` angeben.
+
+```json
+{
+  "id": "el-010", "typ": "rechnung", "lf": "lf1", "thema": "Elektrische Grundgrößen",
+  "frage": "Ein Verstärker nimmt an 230 V eine Leistung von 1,8 kW auf. Wie groß ist der Strom?",
+  "antwort": "I = P / U = 1800 W / 230 V ≈ 7,8 A",
+  "erklaerung": "Leistung durch Spannung ergibt den Strom. Zwei solche Verstärker passen noch an einen 16-A-Kreis.",
+  "quelle": "Formelsammlung Veranstaltungstechnik, Elektrische Leistung",
+  "formel": "leistung",
+  "grafik": { "typ": "kreis", "werte": { "U": "230 V", "P": "1,8 kW" } }
+}
+```
+
+### szenario (Situationsaufgabe)
+
+Eine Ausgangslage wie in der Prüfung, dazu mehrere Teilaufgaben. Jede Teilaufgabe hat einen eigenen `typ` (`auswahl`, `karte`, `offen` oder `rechnung`) mit `frage`, `antwort` usw. Die App zeigt die Ausgangslage über jeder Teilaufgabe. `lf` und `thema` gelten für alle Teilaufgaben; `quelle` und `grafik` auch, solange eine Teilaufgabe keine eigenen hat.
+
+```json
+{
+  "id": "sz-halle", "typ": "szenario", "lf": "lf10", "thema": "Drehstrom und Lastverteilung",
+  "ausgangslage": "Für eine Messe sollen 24 Scheinwerfer zu je 575 W an einem CEE 32 A Anschluss betrieben werden.",
+  "quelle": "DIN VDE 0100-711",
+  "teilaufgaben": [
+    { "typ": "rechnung", "frage": "Wie viel Leistung ist das insgesamt?", "antwort": "24 · 575 W = 13,8 kW", "formel": "leistung" },
+    { "typ": "offen", "frage": "Wie verteilen Sie die Scheinwerfer auf die Außenleiter? Begründen Sie.", "antwort": "Je 8 Scheinwerfer auf L1, L2, L3 (je 4,6 kW, ca. 20 A), damit die Last symmetrisch ist und der Neutralleiter entlastet wird." }
+  ]
+}
+```
+
+## Grafik
+
+Zwei Möglichkeiten:
+
+**1. Eingebautes Schaubild** mit Werten aus der Aufgabe: `"grafik": { "typ": "kreis", "werte": { "U": "230 V", "I": "4,35 A" } }`. Wichtig: **nur Werte eintragen, die auch in der Frage stehen**. Das gesuchte Ergebnis darf nie in der Grafik stehen.
+
+| typ | zeigt | mögliche werte |
+|---|---|---|
+| `kreis` | Stromkreis mit Quelle und Verbraucher | `U`, `I`, `P`, `R` |
+| `reihe` | Reihenschaltung zweier Widerstände | `R1`, `R2` |
+| `parallel` | Parallelschaltung zweier Widerstände | `R1`, `R2` |
+| `leitung` | Leitung mit Länge und Querschnitt | `l`, `A`, `I` |
+| `drehstrom` | CEE-Drehstromanschluss L1, L2, L3, N | `I` (Anschluss, z. B. „32 A“) |
+| `schleife` | Fehlerschleife mit Leitungsschutzschalter | `I` (Schalter, z. B. „B16“) |
+| `licht` | Scheinwerfer und Fläche im Abstand r | `I` (Lichtstärke), `r` |
+| `dmx` | DMX-Kette mit Geräten | `s` (Startadresse), `ch` (Kanäle je Gerät) |
+| `projektion` | Projektor und Leinwand | `w` (Bildbreite), `t` (Throw Ratio) |
+| `traverse` | Traverse auf zwei Auflagern mit Last | `F`, `a` (Abstand Last–A), `l` (Länge) |
+| `anschlag` | Zweistrang-Anschlag mit Winkel | `G` (Last), `b` (Winkel β) |
+| `flaschenzug` | Flaschenzug | `G` (Last), `n` (tragende Stränge) |
+| `delay` | Lautsprecher und Delay-Line im Abstand | `s` (Abstand) |
+| `pegel` | Pegel über Entfernung | `L1` (Pegel in 1 m), `r2` (Entfernung) |
+
+**2. Eigenes SVG**: `"grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 150\">…</svg>" }`. Nur reines SVG mit Formen und Text, ohne Skripte, Links oder eingebettete Bilder (sonst lehnt die App die Grafik ab). Höchstens 100 KB. Auch hier: keine Lösung in der Grafik.
+
+## Lernfelder und Themen
+
+| lf | Lernfeld | Themen (Wert für "thema") |
+|---|---|---|
+| `lf1` | LF 1 Geräte und Bauelemente bereitstellen | Elektrische Grundgrößen; Reihen- und Parallelschaltung; Leitungen und Steckverbinder; Audiosignale und Kabel; Optik und Scheinwerfertypen |
+| `lf2` | LF 2 Geräte prüfen und warten | Gefahren des Stroms; Schutzmaßnahmen; Fehlerstromschutz (RCD); Prüfung ortsveränderlicher Geräte; Wartung und Dokumentation |
+| `lf3` | LF 3 Veranstaltungsstätten beurteilen | Versammlungsstättenverordnung; Rettungswege; Brandschutz; Bühnen und Szenenflächen; Sicherheitsbeleuchtung |
+| `lf4` | LF 4 Anlagen auf- und abbauen | Anschlagmittel und Ablegereife; Leitern und Arbeiten in der Höhe; Lagern und Verladen; Ablauf von Auf- und Abbau; Persönliche Schutzausrüstung |
+| `lf5` | LF 5 Beleuchtungstechnik | Lichttechnische Größen; Leuchtmittel und Farbe; Dimmer; DMX und Steuerung; Lichtgestaltung |
+| `lf6` | LF 6 Medientechnik | Digitalisierung; Projektion; Kamera und Video; Netzwerk; Signalübertragung |
+| `lf7` | LF 7 Bühnentechnik | Obermaschinerie; Kettenzüge; Kräfte und Hebel; Bridle und Traversen; Untermaschinerie und Podeste |
+| `lf8` | LF 8 Beschallungstechnik | Akustische Grundlagen; Pegel und Dezibel; Mikrofone und Funk; Dynamikbearbeitung; Lautsprechersysteme und Lärmschutz |
+| `lf9` | LF 9 Veranstaltungen organisatorisch planen | Projektplanung und Gantt; Kalkulation und Angebot; Personalplanung; Transport und Logistik; Produktionsablauf |
+| `lf10` | LF 10 Veranstaltungen technisch planen | Leistungsarten; Drehstrom und Lastverteilung; Leitungsdimensionierung; Spannungsfall; Errichtungsprüfung |
+| `lf11` | LF 11 Veranstaltungen sicherheitstechnisch planen | Arbeitsschutzrecht; Gefährdungsbeurteilung; Verantwortung und Delegation; Unterweisung; Sicherheitskonzept |
+| `wiso` | WiSo Wirtschafts- und Sozialkunde | Ausbildungsvertrag und BBiG; Arbeitszeit und Jugendschutz; Verträge und Geschäftsfähigkeit; Betriebsrat und Tarifrecht; Sozialversicherung |
+
+## Formeln (Wert für „formel“)
+
+Die Seitenzahlen trägt jede Person in der App für ihre Formelsammlung ein (Grossigk/Krienelke, „Veranstaltungstechnik – Formeln und Tabellen“).
+
+| formel | Name | Formel |
+|---|---|---|
+| `leistung` | Elektrische Leistung | P = U · I |
+| `ohm` | Ohmsches Gesetz | U = R · I |
+| `parallel` | Parallelschaltung | 1/R = 1/R₁ + 1/R₂ |
+| `reihe` | Reihenschaltung | R = R₁ + R₂ |
+| `strom1` | Strom bei Wechselstrom | I = P / (U · cos φ) |
+| `drehstrom` | Leistung bei Drehstrom | P = √3 · U · I · cos φ |
+| `lastverteilung` | Lastverteilung auf drei Phasen | I je Außenleiter = P je Außenleiter / 230 V |
+| `du1` | Spannungsfall Wechselstrom | ΔU = 2 · l · I · cos φ / (κ · A) |
+| `du3` | Spannungsfall Drehstrom | ΔU = √3 · l · I · cos φ / (κ · A) |
+| `zs` | Abschaltbedingung Schleifenimpedanz | Z_s · I_a ≤ U₀ |
+| `e-dist` | Photometrisches Entfernungsgesetz | E = I / r² |
+| `e-flux` | Beleuchtungsstärke aus Lichtstrom | E = Φ / A |
+| `dmx` | DMX-Startadressen | nächste Adresse = Start + Kanalzahl |
+| `throw` | Projektionsabstand | Abstand = Bildbreite · Projektionsverhältnis |
+| `hosts` | Hosts im Subnetz | Hosts = 2^(32 − Präfix) − 2 |
+| `datenrate` | Datenrate Audio | Datenrate = Abtastrate · Bittiefe · Kanäle |
+| `auflager` | Auflagerkräfte | F_A = F · b / l, F_B = F · a / l |
+| `flaschenzug` | Flaschenzug | F = G / n |
+| `anschlag` | Kraft im Anschlagstrang | F_Strang = G / (n · cos β) |
+| `rettungsweg` | Rettungswegbreite | Breite = Personen / 200 · 1,20 m (in 0,60-m-Schritten) |
+| `wellenlaenge` | Wellenlänge | λ = c / f |
+| `laufzeit` | Laufzeit / Delay | t = s / c |
+| `pegel-abstand` | Pegelabfall über Entfernung | L₂ = L₁ − 20 · log(r₂ / r₁) |
+| `kompressor` | Kompressor | Ausgang über Threshold = Eingang über Threshold / Ratio |
+| `kalkulation` | Angebotskalkulation | Selbstkosten · (1 + Gewinn) · (1 + USt) |
+
+## Prompt für deinen Agenten
+
+Kopiere diesen Text in Claude, ChatGPT oder einen anderen Agenten, hänge dein Material an (Lernzettel, Arbeitsblatt, Foto) und ersetze die Angaben in eckigen Klammern. Den Text gibt es in der App auch mit einem Klick zum Kopieren (Material → Aufgaben-Datei importieren → Prompt kopieren). Die Liste der Lernfelder, Themen, Formeln und Grafiken oben gehört dazu: Gib dem Agenten am besten diese ganze Datei mit.
+
+```text
+Du erstellst Übungsaufgaben für die IHK-Abschlussprüfung „Fachkraft für Veranstaltungstechnik“.
+Halte dich genau an das Format „pruefungsplaner-aufgaben“ Version 1 aus der angehängten Beschreibung (AUFGABEN-FORMAT.md).
+
+Autor: [dein Name]
+Agent: [Claude / ChatGPT / Gemini / …]
+Thema/Material: [z. B. die angehängten Lernzettel zu LF 4 Rigging]
+Anzahl: [z. B. 4 auswahl, 6 karte, 3 rechnung, 2 offen, 1 szenario]
+
+Regeln:
+- Nur fachlich sichere Inhalte. Normen, Grenzwerte und Formeln nur, wenn du sicher bist; sonst weglassen.
+- Jede Aufgabe mit lf und thema aus den Tabellen, mit erklaerung (1 bis 3 Sätze mit Praxisbezug) und quelle (Norm mit Paragraf, Lernzettel oder Lehrbuch).
+- Rechnungen: alle Werte in der Frage, Rechenweg mit Einheiten in der Antwort, formel aus der Tabelle, wenn eine passt.
+- Grafiken nur mit Werten, die in der Frage stehen; nie das Ergebnis.
+- Jede Aufgabe bekommt eine eindeutige id mit Kürzel und Nummer, z. B. rig-001.
+- Gib nur das JSON aus, ohne Text davor oder danach.
+```
+
+## Prüfen vor dem Hochladen
+
+Die App prüft die Datei beim Import und zeigt Fehler (Aufgabe wird nicht übernommen) und Hinweise (wird übernommen, sollte aber verbessert werden) mit der Nummer der Aufgabe. Typische Fehler:
+
+- `auswahl` mit weniger als zwei falschen Antworten
+- `lf` falsch geschrieben, z. B. `LF4a`
+- Text vor oder nach dem JSON (Agenten schreiben gern „Hier ist die Datei:“ davor)
+- dieselbe `id` doppelt

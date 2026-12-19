@@ -24,6 +24,7 @@ const options = {
   format: 'iife',
   target: ['es2020'],
   jsx: 'automatic',
+  loader: { '.md': 'text' },
   write: false,
   outdir: 'dist',
   define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"' },

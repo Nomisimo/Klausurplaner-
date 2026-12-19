@@ -29,8 +29,35 @@ export function Today({ ctx }) {
     .sort((a, b) => fstats[a.id].ready - fstats[b.id].ready)
     .slice(0, 3);
 
+  const korrigiert = data.settings.korrigiert || [];
+
   return (
     <div className="stack-v">
+      {korrigiert.length > 0 && (
+        <div className="modal-bg">
+          <div className="modal" role="dialog" aria-labelledby="korr-h">
+            <h2 id="korr-h">
+              {korrigiert.length === 1 ? 'Eine Aufgabe wurde korrigiert' : `${korrigiert.length} Aufgaben wurden korrigiert`}
+            </h2>
+            <p className="muted">Dein Lernstand dazu fängt wieder bei 0 an, damit du die richtige Fassung lernst.</p>
+            <ul>
+              {korrigiert.map((k, i) => (
+                <li key={i}>
+                  <b>{k.q}</b>
+                  {k.notiz && <div className="muted">{k.notiz}</div>}
+                  <small className="muted">
+                    {k.von ? k.von + ', ' : ''}
+                    {new Date(k.zeit).toLocaleDateString('de-DE')}
+                  </small>
+                </li>
+              ))}
+            </ul>
+            <button className="primary" autoFocus onClick={() => ctx.store.putSettings({ korrigiert: [] })}>
+              Verstanden
+            </button>
+          </div>
+        </div>
+      )}
       <Card className="hero">
         <div className="count">
           <b>{days > 0 ? days : 0}</b>

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb } from 'lucide-react';
+import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Diagram } from './Diagram.jsx';
+import { herkunft } from '../importformat.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -114,10 +115,27 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     next();
   }
 
-  function correct(q, a) {
+  async function correct(q, a, { notiz = '', zuruecksetzen = true, melden = '' } = {}) {
     const patch = { q, a };
     if (it.type === 'mc') patch.options = [a, ...it.options.filter((o) => o !== it.a)];
-    if (it.src === 'gen') {
+    if (it.server && store.darfAendern(it)) {
+      // zentral korrigieren: alle bekommen die neue Fassung
+      const auto = [it.q !== q ? 'Frage geändert' : '', it.a !== a ? `Lösung: „${it.a}“ → „${a}“` : ''].filter(Boolean).join('; ');
+      try {
+        await store.korrigiere(it.id, patch, { notiz: [notiz, auto].filter(Boolean).join(' · '), zuruecksetzen });
+      } catch (e) {
+        setErr(e.message);
+        return;
+      }
+    } else if (it.server) {
+      // Meldung an Admin und Autor, bis dahin nur für mich korrigiert
+      try {
+        await store.melden(it, [melden, it.q !== q ? `Frage besser: ${q}` : '', it.a !== a ? `Lösung besser: ${a}` : ''].filter(Boolean).join('\n'));
+      } catch (e) {
+        setErr(e.message);
+      }
+      if (it.q !== q || it.a !== a) store.put('state', sid, { ...(st || {}), override: patch });
+    } else if (it.src === 'gen') {
       /* Zufallsaufgabe: nur hier korrigieren */
     } else if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: patch });
     else store.put('cards', it.id, { ...data.cards[it.id], ...patch, edited: true });
@@ -190,8 +208,19 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           )}
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
         </div>
+        {it.kontext && (
+          <div className="kontext">
+            <b>Ausgangslage</b>
+            <p className="pre">{it.kontext}</p>
+          </div>
+        )}
         <h1 className="q">{it.q}</h1>
         {diagram && it.dd && <Diagram type={diagram} data={it.dd} />}
+        {it.bild && (
+          <figure className="diagram">
+            <img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.bild)} alt="Grafik zur Aufgabe" />
+          </figure>
+        )}
 
         {it.type === 'mc' && (
           <div className="mc">
@@ -297,7 +326,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 </p>
               )}
               <p className="src">
-                {it.src === 'basis' && `Quelle: ${it.quelle || 'Grundbestand'}`}
+                {it.src === 'basis' && !it.autor && `Quelle: ${it.quelle || 'Grundbestand'}`}
+                {(it.src === 'import' || (it.src === 'basis' && it.autor)) && herkunft(it)}
                 {it.src === 'material' && `Quelle: dein Material${srcName ? ' „' + srcName + '“' : ''}${it.quelle ? ', ' + it.quelle : ''}`}
                 {it.src === 'ki' && `Von Claude erzeugt, bitte gegenprüfen${it.quelle ? ' · Quelle laut Claude: ' + it.quelle : ''}`}
                 {it.src === 'gen' && 'Zufallswerte, Lösung vom Code gerechnet'}
@@ -306,6 +336,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
               </p>
             </div>
+            {it.server && <Stars it={it} mine={store.meineSterne[it.id] || 0} onRate={(n) => store.bewerten(it.id, n).catch((e) => setErr(e.message))} />}
             <p className="rate-cap">Wie gut wusstest du es? Darunter steht, wann die Aufgabe wiederkommt.</p>
             <div className="rate">
               {RATINGS.map((x) => (
@@ -321,18 +352,48 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
         <button className="link flag" onClick={() => setFlagging((v) => !v)}>
           <Flag size={16} /> Stimmt nicht
         </button>
-        {flagging && <FlagBox item={it} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />}
+        {flagging && (
+          <FlagBox item={it} mode={!it.server ? 'local' : store.darfAendern(it) ? 'central' : 'report'} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />
+        )}
       </div>
     </div>
   );
 }
 
-function FlagBox({ item, onHide, onSave, onCancel }) {
+// Sterne für die Qualität der Frage, freiwillig. Gleicher Stern noch einmal nimmt die Bewertung zurück.
+function Stars({ it, mine, onRate }) {
+  return (
+    <div className="stars">
+      <span className="muted">Wie gut ist die Frage?</span>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} className={'star' + (n <= mine ? ' on' : '')} aria-label={`${n} Sterne`} onClick={() => onRate(n === mine ? 0 : n)}>
+          <Star size={20} />
+        </button>
+      ))}
+      {it.bewertungen ? (
+        <small className="muted">
+          Ø {String(it.sterne).replace('.', ',')} aus {it.bewertungen} {it.bewertungen === 1 ? 'Bewertung' : 'Bewertungen'}
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+function FlagBox({ item, mode, onHide, onSave, onCancel }) {
   const [q, setQ] = useState(item.q);
   const [a, setA] = useState(item.a);
+  const [notiz, setNotiz] = useState('');
+  const [reset, setReset] = useState(true);
+  const changed = q.trim() !== item.q || a.trim() !== item.a;
   return (
     <div className="flagbox">
-      <p>Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.</p>
+      <p>
+        {mode === 'central'
+          ? 'Deine Korrektur gilt für alle. Bei einer inhaltlichen Korrektur fängt der Lernstand zu dieser Aufgabe bei allen wieder bei 0 an, und sie sehen einen kurzen Hinweis.'
+          : mode === 'report'
+            ? 'Was stimmt nicht? Deine Meldung geht an den Admin und an die Person, die die Aufgabe hochgeladen hat. Deine Korrektur gilt sofort für dich.'
+            : 'Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.'}
+      </p>
       <label>
         Frage
         <textarea id="fix-q" rows={2} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -341,11 +402,27 @@ function FlagBox({ item, onHide, onSave, onCancel }) {
         Antwort
         <textarea id="fix-a" rows={3} value={a} onChange={(e) => setA(e.target.value)} />
       </label>
+      {mode !== 'local' && (
+        <label>
+          {mode === 'central' ? 'Notiz für den Hinweis (optional)' : 'Was ist falsch?'}
+          <textarea id="fix-note" rows={2} value={notiz} onChange={(e) => setNotiz(e.target.value)} />
+        </label>
+      )}
+      {mode === 'central' && (
+        <label className="check">
+          <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
+          <span>Inhaltliche Korrektur: Lernstand bei allen zurücksetzen (aus bei reinen Tippfehlern)</span>
+        </label>
+      )}
       <div className="actions">
-        <button className="primary" onClick={() => onSave(q.trim(), a.trim())} disabled={!q.trim() || !a.trim()}>
-          <Check size={18} /> Korrektur speichern
+        <button
+          className="primary"
+          onClick={() => onSave(q.trim(), a.trim(), { notiz: notiz.trim(), zuruecksetzen: reset, melden: notiz.trim() })}
+          disabled={!q.trim() || !a.trim() || (mode === 'report' ? !changed && !notiz.trim() : mode === 'central' && !changed)}
+        >
+          <Check size={18} /> {mode === 'report' ? 'Melden' : 'Korrektur speichern'}
         </button>
-        <button onClick={onHide}>Aufgabe ausblenden</button>
+        <button onClick={onHide}>Für mich ausblenden</button>
         <button className="link" onClick={onCancel}>
           Abbrechen
         </button>

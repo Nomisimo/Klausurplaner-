@@ -1,10 +1,15 @@
-// Speicher: Claude-Datenbank (geräteübergreifend, privat je Person) mit
-// Rückfall auf localStorage, wenn die Seite außerhalb von Claude läuft.
-// Pfade: data/users/<uid>/settings (Dokument) und
-//        data/users/<uid>/lists/<liste>/<id> (eine Datei je Eintrag).
+// Speicher, je nachdem wo die App läuft:
+// - server: Planer-Server mit Konto (Web-App unter /lernen, PC-App). Aufgaben und Lernstand zentral.
+// - db: Claude-Seite, Claude-Datenbank privat je Person
+//   (data/users/<uid>/settings und data/users/<uid>/lists/<liste>/<id>).
+// - local: nur dieser Browser (localStorage).
+// - login: Server bekannt, aber noch nicht angemeldet.
+import { api, serverUrl, token, wantsLocal, desktop, forgetToken } from './server-api.js';
 
 export const LISTS = ['state', 'cards', 'lessons', 'materials', 'days'];
 const LS_KEY = 'pruefungsplaner:v1';
+const CACHE_KEY = 'pruefungsplaner:server-cache:';
+const POLL_MS = 30000;
 
 function emptyData() {
   return { settings: {}, ...Object.fromEntries(LISTS.map((l) => [l, {}])) };
@@ -13,7 +18,13 @@ function emptyData() {
 export class Store {
   constructor() {
     this.data = emptyData();
-    this.mode = 'loading'; // loading | db | local
+    this.mode = 'loading'; // loading | login | server | db | local
+    this.tasks = null; // Aufgaben vom Server (nur im Server-Modus)
+    this.korrekturen = [];
+    this.meineSterne = {};
+    this.konto = null;
+    this.pending = new Map();
+    this.pendingSettings = false;
     this.note = '';
     this.listeners = new Set();
     this.queues = new Map();
@@ -32,7 +43,14 @@ export class Store {
 
   async start() {
     const c = typeof window !== 'undefined' ? window.claude : null;
-    if (!c || !c.use) return this.startLocal('');
+    if (!c || !c.use) {
+      if ((serverUrl() || desktop) && !wantsLocal()) {
+        if (serverUrl() && token()) return this.startServer();
+        this.mode = 'login';
+        return this.emit();
+      }
+      return this.startLocal('');
+    }
     const timeout = new Promise((r) => setTimeout(() => r('timeout'), 15000));
     const db = await Promise.race([c.use('db'), timeout]);
     const user = db && db !== 'timeout' ? await c.use('user') : null;
@@ -127,6 +145,7 @@ export class Store {
     this.data[list] = { ...this.data[list], [id]: { ...body, id } };
     this.emit();
     if (this.mode === 'db') return this.queue(`${list}/${id}`, () => this.listsDoc.collection(list).doc(id).set(body));
+    if (this.mode === 'server') return this.push(list, id, body);
     this.saveLocal();
     return Promise.resolve();
   }
@@ -137,6 +156,7 @@ export class Store {
     this.data[list] = cur;
     this.emit();
     if (this.mode === 'db') return this.queue(`${list}/${id}`, () => this.listsDoc.collection(list).doc(id).delete());
+    if (this.mode === 'server') return this.push(list, id, null);
     this.saveLocal();
     return Promise.resolve();
   }
@@ -146,8 +166,239 @@ export class Store {
     this.emit();
     const body = JSON.parse(JSON.stringify(this.data.settings));
     if (this.mode === 'db') return this.queue('settings', () => this.settingsRef.set(body));
+    if (this.mode === 'server') {
+      this.pendingSettings = true;
+      return this.schedule();
+    }
     this.saveLocal();
     return Promise.resolve();
+  }
+
+  // ---------- Server-Modus ----------
+
+  async startServer() {
+    this.mode = 'server';
+    try {
+      const [ich, f, a] = await Promise.all([api('GET', '/api/lernen/ich'), api('GET', '/api/lernen/fortschritt'), api('GET', '/api/lernen/aufgaben')]);
+      this.konto = ich.konto;
+      this.applyFortschritt(f);
+      this.setTasks(a);
+      this.note = '';
+    } catch (e) {
+      if (e.status === 401) {
+        forgetToken();
+        this.mode = 'login';
+        this.loginNote = 'Bitte neu anmelden.';
+        return this.emit();
+      }
+      const c = this.readCache();
+      if (!c) {
+        this.mode = 'login';
+        this.loginNote = e.message;
+        return this.emit();
+      }
+      Object.assign(this, { konto: c.konto, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
+      for (const p of c.pending || []) this.pending.set(`${p.liste}/${p.id}`, p);
+      this.pendingSettings = !!c.pendingSettings;
+      this.note = 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
+      this.schedule(5000);
+    }
+    this.timer = setInterval(() => this.sync(), POLL_MS);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.sync());
+    this.emit();
+  }
+
+  applyFortschritt(f) {
+    this.rev = f.rev;
+    const lists = f.lists || {};
+    this.data = { settings: { ...(f.settings || {}) }, ...Object.fromEntries(LISTS.map((l) => [l, { ...(lists[l] || {}) }])) };
+    // eigene, noch nicht gesendete Änderungen obendrauf
+    for (const p of this.pending.values()) {
+      if (p.wert === null) delete this.data[p.liste][p.id];
+      else this.data[p.liste][p.id] = { ...p.wert, id: p.id };
+    }
+  }
+
+  setTasks(a) {
+    this.taskStand = a.stand;
+    this.tasks = (a.aufgaben || []).map((t) => ({ ...t, server: true }));
+    this.korrekturen = a.korrekturen || [];
+    this.meineSterne = a.meineSterne || {};
+    this.checkCorrections();
+  }
+
+  // Korrigierte Aufgaben: Lernstand auf 0 und Hinweis merken (in den Einstellungen,
+  // damit andere Geräte nicht noch einmal zurücksetzen und der Hinweis bis zum Bestätigen bleibt).
+  checkCorrections() {
+    const seen = this.data.settings.taskVersions;
+    const next = {};
+    const reset = [];
+    for (const t of this.tasks) {
+      next[t.id] = t.version;
+      if (seen && seen[t.id] && t.version > seen[t.id]) reset.push(t);
+    }
+    const changed = !seen || Object.keys(next).length !== Object.keys(seen).length || Object.keys(next).some((k) => next[k] !== seen[k]);
+    if (!changed) return;
+    for (const t of reset) {
+      const sid = t.stateId || t.id;
+      if (this.data.state[sid]) this.del('state', sid);
+    }
+    const notes = reset.map((t) => {
+      const k = [...this.korrekturen].reverse().find((x) => x.id === t.id && x.version === t.version);
+      return { id: t.id, q: t.q, notiz: k ? k.notiz : '', von: k ? k.von : '', zeit: k ? k.zeit : new Date().toISOString() };
+    });
+    this.putSettings({ taskVersions: next, ...(notes.length ? { korrigiert: [...(this.data.settings.korrigiert || []), ...notes].slice(-50) } : {}) });
+  }
+
+  push(liste, id, wert) {
+    this.pending.set(`${liste}/${id}`, { liste, id, wert });
+    return this.schedule();
+  }
+
+  schedule(ms = 800) {
+    clearTimeout(this.flushTimer);
+    this.flushTimer = setTimeout(() => this.flush(), ms);
+    this.writeCache();
+    return Promise.resolve();
+  }
+
+  async flush() {
+    if (this.inflight || (!this.pending.size && !this.pendingSettings)) return;
+    const batch = [...this.pending.values()];
+    const withSettings = this.pendingSettings;
+    this.pending.clear();
+    this.pendingSettings = false;
+    this.inflight = true;
+    try {
+      const body = { aenderungen: batch.map((p) => ({ liste: p.liste, id: p.id, wert: p.wert })) };
+      if (withSettings) body.settings = JSON.parse(JSON.stringify(this.data.settings));
+      const r = await api('POST', '/api/lernen/fortschritt', body);
+      const others = r.rev !== (this.rev || 0) + 1;
+      this.rev = r.rev;
+      if (this.note.startsWith('Offline')) this.note = '';
+      this.inflight = false;
+      if (others) this.sync(true);
+    } catch (e) {
+      // zurücklegen, neuere Änderungen gehen vor
+      for (const p of batch) if (!this.pending.has(`${p.liste}/${p.id}`)) this.pending.set(`${p.liste}/${p.id}`, p);
+      if (withSettings) this.pendingSettings = true;
+      this.inflight = false;
+      if (e.status === 401) return this.expired();
+      this.note = e.status === 413 ? e.message : 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
+      this.schedule(15000);
+    }
+    this.emit();
+    if (this.pending.size || this.pendingSettings) this.schedule();
+    else this.writeCache();
+  }
+
+  // Auf Änderungen anderer Geräte und neue/korrigierte Aufgaben prüfen.
+  async sync(force) {
+    if (this.mode !== 'server' || this.syncing) return;
+    this.syncing = true;
+    try {
+      const st = await api('GET', '/api/lernen/stand');
+      let changed = false;
+      if (st.aufgaben !== this.taskStand) {
+        this.setTasks(await api('GET', '/api/lernen/aufgaben'));
+        changed = true;
+      }
+      if ((force || st.fortschritt !== this.rev) && !this.pending.size && !this.pendingSettings && !this.inflight) {
+        this.applyFortschritt(await api('GET', '/api/lernen/fortschritt'));
+        this.checkCorrections();
+        changed = true;
+      }
+      if (this.note.startsWith('Offline') && !this.pending.size) {
+        this.note = '';
+        changed = true;
+      }
+      if (changed) {
+        this.emit();
+        this.writeCache();
+      }
+    } catch (e) {
+      if (e.status === 401) this.expired();
+    } finally {
+      this.syncing = false;
+    }
+  }
+
+  expired() {
+    forgetToken();
+    clearInterval(this.timer);
+    this.mode = 'login';
+    this.loginNote = 'Die Anmeldung ist abgelaufen. Bitte neu anmelden.';
+    this.emit();
+  }
+
+  readCache() {
+    try {
+      const keys = Object.keys(localStorage).filter((k) => k.startsWith(CACHE_KEY));
+      const raw = keys.length === 1 ? localStorage.getItem(keys[0]) : null;
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  writeCache() {
+    if (this.mode !== 'server' || !this.konto) return;
+    clearTimeout(this.cacheTimer);
+    this.cacheTimer = setTimeout(() => {
+      try {
+        for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY) && k !== CACHE_KEY + this.konto.id) localStorage.removeItem(k);
+        localStorage.setItem(
+          CACHE_KEY + this.konto.id,
+          JSON.stringify({ konto: this.konto, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
+        );
+      } catch (e) {
+        /* Speicher voll: Server hat ohnehin alles */
+      }
+    }, 1000);
+  }
+
+  clearCache() {
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY)) localStorage.removeItem(k);
+    } catch (e) {
+      /* egal */
+    }
+  }
+
+  // Aufgabe auf dem Server ändern (Admin oder wer sie hochgeladen hat).
+  async korrigiere(id, aufgabe, { notiz = '', zuruecksetzen = true } = {}) {
+    const t = await api('PUT', '/api/lernen/aufgaben/' + encodeURIComponent(id), { aufgabe, notiz, zuruecksetzen });
+    await this.sync();
+    return t;
+  }
+
+  async melden(it, text) {
+    return api('POST', '/api/lernen/meldungen', { aufgabe: it.id, q: it.q, text });
+  }
+
+  async bewerten(id, sterne) {
+    const alt = this.meineSterne[id];
+    this.meineSterne = { ...this.meineSterne, [id]: sterne || undefined };
+    this.emit();
+    try {
+      const t = await api('POST', '/api/lernen/aufgaben/' + encodeURIComponent(id) + '/bewertung', { sterne });
+      this.tasks = this.tasks.map((x) => (x.id === id ? { ...t, server: true } : x));
+      this.emit();
+    } catch (e) {
+      this.meineSterne = { ...this.meineSterne, [id]: alt };
+      this.emit();
+      throw e;
+    }
+  }
+
+  async importieren(items) {
+    const r = await api('POST', '/api/lernen/aufgaben/import', { aufgaben: items });
+    await this.sync();
+    return r;
+  }
+
+  darfAendern(t) {
+    return !!(this.konto && t && t.server && (this.konto.rolle === 'admin' || t.vonId === this.konto.id));
   }
 }
 

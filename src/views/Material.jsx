@@ -6,6 +6,8 @@ import { extract, chunkText, fileKind } from '../extract.js';
 import { newId } from '../store.js';
 import { Card } from './ui.jsx';
 import { FormulaBook } from './FormulaBook.jsx';
+import { ImportCard, TaskChoice } from './Aufgaben.jsx';
+import { setLocal } from '../server-api.js';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
@@ -151,12 +153,33 @@ export function Material({ ctx }) {
   return (
     <div className="stack-v">
       <h1 className="page">Material</h1>
+      <ImportCard ctx={ctx} />
+      <TaskChoice ctx={ctx} />
+      {store.mode === 'local' && (
+        <Card>
+          <h2>Mit Server verbinden</h2>
+          <p className="muted">Mit einem Konto auf dem Planer-Server hast du am Handy, im Browser und am PC denselben Stand und die gemeinsamen Aufgaben.</p>
+          <button
+            onClick={() => {
+              setLocal(false);
+              store.mode = 'login';
+              store.emit();
+            }}
+          >
+            Anmelden
+          </button>
+        </Card>
+      )}
       <Card>
-        <h2>Lernzettel importieren</h2>
+        <h2>Lernzettel mit Claude auswerten</h2>
         <p className="muted">
           Fotos, PDFs, Word-Dateien oder Text, auch viele auf einmal (z. B. alle Arbeitsblätter aus Moodle). Claude ordnet es einem Lernfeld zu, macht eine Lektion und Aufgaben daraus und prüft sie ein zweites Mal. Du bestätigst vor dem Speichern. Alles bleibt in deinem privaten Speicher dieser Seite.
         </p>
-        {hasAi === false && <p className="error">Claude ist hier nicht verfügbar. Import funktioniert nur, wenn die App als Claude-Seite geöffnet ist.</p>}
+        {hasAi === false && (
+          <p className="error">
+            Das geht nur, wenn die App als Claude-Seite geöffnet ist. Sonst: Gib deine Lernzettel mit dem Prompt oben deinem eigenen Agenten und lade die Datei bei „Aufgaben-Datei importieren“ hoch.
+          </p>
+        )}
         <div className="form">
           <label className="file">
             <Upload size={18} /> {files.length > 1 ? `${files.length} Dateien gewählt` : files.length ? files[0].name : 'Dateien wählen (auch mehrere)'}

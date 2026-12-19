@@ -64,3 +64,13 @@ test('Unterwegs-Modus lässt Rechenaufgaben weg, Einstieg mit Multiple Choice', 
   for (const it of r.round) if (!first.has(it.lf)) first.set(it.lf, it.type);
   assert.ok([...first.values()].every((t) => t === 'mc'));
 });
+
+test('Gut bewertete neue Aufgaben kommen zuerst', async () => {
+  const { planRound, quality } = await import('../src/srs.js');
+  const mk = (id, sterne, n) => ({ id, type: 'card', lf: 'lf5', topic: 'DMX und Steuerung', q: id, a: 'x', sterne, bewertungen: n });
+  const items = [mk('schlecht', 1, 4), mk('neutral'), mk('gut', 5, 3)];
+  const data = { state: {}, days: {}, settings: {} };
+  assert.deepEqual(planRound(items, data, { newPerDay: 3 }).round.map((i) => i.id), ['gut', 'neutral', 'schlecht']);
+  assert.equal(quality(mk('x')), 3);
+  assert.ok(quality(mk('y', 5, 1)) < 4);
+});
