@@ -20,3 +20,32 @@ jobs:
           ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
       - run: npm test
       - run: npm run build
+
+  # Die Mac-App wirklich starten: läuft sie nach 20 Sekunden noch, ist sie nicht abgestürzt.
+  mac-start:
+    name: Mac-App startet (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Apple Silicon
+            os: macos-latest
+            arch: --arm64
+          - name: Intel
+            os: macos-15-intel
+            arch: --x64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --mac ${{ matrix.arch }} --dir --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: App starten
+        shell: bash
+        run: scripts/mac-start-test.sh

@@ -69,6 +69,11 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       # Jeder Mac-Job darf genau ein DMG liefern, sonst überschreiben sich gleichnamige Dateien.
+      - name: Mac-App startet
+        if: runner.os == 'macOS'
+        shell: bash
+        run: scripts/mac-start-test.sh
+
       - name: DMG prüfen
         if: runner.os == 'macOS'
         shell: bash
