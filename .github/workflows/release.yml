@@ -32,12 +32,12 @@ jobs:
             args: --win --x64
           - name: macOS Apple Silicon
             os: macos-latest
-            args: --mac --arm64
+            args: --mac --arm64 -c.productName=Pruefungsplaner
           # Intel-DMG auf einem Intel-Runner bauen: dort entsteht ein HFS+-Image,
           # das auch ältere macOS-Versionen öffnen.
           - name: macOS Intel
             os: macos-15-intel
-            args: --mac --x64
+            args: --mac --x64 -c.productName=Pruefungsplaner
     steps:
       - uses: actions/checkout@v4
 
@@ -69,6 +69,11 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       # Jeder Mac-Job darf genau ein DMG liefern, sonst überschreiben sich gleichnamige Dateien.
+      - name: Mac-App startet
+        if: runner.os == 'macOS'
+        shell: bash
+        run: scripts/mac-start-test.sh
+
       - name: DMG prüfen
         if: runner.os == 'macOS'
         shell: bash
