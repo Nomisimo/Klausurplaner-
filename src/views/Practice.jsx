@@ -8,8 +8,9 @@ export function Practice({ ctx }) {
   const [lf, setLf] = useState('');
   const [type, setType] = useState('');
   const [weak, setWeak] = useState(false);
+  const [kind, setKind] = useState('');
   const [size, setSize] = useState(15);
-  const set = practiceSet(ctx.items, ctx.data, { lf, type, weak, size: 1000 });
+  const set = practiceSet(ctx.items, ctx.data, { lf, type, weak, kind, size: 1000 });
   return (
     <div className="stack-v">
       <h1 className="page">Üben</h1>
@@ -31,8 +32,17 @@ export function Practice({ ctx }) {
             Aufgabentyp
             <select id="p-type" value={type} onChange={(e) => setType(e.target.value)}>
               <option value="">Alle</option>
+              <option value="mc">Multiple Choice</option>
               <option value="card">Karteikarten</option>
               <option value="open">Offene Fragen</option>
+            </select>
+          </label>
+          <label>
+            Wissen oder Rechnen
+            <select id="p-kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+              <option value="">Beides</option>
+              <option value="wissen">Nur Wissen (unterwegs, ohne Stift)</option>
+              <option value="rechnen">Nur Rechnen</option>
             </select>
           </label>
           <label>
@@ -47,7 +57,7 @@ export function Practice({ ctx }) {
           <button
             className="primary big"
             disabled={!set.length}
-            onClick={() => ctx.startSession('Übung', practiceSet(ctx.items, ctx.data, { lf, type, weak, size }))}
+            onClick={() => ctx.startSession('Übung', practiceSet(ctx.items, ctx.data, { lf, type, weak, kind, size }))}
           >
             <Play size={20} /> {Math.min(size, set.length)} Aufgaben starten
           </button>

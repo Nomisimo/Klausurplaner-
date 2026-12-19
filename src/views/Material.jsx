@@ -54,8 +54,7 @@ export function Material({ ctx }) {
       }
       setStatus('Zweite Prüfung der Aufgaben …');
       for (const d of out) {
-        const raw = [...d.karten.map((k) => ({ ...k, type: 'card' })), ...d.offene.map((k) => ({ ...k, type: 'open' }))];
-        d.items = (await applyCheck(raw)).map((it) => ({ ...it, keep: true }));
+        d.items = (await applyCheck(d.items)).map((it) => ({ ...it, keep: true }));
         if (!fieldById[d.lf].topics.includes(d.thema) && !d.thema) d.thema = fieldById[d.lf].topics[0];
       }
       setSource({ name: nm, kind, text, file });
@@ -296,10 +295,15 @@ function Review({ drafts, setDrafts, onSave, onCancel, busy }) {
                   />
                   <span>
                     <b>
-                      {it.type === 'open' ? 'Offen: ' : ''}
+                      {it.type === 'open' ? 'Offen: ' : it.type === 'mc' ? 'Auswahl: ' : ''}
+                      {it.calc ? '(Rechnen) ' : ''}
                       {it.q}
                     </b>
-                    <span className="muted">{it.a}</span>
+                    <span className="muted">
+                      {it.a}
+                      {it.options ? ` (falsch: ${it.options.slice(1).join(' | ')})` : ''}
+                    </span>
+                    {it.erkl && <small className="muted">{it.erkl}</small>}
                     {it.checkNote && <small className="fix">Korrigiert: {it.checkNote}</small>}
                   </span>
                 </label>

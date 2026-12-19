@@ -2,6 +2,8 @@
 // Bewusst NICHT aus den eigenen Lernzetteln: die kommen nur per Import in die App-Datenbank.
 // check: true heißt, der Wert soll mit dem eigenen Tabellenbuch abgeglichen werden.
 
+import { EXPLAIN, CALC_IDS, MC_ITEMS } from './extra.js';
+
 const L = (lf, title, points) => ({ lf, title, points });
 // Karte: [Lernfeld, Thema, Frage, Antwort, check?]
 // Offene Frage: [Lernfeld, Thema, Frage, Musterlösung mit Punkten]
@@ -242,9 +244,12 @@ function id(prefix, i) {
   return `${prefix}${String(i + 1).padStart(3, '0')}`;
 }
 
+const withExtra = (it) => ({ ...it, erkl: EXPLAIN[it.id] || '', calc: CALC_IDS.has(it.id) });
+
 export const BASIS_ITEMS = [
-  ...CARDS.map(([lf, topic, q, a, check], i) => ({ id: id('b', i), type: 'card', lf, topic, q, a, check: !!check, src: 'basis' })),
-  ...OPEN.map(([lf, topic, q, a], i) => ({ id: id('o', i), type: 'open', lf, topic, q, a, src: 'basis' })),
+  ...MC_ITEMS.map((it) => ({ ...it, calc: false })),
+  ...CARDS.map(([lf, topic, q, a, check], i) => withExtra({ id: id('b', i), type: 'card', lf, topic, q, a, check: !!check, src: 'basis' })),
+  ...OPEN.map(([lf, topic, q, a], i) => withExtra({ id: id('o', i), type: 'open', lf, topic, q, a, src: 'basis' })),
 ];
 
 export const BASIS_LESSON_LIST = BASIS_LESSONS.map((l, i) => ({ ...l, id: `bl${i + 1}`, topic: 'Überblick', src: 'basis' }));

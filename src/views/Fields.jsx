@@ -74,8 +74,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
     setErr('');
     try {
       const r = await lessonForGap(field, topic);
-      const raw = [...r.karten.map((k) => ({ ...k, type: 'card' })), ...r.offene.map((k) => ({ ...k, type: 'open' }))];
-      const checked = await applyCheck(raw);
+      const checked = await applyCheck(r.items);
       const lid = newId('l');
       await store.put('lessons', lid, { lf: field.id, topic, title: r.titel, points: r.punkte, sources: r.quellen, src: 'ki', created: new Date().toISOString() });
       for (const it of checked) {

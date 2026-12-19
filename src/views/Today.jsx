@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Settings, AlertTriangle } from 'lucide-react';
+import { Play, Settings, AlertTriangle, TrainFront } from 'lucide-react';
 import { planRound, fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
@@ -8,7 +8,8 @@ export function Today({ ctx }) {
   const { data, items, examDay, newPerDay } = ctx;
   const [showSettings, setShowSettings] = useState(false);
   const days = daysUntil(examDay);
-  const plan = planRound(items, data, { newPerDay });
+  const onTheGo = !!data.settings.onTheGo;
+  const plan = planRound(items, data, { newPerDay, noCalc: onTheGo });
   const fstats = fieldStats(items, data);
   const areas = areaStats(fstats);
   const today = data.days[localDay()] || {};
@@ -46,6 +47,12 @@ export function Today({ ctx }) {
                 ? `${plan.round.length} Aufgaben: ${Math.min(plan.dueCount, plan.round.length - plan.newCount)} Wiederholungen, ${plan.newCount} neue`
                 : 'Für heute ist alles erledigt. Morgen geht es weiter, oder übe frei.'}
             </p>
+            <label className="check go">
+              <input type="checkbox" id="go" checked={onTheGo} onChange={(e) => ctx.store.putSettings({ onTheGo: e.target.checked })} />
+              <span>
+                <TrainFront size={16} /> Unterwegs: nur Wissensfragen, keine Rechenaufgaben
+              </span>
+            </label>
             {today.n ? <p className="muted">Heute schon {today.n} beantwortet, {today.ok || 0} richtig.</p> : null}
           </div>
           <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>

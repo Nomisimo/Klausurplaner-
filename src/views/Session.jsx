@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { X, Flag, Sparkles, Loader2, Eye, Check } from 'lucide-react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
-import { getSample, gradeOpen, aiError } from '../ai.js';
+import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -24,6 +24,8 @@ export function Session({ ctx, title, items, onClose }) {
   const [flagging, setFlagging] = useState(false);
   const [results, setResults] = useState([]);
   const [hasAi, setHasAi] = useState(false);
+  const [picked, setPicked] = useState(null);
+  const [more, setMore] = useState('');
   const requeued = useRef(new Set());
 
   useEffect(() => {
@@ -41,6 +43,28 @@ export function Session({ ctx, title, items, onClose }) {
     setGrade(null);
     setErr('');
     setFlagging(false);
+    setPicked(null);
+    setMore('');
+  }
+
+  // Antwortmöglichkeiten einmal je Aufgabe mischen.
+  const options = useMemo(() => (it && it.type === 'mc' ? [...it.options].sort(() => Math.random() - 0.5) : []), [idx, queue.length]);
+
+  function pick(o) {
+    setPicked(o);
+    setPhase('shown');
+  }
+
+  async function askMore() {
+    setMore('…');
+    try {
+      const t = await explainMore(it);
+      setMore(t);
+      store.put('state', it.id, { ...(data.state[it.id] || {}), more: t });
+    } catch (e) {
+      setMore('');
+      setErr(aiError(e));
+    }
   }
 
   function rate(r) {
@@ -76,16 +100,19 @@ export function Session({ ctx, title, items, onClose }) {
   }
 
   function correct(q, a) {
-    if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: { q, a } });
-    else store.put('cards', it.id, { ...data.cards[it.id], q, a, edited: true });
-    setQueue((list) => list.map((x) => (x.id === it.id ? { ...x, q, a } : x)));
+    const patch = { q, a };
+    if (it.type === 'mc') patch.options = [a, ...it.options.filter((o) => o !== it.a)];
+    if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: patch });
+    else store.put('cards', it.id, { ...data.cards[it.id], ...patch, edited: true });
+    setQueue((list) => list.map((x) => (x.id === it.id ? { ...x, ...patch } : x)));
     setFlagging(false);
   }
 
   useEffect(() => {
     const on = (e) => {
       if (done || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
-      if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
+      if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
+      else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         setPhase('shown');
       } else if (phase === 'shown' && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key));
@@ -98,7 +125,8 @@ export function Session({ ctx, title, items, onClose }) {
 
   const field = fieldById[it.lf];
   const iv = phase === 'shown' ? preview(st, examDay) : null;
-  const suggested = grade ? grade10ToRating(grade.punkte) : null;
+  const suggested = grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : null;
+  const moreText = more || (st && st.more) || '';
   const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
 
   return (
@@ -116,13 +144,38 @@ export function Session({ ctx, title, items, onClose }) {
       </header>
 
       <div className="s-body">
+        <div className="ctx">
+          <span className="ctx-lf">
+            {fieldLabel(field)} · {field.title}
+          </span>
+          <span className="ctx-topic">Thema: {it.topic}</span>
+        </div>
         <div className="tags">
-          <span className="tag">{fieldLabel(field)}</span>
-          <span className="tag ghost">{it.topic}</span>
+          {it.type === 'mc' && <span className="tag ghost">Einstieg · Auswahl</span>}
           {it.type === 'open' && <span className="tag ghost">offene Frage · 10 P</span>}
+          {it.calc && (
+            <span className="tag ghost">
+              <Calculator size={13} /> Rechnen
+            </span>
+          )}
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
         </div>
         <h1 className="q">{it.q}</h1>
+
+        {it.type === 'mc' && (
+          <div className="mc">
+            {options.map((o, i) => (
+              <button
+                key={o}
+                disabled={phase !== 'ask'}
+                className={phase === 'ask' ? '' : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
+                onClick={() => pick(o)}
+              >
+                <span className="key">{i + 1}</span> {o}
+              </button>
+            ))}
+          </div>
+        )}
 
         {it.type === 'open' && (
           <textarea
@@ -136,7 +189,7 @@ export function Session({ ctx, title, items, onClose }) {
           />
         )}
 
-        {phase === 'ask' && (
+        {phase === 'ask' && it.type !== 'mc' && (
           <div className="actions">
             {it.type === 'open' && hasAi && (
               <button className="primary" onClick={askClaude} disabled={!answer.trim()}>
@@ -173,9 +226,36 @@ export function Session({ ctx, title, items, onClose }) {
                 {grade.ursache && <p className="cause">Fehlerursache: {CAUSES[grade.ursache]}</p>}
               </div>
             )}
+            {picked && <p className={picked === it.a ? 'okmsg' : 'error'}>{picked === it.a ? 'Richtig.' : 'Leider falsch.'}</p>}
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{it.a}</p>
+              {it.erkl && (
+                <div className="erkl">
+                  <h3>
+                    <Lightbulb size={15} /> Erklärung
+                  </h3>
+                  <p>{it.erkl}</p>
+                </div>
+              )}
+              {moreText && moreText !== '…' && (
+                <div className="erkl">
+                  <h3>
+                    <Sparkles size={15} /> Ausführlicher, von Claude
+                  </h3>
+                  <p className="pre">{moreText}</p>
+                </div>
+              )}
+              {hasAi && !moreText && (
+                <button className="small" onClick={askMore}>
+                  <Sparkles size={16} /> Genauer erklären, mit Beispiel
+                </button>
+              )}
+              {moreText === '…' && (
+                <p className="muted">
+                  <Loader2 className="spin" size={16} /> Claude erklärt …
+                </p>
+              )}
               <p className="src">
                 {it.src === 'basis' && 'Grundbestand'}
                 {it.src === 'material' && `Aus deinem Material${srcName ? ': ' + srcName : ''}`}

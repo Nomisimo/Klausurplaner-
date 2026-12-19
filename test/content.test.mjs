@@ -8,12 +8,14 @@ test('Ids sind eindeutig', () => {
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test('Jede Aufgabe gehört zu einem Lernfeld und einem Lehrplan-Thema', () => {
+test('Jede Aufgabe gehört zu einem Lernfeld und einem Lehrplan-Thema und hat eine Erklärung', () => {
   for (const it of BASIS_ITEMS) {
     const f = FIELDS.find((x) => x.id === it.lf);
     assert.ok(f, it.id);
     assert.ok(f.topics.includes(it.topic), `${it.id}: Thema "${it.topic}" fehlt in ${f.id}`);
     assert.ok(it.q && it.a, it.id);
+    assert.ok(it.erkl, `${it.id}: Erklärung fehlt`);
+    if (it.type === 'mc') assert.ok(it.options.length === 4 && it.options.includes(it.a), it.id);
   }
 });
 

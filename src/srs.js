@@ -137,6 +137,7 @@ function interleave(list) {
 export function planRound(items, data, opts = {}, now = new Date()) {
   const newPerDay = opts.newPerDay ?? 12;
   const max = opts.max ?? 40;
+  if (opts.noCalc) items = items.filter((it) => !it.calc);
   const today = localDay(now);
   const day = data.days[today] || {};
   const newLeft = Math.max(0, newPerDay - (day.fresh || 0));
@@ -152,8 +153,10 @@ export function planRound(items, data, opts = {}, now = new Date()) {
     else if (new Date(s.fsrs.due).getTime() < endOfDay) due.push(it);
   }
   due.sort((a, b) => prio(b) * (1.1 - recall(data.state[b.id], now)) - prio(a) * (1.1 - recall(data.state[a.id], now)));
-  // Neue: zuerst schwach abgedeckte und prüfungsstarke Lernfelder, Karten vor offenen Fragen.
-  fresh.sort((a, b) => prio(b) - prio(a) || (a.type === 'open') - (b.type === 'open'));
+  // Neue: zuerst prüfungsstarke und schwache Lernfelder; je Lernfeld erst Multiple Choice
+  // zum Einstieg, dann Karten, dann offene Fragen.
+  const order = { mc: 0, card: 1, open: 2 };
+  fresh.sort((a, b) => prio(b) - prio(a) || order[a.type] - order[b.type]);
   const pickNew = interleave(fresh).slice(0, newLeft);
   const pickDue = due.slice(0, Math.max(0, max - pickNew.length));
   const round = interleave([...pickDue, ...pickNew]);
@@ -161,8 +164,10 @@ export function planRound(items, data, opts = {}, now = new Date()) {
 }
 
 // Freies Üben: Auswahl nach Lernfeld, Typ und Schwäche.
-export function practiceSet(items, data, { lf, type, weak, size = 20 }, now = new Date()) {
-  let list = items.filter((it) => (!lf || it.lf === lf) && (!type || it.type === type));
+export function practiceSet(items, data, { lf, type, weak, kind, size = 20 }, now = new Date()) {
+  let list = items.filter(
+    (it) => (!lf || it.lf === lf) && (!type || it.type === type) && (!kind || (kind === 'rechnen') === !!it.calc),
+  );
   if (weak) {
     list = list
       .filter((it) => data.state[it.id] && data.state[it.id].fsrs)

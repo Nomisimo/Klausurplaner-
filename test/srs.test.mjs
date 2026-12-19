@@ -56,3 +56,11 @@ test('daysUntil rechnet in Kalendertagen', () => {
   assert.equal(daysUntil('2027-05-11', new Date(2027, 4, 10, 23, 30)), 1);
   assert.equal(daysUntil('2027-05-11', new Date(2026, 11, 19, 12)), 143);
 });
+
+test('Unterwegs-Modus lässt Rechenaufgaben weg, Einstieg mit Multiple Choice', () => {
+  const r = planRound(BASIS_ITEMS, empty(), { newPerDay: 40, noCalc: true });
+  assert.ok(r.round.length > 0 && r.round.every((x) => !x.calc));
+  const first = new Map();
+  for (const it of r.round) if (!first.has(it.lf)) first.set(it.lf, it.type);
+  assert.ok([...first.values()].every((t) => t === 'mc'));
+});

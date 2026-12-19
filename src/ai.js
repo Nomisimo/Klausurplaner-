@@ -19,6 +19,19 @@ export function aiError(e) {
   return e.message || String(e);
 }
 
+// Einheitliche Aufgabenliste aus Claudes Antwort.
+export function toItems(r) {
+  const arr = (x) => (Array.isArray(x) ? x : []);
+  const base = (k, type) => ({ type, q: String(k.q), a: String(k.a), erkl: String(k.erkl || ''), calc: !!k.rechnen });
+  return [
+    ...arr(r.mc)
+      .filter((k) => k && k.q && k.a && arr(k.falsch).length >= 2)
+      .map((k) => ({ ...base(k, 'mc'), calc: false, options: [String(k.a), ...arr(k.falsch).slice(0, 3).map(String)] })),
+    ...arr(r.karten).filter((k) => k && k.q && k.a).map((k) => base(k, 'card')),
+    ...arr(r.offene).filter((k) => k && k.q && k.a).map((k) => base(k, 'open')),
+  ];
+}
+
 const FIELD_LIST = FIELDS.map((f) => `${f.id} = ${fieldLabel(f)} ${f.title} (Themen: ${f.topics.join('; ')})`).join('\n');
 const ERRORS = KNOWN_ERRORS.map(([w, r]) => `- falsch: "${w}" → richtig: ${r}`).join('\n');
 
@@ -60,6 +73,10 @@ ursache: wissen = Wissen fehlt, formel = Formel verwechselt, einheit = Einheit f
 }
 
 const ITEM_RULES = `Regeln für Aufgaben:
+- Jede Frage muss für sich verständlich sein: nenne den Zusammenhang (Gerät, Situation, Norm) in der Frage selbst, nie nur "dies" oder "das oben".
+- Zu jeder Aufgabe gehört "erkl": 1-3 Sätze, warum das so ist, mit einem Praxisbeispiel oder einer Merkhilfe. Nicht nur die Formel wiederholen.
+- "rechnen": true, wenn man zum Lösen Stift, Papier oder Taschenrechner braucht, sonst false.
+- Multiple Choice (mc): leichte Einstiegsfragen, eine richtige Antwort "a" und drei plausible falsche in "falsch".
 - Karteikarten (karten): eine klare Frage, kurze eindeutige Antwort. Rechenfragen mit Rechenweg in der Antwort.
 - Offene Fragen (offene): Prüfungsstil "Nenne/Beschreibe/Plane", Musterlösung mit Punkteverteilung, zusammen 10 Punkte, z. B. "… (2 P)".
 - Übernimm nichts blind. Bekannte Fehler in Lernzetteln:
@@ -80,8 +97,8 @@ ${ITEM_RULES}
 ${text ? `Material:\n"""\n${text}\n"""` : 'Das Material steht im Bild. Lies den Text vollständig ab.'}
 
 Gib nur JSON zurück:
-{"titel": "kurzer Titel", "lf": "lf1".."lf11" oder "wiso", "thema": "eines der Themen des Lernfelds oder ein kurzes eigenes", "text": ${images && images.length ? '"der abgelesene Text, sinngemäß vollständig"' : '""'}, "punkte": ["Kernaussage", ...höchstens 10], "karten": [{"q": "...", "a": "..."}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten"}], "zweifel": [{"stelle": "...", "korrektur": "..."}]}
-Höchstens 12 Karten und 3 offene Fragen.`;
+{"titel": "kurzer Titel", "lf": "lf1".."lf11" oder "wiso", "thema": "eines der Themen des Lernfelds oder ein kurzes eigenes", "text": ${images && images.length ? '"der abgelesene Text, sinngemäß vollständig"' : '""'}, "punkte": ["Kernaussage", ...höchstens 10], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false}], "zweifel": [{"stelle": "...", "korrektur": "..."}]}
+Höchstens 4 Multiple-Choice-Fragen, 12 Karten und 3 offene Fragen.`;
   const r = await askJson(prompt, { modelTier: 'complex', images: images && images.length ? images : undefined });
   const lf = FIELDS.some((f) => f.id === r.lf) ? r.lf : 'lf1';
   const arr = (x) => (Array.isArray(x) ? x : []);
@@ -91,8 +108,7 @@ Höchstens 12 Karten und 3 offene Fragen.`;
     thema: String(r.thema || ''),
     text: String(r.text || ''),
     punkte: arr(r.punkte).map(String),
-    karten: arr(r.karten).filter((k) => k && k.q && k.a).map((k) => ({ q: String(k.q), a: String(k.a) })),
-    offene: arr(r.offene).filter((k) => k && k.q && k.a).map((k) => ({ q: String(k.q), a: String(k.a) })),
+    items: toItems(r),
     zweifel: arr(r.zweifel).filter((z) => z && z.stelle).map((z) => ({ stelle: String(z.stelle), korrektur: String(z.korrektur || '') })),
   };
 }
@@ -100,10 +116,13 @@ Höchstens 12 Karten und 3 offene Fragen.`;
 // Zweite Prüfung jeder KI-Aufgabe, bevor sie gespeichert wird.
 export async function checkItems(items) {
   if (!items.length) return [];
-  const list = items.map((it, i) => `${i}. [${it.type === 'open' ? 'offen' : 'Karte'}] F: ${it.q}\n   A: ${it.a}`).join('\n');
+  const label = { open: 'offen', card: 'Karte', mc: 'Auswahl' };
+  const list = items
+    .map((it, i) => `${i}. [${label[it.type]}] F: ${it.q}\n   A: ${it.a}${it.options ? `\n   Falsche Optionen: ${it.options.slice(1).join(' | ')}` : ''}\n   Erklärung: ${it.erkl || '-'}`)
+    .join('\n');
   const prompt = `${ROLE}
 
-Prüfe diese Übungsaufgaben auf fachliche Fehler (Formeln, Einheiten, Normen, Grenzwerte, Rechenergebnisse). Rechne Rechenaufgaben nach.
+Prüfe diese Übungsaufgaben auf fachliche Fehler (Formeln, Einheiten, Normen, Grenzwerte, Rechenergebnisse). Rechne Rechenaufgaben nach. Bei Auswahlfragen darf keine falsche Option ebenfalls richtig sein. Ist eine Frage ohne Zusammenhang unverständlich, formuliere sie so um, dass sie für sich steht.
 
 ${list}
 
@@ -122,15 +141,14 @@ Schreibe eine kurze Lektion zum Thema "${topic}" im ${fieldLabel(field)} "${fiel
 ${ITEM_RULES}
 
 Gib nur JSON zurück:
-{"titel": "...", "punkte": ["Kernaussage", ... 5-8], "karten": [{"q": "...", "a": "..."}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten"}], "quellen": ["Name der Regel", ...]}
-6 bis 8 Karten und 1 offene Frage.`;
+{"titel": "...", "punkte": ["Kernaussage", ... 5-8], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false}], "quellen": ["Name der Regel", ...]}
+2 bis 3 Multiple-Choice-Fragen, 6 bis 8 Karten und 1 offene Frage.`;
   const r = await askJson(prompt, { modelTier: 'complex' });
   const arr = (x) => (Array.isArray(x) ? x : []);
   return {
     titel: String(r.titel || topic),
     punkte: arr(r.punkte).map(String),
-    karten: arr(r.karten).filter((k) => k && k.q && k.a).map((k) => ({ q: String(k.q), a: String(k.a) })),
-    offene: arr(r.offene).filter((k) => k && k.q && k.a).map((k) => ({ q: String(k.q), a: String(k.a) })),
+    items: toItems(r),
     quellen: arr(r.quellen).map(String),
   };
 }
@@ -142,8 +160,28 @@ export async function applyCheck(items) {
     const it = out[Number(r.i)];
     if (!it || r.ok) continue;
     if (r.q) it.q = String(r.q);
-    if (r.a) it.a = String(r.a);
+    if (r.a) {
+      if (it.options) it.options = [String(r.a), ...it.options.slice(1).filter((o) => o !== String(r.a))];
+      it.a = String(r.a);
+    }
     it.checkNote = String(r.grund || 'Von der Prüfung korrigiert');
   }
   return out;
+}
+
+// Ausführliche Erklärung mit Beispiel zu einer Aufgabe.
+export async function explainMore(it) {
+  const sample = await getSample();
+  if (!sample) throw { code: 'not_granted', message: 'Claude ist hier nicht verfügbar.' };
+  const prompt = `${ROLE}
+
+Ein Azubi lernt für die Abschlussprüfung und versteht diese Aufgabe noch nicht richtig.
+Thema: ${it.topic}
+Frage: ${it.q}
+Lösung: ${it.a}
+${it.erkl ? 'Kurze Erklärung: ' + it.erkl : ''}
+
+Erkläre in höchstens 120 Wörtern, warum die Lösung stimmt. Gib ein konkretes Beispiel aus der Veranstaltungstechnik${it.calc ? ' und rechne es Schritt für Schritt mit Einheiten vor' : ''}, und zum Schluss eine kurze Merkhilfe. Nur Fließtext und einfache Zeilenumbrüche, kein Markdown.`;
+  const r = await sample(prompt, { modelTier: 'default' });
+  return r.text.trim();
 }
