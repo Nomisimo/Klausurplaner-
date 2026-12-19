@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.0]
+
+- Rechenaufgaben: Eingabefeld für das Ergebnis. Die App prüft Zahl und Einheit (mit Vorsätzen wie k, m, µ) mit 2 % Toleranz und schlägt danach die passende Bewertung vor. Das Ergebnis steht im neuen Feld `ergebnis` im Aufgaben-Format oder wird aus der Lösung gelesen.
+- Jede Aufgabe zeigt ihre feste ID unter der Lösung.
+- Aufgabenkatalog im Konto für alle: Suche nach ID, Frage, Thema und Autor, Filter nach Lernfeld und Typ, seitenweise. Admins und Uploader bearbeiten, alle anderen melden Fehler.
+- „Stimmt nicht“ von Nicht-Admins kommt als Korrekturvorschlag mit Vorher/Nachher bei den Admins an (und bei der Person, die die Aufgabe hochgeladen hat). „Vorschlag übernehmen“ korrigiert die Aufgabe für alle.
+- Admin-Editor: Ergebnis und Einheit für Rechenaufgaben.
+- Neu laden auf der Konto-Seite stürzt nicht mehr ab. Der Konto-Knopf in der Seitenleiste überdeckt „Heute“ nicht mehr.
+- Braucht Planer-Server 0.3.0.
+
 ## [0.1.2]
 
 - macOS: Die App wird jetzt beim Bauen wirklich ad hoc signiert (0.1.1 hat das noch übersprungen). Damit startet sie auch auf Apple-Silicon-Macs.

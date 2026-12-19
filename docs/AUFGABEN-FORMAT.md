@@ -41,7 +41,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
-| `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ohne `id` bildet die App eine aus der Frage. |
+| `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ohne `id` bildet die App eine aus der Frage. Auf dem Server ist jede ID eindeutig. Sie steht beim Lernen unter der Aufgabe und im Aufgabenkatalog (Konto), damit man Fehler genau einer Aufgabe zuordnen kann. |
 | `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung` oder `szenario` (siehe unten) |
 | `lf` | ja | Lernfeld: `lf1` bis `lf11` oder `wiso` (auch `"LF 4"` oder `4` geht) |
 | `thema` | ja | ein Thema aus der Tabelle unten. Ein anderes Thema geht auch, wird aber beim Import angemerkt. |
@@ -50,6 +50,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `falsch` | bei `auswahl` | 2 bis 5 falsche, aber plausible Antworten |
 | `erklaerung` | empfohlen | 1 bis 3 Sätze: warum die Antwort stimmt, mit Beispiel aus der Praxis oder Merkhilfe |
 | `quelle` | empfohlen | woher das Wissen kommt: Norm/Gesetz mit Paragraf (z. B. „DGUV V 17 § 5“, „VStättVO § 7“), Lernzettel, Lehrbuch mit Seite |
+| `ergebnis` | empfohlen bei `rechnung` | Zahlenergebnis für das Eingabefeld: `{ "wert": 7.25, "einheit": "A", "toleranz": 0.02, "groesse": "I" }`. `wert` als Zahl mit Punkt, `einheit` wie in der Antwort (`A`, `kW`, `Ω`, `%`, `€` …), `toleranz` relativ (0.02 = 2 %, Standard), `groesse` optional (Formelzeichen, z. B. `I`). Fragt die Aufgabe mehrere Werte, gehört hier der zuletzt gefragte hin. Ohne `ergebnis` liest die App den letzten Wert aus der `antwort`. |
 | `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
 | `rechnen` | nein | `true`, wenn man für eine `karte` oder `offen` Stift und Papier braucht (bei `rechnung` automatisch) |
@@ -82,7 +83,7 @@ Wie eine offene Frage in der schriftlichen Prüfung. Die `antwort` ist die Muste
 
 ### rechnung (Rechenaufgabe)
 
-Wie `karte`, aber die App zeigt sie nicht im Unterwegs-Modus. Alle nötigen Werte stehen in der `frage`, die `antwort` enthält Rechenweg und Ergebnis mit Einheit. Wenn eine Formel aus der Tabelle passt, `formel` angeben.
+Wie `karte`, aber die App zeigt sie nicht im Unterwegs-Modus, und es gibt ein Eingabefeld: Man tippt das Ergebnis ein (z. B. „7,25 A“ oder „7250 mA“), und die App prüft es. Alle nötigen Werte stehen in der `frage`, die `antwort` enthält Rechenweg und Ergebnis mit Einheit. Das geprüfte Ergebnis steht in `ergebnis`. Wenn eine Formel aus der Tabelle passt, `formel` angeben.
 
 ```json
 {
@@ -91,6 +92,7 @@ Wie `karte`, aber die App zeigt sie nicht im Unterwegs-Modus. Alle nötigen Wert
   "antwort": "I = P / U = 1800 W / 230 V ≈ 7,8 A",
   "erklaerung": "Leistung durch Spannung ergibt den Strom. Zwei solche Verstärker passen noch an einen 16-A-Kreis.",
   "quelle": "Formelsammlung Veranstaltungstechnik, Elektrische Leistung",
+  "ergebnis": { "wert": 7.83, "einheit": "A", "groesse": "I" },
   "formel": "leistung",
   "grafik": { "typ": "kreis", "werte": { "U": "230 V", "P": "1,8 kW" } }
 }
@@ -202,7 +204,7 @@ Anzahl: [z. B. 4 auswahl, 6 karte, 3 rechnung, 2 offen, 1 szenario]
 Regeln:
 - Nur fachlich sichere Inhalte. Normen, Grenzwerte und Formeln nur, wenn du sicher bist; sonst weglassen.
 - Jede Aufgabe mit lf und thema aus den Tabellen, mit erklaerung (1 bis 3 Sätze mit Praxisbezug) und quelle (Norm mit Paragraf, Lernzettel oder Lehrbuch).
-- Rechnungen: alle Werte in der Frage, Rechenweg mit Einheiten in der Antwort, formel aus der Tabelle, wenn eine passt.
+- Rechnungen: alle Werte in der Frage, Rechenweg mit Einheiten in der Antwort, ergebnis mit wert und einheit, formel aus der Tabelle, wenn eine passt.
 - Grafiken nur mit Werten, die in der Frage stehen; nie das Ergebnis.
 - Jede Aufgabe bekommt eine eindeutige id mit Kürzel und Nummer, z. B. rig-001.
 - Gib nur das JSON aus, ohne Text davor oder danach.

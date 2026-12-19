@@ -6,6 +6,7 @@ import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Diagram } from './Diagram.jsx';
 import { herkunft } from '../importformat.js';
+import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -28,6 +29,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const [results, setResults] = useState([]);
   const [hasAi, setHasAi] = useState(false);
   const [picked, setPicked] = useState(null);
+  const [eingabe, setEingabe] = useState('');
+  const [check, setCheck] = useState(null); // Ergebnis der Prüfung bei Rechenaufgaben
   const [more, setMore] = useState('');
   const requeued = useRef(new Set());
   const [loading, setLoading] = useState(false);
@@ -60,6 +63,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     setErr('');
     setFlagging(false);
     setPicked(null);
+    setEingabe('');
+    setCheck(null);
     setMore('');
   }
 
@@ -130,7 +135,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     } else if (it.server) {
       // Meldung an Admin und Autor, bis dahin nur für mich korrigiert
       try {
-        await store.melden(it, [melden, it.q !== q ? `Frage besser: ${q}` : '', it.a !== a ? `Lösung besser: ${a}` : ''].filter(Boolean).join('\n'));
+        const vorschlag = it.q !== q || it.a !== a ? patch : undefined;
+        await store.melden(it, melden || 'Korrekturvorschlag', vorschlag);
       } catch (e) {
         setErr(e.message);
       }
@@ -175,7 +181,15 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const diagram = it.diagram || (formula && formula.diagram);
   const page = formula && (ctx.data.settings.formulaPages || {})[formula.key];
   const iv = phase === 'shown' ? preview(st, examDay) : null;
-  const suggested = grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : null;
+  const erg = it.type === 'card' ? ergebnisAus(it) : null;
+  const suggested = grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : check ? (check.ok ? Rating.Good : Rating.Again) : null;
+  function pruefen(e) {
+    e.preventDefault();
+    const r = pruefe(eingabe, erg);
+    if (r.leer) return;
+    setCheck(r);
+    setPhase('shown');
+  }
   const moreText = more || (st && st.more) || '';
   const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
 
@@ -249,6 +263,31 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           />
         )}
 
+        {erg && (
+          <form className="ergebnis" onSubmit={pruefen}>
+            <label htmlFor="erg-in">
+              Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
+              {erg.einheit ? ` in ${erg.einheit}` : ''}
+            </label>
+            <div className="row">
+              <input
+                id="erg-in"
+                inputMode="decimal"
+                autoComplete="off"
+                placeholder={erg.einheit ? `z. B. 12,5 ${erg.einheit}` : 'z. B. 12,5'}
+                value={eingabe}
+                disabled={phase !== 'ask'}
+                onChange={(e) => setEingabe(e.target.value)}
+              />
+              {phase === 'ask' && (
+                <button className="primary" disabled={!eingabe.trim()}>
+                  <Check size={18} /> Prüfen
+                </button>
+              )}
+            </div>
+          </form>
+        )}
+
         {phase === 'ask' && it.type !== 'mc' && (
           <div className="actions">
             {it.type === 'open' && hasAi && (
@@ -287,6 +326,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
               </div>
             )}
             {picked && <p className={picked === it.a ? 'okmsg' : 'error'}>{picked === it.a ? 'Richtig.' : 'Leider falsch.'}</p>}
+            {check && (
+              <p className={check.ok ? 'okmsg' : 'error'}>
+                {check.ok ? 'Richtig gerechnet.' : `Leider falsch. Richtig ist ${zeigeErgebnis(erg)}.`} {check.hinweis}
+              </p>
+            )}
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{it.a}</p>
@@ -334,6 +378,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 {formula && page && ` · Formelsammlung S. ${page}`}
                 {it.check && ' · Wert mit deinem Tabellenbuch abgleichen'}
                 {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
+                {(it.server || it.src === 'basis' || it.src === 'import') && <span className="aufgaben-id"> · ID {it.id}</span>}
               </p>
             </div>
             {it.server && <Stars it={it} mine={store.meineSterne[it.id] || 0} onRate={(n) => store.bewerten(it.id, n).catch((e) => setErr(e.message))} />}
@@ -391,7 +436,7 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
         {mode === 'central'
           ? 'Deine Korrektur gilt für alle. Bei einer inhaltlichen Korrektur fängt der Lernstand zu dieser Aufgabe bei allen wieder bei 0 an, und sie sehen einen kurzen Hinweis.'
           : mode === 'report'
-            ? 'Was stimmt nicht? Deine Meldung geht an den Admin und an die Person, die die Aufgabe hochgeladen hat. Deine Korrektur gilt sofort für dich.'
+            ? 'Was stimmt nicht? Deine Meldung geht mit deiner Korrektur als Vorschlag an den Admin und an die Person, die die Aufgabe hochgeladen hat. Für dich gilt die Korrektur sofort.'
             : 'Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.'}
       </p>
       <label>

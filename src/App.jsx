@@ -67,7 +67,7 @@ export function App({ store }) {
 
   if (store.mode === 'login') return <Login store={store} />;
 
-  if (store.mode === 'loading') {
+  if (store.mode === 'loading' || (store.mode === 'server' && !store.konto)) {
     return (
       <div className="boot">
         <div className="logo">Prüfungsplaner</div>
