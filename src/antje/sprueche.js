@@ -11,6 +11,7 @@ export const SPRUECHE = {
   endeMittel: ['{n} von {m}. Ist noch Luft nach oben, aber der Kurs stimmt.', 'Ordentliche Runde. Was fehlte, kommt bald wieder.'],
   endeSchwer: ['Heute war Seegang. Macht nix, morgen ist ruhigere See.', 'Schwere Runde. Genau so lernt man, die Fehler kommen bald wieder.'],
   streak: ['{n} Tage am Stück. Nicht nachlassen.', '{n} Tage in Folge. Läuft bei dir.'],
+  einstieg: ['Moin. Ich bin Antje und pass ein bisschen auf, dass du dranbleibst.', 'Moin. Zusammen kriegen wir die Prüfung klar.'],
   pause: ['Heute noch nichts gemacht. Drei Minuten zum Festzurren?', 'Deine Formeln wehen langsam aufs Meer hinaus. Kurz festzurren?'],
 };
 
@@ -21,7 +22,7 @@ export function spruch(anlass, werte = {}, zufall = Math.random) {
 }
 
 // Pose zum Anlass
-export const POSE = { start: 'neutral', richtig: 'jubel', richtigSchnell: 'jubel', geraten: 'skeptisch', falsch: 'trost', aufgedeckt: 'nachdenklich', endeGut: 'jubel', endeMittel: 'neutral', endeSchwer: 'trost', streak: 'jubel', pause: 'kaffee' };
+export const POSE = { start: 'neutral', richtig: 'jubel', richtigSchnell: 'rakete', geraten: 'skeptisch', falsch: 'trost', aufgedeckt: 'nachdenklich', endeGut: 'pokal', endeMittel: 'statistik', endeSchwer: 'trost', streak: 'rakete', pause: 'kaffee', einstieg: 'doktorhut' };
 
 // Lernserie in Tagen: aufeinanderfolgende Tage mit mindestens einer Antwort, bis heute oder gestern.
 export function serie(days, heute = new Date()) {

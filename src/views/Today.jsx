@@ -227,7 +227,7 @@ function SettingsBox({ ctx, neu, mod }) {
       </label>
       <label className="check">
         <input type="checkbox" id="set-antje" checked={!!s.antje} onChange={(e) => ctx.store.putSettings({ antje: e.target.checked })} />
-        <span>Antje-Modus: Möwe Antje mit Sprüchen, Lerntagen am Stück und Punkten</span>
+        <span>Antje-Modus: Walross Antje mit Sprüchen, Lerntagen am Stück und Punkten</span>
       </label>
       <label className="check">
         <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />

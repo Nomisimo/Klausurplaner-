@@ -121,11 +121,11 @@ export function Einstieg({ ctx, onDone }) {
               <label className="check">
                 <input type="checkbox" id="ein-antje" checked={antje} onChange={(e) => setAntje(e.target.checked)} />
                 <span>
-                  <b>Mit Antje lernen</b> (optional): Die Möwe Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Lässt sich
+                  <b>Mit Antje lernen</b> (optional): Das Walross Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Lässt sich
                   jederzeit unter Heute → Einstellungen abschalten.
                 </span>
               </label>
-              {antje && <Antje anlass="start" werte={{ name: '', thema: 'die Prüfung' }} klein />}
+              {antje && <Antje anlass="einstieg" klein />}
             </div>
             <div className="actions">
               <button className="primary big" onClick={() => setSchritt('selbst')}>

@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { BILDER } from '../antje/bilder.js';
 import { spruch, POSE } from '../antje/sprueche.js';
 
-// Platzhalter-Möwe, solange keine Bilder da sind
+// Platzhalter-Figur, solange keine Bilder da sind
 function Moewe() {
   return (
     <svg viewBox="0 0 64 64" aria-hidden="true">
