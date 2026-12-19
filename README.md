@@ -1,1 +1,74 @@
-# Klausurplaner-
+# Prüfungsplaner
+
+Lern-App für die Abschlussprüfung **Fachkraft für Veranstaltungstechnik** (IHK, schriftlich ab 11. Mai 2027).
+Aufbau wie Netzwerkplaner und Stromplaner: React 18, esbuild, alles in einer HTML-Datei.
+
+## Phase 1: Lernen
+
+- **Heute:** Tage bis zur Prüfung, Tagesrunde, Prüfungsreife je Prüfungsbereich, letzte 14 Tage.
+- **Lernfelder:** LF 1 bis 11 plus WiSo mit Lektionen, Fortschritt und Themen laut Rahmenlehrplan. Fehlt zu einem Thema Stoff, steht dort „Lücke“, und Claude kann eine Lektion aus amtlichen Regeln schreiben.
+- **Üben:** frei nach Lernfeld, Aufgabentyp oder „nur meine Schwächen“.
+- **Klausur:** Prüfungsaufbau und Bestehensregeln. Testklausuren kommen in Phase 3.
+- **Material:** Lernzettel als Foto, PDF, Word oder Text importieren. Claude ordnet sie einem Lernfeld zu, schreibt Lektion und Aufgaben, prüft die Aufgaben ein zweites Mal, und du bestätigst vor dem Speichern.
+
+Wiederholungen laufen über [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT). Der längste Abstand endet immer vor dem Prüfungstag. Die Tagesrunde mischt Lernfelder und gibt der Energieversorgung doppeltes Gewicht, weil sie allein bestanden werden muss. Offene Fragen bewertet Claude mit 0 bis 10 Punkten und nennt die Fehlerursache. Mit „Stimmt nicht“ korrigierst du eine Aufgabe oder blendest sie aus.
+
+## Drei Wege, die App zu nutzen
+
+| Weg | Daten | Claude-Funktionen |
+| --- | --- | --- |
+| **Web-App** vom [Planer-Server](https://github.com/Nomisimo/Planer-Server) unter `https://<server>/lernen` (Handy, Browser, als Symbol auf dem Startbildschirm) | Konto auf dem Server: Aufgaben und Lernstand zentral, alle Geräte gleich | aus |
+| **PC-App** (Electron, `npm run desktop`, Installer mit `npm run dist:win` / `dist:mac`) | wie Web-App, Server-Adresse beim ersten Anmelden | aus |
+| **Claude-Seite** | privater Speicher der Claude-Seite | an (Bewerten, Material auswerten, Einfach lernen mit neuen Aufgaben) |
+
+Mit Server gilt:
+
+- **Konten** legt nur ein Admin an (Konto → Konten). Den ersten Admin legt der Server aus `LERN_ADMIN_NAME`/`LERN_ADMIN_PASSWORT` an.
+- **Aufgaben** liegen zentral. Der Admin spielt einmal den Grundbestand ein (Konto → Grundbestand). Neue Aufgaben schreibt jede Person mit ihrem eigenen Agenten im [Aufgaben-Format](docs/AUFGABEN-FORMAT.md) und lädt die Datei unter Material hoch. Autor und Agent stehen in der Quellenzeile jeder Aufgabe.
+- **Welche Aufgaben nutzen?** Unter Material wählt jede Person Autoren und Agenten ab, deren Aufgaben sie nicht lernen will.
+- **Sterne:** Nach dem Aufdecken kann man die Frage mit 1 bis 5 Sternen bewerten. Gut bewertete neue Aufgaben kommen zuerst dran.
+- **Korrekturen:** Admin und Autor korrigieren über „Stimmt nicht“ oder Konto → Aufgaben bearbeiten. Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
+- **Offline:** Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
+- **Web-App aktualisieren:** `npm run build`, dann `dist/pruefungsplaner.html` unter Konto → Web-App hochladen.
+
+## PC-App: Release und Updates
+
+Wie bei Netzwerkplaner und Stromplaner: Version in `package.json` und `CHANGELOG.md` erhöhen, dann einen Tag `v<version>` pushen (oder Actions → Release → „Run workflow“). Der Workflow baut die Installer für Windows und macOS, hängt die Web-App `pruefungsplaner.html` an und veröffentlicht das Release. Die PC-App prüft beim Start die Releases: Unter Windows lädt sie das Update im Hintergrund und installiert es nach Bestätigung, am Mac lädt sie das DMG und öffnet es. Tags mit Bindestrich (`v0.2.0-beta.1`) sind Betas und gehen nur an Beta-Versionen.
+
+## Daten und Privatsphäre
+
+Eigene Lernzettel und Klausuren kommen **nie** ins Repo (siehe `.gitignore`). Auf der Claude-Seite liegen sie im privaten Speicher (`data/users/<id>/…`), mit Server im eigenen Lernstand auf dem Server, den nur das eigene Konto liest.
+
+Im Repo steht nur ein **Grundbestand** (`src/data/basis.js`): rund 100 Karteikarten und Musteraufgaben, aus allgemein zugänglichem Fachwissen geschrieben. Werte mit dem Hinweis „mit Tabellenbuch abgleichen“ sollten gegen das eigene Tabellenbuch geprüft werden.
+
+Außerhalb von Claude (z. B. die Datei lokal geöffnet) speichert die App im Browser per localStorage; Claude-Funktionen sind dann aus.
+
+## Entwickeln
+
+```bash
+npm install
+npm run build   # → dist/pruefungsplaner.html
+npm run watch   # baut bei jeder Änderung neu
+npm test        # FSRS-Planung und Grundbestand prüfen
+```
+
+Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern), `assets`, `ui`.
+
+## Aufbau
+
+| Datei | Inhalt |
+| --- | --- |
+| `src/data/curriculum.js` | Prüfungsbereiche, Gewichte, Lernfelder und Themen |
+| `src/data/basis.js` | Grundbestand an Lektionen, Karten, offenen Fragen; bekannte Fehler aus Lernzetteln |
+| `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
+| `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
+| `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |
+| `src/importformat.js` | Aufgaben-Format einlesen und prüfen ([Beschreibung](docs/AUFGABEN-FORMAT.md), [Beispiel](docs/beispiel-aufgaben.json)) |
+| `electron/` | PC-App |
+| `src/ai.js` | Claude: Bewerten, Material auswerten, zweite Prüfung, Lücken füllen |
+| `src/extract.js` | Text aus PDF (pdf.js) und Word (mammoth), beide bei Bedarf von jsDelivr geladen |
+| `src/views/` | Oberfläche |
+
+## Nächste Phasen
+
+2 Rechnen und Grafiken · 3 Testklausuren, Tagesplan nach Schwächen, Druck · 4 Fachgespräch üben · 5 eigene App (Windows, macOS, Android, offline)

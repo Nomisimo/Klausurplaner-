@@ -1,0 +1,103 @@
+// Verbindung zum Planer-Server (/api/lernen). Adresse und Anmeldung liegen im localStorage.
+// Die Web-App unter <server>/lernen nutzt automatisch ihren eigenen Server,
+// die PC-App (Electron) fragt beim ersten Start nach der Adresse.
+
+const URL_KEY = 'pruefungsplaner:server';
+const TOKEN_KEY = 'pruefungsplaner:token';
+const LOCAL_KEY = 'pruefungsplaner:ohne-server';
+
+const ls = {
+  get: (k) => {
+    try {
+      return localStorage.getItem(k) || '';
+    } catch (e) {
+      return '';
+    }
+  },
+  set: (k, v) => {
+    try {
+      if (v) localStorage.setItem(k, v);
+      else localStorage.removeItem(k);
+    } catch (e) {
+      /* ohne localStorage nur für diese Sitzung */
+    }
+  },
+};
+
+export const desktop = typeof window !== 'undefined' && window.ppDesktop ? window.ppDesktop : null;
+
+// Wird die App vom Server selbst ausgeliefert (…/lernen)?
+export function sameOrigin() {
+  if (typeof location === 'undefined' || !/^https?:$/.test(location.protocol)) return '';
+  return /^\/lernen\/?$/.test(location.pathname) ? location.origin : '';
+}
+
+export function normUrl(u) {
+  let s = String(u || '').trim().replace(/\/+$/, '').replace(/\/lernen$/, '');
+  if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+  return s;
+}
+
+export const serverUrl = () => sameOrigin() || ls.get(URL_KEY);
+export const token = () => ls.get(TOKEN_KEY);
+export const wantsLocal = () => !sameOrigin() && ls.get(LOCAL_KEY) === '1';
+export const setLocal = (on) => ls.set(LOCAL_KEY, on ? '1' : '');
+
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export async function api(method, path, body) {
+  const base = serverUrl();
+  if (!base) throw new ApiError(0, 'Keine Server-Adresse eingetragen.');
+  const init = {
+    method,
+    headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  };
+  let status, text;
+  try {
+    if (desktop && desktop.fetch) {
+      const r = await desktop.fetch(base + path, init);
+      if (r.fehler) throw new Error(r.fehler);
+      ({ status, text } = r);
+    } else {
+      const r = await fetch(base + path, init);
+      status = r.status;
+      text = await r.text();
+    }
+  } catch (e) {
+    throw new ApiError(0, 'Server nicht erreichbar' + (e && e.message ? ` (${e.message})` : ''));
+  }
+  let data = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch (e) {
+    /* kein JSON */
+  }
+  if (status >= 400 || status === 0) throw new ApiError(status, (data && data.error) || `Fehler ${status}`);
+  return data;
+}
+
+export async function login(url, name, passwort) {
+  if (!sameOrigin()) ls.set(URL_KEY, normUrl(url));
+  ls.set(TOKEN_KEY, '');
+  const r = await api('POST', '/api/lernen/anmelden', { name, passwort });
+  ls.set(TOKEN_KEY, r.token);
+  setLocal(false);
+  return r;
+}
+
+export async function logout() {
+  try {
+    await api('POST', '/api/lernen/abmelden');
+  } catch (e) {
+    /* auch offline abmelden */
+  }
+  ls.set(TOKEN_KEY, '');
+}
+
+export const forgetToken = () => ls.set(TOKEN_KEY, '');

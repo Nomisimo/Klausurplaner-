@@ -1,0 +1,203 @@
+// Standard-Format für Aufgaben-Dateien (Beschreibung: docs/AUFGABEN-FORMAT.md).
+// Wandelt eine Datei in Aufgaben der App um und meldet, was nicht passt.
+import { FIELDS } from './data/curriculum.js';
+import { FORMULAS } from './data/formulas.js';
+
+export const FORMAT = 'pruefungsplaner-aufgaben';
+export const FORMAT_VERSION = 1;
+export const TYPEN = ['auswahl', 'karte', 'offen', 'rechnung', 'szenario'];
+export const DIAGRAMME = {
+  kreis: ['U', 'I', 'P', 'R'],
+  reihe: ['R1', 'R2'],
+  parallel: ['R1', 'R2'],
+  leitung: ['l', 'A', 'I'],
+  drehstrom: ['I'],
+  schleife: ['I'],
+  licht: ['I', 'r'],
+  dmx: ['s', 'ch'],
+  projektion: ['w', 't'],
+  traverse: ['F', 'a', 'l'],
+  anschlag: ['G', 'b'],
+  flaschenzug: ['G', 'n'],
+  delay: ['s'],
+  pegel: ['L1', 'r2'],
+};
+
+const fieldIds = new Set(FIELDS.map((f) => f.id));
+const formulaKeys = new Set(FORMULAS.map((f) => f.key));
+const str = (x, max = 4000) => (x === undefined || x === null ? '' : String(x).trim().slice(0, max));
+
+// "LF 8", "lf8", 8, "WiSo" → "lf8" / "wiso"
+export function normLf(x) {
+  const s = str(x).toLowerCase().replace(/[\s_-]/g, '');
+  if (s === 'wiso' || s === 'wirtschaftundsozialkunde') return 'wiso';
+  const m = s.match(/^(?:lf|lernfeld)?(\d{1,2})$/);
+  return m && fieldIds.has('lf' + Number(m[1])) ? 'lf' + Number(m[1]) : '';
+}
+
+export function slug(s) {
+  return (
+    str(s, 80)
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'x'
+  );
+}
+
+function hash(s) {
+  let h = 2166136261;
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+  return (h >>> 0).toString(36);
+}
+
+// Nur SVG ohne Skripte, Ereignisse und externe Verweise.
+export function safeSvg(svg) {
+  const s = str(svg, 100000);
+  if (!/^<svg[\s>]/i.test(s) || !/<\/svg>\s*$/i.test(s)) return '';
+  if (/<script|<foreignObject|\son\w+\s*=|javascript:|(?:xlink:)?href\s*=\s*(?!["']?#)/i.test(s)) return '';
+  return s;
+}
+
+function grafik(g, warn) {
+  if (!g) return {};
+  if (typeof g !== 'object') return warn('grafik muss ein Objekt sein'), {};
+  if (g.svg) {
+    const svg = safeSvg(g.svg);
+    if (!svg) return warn('grafik.svg ist kein sauberes SVG (keine Skripte, Links oder Ereignisse erlaubt)'), {};
+    return { bild: svg };
+  }
+  const typ = str(g.typ).toLowerCase();
+  if (!DIAGRAMME[typ]) return warn(`unbekannter Grafik-Typ "${typ}"`), {};
+  const werte = {};
+  for (const [k, v] of Object.entries(g.werte || {})) {
+    if (DIAGRAMME[typ].includes(k)) werte[k] = str(v, 40);
+    else warn(`Grafik ${typ} kennt den Wert "${k}" nicht`);
+  }
+  return { diagram: typ, dd: werte };
+}
+
+// Eine einzelne Aufgabe (auch Teilaufgabe eines Szenarios) umwandeln.
+function einzeln(a, base, warn) {
+  const typ = str(a.typ).toLowerCase();
+  const frage = str(a.frage);
+  const antwort = str(a.antwort);
+  if (!['auswahl', 'karte', 'offen', 'rechnung'].includes(typ)) throw new Error(`typ "${typ || '(leer)'}" gibt es nicht`);
+  if (!frage) throw new Error('frage fehlt');
+  if (!antwort) throw new Error('antwort fehlt');
+  const it = {
+    ...base,
+    type: typ === 'auswahl' ? 'mc' : typ === 'offen' ? 'open' : 'card',
+    q: frage,
+    a: antwort,
+    erkl: str(a.erklaerung),
+    calc: typ === 'rechnung' || !!a.rechnen,
+  };
+  if (a.quelle) it.quelle = str(a.quelle, 300);
+  if (typ === 'auswahl') {
+    const falsch = (Array.isArray(a.falsch) ? a.falsch : []).map((x) => str(x, 500)).filter((x) => x && x !== antwort);
+    if (falsch.length < 2) throw new Error('auswahl braucht mindestens 2 falsche Antworten in "falsch"');
+    it.options = [antwort, ...falsch.slice(0, 5)];
+  }
+  if (a.formel) {
+    if (formulaKeys.has(a.formel)) it.formula = a.formel;
+    else warn(`Formel "${a.formel}" gibt es nicht, ohne Formel übernommen`);
+  }
+  Object.assign(it, grafik(a.grafik, warn));
+  if (!it.erkl) warn('erklaerung fehlt');
+  if (!it.quelle) warn('quelle fehlt');
+  return it;
+}
+
+// Datei (Text oder Objekt) → { autor, agent, titel, items, fehler, hinweise }
+export function parseImport(input) {
+  const fehler = [];
+  const hinweise = [];
+  let d = input;
+  if (typeof input === 'string') {
+    try {
+      d = JSON.parse(input.replace(/^\uFEFF/, '').trim().replace(/^```(?:json)?\s*|\s*```$/g, ''));
+    } catch (e) {
+      return { items: [], fehler: ['Die Datei ist kein gültiges JSON: ' + e.message], hinweise };
+    }
+  }
+  if (!d || typeof d !== 'object' || !Array.isArray(d.aufgaben)) return { items: [], fehler: ['Es fehlt die Liste "aufgaben".'], hinweise };
+  if (d.format && d.format !== FORMAT) hinweise.push(`format sollte "${FORMAT}" sein`);
+  if (d.version && Number(d.version) > FORMAT_VERSION) hinweise.push(`Die Datei hat Format-Version ${d.version}, die App kennt ${FORMAT_VERSION}`);
+  const autor = str(d.autor, 60);
+  const agent = str(d.agent, 40);
+  if (!autor) fehler.push('"autor" fehlt (Name der Person, die die Aufgaben erstellt hat)');
+  if (!agent) fehler.push('"agent" fehlt (z. B. Claude, ChatGPT, Gemini oder Mensch)');
+  if (fehler.length) return { items: [], fehler, hinweise };
+
+  const items = [];
+  const ids = new Set();
+  d.aufgaben.forEach((a, i) => {
+    const wo = `Aufgabe ${i + 1}${a && a.id ? ' (' + a.id + ')' : ''}`;
+    try {
+      if (!a || typeof a !== 'object') throw new Error('ist kein Objekt');
+      const lf = normLf(a.lf);
+      if (!lf) throw new Error(`lf "${str(a.lf)}" gibt es nicht (lf1 bis lf11 oder wiso)`);
+      const field = FIELDS.find((f) => f.id === lf);
+      const thema = str(a.thema, 120);
+      if (!thema) throw new Error('thema fehlt');
+      if (!field.topics.includes(thema)) hinweise.push(`${wo}: Thema "${thema}" ist kein Standardthema von ${lf}`);
+      const aAutor = str(a.autor, 60) || autor;
+      const aAgent = str(a.agent, 40) || agent;
+      const eigeneId = str(a.id, 60) || hash(str(a.frage || a.ausgangslage));
+      const id = `x.${slug(aAutor)}.${slug(eigeneId)}`.slice(0, 80);
+      if (ids.has(id)) throw new Error('id kommt doppelt vor');
+      ids.add(id);
+      const base = { lf, topic: thema, src: 'import', autor: aAutor, agent: aAgent, quelle: str(a.quelle, 300) };
+      const warn = (t) => hinweise.push(`${wo}: ${t}`);
+      if (str(a.typ).toLowerCase() === 'szenario') {
+        const lage = str(a.ausgangslage, 8000);
+        if (!lage) throw new Error('szenario braucht eine "ausgangslage"');
+        const teile = Array.isArray(a.teilaufgaben) ? a.teilaufgaben : [];
+        if (!teile.length) throw new Error('szenario braucht "teilaufgaben"');
+        const g = grafik(a.grafik, warn);
+        teile.forEach((t, n) => {
+          const it = einzeln(t || {}, { ...base, ...g, kontext: lage }, (x) => warn(`Teil ${n + 1}: ${x}`));
+          items.push({ ...it, id: `${id}-${n + 1}`.slice(0, 80) });
+        });
+      } else {
+        items.push({ ...einzeln(a, base, warn), id });
+      }
+    } catch (e) {
+      fehler.push(`${wo}: ${e.message}`);
+    }
+  });
+  return { autor, agent, titel: str(d.titel, 120), items, fehler, hinweise };
+}
+
+// Zeile unter der Lösung: woher die Aufgabe kommt.
+export function herkunft(it) {
+  const wer = it.autor ? `Autor: ${it.autor}${it.agent ? ' (' + it.agent + ')' : ''}` : '';
+  return [it.quelle ? 'Quelle: ' + it.quelle : '', wer].filter(Boolean).join(' · ');
+}
+
+// Gruppen für die Auswahl „Welche Aufgaben nutzen?“
+// Eigene Karten aus Material und Claude-Seite haben keinen Autor und bleiben immer drin.
+export const autorKey = (it) => (it.autor ? 'autor:' + it.autor : it.src === 'basis' ? 'autor:Grundbestand' : null);
+export const agentKey = (it) => (it.agent ? 'agent:' + it.agent : it.src === 'basis' ? 'agent:Claude' : null);
+export function filterItems(items, aus = []) {
+  if (!aus.length) return items;
+  const s = new Set(aus);
+  return items.filter((it) => !s.has(autorKey(it)) && !s.has(agentKey(it)));
+}
+
+// Anzahl Aufgaben je Autor und je Agent, für die Auswahl.
+export function gruppen(items) {
+  const autoren = new Map();
+  const agenten = new Map();
+  for (const it of items) {
+    const a = autorKey(it);
+    const g = agentKey(it);
+    if (a) autoren.set(a, (autoren.get(a) || 0) + 1);
+    if (g) agenten.set(g, (agenten.get(g) || 0) + 1);
+  }
+  const liste = (m) => [...m].map(([key, n]) => ({ key, name: key.split(':').slice(1).join(':'), n })).sort((x, y) => y.n - x.n);
+  return { autoren: liste(autoren), agenten: liste(agenten) };
+}

@@ -1,0 +1,75 @@
+{
+  "name": "pruefungsplaner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lern-App für die Abschlussprüfung Fachkraft für Veranstaltungstechnik",
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "node --test test/*.test.mjs",
+    "desktop": "node build.mjs && electron .",
+    "dist:win": "node build.mjs && electron-builder --win",
+    "dist:mac": "node build.mjs && electron-builder --mac --arm64 --x64",
+    "dist:linux": "node build.mjs && electron-builder --linux"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "electron-updater": "^6.8.9"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8",
+    "esbuild": "^0.28.2",
+    "lucide-react": "^1.94.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "ts-fsrs": "^6.0.1"
+  },
+  "main": "electron/main.cjs",
+  "build": {
+    "appId": "dev.pruefungsplaner",
+    "productName": "Prüfungsplaner",
+    "files": [
+      "electron/**",
+      "dist/pruefungsplaner.html"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "Nomisimo",
+      "repo": "Klausurplaner-"
+    },
+    "artifactName": "Pruefungsplaner-${version}-${os}-${arch}.${ext}",
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "differentialPackage": false
+    },
+    "mac": {
+      "target": [
+        "dmg"
+      ],
+      "category": "public.app-category.education"
+    },
+    "dmg": {
+      "writeUpdateInfo": false
+    },
+    "linux": {
+      "target": "AppImage"
+    }
+  },
+  "author": "Momo"
+}

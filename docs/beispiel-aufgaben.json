@@ -1,0 +1,77 @@
+{
+  "format": "pruefungsplaner-aufgaben",
+  "version": 1,
+  "autor": "Beispiel",
+  "agent": "Mensch",
+  "titel": "Beispiel für jeden Aufgabentyp",
+  "aufgaben": [
+    {
+      "id": "rig-001",
+      "typ": "auswahl",
+      "lf": "lf4",
+      "thema": "Anschlagmittel und Ablegereife",
+      "frage": "Wann ist eine Rundschlinge abzulegen?",
+      "antwort": "Wenn der Kern sichtbar ist oder das Etikett fehlt bzw. unleserlich ist",
+      "falsch": ["Nach zwei Jahren Gebrauch", "Wenn sie einmal nass geworden ist", "Wenn sie leicht verschmutzt ist"],
+      "erklaerung": "Ohne lesbares Etikett ist die Tragfähigkeit unbekannt. Ein sichtbarer Kern heißt, dass die Schutzhülle beschädigt ist.",
+      "quelle": "DGUV Regel 109-005"
+    },
+    {
+      "id": "rig-002",
+      "typ": "karte",
+      "lf": "lf4",
+      "thema": "Anschlagmittel und Ablegereife",
+      "frage": "Was gibt die Angabe „WLL“ auf einem Anschlagmittel an?",
+      "antwort": "Working Load Limit: die höchste Last, mit der das Anschlagmittel im geraden Hub belastet werden darf (Tragfähigkeit)",
+      "erklaerung": "Bei Schnürgang oder Neigungswinkel sinkt die zulässige Last; die Faktoren stehen auf dem Etikett bzw. in der Tabelle.",
+      "quelle": "DIN EN 1492-2 (Rundschlingen)"
+    },
+    {
+      "id": "as-001",
+      "typ": "offen",
+      "lf": "lf11",
+      "thema": "Gefährdungsbeurteilung",
+      "frage": "Beschreiben Sie die Schritte einer Gefährdungsbeurteilung für den Aufbau einer Bühne.",
+      "antwort": "Je 1 Punkt, höchstens 7: Arbeitsbereiche und Tätigkeiten festlegen; Gefährdungen ermitteln; Gefährdungen beurteilen; Maßnahmen festlegen (Rangfolge STOP); Maßnahmen umsetzen; Wirksamkeit prüfen; dokumentieren und fortschreiben.",
+      "erklaerung": "Die Pflicht steht im Arbeitsschutzgesetz. Beim Bühnenaufbau sind typische Gefährdungen Absturz, herabfallende Teile und Quetschen.",
+      "quelle": "ArbSchG §§ 5 und 6"
+    },
+    {
+      "id": "el-010",
+      "typ": "rechnung",
+      "lf": "lf1",
+      "thema": "Elektrische Grundgrößen",
+      "frage": "Ein Verstärker nimmt an 230 V eine Leistung von 1,8 kW auf. Wie groß ist der Strom?",
+      "antwort": "I = P / U = 1800 W / 230 V ≈ 7,8 A",
+      "erklaerung": "Leistung durch Spannung ergibt den Strom. Zwei solche Verstärker passen noch an einen 16-A-Kreis.",
+      "quelle": "Formelsammlung Veranstaltungstechnik, Elektrische Leistung",
+      "formel": "leistung",
+      "grafik": { "typ": "kreis", "werte": { "U": "230 V", "P": "1,8 kW" } }
+    },
+    {
+      "id": "sz-messe",
+      "typ": "szenario",
+      "lf": "lf10",
+      "thema": "Drehstrom und Lastverteilung",
+      "ausgangslage": "Für einen Messestand sollen 24 Scheinwerfer zu je 575 W über einen CEE-Anschluss 32 A (400 V) versorgt werden. Jeder Scheinwerfer wird einphasig an 230 V betrieben.",
+      "quelle": "DIN VDE 0100-711",
+      "grafik": { "typ": "drehstrom", "werte": { "I": "32 A" } },
+      "teilaufgaben": [
+        {
+          "typ": "rechnung",
+          "frage": "Wie groß ist die Gesamtleistung der Scheinwerfer?",
+          "antwort": "P = 24 · 575 W = 13 800 W = 13,8 kW",
+          "erklaerung": "Leistungen gleichartiger Verbraucher werden addiert.",
+          "formel": "leistung"
+        },
+        {
+          "typ": "offen",
+          "frage": "Wie verteilen Sie die Scheinwerfer auf die Außenleiter? Begründen Sie und geben Sie den Strom je Außenleiter an.",
+          "antwort": "Je 8 Scheinwerfer auf L1, L2 und L3 (2 Punkte), je 8 · 575 W = 4600 W, I = 4600 W / 230 V = 20 A je Außenleiter (2 Punkte), symmetrische Last entlastet den Neutralleiter und bleibt unter 32 A (2 Punkte).",
+          "erklaerung": "Bei gleichmäßiger Verteilung heben sich die Ströme im Neutralleiter weitgehend auf.",
+          "formel": "lastverteilung"
+        }
+      ]
+    }
+  ]
+}

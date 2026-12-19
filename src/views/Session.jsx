@@ -1,0 +1,464 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star } from 'lucide-react';
+import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
+import { fieldById, fieldLabel } from '../data/curriculum.js';
+import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
+import { formulaByKey, BOOK } from '../data/formulas.js';
+import { Diagram } from './Diagram.jsx';
+import { herkunft } from '../importformat.js';
+
+const RATINGS = [
+  { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
+  { r: Rating.Hard, label: 'Schwer', cls: 'r2' },
+  { r: Rating.Good, label: 'Gut', cls: 'r3' },
+  { r: Rating.Easy, label: 'Leicht', cls: 'r4' },
+];
+
+const CAUSES = { wissen: 'Wissen fehlt', formel: 'Formel verwechselt', einheit: 'Einheit falsch', gelesen: 'Aufgabe falsch gelesen' };
+
+export function Session({ ctx, title, items, onClose, more: moreItems }) {
+  const { store, data, examDay } = ctx;
+  const [queue, setQueue] = useState(items);
+  const [idx, setIdx] = useState(0);
+  const [phase, setPhase] = useState('ask'); // ask | shown | grading
+  const [answer, setAnswer] = useState('');
+  const [grade, setGrade] = useState(null);
+  const [err, setErr] = useState('');
+  const [flagging, setFlagging] = useState(false);
+  const [results, setResults] = useState([]);
+  const [hasAi, setHasAi] = useState(false);
+  const [picked, setPicked] = useState(null);
+  const [more, setMore] = useState('');
+  const requeued = useRef(new Set());
+  const [loading, setLoading] = useState(false);
+  const [stopped, setStopped] = useState(false);
+
+  useEffect(() => {
+    getSample().then((s) => setHasAi(!!s));
+  }, []);
+
+  const it = queue[idx];
+  const done = stopped || (!it && !moreItems);
+  const sid = it ? it.stateId || it.id : null;
+  const st = it ? data.state[sid] : null;
+
+  // Endlos-Modus: rechtzeitig Nachschub holen.
+  useEffect(() => {
+    if (!moreItems || loading || stopped || idx < queue.length - 2) return;
+    setLoading(true);
+    moreItems()
+      .then((list) => list.length && setQueue((q) => [...q, ...list]))
+      .catch((e) => setErr(aiError(e)))
+      .finally(() => setLoading(false));
+  }, [idx, queue.length, loading]);
+
+  function next() {
+    setIdx((i) => i + 1);
+    setPhase('ask');
+    setAnswer('');
+    setGrade(null);
+    setErr('');
+    setFlagging(false);
+    setPicked(null);
+    setMore('');
+  }
+
+  // Antwortmöglichkeiten einmal je Aufgabe mischen.
+  const options = useMemo(() => (it && it.type === 'mc' ? [...it.options].sort(() => Math.random() - 0.5) : []), [idx, queue.length]);
+
+  function pick(o) {
+    setPicked(o);
+    setPhase('shown');
+  }
+
+  async function askMore() {
+    setMore('…');
+    try {
+      const t = await explainMore(it);
+      setMore(t);
+      if (it.src !== 'gen') store.put('state', sid, { ...(st || {}), more: t });
+    } catch (e) {
+      setMore('');
+      setErr(aiError(e));
+    }
+  }
+
+  function rate(r) {
+    const isNew = !st || !st.fsrs;
+    const extra = grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {};
+    store.put('state', sid, review(st, r, examDay, extra));
+    const k = localDay();
+    const d = data.days[k] || {};
+    store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) });
+    setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
+    if (r === Rating.Again && !requeued.current.has(it.id)) {
+      requeued.current.add(it.id);
+      setQueue((q) => [...q, it]);
+    }
+    next();
+  }
+
+  async function askClaude() {
+    setPhase('grading');
+    setErr('');
+    try {
+      const g = await gradeOpen({ q: it.q, a: it.a, answer });
+      setGrade(g);
+    } catch (e) {
+      setErr(aiError(e));
+    }
+    setPhase('shown');
+  }
+
+  function hide() {
+    if (it.src !== 'gen') store.put('state', it.id, { ...(st || {}), hidden: true });
+    next();
+  }
+
+  async function correct(q, a, { notiz = '', zuruecksetzen = true, melden = '' } = {}) {
+    const patch = { q, a };
+    if (it.type === 'mc') patch.options = [a, ...it.options.filter((o) => o !== it.a)];
+    if (it.server && store.darfAendern(it)) {
+      // zentral korrigieren: alle bekommen die neue Fassung
+      const auto = [it.q !== q ? 'Frage geändert' : '', it.a !== a ? `Lösung: „${it.a}“ → „${a}“` : ''].filter(Boolean).join('; ');
+      try {
+        await store.korrigiere(it.id, patch, { notiz: [notiz, auto].filter(Boolean).join(' · '), zuruecksetzen });
+      } catch (e) {
+        setErr(e.message);
+        return;
+      }
+    } else if (it.server) {
+      // Meldung an Admin und Autor, bis dahin nur für mich korrigiert
+      try {
+        await store.melden(it, [melden, it.q !== q ? `Frage besser: ${q}` : '', it.a !== a ? `Lösung besser: ${a}` : ''].filter(Boolean).join('\n'));
+      } catch (e) {
+        setErr(e.message);
+      }
+      if (it.q !== q || it.a !== a) store.put('state', sid, { ...(st || {}), override: patch });
+    } else if (it.src === 'gen') {
+      /* Zufallsaufgabe: nur hier korrigieren */
+    } else if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: patch });
+    else store.put('cards', it.id, { ...data.cards[it.id], ...patch, edited: true });
+    setQueue((list) => list.map((x) => (x.id === it.id ? { ...x, ...patch } : x)));
+    setFlagging(false);
+  }
+
+  useEffect(() => {
+    const on = (e) => {
+      if (done || !it || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
+      else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault();
+        setPhase('shown');
+      } else if (phase === 'shown' && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key));
+    };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  });
+
+  if (done) return <Summary title={title} results={results} onClose={onClose} />;
+  if (!it)
+    return (
+      <div className="session">
+        <div className="s-body center">
+          <p className="muted">
+            <Loader2 className="spin" size={18} /> Neue Aufgaben werden vorbereitet …
+          </p>
+          {err && <p className="error">{err}</p>}
+          <button onClick={() => setStopped(true)}>Beenden</button>
+        </div>
+      </div>
+    );
+
+  const field = fieldById[it.lf];
+  const formula = it.formula ? formulaByKey[it.formula] : null;
+  const diagram = it.diagram || (formula && formula.diagram);
+  const page = formula && (ctx.data.settings.formulaPages || {})[formula.key];
+  const iv = phase === 'shown' ? preview(st, examDay) : null;
+  const suggested = grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : null;
+  const moreText = more || (st && st.more) || '';
+  const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
+
+  return (
+    <div className="session">
+      <header className="s-top">
+        <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
+          <X size={22} />
+        </button>
+        <div className="s-prog">
+          <i style={{ width: moreItems ? '100%' : (idx / queue.length) * 100 + '%' }} />
+        </div>
+        <span className="muted">{moreItems ? `${results.length} geschafft` : `${idx + 1}/${queue.length}`}</span>
+      </header>
+
+      <div className="s-body">
+        <div className="ctx">
+          <span className="ctx-lf">
+            {fieldLabel(field)} · {field.title}
+          </span>
+          <span className="ctx-topic">Thema: {it.topic}</span>
+        </div>
+        <div className="tags">
+          {it.type === 'mc' && <span className="tag ghost">Einstieg · Auswahl</span>}
+          {it.type === 'open' && <span className="tag ghost">offene Frage · 10 P</span>}
+          {it.calc && (
+            <span className="tag ghost">
+              <Calculator size={13} /> Rechnen
+            </span>
+          )}
+          {(!st || !st.fsrs) && <span className="tag new">neu</span>}
+        </div>
+        {it.kontext && (
+          <div className="kontext">
+            <b>Ausgangslage</b>
+            <p className="pre">{it.kontext}</p>
+          </div>
+        )}
+        <h1 className="q">{it.q}</h1>
+        {diagram && it.dd && <Diagram type={diagram} data={it.dd} />}
+        {it.bild && (
+          <figure className="diagram">
+            <img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.bild)} alt="Grafik zur Aufgabe" />
+          </figure>
+        )}
+
+        {it.type === 'mc' && (
+          <div className="mc">
+            {options.map((o, i) => (
+              <button
+                key={o}
+                disabled={phase !== 'ask'}
+                className={phase === 'ask' ? '' : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
+                onClick={() => pick(o)}
+              >
+                <span className="key">{i + 1}</span> {o}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {it.type === 'open' && (
+          <textarea
+            id="answer"
+            className="answer"
+            rows={6}
+            placeholder="Deine Antwort, wie in der Prüfung"
+            value={answer}
+            disabled={phase !== 'ask'}
+            onChange={(e) => setAnswer(e.target.value)}
+          />
+        )}
+
+        {phase === 'ask' && it.type !== 'mc' && (
+          <div className="actions">
+            {it.type === 'open' && hasAi && (
+              <button className="primary" onClick={askClaude} disabled={!answer.trim()}>
+                <Sparkles size={18} /> Bewerten lassen
+              </button>
+            )}
+            <button className={it.type === 'card' || !hasAi ? 'primary' : ''} onClick={() => setPhase('shown')}>
+              <Eye size={18} /> {it.type === 'card' ? 'Antwort zeigen' : 'Musterlösung zeigen'}
+            </button>
+          </div>
+        )}
+        {phase === 'grading' && (
+          <p className="muted">
+            <Loader2 className="spin" size={18} /> Claude bewertet deine Antwort …
+          </p>
+        )}
+
+        {phase === 'shown' && (
+          <>
+            {err && <p className="error">{err}</p>}
+            {grade && (
+              <div className="grade">
+                <div className="pts">
+                  <b>{grade.punkte}</b>/10 Punkte
+                </div>
+                <p>{grade.begruendung}</p>
+                {grade.fehlt.length > 0 && (
+                  <ul>
+                    {grade.fehlt.map((f, i) => (
+                      <li key={i}>{f}</li>
+                    ))}
+                  </ul>
+                )}
+                {grade.ursache && <p className="cause">Fehlerursache: {CAUSES[grade.ursache]}</p>}
+              </div>
+            )}
+            {picked && <p className={picked === it.a ? 'okmsg' : 'error'}>{picked === it.a ? 'Richtig.' : 'Leider falsch.'}</p>}
+            <div className="solution">
+              <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
+              <p>{it.a}</p>
+              {formula && (
+                <div className="formula">
+                  <code>{formula.f}</code>
+                  <small>{formula.vars}</small>
+                  <span className="page">
+                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Material → Formelsammlung)'}
+                  </span>
+                </div>
+              )}
+              {it.erkl && (
+                <div className="erkl">
+                  <h3>
+                    <Lightbulb size={15} /> Erklärung
+                  </h3>
+                  <p>{it.erkl}</p>
+                </div>
+              )}
+              {moreText && moreText !== '…' && (
+                <div className="erkl">
+                  <h3>
+                    <Sparkles size={15} /> Ausführlicher, von Claude
+                  </h3>
+                  <p className="pre">{moreText}</p>
+                </div>
+              )}
+              {hasAi && !moreText && (
+                <button className="small" onClick={askMore}>
+                  <Sparkles size={16} /> Genauer erklären, mit Beispiel
+                </button>
+              )}
+              {moreText === '…' && (
+                <p className="muted">
+                  <Loader2 className="spin" size={16} /> Claude erklärt …
+                </p>
+              )}
+              <p className="src">
+                {it.src === 'basis' && !it.autor && `Quelle: ${it.quelle || 'Grundbestand'}`}
+                {(it.src === 'import' || (it.src === 'basis' && it.autor)) && herkunft(it)}
+                {it.src === 'material' && `Quelle: dein Material${srcName ? ' „' + srcName + '“' : ''}${it.quelle ? ', ' + it.quelle : ''}`}
+                {it.src === 'ki' && `Von Claude erzeugt, bitte gegenprüfen${it.quelle ? ' · Quelle laut Claude: ' + it.quelle : ''}`}
+                {it.src === 'gen' && 'Zufallswerte, Lösung vom Code gerechnet'}
+                {formula && page && ` · Formelsammlung S. ${page}`}
+                {it.check && ' · Wert mit deinem Tabellenbuch abgleichen'}
+                {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
+              </p>
+            </div>
+            {it.server && <Stars it={it} mine={store.meineSterne[it.id] || 0} onRate={(n) => store.bewerten(it.id, n).catch((e) => setErr(e.message))} />}
+            <p className="rate-cap">Wie gut wusstest du es? Darunter steht, wann die Aufgabe wiederkommt.</p>
+            <div className="rate">
+              {RATINGS.map((x) => (
+                <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>
+                  <b>{x.label}</b>
+                  <small>{fmtInterval(iv[x.r])}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <button className="link flag" onClick={() => setFlagging((v) => !v)}>
+          <Flag size={16} /> Stimmt nicht
+        </button>
+        {flagging && (
+          <FlagBox item={it} mode={!it.server ? 'local' : store.darfAendern(it) ? 'central' : 'report'} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Sterne für die Qualität der Frage, freiwillig. Gleicher Stern noch einmal nimmt die Bewertung zurück.
+function Stars({ it, mine, onRate }) {
+  return (
+    <div className="stars">
+      <span className="muted">Wie gut ist die Frage?</span>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <button key={n} className={'star' + (n <= mine ? ' on' : '')} aria-label={`${n} Sterne`} onClick={() => onRate(n === mine ? 0 : n)}>
+          <Star size={20} />
+        </button>
+      ))}
+      {it.bewertungen ? (
+        <small className="muted">
+          Ø {String(it.sterne).replace('.', ',')} aus {it.bewertungen} {it.bewertungen === 1 ? 'Bewertung' : 'Bewertungen'}
+        </small>
+      ) : null}
+    </div>
+  );
+}
+
+function FlagBox({ item, mode, onHide, onSave, onCancel }) {
+  const [q, setQ] = useState(item.q);
+  const [a, setA] = useState(item.a);
+  const [notiz, setNotiz] = useState('');
+  const [reset, setReset] = useState(true);
+  const changed = q.trim() !== item.q || a.trim() !== item.a;
+  return (
+    <div className="flagbox">
+      <p>
+        {mode === 'central'
+          ? 'Deine Korrektur gilt für alle. Bei einer inhaltlichen Korrektur fängt der Lernstand zu dieser Aufgabe bei allen wieder bei 0 an, und sie sehen einen kurzen Hinweis.'
+          : mode === 'report'
+            ? 'Was stimmt nicht? Deine Meldung geht an den Admin und an die Person, die die Aufgabe hochgeladen hat. Deine Korrektur gilt sofort für dich.'
+            : 'Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.'}
+      </p>
+      <label>
+        Frage
+        <textarea id="fix-q" rows={2} value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <label>
+        Antwort
+        <textarea id="fix-a" rows={3} value={a} onChange={(e) => setA(e.target.value)} />
+      </label>
+      {mode !== 'local' && (
+        <label>
+          {mode === 'central' ? 'Notiz für den Hinweis (optional)' : 'Was ist falsch?'}
+          <textarea id="fix-note" rows={2} value={notiz} onChange={(e) => setNotiz(e.target.value)} />
+        </label>
+      )}
+      {mode === 'central' && (
+        <label className="check">
+          <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
+          <span>Inhaltliche Korrektur: Lernstand bei allen zurücksetzen (aus bei reinen Tippfehlern)</span>
+        </label>
+      )}
+      <div className="actions">
+        <button
+          className="primary"
+          onClick={() => onSave(q.trim(), a.trim(), { notiz: notiz.trim(), zuruecksetzen: reset, melden: notiz.trim() })}
+          disabled={!q.trim() || !a.trim() || (mode === 'report' ? !changed && !notiz.trim() : mode === 'central' && !changed)}
+        >
+          <Check size={18} /> {mode === 'report' ? 'Melden' : 'Korrektur speichern'}
+        </button>
+        <button onClick={onHide}>Für mich ausblenden</button>
+        <button className="link" onClick={onCancel}>
+          Abbrechen
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Summary({ title, results, onClose }) {
+  const ok = results.filter((r) => r.r >= Rating.Good).length;
+  const causes = {};
+  for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
+  return (
+    <div className="session">
+      <div className="s-body center">
+        <h1>{title} fertig</h1>
+        <p className="big-num">
+          {ok} von {results.length} gewusst
+        </p>
+        {Object.keys(causes).length > 0 && (
+          <div className="card">
+            <h3>Fehlerursachen</h3>
+            <ul className="plain">
+              {Object.entries(causes).map(([k, n]) => (
+                <li key={k}>
+                  {CAUSES[k]}: {n}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="muted">Was du nicht wusstest, kommt bald wieder. Alle Wiederholungen liegen vor dem Prüfungstag.</p>
+        <button className="primary big" onClick={onClose}>
+          Zurück
+        </button>
+      </div>
+    </div>
+  );
+}
