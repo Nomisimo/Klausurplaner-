@@ -12,6 +12,7 @@ import { Session } from './views/Session.jsx';
 import { Login } from './views/Login.jsx';
 import { Konto } from './views/Konto.jsx';
 import { filterItems } from './importformat.js';
+import { UpdateBanner } from './views/Update.jsx';
 
 const TABS = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck, View: Today },
@@ -90,6 +91,7 @@ export function App({ store }) {
         )}
       </header>
       {store.note && <div className="banner">{store.note}</div>}
+      <UpdateBanner />
       <main>
         <Cur ctx={ctx} />
       </main>

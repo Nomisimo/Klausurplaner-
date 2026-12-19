@@ -1,0 +1,13 @@
+# Changelog
+
+## [0.1.0]
+
+Erste Version des Prüfungsplaners für die Abschlussprüfung Fachkraft für Veranstaltungstechnik.
+
+- Tagesrunde mit FSRS-Wiederholungen bis zum Prüfungstag, Lernfelder mit Namen und Themen, Üben, Klausur-Infos
+- Grundbestand mit Erklärungen, Quellen, Multiple Choice, Rechenaufgaben mit Formel und Seitenzahl aus der Formelsammlung, Schaubilder
+- Unterwegs-Modus nur mit Wissensfragen, „Einfach lernen“ ohne Ende
+- Konto am Planer-Server: Aufgaben und Lernstand zentral, Web-App und PC-App mit demselben Stand
+- Korrigierte Aufgaben fangen beim Lernstand wieder bei 0 an, mit Hinweis auf der Startseite
+- Aufgaben-Dateien im Standardformat importieren, Auswahl nach Autor und Agent, Sterne-Bewertung
+- PC-App mit automatischem Update unter Windows und Update-Hinweis am Mac

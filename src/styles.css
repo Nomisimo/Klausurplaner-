@@ -269,3 +269,4 @@ label.pg input { width: 64px; padding: 8px; }
 .boot-logo { font-size: 32px; color: var(--acc2); font-weight: 700; margin-bottom: 8px; }
 .import-res { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
 details textarea { margin: 8px 0; }
+.banner.update { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }

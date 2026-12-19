@@ -8,6 +8,7 @@ import { Card } from './ui.jsx';
 import { FormulaBook } from './FormulaBook.jsx';
 import { ImportCard, TaskChoice } from './Aufgaben.jsx';
 import { setLocal } from '../server-api.js';
+import { VersionCard } from './Update.jsx';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
@@ -170,6 +171,7 @@ export function Material({ ctx }) {
           </button>
         </Card>
       )}
+      {store.mode === 'local' && <VersionCard />}
       <Card>
         <h2>Lernzettel mit Claude auswerten</h2>
         <p className="muted">

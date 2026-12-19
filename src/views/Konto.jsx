@@ -4,6 +4,7 @@ import { api, logout } from '../server-api.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
+import { VersionCard } from './Update.jsx';
 
 // Konto und Verwaltung (nur im Server-Modus).
 export function Konto({ ctx }) {
@@ -20,6 +21,7 @@ export function Konto({ ctx }) {
       {admin && <Konten store={store} />}
       {admin && <Grundbestand store={store} />}
       {admin && <WebApp />}
+      <VersionCard />
     </div>
   );
 }

@@ -31,6 +31,10 @@ Mit Server gilt:
 - **Offline:** Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
 - **Web-App aktualisieren:** `npm run build`, dann `dist/pruefungsplaner.html` unter Konto → Web-App hochladen.
 
+## PC-App: Release und Updates
+
+Wie bei Netzwerkplaner und Stromplaner: Version in `package.json` und `CHANGELOG.md` erhöhen, dann einen Tag `v<version>` pushen (oder Actions → Release → „Run workflow“). Der Workflow baut die Installer für Windows und macOS, hängt die Web-App `pruefungsplaner.html` an und veröffentlicht das Release. Die PC-App prüft beim Start die Releases: Unter Windows lädt sie das Update im Hintergrund und installiert es nach Bestätigung, am Mac lädt sie das DMG und öffnet es. Tags mit Bindestrich (`v0.2.0-beta.1`) sind Betas und gehen nur an Beta-Versionen.
+
 ## Daten und Privatsphäre
 
 Eigene Lernzettel und Klausuren kommen **nie** ins Repo (siehe `.gitignore`). Auf der Claude-Seite liegen sie im privaten Speicher (`data/users/<id>/…`), mit Server im eigenen Lernstand auf dem Server, den nur das eigene Konto liest.
