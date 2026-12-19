@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0]
+
+- Dynamische Aufgaben: Werte wechseln bei jedem Üben (`variablen`, `berechnet`, `bedingung`). Frage, Lösung, Ergebnisprüfung und Grafik nutzen dieselben Platzhalter `{{name}}`, Längen im SVG `{{name:zahl}}`. Damit wachsen z. B. Kraftpfeile mit der Last. Der Import prüft Formeln und Platzhalter.
+- Editor: wechselnde Werte bearbeiten, Vorschau mit „Neue Werte“.
+- Grafik-Änderungen gelten nicht mehr als Korrektur: alle sehen die neue Grafik, der Lernstand bleibt (Editor und Import).
+- Braucht Planer-Server 0.4.0.
+
 ## [0.3.0]
 
 - Aufgaben-Editor mit Live-Vorschau: rechts steht die Aufgabe so, wie sie beim Lernen aussieht, mit Grafik, Antworten, Ergebnis und Lösung.

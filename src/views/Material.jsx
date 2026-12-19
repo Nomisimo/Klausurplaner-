@@ -9,6 +9,7 @@ import { FormulaBook } from './FormulaBook.jsx';
 import { ImportCard, TaskChoice } from './Aufgaben.jsx';
 import { setLocal } from '../server-api.js';
 import { VersionCard } from './Update.jsx';
+import { mitStandard } from '../dynamisch.js';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
@@ -345,7 +346,7 @@ function Review({ drafts, sources, setDrafts, onSave, onCancel, busy }) {
                     <b>
                       {it.type === 'open' ? 'Offen: ' : it.type === 'mc' ? 'Auswahl: ' : ''}
                       {it.calc ? '(Rechnen) ' : ''}
-                      {it.q}
+                      {mitStandard(it).q}
                     </b>
                     <span className="muted">
                       {it.a}

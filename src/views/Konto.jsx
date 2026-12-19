@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow } from 'lucide-react';
+import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow, Shuffle } from 'lucide-react';
 import { parseZahl, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
@@ -8,6 +8,7 @@ import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
 import { VersionCard } from './Update.jsx';
+import { mitStandard, istDynamisch, standardWerte, instanz, ziehe, leseDynamik, fremdePlatzhalter, rechneNeu } from '../dynamisch.js';
 
 // Konto und Verwaltung (nur im Server-Modus).
 export function Konto({ ctx }) {
@@ -102,6 +103,7 @@ function Eigenes({ store }) {
 }
 
 const SEITE = 30;
+const kurz = (q) => (q.length > 140 ? q.slice(0, 140) + ' …' : q);
 
 export function typName(t) {
   if (t.kontext) return 'Szenario';
@@ -180,7 +182,7 @@ function Katalog({ store, onEdit, admin }) {
         {zeige.map((t) => (
           <li key={t.id}>
             <span className="grow">
-              <code className="task-id">{t.id}</code> <b>{t.q.length > 140 ? t.q.slice(0, 140) + ' …' : t.q}</b>
+              <code className="task-id">{t.id}</code> <b>{kurz(mitStandard(t).q)}</b>
               <br />
               <small className="muted">
                 {fieldById[t.lf] ? fieldLabel(fieldById[t.lf]) : t.lf} · {t.topic} · {typName(t)} · {t.autor || 'ohne Autor'}
@@ -278,6 +280,7 @@ function Editor({ store, task, onClose }) {
     gTyp: schaubildVon(task) || 'kreis',
     gWerte: { ...(task.dd || {}) },
     svg: task.bild || '',
+    dyn: istDynamisch(task) ? JSON.stringify({ variablen: task.variablen, ...(task.berechnet ? { berechnet: task.berechnet } : {}), ...(task.bedingung ? { bedingung: task.bedingung } : {}) }, null, 1) : '',
   });
   const [notiz, setNotiz] = useState('');
   const [reset, setReset] = useState(true);
@@ -295,6 +298,24 @@ function Editor({ store, task, onClose }) {
       : f.gArt === 'schaubild'
         ? { bild: null, diagram: f.gTyp, dd: Object.fromEntries(DIAGRAMME[f.gTyp].map((k) => [k, (f.gWerte[k] || '').trim()]).filter(([, v]) => v)) }
         : { bild: null, diagram: null, dd: null };
+  // Dynamik: JSON mit variablen, berechnet, bedingung
+  let dynFelder = { variablen: null, berechnet: null, bedingung: null };
+  let dynFehler = '';
+  if (f.dyn.trim()) {
+    try {
+      const d = leseDynamik(JSON.parse(f.dyn), () => {});
+      if (!d) throw new Error('variablen fehlen');
+      dynFelder = { variablen: d.variablen, berechnet: d.berechnet || null, bedingung: d.bedingung || null };
+    } catch (e) {
+      dynFehler = e.message;
+    }
+  }
+  const namen = new Set([...Object.keys(dynFelder.variablen || {}), ...Object.keys(dynFelder.berechnet || {})]);
+  const ergPlatz = /^\{\{\s*[A-Za-z][A-Za-z0-9_]*\s*\}\}$/.test(f.ergWert.trim());
+  const fremd = dynFehler
+    ? []
+    : [...new Set([f.q, f.a, f.erkl, f.kontext, f.falsch, f.gArt === 'svg' ? f.svg : '', ...Object.values(f.gWerte), f.ergWert].flatMap((t) => fremdePlatzhalter(t, namen)))];
+  const dynOk = !dynFehler && !fremd.length;
   // Die Aufgabe so, wie sie nach dem Speichern aussähe, für die Vorschau
   const entwurf = {
     ...task,
@@ -306,9 +327,21 @@ function Editor({ store, task, onClose }) {
     lf: f.lf,
     topic: f.topic,
     options: task.type === 'mc' ? [f.a, ...f.falsch.split('\n').map((x) => x.trim()).filter(Boolean)] : task.options,
-    ergebnis: f.ergWert.trim() && Number.isFinite(parseZahl(f.ergWert)) ? { wert: parseZahl(f.ergWert), einheit: f.ergEinheit.trim() } : task.calc ? undefined : task.ergebnis,
+    ergebnis:
+      ergPlatz && namen.size
+        ? { ...(task.ergebnis || {}), wert: f.ergWert.trim(), einheit: f.ergEinheit.trim() }
+        : f.ergWert.trim() && Number.isFinite(parseZahl(f.ergWert))
+          ? { ...(task.ergebnis || {}), wert: parseZahl(f.ergWert), einheit: f.ergEinheit.trim() }
+          : task.calc
+            ? undefined
+            : task.ergebnis,
     ...(svgOk ? grafikFelder() : { bild: null, diagram: null, dd: null }),
+    ...(dynOk ? dynFelder : { variablen: null, berechnet: null, bedingung: null }),
   };
+  // Nur die Grafik geändert? Dann ist es keine Korrektur, der Lernstand bleibt.
+  const INHALT = ['q', 'a', 'erkl', 'quelle', 'kontext', 'lf', 'topic', 'options', 'ergebnis', 'variablen', 'berechnet', 'bedingung'];
+  const norm = (x) => (x === undefined || x === null || x === '' ? null : x);
+  const inhaltlich = INHALT.some((k) => JSON.stringify(norm(entwurf[k])) !== JSON.stringify(norm(task[k])));
 
   function svgLaden(e) {
     const file = e.target.files[0];
@@ -321,17 +354,22 @@ function Editor({ store, task, onClose }) {
       return a.run(async () => {
         throw new Error('Das SVG ist nicht sauber: keine Skripte, Links, eingebetteten Bilder oder Ereignisse.');
       });
-    const aufgabe = { q: f.q.trim(), a: f.a.trim(), erkl: f.erkl.trim(), quelle: f.quelle.trim(), lf: f.lf, topic: f.topic, ...grafikFelder() };
+    if (!dynOk)
+      return a.run(async () => {
+        throw new Error(dynFehler ? 'Dynamik: ' + dynFehler : `Platzhalter ohne Wert: ${fremd.map((n) => '{{' + n + '}}').join(', ')}`);
+      });
+    const aufgabe = { q: f.q.trim(), a: f.a.trim(), erkl: f.erkl.trim(), quelle: f.quelle.trim(), lf: f.lf, topic: f.topic, ...grafikFelder(), ...dynFelder };
     if (task.kontext || f.kontext.trim()) aufgabe.kontext = f.kontext.trim();
     if (task.type === 'mc') aufgabe.options = [aufgabe.a, ...f.falsch.split('\n').map((x) => x.trim()).filter(Boolean)];
-    if (task.calc) {
+    if (task.calc && ergPlatz && namen.size) aufgabe.ergebnis = { ...(task.ergebnis || {}), wert: f.ergWert.trim(), einheit: f.ergEinheit.trim() };
+    else if (task.calc) {
       const wert = parseZahl(f.ergWert);
       if (f.ergWert.trim() && !Number.isFinite(wert)) return a.run(async () => {
         throw new Error('Ergebnis muss eine Zahl sein, z. B. 7,25');
       });
       aufgabe.ergebnis = f.ergWert.trim() ? { ...(task.ergebnis || {}), wert, einheit: f.ergEinheit.trim() } : null;
     }
-    a.run(() => store.korrigiere(task.id, aufgabe, { notiz: notiz.trim(), zuruecksetzen: reset }), 'Gespeichert.').then((r) => r !== undefined && onClose());
+    a.run(() => store.korrigiere(task.id, aufgabe, { notiz: notiz.trim(), zuruecksetzen: reset && inhaltlich }), 'Gespeichert.').then((r) => r !== undefined && onClose());
   }
 
   const toggle = () =>
@@ -442,6 +480,22 @@ function Editor({ store, task, onClose }) {
           )}
           <p className="muted">Nur Werte aus der Frage zeigen, nie das Ergebnis.</p>
         </fieldset>
+        <fieldset className="grafik-edit">
+          <legend>Wechselnde Werte (dynamische Aufgabe)</legend>
+          <textarea
+            className="code"
+            rows={f.dyn ? 7 : 2}
+            value={f.dyn}
+            onChange={set('dyn')}
+            spellCheck={false}
+            placeholder={'{ "variablen": { "F": { "min": 100, "max": 800, "schritt": 50 } }, "berechnet": { "M": { "formel": "F * 2", "runden": 1 } } }'}
+          />
+          {dynFehler && <p className="error">{dynFehler}</p>}
+          {!dynFehler && fremd.length > 0 && <p className="error">Platzhalter ohne Wert: {fremd.map((n) => '{{' + n + '}}').join(', ')}</p>}
+          <p className="muted">
+            In Frage, Antwort, Ergebnis und Grafik setzt {'{{F}}'} den Wert ein, im SVG für Längen {'{{F:zahl}}'}. Format: Aufgaben-Format, Abschnitt „Dynamische Aufgaben“.
+          </p>
+        </fieldset>
         <label>
           Erklärung
           <textarea rows={2} value={f.erkl} onChange={set('erkl')} />
@@ -454,10 +508,14 @@ function Editor({ store, task, onClose }) {
           Notiz für den Hinweis an alle (optional)
           <input value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. Grenzwert nach DGUV V 17 korrigiert" />
         </label>
-        <label className="check">
-          <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
-          <span>Inhaltliche Korrektur: Lernstand bei allen auf 0 und Hinweis zeigen (aus bei reinen Tippfehlern)</span>
-        </label>
+        {inhaltlich ? (
+          <label className="check">
+            <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
+            <span>Inhaltliche Korrektur: Lernstand bei allen auf 0 und Hinweis zeigen (aus bei reinen Tippfehlern)</span>
+          </label>
+        ) : (
+          <p className="muted">Nur die Grafik ist geändert: alle sehen sie neu, der Lernstand bleibt.</p>
+        )}
         <Status a={a} />
         <div className="row">
           <button className="primary" disabled={a.busy || !f.q.trim() || !f.a.trim()} onClick={save}>
@@ -478,12 +536,33 @@ function Editor({ store, task, onClose }) {
 }
 
 // So sieht die Aufgabe beim Lernen aus: Frage mit Grafik, darunter die aufgedeckte Lösung.
-export function Vorschau({ it }) {
+export function Vorschau({ it: vorlage }) {
+  const [env, setEnv] = useState(null);
+  const dyn = istDynamisch(vorlage);
+  let it = vorlage;
+  if (dyn) {
+    try {
+      const passt = env && Object.keys(vorlage.variablen).every((k) => k in env);
+      it = instanz(vorlage, passt ? { ...env, ...rechneNeu(vorlage, env) } : standardWerte(vorlage));
+    } catch (e) {
+      it = vorlage;
+    }
+  }
   const field = fieldById[it.lf];
   const erg = it.type === 'card' ? ergebnisAus(it) : null;
   return (
     <aside className="vorschau" aria-label="Vorschau">
       <p className="vorschau-titel">Vorschau</p>
+      {dyn && it.werte && (
+        <div className="row werte-zeile">
+          <small className="muted">
+            Werte: {Object.keys(vorlage.variablen).map((k) => `${k} = ${String(Math.round(it.werte[k] * 1000) / 1000).replace('.', ',')}`).join(' · ')}
+          </small>
+          <button type="button" className="small" onClick={() => setEnv(ziehe(vorlage))}>
+            <Shuffle size={14} /> Neue Werte
+          </button>
+        </div>
+      )}
       <div className="ctx">
         <span className="ctx-lf">{field ? `${fieldLabel(field)} · ${field.title}` : it.lf}</span>
         <span className="ctx-topic">Thema: {it.topic}</span>
@@ -561,7 +640,7 @@ function Meldungen({ store, onEdit, admin }) {
           return (
             <li key={m.id}>
               <span className="grow">
-                <code className="task-id">{m.aufgabe}</code> <b>{t ? t.q : m.q || 'Aufgabe gibt es nicht mehr'}</b>
+                <code className="task-id">{m.aufgabe}</code> <b>{t ? mitStandard(t).q : m.q || 'Aufgabe gibt es nicht mehr'}</b>
                 <br />
                 {m.text && m.text !== 'Korrekturvorschlag' && <span className="pre">{m.text}</span>}
                 {v && (

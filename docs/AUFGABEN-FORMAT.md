@@ -41,7 +41,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 
 | Feld | Pflicht | Inhalt |
 |---|---|---|
-| `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ohne `id` bildet die App eine aus der Frage. Auf dem Server ist jede ID eindeutig. Sie steht beim Lernen unter der Aufgabe und im Aufgabenkatalog (Konto), damit man Fehler genau einer Aufgabe zuordnen kann. |
+| `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ändert sich nur die `grafik`, ist das keine inhaltliche Korrektur: alle sehen die neue Grafik, der Lernstand bleibt. Ohne `id` bildet die App eine aus der Frage. Auf dem Server ist jede ID eindeutig. Sie steht beim Lernen unter der Aufgabe und im Aufgabenkatalog (Konto), damit man Fehler genau einer Aufgabe zuordnen kann. |
 | `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung` oder `szenario` (siehe unten) |
 | `lf` | ja | Lernfeld: `lf1` bis `lf11` oder `wiso` (auch `"LF 4"` oder `4` geht) |
 | `thema` | ja | ein Thema aus der Tabelle unten. Ein anderes Thema geht auch, wird aber beim Import angemerkt. |
@@ -53,6 +53,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `ergebnis` | empfohlen bei `rechnung` | Zahlenergebnis für das Eingabefeld: `{ "wert": 7.25, "einheit": "A", "toleranz": 0.02, "groesse": "I" }`. `wert` als Zahl mit Punkt, `einheit` wie in der Antwort (`A`, `kW`, `Ω`, `%`, `€` …), `toleranz` relativ (0.02 = 2 %, Standard), `groesse` optional (Formelzeichen, z. B. `I`). Fragt die Aufgabe mehrere Werte, gehört hier der zuletzt gefragte hin. Ohne `ergebnis` liest die App den letzten Wert aus der `antwort`. |
 | `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
+| `variablen`, `berechnet` | nein | macht die Aufgabe **dynamisch**: Werte ändern sich bei jedem Üben (siehe „Dynamische Aufgaben“) |
 | `rechnen` | nein | `true`, wenn man für eine `karte` oder `offen` Stift und Papier braucht (bei `rechnung` automatisch) |
 | `autor`, `agent` | nein | nur wenn eine einzelne Aufgabe von jemand anderem stammt als die Datei |
 
@@ -149,6 +150,46 @@ Zwei Möglichkeiten:
 "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 120\"><rect x=\"20\" y=\"20\" width=\"200\" height=\"80\" rx=\"6\" fill=\"none\" stroke=\"#555\" stroke-width=\"3\"/><text x=\"120\" y=\"64\" text-anchor=\"middle\" font-size=\"14\">R = 23 Ω</text><circle r=\"5\" fill=\"#d9655b\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M20,20 H220 V100 H20 Z\"/></circle></svg>" }
 ```
 
+## Dynamische Aufgaben
+
+Eine dynamische Aufgabe hat Werte, die sich bei jedem Üben ändern. So lernt man den Rechenweg statt eine Zahl. Text, Lösung, Ergebnis und Grafik nutzen dieselben **Platzhalter**, damit alles zusammenpasst: Steht in der Frage „100 N“, steht in der Grafik auch „100 N“. Kommt die Aufgabe mit 350 N wieder, zeigen Frage, Grafik und Lösung 350 N.
+
+```json
+{
+  "id": "bt-020", "typ": "rechnung", "lf": "lf7", "thema": "Kräfte und Hebel",
+  "variablen": {
+    "F": { "min": 100, "max": 800, "schritt": 50 },
+    "a": { "werte": [1.5, 2, 2.5, 3] }
+  },
+  "berechnet": {
+    "M": { "formel": "F * a", "runden": 1 },
+    "pfeil": { "formel": "20 + F / 10", "runden": 0 }
+  },
+  "frage": "An einer Traverse hängt {{a}} m vom Auflager entfernt eine Last mit {{F}} N. Wie groß ist das Moment am Auflager?",
+  "antwort": "M = F · a = {{F}} N · {{a}} m = {{M}} Nm",
+  "ergebnis": { "wert": "{{M}}", "einheit": "Nm" },
+  "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 330 180\"><rect width=\"330\" height=\"180\" rx=\"8\" fill=\"#faf8f5\"/><line x1=\"30\" y1=\"50\" x2=\"300\" y2=\"50\" stroke=\"#333\" stroke-width=\"6\"/><line x1=\"220\" y1=\"50\" x2=\"220\" y2=\"{{pfeil:zahl}}\" stroke=\"#b3483f\" stroke-width=\"3\" transform=\"translate(0 10)\"/><text x=\"228\" y=\"100\" font-family=\"system-ui\" font-size=\"12\">{{F}} N</text><text x=\"120\" y=\"40\" font-family=\"system-ui\" font-size=\"11\">a = {{a}} m</text></svg>" }
+}
+```
+
+**`variablen`**: bis zu 6 Werte, die die App bei jedem Üben neu zieht. Name: Buchstabe, dann Buchstaben, Ziffern oder `_` (höchstens 12 Zeichen, z. B. `F`, `U2`, `l_kabel`). Jede Variable hat entweder
+- `werte`: Liste mit 2 bis 20 Zahlen, aus der zufällig gezogen wird, oder
+- `min`, `max` und `schritt`: Bereich mit Schrittweite (höchstens 200 Stufen).
+
+Optional: `standard` (Wert für Vorschau, Katalog und Prüfung beim Import; sonst der erste Wert bzw. `min`) und `runden` (Nachkommastellen in der Anzeige).
+
+**`berechnet`**: bis zu 8 Werte, die aus den Variablen gerechnet werden, in der angegebenen Reihenfolge (ein berechneter Wert darf frühere nutzen). `formel` kann `+ - * / ^`, Klammern, Zahlen mit Punkt (`0.5`), die Namen und `sqrt() abs() min() max() round() log10() sin() cos() tan()` (Winkel in Grad) sowie `pi`. `runden`: Nachkommastellen für die Anzeige (Standard 2). Das Ergebnis prüft die App mit dem ungerundeten Wert und der normalen Toleranz.
+
+**`bedingung`** (optional, auf Aufgabenebene): eine Formel, die wahr sein muss, z. B. `"M <= 2000"` oder `"a < l"`. Passt eine gezogene Kombination nicht, zieht die App neu.
+
+**Platzhalter**: `{{name}}` setzt den Wert deutsch formatiert ein (`2,5`, `1.500`). In SVG-Attributen (Längen, Koordinaten) braucht es `{{name:zahl}}`: die reine Zahl mit Punkt (`2.5`). Platzhalter gehen in `frage`, `antwort`, `erklaerung`, `ausgangslage`, `falsch`, `ergebnis.wert`, `grafik.svg` und `grafik.werte`. Einheiten schreibst du selbst dazu (`{{F}} N`).
+
+Regeln:
+- Die Grafik zeigt nur Werte, die auch in der Frage stehen, nie einen berechneten Wert, nach dem gefragt ist. Hilfswerte nur für die Zeichnung (wie `pfeil` oben) sind erlaubt, wenn man daraus nicht die Lösung ablesen kann.
+- Die Werte sollen realistisch bleiben (z. B. Lasten, die ein Kettenzug wirklich trägt). Grenzen dafür über `min`/`max` oder `bedingung`.
+- Bei `auswahl` können die falschen Antworten typische Fehler sein, z. B. `"{{M_falsch}} Nm"` mit `"M_falsch": { "formel": "F / a" }`.
+- Der Lernstand gilt für die Aufgabe, nicht für eine Zahl: Wer sie dreimal mit verschiedenen Werten richtig hat, beherrscht den Rechenweg.
+
 ## Lernfelder und Themen
 
 | lf | Lernfeld | Themen (Wert für "thema") |
@@ -216,6 +257,7 @@ Regeln:
 - Jede Aufgabe mit lf und thema aus den Tabellen, mit erklaerung (1 bis 3 Sätze mit Praxisbezug) und quelle (Norm mit Paragraf, Lernzettel oder Lehrbuch).
 - Rechnungen: alle Werte in der Frage, Rechenweg mit Einheiten in der Antwort, ergebnis mit wert und einheit, formel aus der Tabelle, wenn eine passt.
 - Grafiken nur mit Werten, die in der Frage stehen; nie das Ergebnis. Wo eine Bewegung beim Verstehen hilft (Stromfluss, Schwenk, Signalweg), darf das SVG animiert sein: SVG- oder CSS-Animation, ohne Skripte und externe Dateien.
+- Rechnungen gern dynamisch: variablen, berechnet und Platzhalter {{name}} in frage, antwort, ergebnis und grafik, damit sich Werte bei jedem Üben ändern und die Grafik mitzieht.
 - Jede Aufgabe bekommt eine eindeutige id mit Kürzel und Nummer, z. B. rig-001.
 - Gib nur das JSON aus, ohne Text davor oder danach.
 ```

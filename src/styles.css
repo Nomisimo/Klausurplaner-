@@ -309,3 +309,4 @@ textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; fon
 label.file.small { padding: 8px 12px; font-size: 14px; justify-self: start; }
 .diagram .replay svg { width: 14px; height: 14px; display: inline; margin: 0; }
 .grafik-edit label.file { display: inline-flex; flex-direction: row; width: auto; }
+.werte-zeile { justify-content: space-between; align-items: center; flex-wrap: wrap; }
