@@ -13,6 +13,7 @@ import { Login } from './views/Login.jsx';
 import { Konto } from './views/Konto.jsx';
 import { filterItems } from './importformat.js';
 import { UpdateBanner } from './views/Update.jsx';
+import { Einstieg } from './views/Einstieg.jsx';
 
 const TABS = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck, View: Today },
@@ -37,6 +38,7 @@ export function App({ store }) {
   const data = store.data;
   const [tab, setTab] = useState(tabFromHash);
   const [session, setSession] = useState(null); // { title, items, more }
+  const [einstieg, setEinstieg] = useState(false);
 
   useEffect(() => {
     const on = () => setTab(tabFromHash());
@@ -56,7 +58,7 @@ export function App({ store }) {
     items,
     allItems,
     examDay: data.settings.examDay || EXAM_DEFAULT,
-    newPerDay: data.settings.newPerDay ?? 12,
+    zeigeEinstieg: () => setEinstieg(true),
     startSession: (title, list, more) => (list.length || more) && setSession({ title, items: list, more }),
     go: (t) => {
       location.hash = t;
@@ -77,6 +79,12 @@ export function App({ store }) {
   }
 
   if (session) return <Session ctx={ctx} {...session} onClose={() => setSession(null)} />;
+
+  // Beim ersten Start (oder auf Wunsch): Startwerte fürs Lernmodell. Auf der Claude-Seite erst,
+  // wenn die Einstellungen geladen sind, damit es nicht kurz aufblitzt.
+  const settingsDa = store.mode !== 'db' || store.loaded.has('settings');
+  const m = data.settings.modell;
+  if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg ctx={ctx} onDone={() => setEinstieg(false)} />;
 
   const Cur = (tab === 'konto' && store.mode === 'server' ? KONTO : TABS.find((t) => t.id === tab) || TABS[0]).View;
   return (

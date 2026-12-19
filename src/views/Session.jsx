@@ -8,6 +8,8 @@ import { Grafik } from './Grafik.jsx';
 import { herkunft } from '../importformat.js';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
+import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
+import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -41,12 +43,28 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     getSample().then((s) => setHasAi(!!s));
   }, []);
 
-  // Dynamische Aufgaben bekommen bei jedem Auftauchen neue Werte (roh = Vorlage mit Platzhaltern).
+  // Jedes Auftauchen kann anders aussehen: Autor-Variante, neue Werte bei dynamischen Aufgaben
+  // (roh = Vorlage mit Platzhaltern) und Form passend zum Lernstand (Auswahl oder frei).
   const roh = queue[idx];
-  const it = useMemo(() => (roh ? instanz(roh) : roh), [roh, idx]);
+  const it = useMemo(() => {
+    if (!roh) return roh;
+    const s0 = data.state[roh.stateId || roh.id];
+    return waehleForm(instanz(waehleVariante(roh, s0)), s0, ctx.items || queue);
+  }, [roh, idx]);
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
   const st = it ? data.state[sid] : null;
+
+  // Antwortzeit: vom Zeigen der Frage bis zur Antwort (oder zum Aufdecken).
+  const gezeigt = useRef(Date.now());
+  const beantwortet = useRef(null);
+  useEffect(() => {
+    gezeigt.current = Date.now();
+    beantwortet.current = null;
+  }, [it]);
+  useEffect(() => {
+    if (phase !== 'ask' && beantwortet.current === null) beantwortet.current = Date.now();
+  }, [phase]);
 
   // Endlos-Modus: rechtzeitig Nachschub holen.
   useEffect(() => {
@@ -91,9 +109,26 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     }
   }
 
+  // Lernmodell (Elo je Thema) nachziehen und, wenn gewünscht, anonym zur Kalibrierung melden.
+  function lernmodell(r) {
+    const sek = Math.min(900, ((beantwortet.current || Date.now()) - gezeigt.current) / 1000);
+    const richtig = picked ? picked === it.a : check ? !!check.ok : undefined;
+    const ziel = zielzeit(it, st);
+    const q = qualitaet({ rating: r, punkte: grade ? grade.punkte : undefined, richtig, sek, ziel });
+    const m = modellAus(store.data.settings);
+    if (zaehltFuerKompetenz(st)) {
+      const vorher = kompetenz(m, it.lf, it.topic);
+      const { modell } = aktualisiere(m, it, q, { tempo: sek / ziel });
+      store.putSettings({ modell });
+      if (m.teilen && it.server && !it.form && store.kalibrieren) store.kalibrieren({ aufgabe: it.id, q, sek: Math.round(sek), elo: Math.round(vorher), start: startSchwierigkeit(roh) });
+    }
+    const zeiten = q >= 0.6 && sek > 1 ? [...((st && st.zeiten) || []), Math.round(sek)].slice(-5) : (st && st.zeiten) || undefined;
+    return { zeiten, ...(it.variante !== undefined ? { variante: it.variante } : {}) };
+  }
+
   function rate(r) {
     const isNew = !st || !st.fsrs;
-    const extra = grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {};
+    const extra = { ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
     store.put('state', sid, review(st, r, examDay, extra));
     const k = localDay();
     const d = data.days[k] || {};
@@ -217,7 +252,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           <span className="ctx-topic">Thema: {it.topic}</span>
         </div>
         <div className="tags">
-          {it.type === 'mc' && <span className="tag ghost">Einstieg · Auswahl</span>}
+          {it.type === 'mc' && !it.form && <span className="tag ghost">Einstieg · Auswahl</span>}
           {it.type === 'open' && <span className="tag ghost">offene Frage · 10 P</span>}
           {it.calc && (
             <span className="tag ghost">
@@ -225,6 +260,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
             </span>
           )}
           {istDynamisch(roh) && <span className="tag ghost">Werte wechseln</span>}
+          {it.form && <span className="tag ghost">{FORM_TEXT[it.form]}</span>}
+          {it.variante > 0 && <span className="tag ghost">anders gefragt</span>}
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
         </div>
         {it.kontext && (
