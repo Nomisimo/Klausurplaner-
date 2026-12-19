@@ -42,7 +42,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | Feld | Pflicht | Inhalt |
 |---|---|---|
 | `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ändert sich nur die `grafik`, ist das keine inhaltliche Korrektur: alle sehen die neue Grafik, der Lernstand bleibt. Ohne `id` bildet die App eine aus der Frage. Auf dem Server ist jede ID eindeutig. Sie steht beim Lernen unter der Aufgabe und im Aufgabenkatalog (Konto), damit man Fehler genau einer Aufgabe zuordnen kann. |
-| `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung` oder `szenario` (siehe unten) |
+| `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung`, `beschriften` oder `szenario` (siehe unten). `beschriften` braucht statt `antwort` die `felder` |
 | `lf` | ja | Lernfeld: `lf1` bis `lf11` oder `wiso` (auch `"LF 4"` oder `4` geht) |
 | `thema` | ja | ein Thema aus der Tabelle unten. Ein anderes Thema geht auch, wird aber beim Import angemerkt. |
 | `frage` | ja | die Aufgabe, so wie sie in der Prüfung stehen könnte. Mit allen Werten, die man zum Lösen braucht. |
@@ -101,7 +101,7 @@ Wie `karte`, aber die App zeigt sie nicht im Unterwegs-Modus, und es gibt ein Ei
 
 ### szenario (Situationsaufgabe)
 
-Eine Ausgangslage wie in der Prüfung, dazu mehrere Teilaufgaben. Jede Teilaufgabe hat einen eigenen `typ` (`auswahl`, `karte`, `offen` oder `rechnung`) mit `frage`, `antwort` usw. Die App zeigt die Ausgangslage über jeder Teilaufgabe. `lf` und `thema` gelten für alle Teilaufgaben; `quelle` und `grafik` auch, solange eine Teilaufgabe keine eigenen hat.
+Eine Ausgangslage wie in der Prüfung, dazu mehrere Teilaufgaben. Jede Teilaufgabe hat einen eigenen `typ` (`auswahl`, `karte`, `offen`, `rechnung` oder `beschriften`) mit `frage`, `antwort` usw. Die App zeigt die Ausgangslage über jeder Teilaufgabe. `lf` und `thema` gelten für alle Teilaufgaben; `quelle` und `grafik` auch, solange eine Teilaufgabe keine eigenen hat.
 
 ```json
 {
@@ -114,6 +114,29 @@ Eine Ausgangslage wie in der Prüfung, dazu mehrere Teilaufgaben. Jede Teilaufga
   ]
 }
 ```
+
+### beschriften (Grafik beschriften)
+
+Die App zeigt die Grafik mit nummerierten Stellen. Die Begriffe darunter zieht man auf die passende Stelle (am Handy: Begriff antippen, dann Stelle antippen). `felder` sind die Stellen: `x` und `y` in Prozent von Breite und Höhe der Grafik (0 bis 100, von oben links), `antwort` der richtige Begriff. 2 bis 12 Felder. `falsch` sind optionale Ablenker. `grafik.svg` ist Pflicht und darf die Begriffe natürlich nicht selbst zeigen; die beschriftete Fassung gehört in `grafik.loesung`.
+
+```json
+{
+  "id": "sw-aufbau", "typ": "beschriften", "lf": "lf5", "thema": "Optik und Scheinwerfertypen",
+  "frage": "Beschriften Sie den Profilscheinwerfer.",
+  "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 400 200\">…</svg>" },
+  "felder": [
+    { "x": 12, "y": 50, "antwort": "Reflektor" },
+    { "x": 30, "y": 50, "antwort": "Lampe" },
+    { "x": 55, "y": 30, "antwort": "Blendenschieber" },
+    { "x": 85, "y": 50, "antwort": "Objektivlinse" }
+  ],
+  "falsch": ["Fresnellinse", "Barndoor"],
+  "erklaerung": "Licht vom Reflektor über die Lampe durch die Bildebene mit Blendenschiebern ins Objektiv.",
+  "quelle": "Lichttechnik-Grundlagen (Profilscheinwerfer)"
+}
+```
+
+Tipp für die Lage: In der `viewBox` gerechnet ist `x` = Punkt-x / Breite · 100. Die Stelle markiert die Mitte der Nummer; lieber neben das Teil setzen als genau darauf, damit nichts verdeckt wird.
 
 ## Grafik
 
@@ -145,6 +168,20 @@ Zwei Möglichkeiten:
 - Kurz und ruhig: Schleifen von 2 bis 6 Sekunden oder einmal abspielen (`fill="freeze"`). Die Animation soll den Vorgang zeigen, nicht die Lösung verraten.
 - Mit `@media (prefers-reduced-motion: reduce)` im `<style>` die Animation für Leute abschalten, die das eingestellt haben.
 - Verweise nur innerhalb des SVG (`href="#id"`, `url(#verlauf)`), keine externen Dateien, Schriften oder Bilder.
+- **Beschriftungen bewegen sich mit.** Ein Text, der zu einem bewegten Teil gehört, steckt mit ihm in derselben Gruppe `<g>`, und die Animation sitzt an der Gruppe (`<animateTransform>` oder `<animateMotion>` an `<g>`). Soll der Text ruhig an seinem Platz bleiben, verbindet ihn eine Linie mit dem Teil, und das Ende der Linie bewegt sich mit: gleiche `dur`, gleiche `values` bzw. gleiche Bahn wie das Teil (`<animate attributeName="x2" …>` und `y2`). Nie einen Text frei stehen lassen, der auf eine Stelle zeigt, an der das Teil nicht mehr ist.
+
+```xml
+<g><animateTransform attributeName="transform" type="rotate" values="-20 60 40;20 60 40;-20 60 40" dur="4s" repeatCount="indefinite"/>
+  <rect x="50" y="30" width="40" height="20"/><text x="70" y="25" text-anchor="middle" font-size="10">Scheinwerfer</text></g>
+<line x1="150" y1="100" x2="120" y2="60" stroke="#888"><animate attributeName="x2" values="110;130;110" dur="4s" repeatCount="indefinite"/></line>
+<text x="152" y="104" font-size="10">Lichtkegel</text>
+```
+
+**Lösungsfassung**: Eine zweite Fassung der Grafik mit der Lösung (z. B. eingezeichnete Kräfte, beschriftete Teile, das Ergebnis) kommt in `grafik.loesung`. Die App zeigt erst `svg` und nach dem Aufdecken `loesung`. Gleiche `viewBox` wie `svg`, damit nichts springt. Gleiche Regeln (kein Skript, keine Links).
+
+```json
+"grafik": { "svg": "<svg …>Traverse mit Last</svg>", "loesung": "<svg …>Traverse mit Last und eingezeichneten Auflagerkräften</svg>" }
+```
 
 ```json
 "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 120\"><rect x=\"20\" y=\"20\" width=\"200\" height=\"80\" rx=\"6\" fill=\"none\" stroke=\"#555\" stroke-width=\"3\"/><text x=\"120\" y=\"64\" text-anchor=\"middle\" font-size=\"14\">R = 23 Ω</text><circle r=\"5\" fill=\"#d9655b\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M20,20 H220 V100 H20 Z\"/></circle></svg>" }

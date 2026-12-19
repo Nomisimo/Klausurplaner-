@@ -4,6 +4,7 @@ import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from 
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
+import { Beschriften } from './Beschriften.jsx';
 import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
@@ -31,6 +32,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const [picked, setPicked] = useState(null);
   const [eingabe, setEingabe] = useState('');
   const [check, setCheck] = useState(null); // Ergebnis der Prüfung bei Rechenaufgaben
+  const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
   const [more, setMore] = useState('');
   const requeued = useRef(new Set());
   const [loading, setLoading] = useState(false);
@@ -68,6 +70,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     setEingabe('');
     setCheck(null);
     setMore('');
+    setBeschr(null);
   }
 
   // Antwortmöglichkeiten einmal je Aufgabe mischen.
@@ -227,6 +230,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
         </div>
         <div className="tags">
           {it.type === 'mc' && <span className="tag ghost">Einstieg · Auswahl</span>}
+          {it.type === 'beschriften' && <span className="tag ghost">Beschriften</span>}
           {it.type === 'open' && <span className="tag ghost">offene Frage · 10 P</span>}
           {it.calc && (
             <span className="tag ghost">
@@ -243,7 +247,18 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           </div>
         )}
         <h1 className="q">{it.q}</h1>
-        <Grafik it={it} diagram={diagram} />
+        <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
+        {it.type === 'beschriften' && (
+          <Beschriften
+            key={idx}
+            it={it}
+            fertig={phase === 'shown'}
+            onPruefen={(r) => {
+              setBeschr(r);
+              setPhase('shown');
+            }}
+          />
+        )}
 
         {it.type === 'mc' && (
           <div className="mc">
@@ -297,7 +312,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           </form>
         )}
 
-        {phase === 'ask' && it.type !== 'mc' && (
+        {phase === 'ask' && it.type !== 'mc' && it.type !== 'beschriften' && (
           <div className="actions">
             {it.type === 'open' && hasAi && (
               <button className="primary" onClick={askClaude} disabled={!answer.trim()}>
@@ -333,6 +348,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 )}
                 {grade.ursache && <p className="cause">Fehlerursache: {CAUSES[grade.ursache]}</p>}
               </div>
+            )}
+            {beschr && (
+              <p className={beschr.richtig === beschr.gesamt ? 'okmsg' : 'error'}>
+                {beschr.richtig === beschr.gesamt ? 'Alles richtig beschriftet.' : `${beschr.richtig} von ${beschr.gesamt} richtig.`}
+              </p>
             )}
             {picked && <p className={picked === it.a ? 'okmsg' : 'error'}>{picked === it.a ? 'Richtig.' : 'Leider falsch.'}</p>}
             {check && (

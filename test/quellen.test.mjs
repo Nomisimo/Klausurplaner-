@@ -43,3 +43,25 @@ test('Moodle-Links: nur http(s), Format wird geprüft', () => {
   assert.throws(() => pruefeMoodle({ faecher: { licht: [{ url: 'ftp://x' }] } }));
   assert.throws(() => pruefeMoodle([1]));
 });
+
+import { parseImport } from '../src/importformat.js';
+const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 50"><rect width="100" height="50"/></svg>';
+const datei = (a) => ({ autor: 'Test', agent: 'Mensch', aufgaben: [{ lf: 'lf5', thema: 'Optik und Scheinwerfertypen', erklaerung: 'e', quelle: 'q', ...a }] });
+
+test('beschriften: Felder, Begriffe und Ablenker', () => {
+  const r = parseImport(datei({ id: 'b1', typ: 'beschriften', frage: 'Beschriften', grafik: { svg: SVG, loesung: SVG.replace('100', '90') }, felder: [{ x: 10, y: 20, antwort: 'Linse' }, { x: 80, y: 50, antwort: 'Lampe' }], falsch: ['Linse', 'Barndoor'] }));
+  assert.deepEqual(r.fehler, []);
+  const it = r.items[0];
+  assert.equal(it.type, 'beschriften');
+  assert.deepEqual(it.options, ['Linse', 'Lampe', 'Barndoor']);
+  assert.equal(it.a, '1: Linse · 2: Lampe');
+  assert.ok(it.bildLoesung);
+  assert.match(parseImport(datei({ typ: 'beschriften', frage: 'x', grafik: { svg: SVG }, felder: [{ x: 101, y: 0, antwort: 'a' }, { x: 1, y: 1, antwort: 'b' }] })).fehler[0], /Prozent/);
+  assert.match(parseImport(datei({ typ: 'beschriften', frage: 'x', felder: [{ x: 1, y: 1, antwort: 'a' }, { x: 2, y: 2, antwort: 'b' }] })).fehler[0], /grafik/);
+});
+
+test('Lösungsgrafik nur mit sauberem SVG', () => {
+  const r = parseImport(datei({ typ: 'karte', frage: 'f', antwort: 'a', grafik: { svg: SVG, loesung: '<svg><script>x</script></svg>' } }));
+  assert.equal(r.items[0].bildLoesung, undefined);
+  assert.ok(r.hinweise.some((h) => /loesung/.test(h)));
+});

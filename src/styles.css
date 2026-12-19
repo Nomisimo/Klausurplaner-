@@ -344,3 +344,29 @@ details.quellen-filter .filter-list { max-height: 360px; overflow: auto; }
 .markiert summary .small { margin-left: auto; }
 .markiert-item { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: 14px; }
 .markiert-item .icon-btn { flex: none; }
+
+/* Beschriften */
+.beschriften { display: grid; gap: 12px; margin-top: 10px; }
+.b-bild { position: relative; background: #fff; border-radius: 10px; padding: 0; overflow: visible; }
+.b-bild img { display: block; width: 100%; height: auto; border-radius: 10px; }
+.b-feld { position: absolute; transform: translate(-50%, -50%); display: inline-flex; gap: 6px; align-items: center; min-height: 30px; padding: 3px 8px; border-radius: 16px; background: var(--acc); color: #fff; font-size: 13px; border: 2px solid #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); white-space: nowrap; }
+.b-feld b { font-size: 13px; }
+.b-feld.ziel { outline: 2px dashed var(--warn); outline-offset: 2px; }
+.b-feld.voll { background: #2b2b2b; }
+.b-feld.right { background: var(--ok); }
+.b-feld.wrong { background: #8a2e27; }
+.b-feld .soll { opacity: 0.85; font-style: italic; }
+.b-feld.wrong span:not(.soll) { text-decoration: line-through; }
+.b-begriffe { display: flex; flex-wrap: wrap; gap: 8px; }
+.b-begriff { padding: 8px 12px; border-radius: 18px; background: var(--panel2); border: 1px solid var(--line); cursor: grab; }
+.b-begriff.on { border-color: var(--warn); color: var(--warn); }
+.b-begriff.benutzt { opacity: 0.45; }
+.small-text { font-size: 13px; margin: 0; }
+figure.diagram.loesung figcaption { font-size: 12px; color: var(--ok); font-weight: 600; margin-bottom: 4px; }
+
+/* Grafik-Katalog */
+.grafik-kacheln { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin: 12px 0; }
+.grafik-kachel { margin: 0; padding: 10px; background: var(--panel2); border-radius: 10px; display: grid; gap: 8px; align-content: start; }
+.grafik-kachel .diagram { margin: 0; }
+.grafik-kachel figcaption { font-size: 13px; }
+.grafik-kachel details summary { cursor: pointer; font-size: 13px; color: var(--mute); }

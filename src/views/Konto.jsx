@@ -3,6 +3,7 @@ import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, Ey
 import { parseZahl, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
+import { Beschriften } from './Beschriften.jsx';
 import { api, logout } from '../server-api.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
@@ -23,6 +24,7 @@ export function Konto({ ctx }) {
       {edit && <Editor store={store} task={edit} onClose={() => setEdit(null)} />}
       <Meldungen store={store} onEdit={setEdit} admin={admin} />
       <Katalog store={store} onEdit={setEdit} admin={admin} />
+      <GrafikKatalog store={store} onEdit={setEdit} />
       {admin && <Konten store={store} />}
       {admin && <Grundbestand store={store} />}
       {admin && <MoodleVerwaltung store={store} />}
@@ -108,6 +110,7 @@ const SEITE = 30;
 const kurz = (q) => (q.length > 140 ? q.slice(0, 140) + ' …' : q);
 
 export function typName(t) {
+  if (t.type === 'beschriften') return 'Beschriften';
   if (t.kontext) return 'Szenario';
   if (t.bild || t.diagram) return 'Grafik';
   if (t.calc) return 'Rechnung';
@@ -159,7 +162,7 @@ function Katalog({ store, onEdit, admin }) {
         </select>
         <select value={typ} onChange={filter(setTyp)} aria-label="Typ">
           <option value="">alle Typen</option>
-          {['Auswahl', 'Karte', 'Offen', 'Rechnung', 'Szenario', 'Grafik'].map((x) => (
+          {['Auswahl', 'Karte', 'Offen', 'Rechnung', 'Szenario', 'Grafik', 'Beschriften'].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>
@@ -216,6 +219,87 @@ function Katalog({ store, onEdit, admin }) {
             weiter <ChevronRight size={15} />
           </button>
         </div>
+      )}
+    </Card>
+  );
+}
+
+// Grafik-Katalog: alle Aufgaben mit Grafik als Kacheln, zum Wiederfinden und Prüfen.
+function GrafikKatalog({ store, onEdit }) {
+  const [art, setArt] = useState('');
+  const [q, setQ] = useState('');
+  const [mehr, setMehr] = useState(1);
+  const [offen, setOffen] = useState(false);
+  const mitGrafik = (store.tasks || []).filter((t) => !t.verborgen && (t.bild || (t.dd && schaubildVon(t))));
+  const ARTEN = {
+    svg: ['eigenes SVG', (t) => !!t.bild],
+    schaubild: ['eingebautes Schaubild', (t) => !t.bild],
+    loesung: ['mit Lösungsfassung', (t) => !!t.bildLoesung],
+    animiert: ['animiert', (t) => istAnimiert(t.bild) || istAnimiert(t.bildLoesung)],
+    beschriften: ['Beschriften', (t) => t.type === 'beschriften'],
+    dynamisch: ['wechselnde Werte', (t) => istDynamisch(t)],
+  };
+  const s = q.trim().toLowerCase();
+  const hits = mitGrafik.filter((t) => !art || ARTEN[art][1](t)).filter((t) => !s || [t.id, t.q, t.topic].some((x) => String(x || '').toLowerCase().includes(s)));
+  const zeige = hits.slice(0, mehr * 24);
+  return (
+    <Card>
+      <h2>Grafik-Katalog</h2>
+      <p className="muted">{mitGrafik.length} Aufgaben mit Grafik. Dynamische Aufgaben zeigen die Standardwerte.</p>
+      {!offen ? (
+        <button className="small" onClick={() => setOffen(true)}>
+          Grafiken anzeigen
+        </button>
+      ) : (
+        <>
+          <div className="row katalog-filter">
+            <input type="search" placeholder="ID, Frage oder Thema" value={q} onChange={(e) => (setQ(e.target.value), setMehr(1))} aria-label="Grafiken suchen" />
+            <select value={art} onChange={(e) => (setArt(e.target.value), setMehr(1))} aria-label="Art der Grafik">
+              <option value="">alle Arten</option>
+              {Object.entries(ARTEN).map(([k, [name, fn]]) => (
+                <option key={k} value={k}>
+                  {name} ({mitGrafik.filter(fn).length})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grafik-kacheln">
+            {zeige.map((t) => {
+              let it = t;
+              try {
+                if (istDynamisch(t)) it = instanz(t, standardWerte(t));
+              } catch (e) {
+                it = t;
+              }
+              return (
+                <figure key={t.id} className="grafik-kachel">
+                  <Grafik it={{ ...it, type: 'card' }} />
+                  {t.bildLoesung && (
+                    <details>
+                      <summary>Lösungsfassung</summary>
+                      <Grafik it={{ ...it, type: 'card' }} loesung />
+                    </details>
+                  )}
+                  <figcaption>
+                    <code>{t.id}</code> · {t.topic}
+                    <br />
+                    <small className="muted">{kurz(String(it.q || ''))}</small>
+                  </figcaption>
+                  {store.darfAendern(t) && (
+                    <button className="small" onClick={() => onEdit(t)}>
+                      <Pencil size={15} /> Bearbeiten
+                    </button>
+                  )}
+                </figure>
+              );
+            })}
+          </div>
+          {hits.length > zeige.length && (
+            <button className="small" onClick={() => setMehr(mehr + 1)}>
+              Weitere {Math.min(24, hits.length - zeige.length)} zeigen
+            </button>
+          )}
+        </>
       )}
     </Card>
   );
@@ -282,6 +366,7 @@ function Editor({ store, task, onClose }) {
     gTyp: schaubildVon(task) || 'kreis',
     gWerte: { ...(task.dd || {}) },
     svg: task.bild || '',
+    svgLoesung: task.bildLoesung || '',
     dyn: istDynamisch(task) ? JSON.stringify({ variablen: task.variablen, ...(task.berechnet ? { berechnet: task.berechnet } : {}), ...(task.bedingung ? { bedingung: task.bedingung } : {}) }, null, 1) : '',
   });
   const [notiz, setNotiz] = useState('');
@@ -293,13 +378,14 @@ function Editor({ store, task, onClose }) {
     scrollTo(0, 0);
   }, [task.id]);
 
-  const svgOk = f.gArt !== 'svg' || !!safeSvg(f.svg.trim());
+  const loesungOk = f.gArt !== 'svg' || !f.svgLoesung.trim() || !!safeSvg(f.svgLoesung.trim());
+  const svgOk = (f.gArt !== 'svg' || !!safeSvg(f.svg.trim())) && loesungOk;
   const grafikFelder = () =>
     f.gArt === 'svg'
-      ? { bild: safeSvg(f.svg.trim()), diagram: null, dd: null }
+      ? { bild: safeSvg(f.svg.trim()), bildLoesung: f.svgLoesung.trim() ? safeSvg(f.svgLoesung.trim()) : null, diagram: null, dd: null }
       : f.gArt === 'schaubild'
-        ? { bild: null, diagram: f.gTyp, dd: Object.fromEntries(DIAGRAMME[f.gTyp].map((k) => [k, (f.gWerte[k] || '').trim()]).filter(([, v]) => v)) }
-        : { bild: null, diagram: null, dd: null };
+        ? { bild: null, bildLoesung: null, diagram: f.gTyp, dd: Object.fromEntries(DIAGRAMME[f.gTyp].map((k) => [k, (f.gWerte[k] || '').trim()]).filter(([, v]) => v)) }
+        : { bild: null, bildLoesung: null, diagram: null, dd: null };
   // Dynamik: JSON mit variablen, berechnet, bedingung
   let dynFelder = { variablen: null, berechnet: null, bedingung: null };
   let dynFehler = '';
@@ -337,7 +423,7 @@ function Editor({ store, task, onClose }) {
           : task.calc
             ? undefined
             : task.ergebnis,
-    ...(svgOk ? grafikFelder() : { bild: null, diagram: null, dd: null }),
+    ...(svgOk ? grafikFelder() : { bild: task.bild || null, bildLoesung: task.bildLoesung || null, diagram: task.diagram || null, dd: task.dd || null }),
     ...(dynOk ? dynFelder : { variablen: null, berechnet: null, bedingung: null }),
   };
   // Nur die Grafik geändert? Dann ist es keine Korrektur, der Lernstand bleibt.
@@ -478,6 +564,11 @@ function Editor({ store, task, onClose }) {
               </label>
               {f.svg.trim() && !svgOk && <p className="error">Das SVG ist nicht sauber: keine Skripte, Links, eingebetteten Bilder oder Ereignisse.</p>}
               {svgOk && istAnimiert(f.svg) && <p className="muted">Animiert. In der Vorschau läuft die Animation.</p>}
+              <label>
+                Lösungsfassung (optional): erscheint nach dem Aufdecken statt der Grafik oben
+                <textarea className="code" rows={3} value={f.svgLoesung} onChange={set('svgLoesung')} spellCheck={false} placeholder="leer = keine eigene Lösungsgrafik" />
+              </label>
+              {!loesungOk && <p className="error">Die Lösungsfassung ist kein sauberes SVG.</p>}
             </>
           )}
           <p className="muted">Nur Werte aus der Frage zeigen, nie das Ergebnis.</p>
@@ -577,6 +668,7 @@ export function Vorschau({ it: vorlage }) {
       )}
       <h1 className="q">{it.q || '…'}</h1>
       <Grafik it={it} />
+      {it.type === 'beschriften' && it.bild && it.felder && <Beschriften key={JSON.stringify(it.felder)} it={it} fertig loesungZeigen onPruefen={() => {}} />}
       {it.type === 'mc' && (
         <div className="mc">
           {(it.options || []).map((o, i) => (
@@ -600,6 +692,7 @@ export function Vorschau({ it: vorlage }) {
       <div className="solution">
         <b>{it.type === 'open' ? 'Musterlösung' : 'Lösung'}</b>
         <p className="pre">{it.a || '…'}</p>
+        {it.bildLoesung && <Grafik it={it} loesung />}
         {it.erkl && <p className="pre muted">{it.erkl}</p>}
         {it.quelle && <p className="src">Quelle: {it.quelle}</p>}
       </div>

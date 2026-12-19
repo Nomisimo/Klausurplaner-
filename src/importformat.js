@@ -68,8 +68,16 @@ function grafik(g, warn) {
   if (g.svg) {
     const svg = safeSvg(g.svg);
     if (!svg) return warn('grafik.svg ist kein sauberes SVG (keine Skripte, Links oder Ereignisse erlaubt)'), {};
-    return { bild: svg };
+    const out = { bild: svg };
+    // Lösungsfassung: erscheint nach dem Aufdecken statt der Fragefassung
+    if (g.loesung) {
+      const l = safeSvg(g.loesung);
+      if (l) out.bildLoesung = l;
+      else warn('grafik.loesung ist kein sauberes SVG, ohne Lösungsgrafik übernommen');
+    }
+    return out;
   }
+  if (g.loesung) warn('grafik.loesung geht nur zusammen mit grafik.svg');
   const typ = str(g.typ).toLowerCase();
   if (!DIAGRAMME[typ]) return warn(`unbekannter Grafik-Typ "${typ}"`), {};
   const werte = {};
@@ -85,8 +93,9 @@ function einzeln(a, base, warn) {
   const typ = str(a.typ).toLowerCase();
   const frage = str(a.frage);
   const antwort = str(a.antwort);
-  if (!['auswahl', 'karte', 'offen', 'rechnung'].includes(typ)) throw new Error(`typ "${typ || '(leer)'}" gibt es nicht`);
+  if (!['auswahl', 'karte', 'offen', 'rechnung', 'beschriften'].includes(typ)) throw new Error(`typ "${typ || '(leer)'}" gibt es nicht`);
   if (!frage) throw new Error('frage fehlt');
+  if (typ === 'beschriften') return beschriften(a, base, frage, warn);
   if (!antwort) throw new Error('antwort fehlt');
   const it = {
     ...base,
@@ -126,6 +135,41 @@ function einzeln(a, base, warn) {
   }
   Object.assign(it, grafik(a.grafik, warn));
   pruefePlatzhalter(it, dyn);
+  if (!it.erkl) warn('erklaerung fehlt');
+  if (!it.quelle) warn('quelle fehlt');
+  return it;
+}
+
+// Beschriften: Begriffe per Drag & Drop (oder Antippen) an Stellen der Grafik ziehen.
+// felder: [{ x, y, antwort }] mit x/y in Prozent der Grafikbreite und -höhe; falsch: Ablenker.
+function beschriften(a, base, frage, warn) {
+  const g = a.grafik ? grafik(a.grafik, warn) : { bild: base.bild, ...(base.bildLoesung ? { bildLoesung: base.bildLoesung } : {}) };
+  if (!g.bild) throw new Error('beschriften braucht grafik.svg');
+  const roh = Array.isArray(a.felder) ? a.felder : [];
+  if (roh.length < 2 || roh.length > 12) throw new Error('beschriften braucht 2 bis 12 "felder"');
+  const felder = roh.map((f, i) => {
+    const x = Number(f && f.x);
+    const y = Number(f && f.y);
+    const w = str(f && f.antwort, 60);
+    if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100)) throw new Error(`felder[${i}]: x und y müssen zwischen 0 und 100 liegen (Prozent)`);
+    if (!w) throw new Error(`felder[${i}]: antwort fehlt`);
+    return { x, y, a: w };
+  });
+  const begriffe = [...new Set(felder.map((f) => f.a))];
+  const falsch = (Array.isArray(a.falsch) ? a.falsch : []).map((x) => str(x, 60)).filter((x) => x && !begriffe.includes(x));
+  const it = {
+    ...base,
+    ...g,
+    type: 'beschriften',
+    q: frage,
+    a: felder.map((f, i) => `${i + 1}: ${f.a}`).join(' · '),
+    erkl: str(a.erklaerung),
+    felder,
+    options: [...begriffe, ...falsch.slice(0, 6)],
+  };
+  if (a.quelle) it.quelle = str(a.quelle, 300);
+  if (a.variablen) warn('beschriften kann keine variablen, ohne übernommen');
+  delete it._dyn;
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');
   return it;
