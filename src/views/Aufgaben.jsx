@@ -152,9 +152,10 @@ export function ImportCard({ ctx }) {
 // Welche Aufgaben nutze ich? Nach Autor und nach Agent abwählbar.
 export function TaskChoice({ ctx }) {
   const { store, data, allItems, items } = ctx;
+  const [such, setSuch] = useState('');
   const aus = data.settings.aus || [];
   const g = gruppen(allItems);
-  if (g.autoren.length + g.agenten.length < 2) return null;
+  if (g.autoren.length + g.agenten.length + g.quellen.length < 2) return null;
   const toggle = (key, on) => store.putSettings({ aus: on ? aus.filter((k) => k !== key) : [...aus, key] });
   const Box = ({ x }) => (
     <label className="check">
@@ -164,6 +165,13 @@ export function TaskChoice({ ctx }) {
       </span>
     </label>
   );
+  const s = such.trim().toLowerCase();
+  const quellen = s ? g.quellen.filter((x) => x.name.toLowerCase().includes(s)) : g.quellen;
+  const quellenAus = g.quellen.filter((x) => aus.includes(x.key)).length;
+  const alle = (an) => {
+    const keys = new Set(quellen.map((x) => x.key));
+    store.putSettings({ aus: an ? aus.filter((k) => !keys.has(k)) : [...new Set([...aus, ...keys])] });
+  };
   return (
     <Card>
       <h2>
@@ -172,18 +180,41 @@ export function TaskChoice({ ctx }) {
       <p className="muted">
         Du lernst gerade mit {items.length} von {allItems.length} Aufgaben. Abgewählte Aufgaben kommen weder in der Tagesrunde noch beim Üben dran; dein Lernstand dazu bleibt erhalten.
       </p>
-      <h3>Autor</h3>
+      {g.autoren.length > 0 && <h3>Autor</h3>}
       <div className="filter-list">
         {g.autoren.map((x) => (
           <Box key={x.key} x={x} />
         ))}
       </div>
-      <h3>Agent</h3>
+      {g.agenten.length > 0 && <h3>Agent</h3>}
       <div className="filter-list">
         {g.agenten.map((x) => (
           <Box key={x.key} x={x} />
         ))}
       </div>
+      {g.quellen.length > 0 && (
+        <details className="quellen-filter">
+          <summary>
+            Quellen ({g.quellen.length}
+            {quellenAus ? `, ${quellenAus} abgewählt` : ''})
+          </summary>
+          <p className="muted">Eine Aufgabe fällt erst weg, wenn alle ihre Quellen abgewählt sind.</p>
+          <div className="actions">
+            <input type="search" placeholder="Quelle suchen, z. B. DIN oder DGUV" value={such} onChange={(e) => setSuch(e.target.value)} />
+            <button className="small" onClick={() => alle(true)}>
+              {s ? 'Treffer an' : 'Alle an'}
+            </button>
+            <button className="small" onClick={() => alle(false)}>
+              {s ? 'Treffer aus' : 'Alle aus'}
+            </button>
+          </div>
+          <div className="filter-list">
+            {quellen.map((x) => (
+              <Box key={x.key} x={x} />
+            ))}
+          </div>
+        </details>
+      )}
     </Card>
   );
 }

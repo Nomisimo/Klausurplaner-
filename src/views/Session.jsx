@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star } from 'lucide-react';
+import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Grafik } from './Grafik.jsx';
-import { herkunft } from '../importformat.js';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 
@@ -207,6 +206,16 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           <i style={{ width: moreItems ? '100%' : (idx / queue.length) * 100 + '%' }} />
         </div>
         <span className="muted">{moreItems ? `${results.length} geschafft` : `${idx + 1}/${queue.length}`}</span>
+        {it && it.src !== 'gen' && (
+          <button
+            className={'icon-btn merken' + (st && st.markiert ? ' on' : '')}
+            aria-label={st && st.markiert ? 'Markierung entfernen' : 'Aufgabe markieren'}
+            title={st && st.markiert ? 'Markiert. Tippen zum Entfernen' : 'Markieren: auf der Startseite wiederfinden'}
+            onClick={() => store.put('state', sid, { ...(st || {}), markiert: st && st.markiert ? undefined : new Date().toISOString() })}
+          >
+            <Bookmark size={20} fill={st && st.markiert ? 'currentColor' : 'none'} />
+          </button>
+        )}
       </header>
 
       <div className="s-body">
@@ -369,17 +378,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                   <Loader2 className="spin" size={16} /> Claude erklärt …
                 </p>
               )}
-              <p className="src">
-                {it.src === 'basis' && !it.autor && `Quelle: ${it.quelle || 'Grundbestand'}`}
-                {(it.src === 'import' || (it.src === 'basis' && it.autor)) && herkunft(it)}
-                {it.src === 'material' && `Quelle: dein Material${srcName ? ' „' + srcName + '“' : ''}${it.quelle ? ', ' + it.quelle : ''}`}
-                {it.src === 'ki' && `Von Claude erzeugt, bitte gegenprüfen${it.quelle ? ' · Quelle laut Claude: ' + it.quelle : ''}`}
-                {it.src === 'gen' && 'Zufallswerte, Lösung vom Code gerechnet'}
-                {formula && page && ` · Formelsammlung S. ${page}`}
-                {it.check && ' · Wert mit deinem Tabellenbuch abgleichen'}
-                {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
-                {(it.server || it.src === 'basis' || it.src === 'import') && <span className="aufgaben-id"> · ID {it.id}</span>}
-              </p>
+              <Herkunft it={it} srcName={srcName} page={formula && page} />
             </div>
             {it.server && <Stars it={it} mine={store.meineSterne[it.id] || 0} onRate={(n) => store.bewerten(it.id, n).catch((e) => setErr(e.message))} />}
             <p className="rate-cap">Wie gut wusstest du es? Darunter steht, wann die Aufgabe wiederkommt.</p>
@@ -505,5 +504,60 @@ function Summary({ title, results, onClose }) {
         </button>
       </div>
     </div>
+  );
+}
+
+// URLs in einem Text als Links, alles andere als Text
+export function MitLinks({ text }) {
+  const teile = String(text || '').split(/(https?:\/\/[^\s<>"]+)/g);
+  return teile.map((t, i) =>
+    i % 2 ? (
+      <a key={i} href={t.replace(/[.,;:)]+$/, '')} target="_blank" rel="noopener noreferrer">
+        {t.replace(/^https?:\/\/(www\.)?/, '').replace(/[.,;:)]+$/, '')}
+      </a>
+    ) : (
+      t
+    ),
+  );
+}
+
+// Herkunft einer Aufgabe: zugeklappt nur eine kurze Zeile, aufgeklappt Quelle mit Links, Autor, Seite und ID.
+function Herkunft({ it, srcName, page }) {
+  const zeilen = [];
+  if (it.src === 'basis' && !it.autor) zeilen.push(['Quelle', it.quelle || 'Grundbestand']);
+  if (it.src === 'import' || (it.src === 'basis' && it.autor)) {
+    if (it.quelle) zeilen.push(['Quelle', it.quelle]);
+    if (it.autor) zeilen.push(['Autor', it.autor + (it.agent ? ' (' + it.agent + ')' : '')]);
+  }
+  if (it.src === 'material') zeilen.push(['Quelle', `dein Material${srcName ? ' „' + srcName + '“' : ''}${it.quelle ? ', ' + it.quelle : ''}`]);
+  if (it.src === 'ki') zeilen.push(['Quelle', `Von Claude erzeugt, bitte gegenprüfen${it.quelle ? '. Quelle laut Claude: ' + it.quelle : ''}`]);
+  if (it.src === 'gen') {
+    zeilen.push(['Quelle', it.quelle || 'Formelkatalog der App']);
+    zeilen.push(['Werte', 'Zufallswerte, Lösung vom Code gerechnet']);
+  }
+  if (it.variablen && it.src !== 'gen') zeilen.push(['Werte', 'Zufallswerte, Ergebnis vom Code aus der Formel gerechnet']);
+  if (page) zeilen.push(['Formelsammlung', 'S. ' + page]);
+  if (it.check) zeilen.push(['Hinweis', 'Wert mit deinem Tabellenbuch abgleichen']);
+  if (it.checkNote) zeilen.push(['Korrigiert', it.checkNote]);
+  const id = it.server || it.src === 'basis' || it.src === 'import' ? it.id : null;
+  if (id) zeilen.push(['ID', id]);
+  if (!zeilen.length) return null;
+  const kurz = (zeilen.find((z) => z[0] === 'Quelle') || zeilen[0])[1];
+  return (
+    <details className="src herkunft">
+      <summary>
+        <span className="kurz">Quelle: {String(kurz).replace(/https?:\/\/\S+/g, (u) => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</span>
+      </summary>
+      <dl>
+        {zeilen.map(([k, v]) => (
+          <React.Fragment key={k}>
+            <dt>{k}</dt>
+            <dd className={k === 'ID' ? 'aufgaben-id' : ''}>
+              <MitLinks text={v} />
+            </dd>
+          </React.Fragment>
+        ))}
+      </dl>
+    </details>
   );
 }

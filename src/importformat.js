@@ -216,22 +216,57 @@ export function herkunft(it) {
 // Eigene Karten aus Material und Claude-Seite haben keinen Autor und bleiben immer drin.
 export const autorKey = (it) => (it.autor ? 'autor:' + it.autor : it.src === 'basis' ? 'autor:Grundbestand' : null);
 export const agentKey = (it) => (it.agent ? 'agent:' + it.agent : it.src === 'basis' ? 'agent:Claude' : null);
+// Quellen einer Aufgabe, vereinfacht zum Filtern: „DIN VDE 0100-520 (Spannungsfall); ArbSchG §§ 4, 5“
+// → ['DIN VDE 0100-520', 'ArbSchG']. Links zählen mit ihrer Domain.
+export function quellenVon(it) {
+  const q = it.quelle || (it.src === 'basis' ? 'Grundbestand' : '');
+  if (!q) return [];
+  const teile = String(q)
+    .replace(/https?:\/\/[^\s;,)]+/g, (u) => {
+      try {
+        return new URL(u).hostname.replace(/^www\./, '');
+      } catch (e) {
+        return u;
+      }
+    })
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/[;,]/)
+    .map((t) =>
+      t
+        .split(/§|\bKap\.|\bS\.\s*\d|\bAbs\./)[0]
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[\s:–-]+$/, '')
+        .slice(0, 80),
+    )
+    .filter((t) => /^\p{L}/u.test(t) && t.length > 1);
+  return [...new Set(teile)];
+}
+export const quelleKey = (name) => 'quelle:' + name;
+
+// Abgewählt ist eine Aufgabe, wenn ihr Autor oder Agent abgewählt ist oder alle ihre Quellen.
 export function filterItems(items, aus = []) {
   if (!aus.length) return items;
   const s = new Set(aus);
-  return items.filter((it) => !s.has(autorKey(it)) && !s.has(agentKey(it)));
+  return items.filter((it) => {
+    if (s.has(autorKey(it)) || s.has(agentKey(it))) return false;
+    const q = quellenVon(it);
+    return !q.length || q.some((n) => !s.has(quelleKey(n)));
+  });
 }
 
 // Anzahl Aufgaben je Autor und je Agent, für die Auswahl.
 export function gruppen(items) {
   const autoren = new Map();
   const agenten = new Map();
+  const quellen = new Map();
   for (const it of items) {
     const a = autorKey(it);
     const g = agentKey(it);
     if (a) autoren.set(a, (autoren.get(a) || 0) + 1);
     if (g) agenten.set(g, (agenten.get(g) || 0) + 1);
+    for (const n of quellenVon(it)) quellen.set(quelleKey(n), (quellen.get(quelleKey(n)) || 0) + 1);
   }
-  const liste = (m) => [...m].map(([key, n]) => ({ key, name: key.split(':').slice(1).join(':'), n })).sort((x, y) => y.n - x.n);
-  return { autoren: liste(autoren), agenten: liste(agenten) };
+  const liste = (m) => [...m].map(([key, n]) => ({ key, name: key.split(':').slice(1).join(':'), n })).sort((x, y) => y.n - x.n || x.name.localeCompare(y.name, 'de'));
+  return { autoren: liste(autoren), agenten: liste(agenten), quellen: liste(quellen) };
 }

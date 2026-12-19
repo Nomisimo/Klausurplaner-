@@ -1,9 +1,10 @@
 import React, { useState, useSyncExternalStore, useMemo, useEffect } from 'react';
-import { CalendarCheck, BookOpen, Dumbbell, ClipboardList, FolderUp, UserRound } from 'lucide-react';
+import { CalendarCheck, BookOpen, Dumbbell, ClipboardList, FolderUp, UserRound, Layers } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
 import { activeItems } from './srs.js';
 import { Today } from './views/Today.jsx';
+import { Themen } from './views/Themen.jsx';
 import { Fields } from './views/Fields.jsx';
 import { Practice } from './views/Practice.jsx';
 import { Exam } from './views/Exam.jsx';
@@ -16,6 +17,7 @@ import { UpdateBanner } from './views/Update.jsx';
 
 const TABS = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck, View: Today },
+  { id: 'themen', label: 'Themen', icon: Layers, View: Themen },
   { id: 'lernfelder', label: 'Lernfelder', icon: BookOpen, View: Fields },
   { id: 'ueben', label: 'Üben', icon: Dumbbell, View: Practice },
   { id: 'klausur', label: 'Klausur', icon: ClipboardList, View: Exam },

@@ -49,7 +49,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `antwort` | ja | richtige Antwort bzw. Musterlösung. Bei Rechnungen mit Rechenweg und Einheit. |
 | `falsch` | bei `auswahl` | 2 bis 5 falsche, aber plausible Antworten |
 | `erklaerung` | empfohlen | 1 bis 3 Sätze: warum die Antwort stimmt, mit Beispiel aus der Praxis oder Merkhilfe |
-| `quelle` | empfohlen | woher das Wissen kommt: Norm/Gesetz mit Paragraf (z. B. „DGUV V 17 § 5“, „VStättVO § 7“), Lernzettel, Lehrbuch mit Seite |
+| `quelle` | empfohlen | woher das Wissen kommt: Norm/Gesetz mit Paragraf (z. B. „DGUV V 17 § 5“, „VStättVO § 7“), Lernzettel, Lehrbuch mit Seite. Mehrere Quellen mit `;` trennen. Links (`https://…`) werden in der App anklickbar. Der Quellen-Filter nutzt den Teil vor Klammer, `§` und `Kap.`, also „DGUV Regel 100-500 Kap. 2.8 (Hebezeuge)“ zählt als „DGUV Regel 100-500“ |
 | `ergebnis` | empfohlen bei `rechnung` | Zahlenergebnis für das Eingabefeld: `{ "wert": 7.25, "einheit": "A", "toleranz": 0.02, "groesse": "I" }`. `wert` als Zahl mit Punkt, `einheit` wie in der Antwort (`A`, `kW`, `Ω`, `%`, `€` …), `toleranz` relativ (0.02 = 2 %, Standard), `groesse` optional (Formelzeichen, z. B. `I`). Fragt die Aufgabe mehrere Werte, gehört hier der zuletzt gefragte hin. Ohne `ergebnis` liest die App den letzten Wert aus der `antwort`. |
 | `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |

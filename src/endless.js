@@ -1,7 +1,7 @@
 // „Einfach lernen“: liefert immer neue Aufgaben – fällige und neue aus dem Bestand,
 // Rechenaufgaben mit Zufallszahlen aus dem Formelkatalog und regelmäßig frische
 // Fragen von Claude für das schwächste Lernfeld.
-import { FORMULAS } from './data/formulas.js';
+import { FORMULAS, BOOK } from './data/formulas.js';
 import { fieldById } from './data/curriculum.js';
 import { planRound, fieldStats, recall } from './srs.js';
 import { fieldWeight } from './data/curriculum.js';
@@ -24,6 +24,7 @@ export function genTask(f) {
     dd: g.d || null,
     diagram: f.diagram,
     src: 'gen',
+    quelle: `${f.name}: ${f.f}, ${BOOK}`,
   };
 }
 

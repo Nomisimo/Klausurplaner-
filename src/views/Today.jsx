@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless } from 'lucide-react';
+import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X } from 'lucide-react';
+import { instanz } from '../dynamisch.js';
 import { makeEndless } from '../endless.js';
 import { planRound, fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
@@ -94,6 +95,8 @@ export function Today({ ctx }) {
         </div>
       </Card>
 
+      <Markiert ctx={ctx} />
+
       <Card>
         <h2>Prüfungsreife</h2>
         <p className="muted">Anteil des Stoffs, den du gerade sicher abrufen kannst. Energieversorgung muss allein bestanden werden und kommt deshalb öfter dran.</p>
@@ -167,5 +170,57 @@ function SettingsBox({ ctx }) {
       </label>
       <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
     </div>
+  );
+}
+
+// Markierte Aufgaben, nach Thema sortiert
+function Markiert({ ctx }) {
+  const { data, items, store } = ctx;
+  const sid = (it) => it.stateId || it.id;
+  const marked = items.filter((it) => (data.state[sid(it)] || {}).markiert);
+  if (!marked.length) return null;
+  const themen = new Map();
+  for (const it of marked) {
+    const k = it.topic || 'Ohne Thema';
+    if (!themen.has(k)) themen.set(k, { lf: it.lf, items: [] });
+    themen.get(k).items.push(it);
+  }
+  const liste = [...themen].sort((a, b) => a[1].lf.localeCompare(b[1].lf, 'de', { numeric: true }) || a[0].localeCompare(b[0], 'de'));
+  const fragetext = (it) => {
+    const q = String(instanz(it).q || '');
+    return q.length > 110 ? q.slice(0, 108) + ' …' : q;
+  };
+  const weg = (it) => store.put('state', sid(it), { ...(data.state[sid(it)] || {}), markiert: undefined });
+  return (
+    <Card className="markiert">
+      <div className="markiert-kopf">
+        <h2>
+          <Bookmark size={18} /> Markiert <small className="muted">({marked.length})</small>
+        </h2>
+        <button className="primary" onClick={() => ctx.startSession('Markierte Aufgaben', [...marked].sort(() => Math.random() - 0.5))}>
+          <Play size={18} /> Markierte lernen
+        </button>
+      </div>
+      {liste.map(([topic, t]) => (
+        <details key={topic}>
+          <summary>
+            <b>{topic}</b> <span className="muted">· {fieldLabel(FIELDS.find((f) => f.id === t.lf) || { id: t.lf })} · {t.items.length}</span>
+            <button className="small" onClick={(e) => (e.preventDefault(), ctx.startSession(topic, t.items))}>
+              <Play size={14} /> Lernen
+            </button>
+          </summary>
+          <ul className="plain">
+            {t.items.map((it) => (
+              <li key={it.id} className="markiert-item">
+                <span>{fragetext(it)}</span>
+                <button className="icon-btn" aria-label="Markierung entfernen" title="Markierung entfernen" onClick={() => weg(it)}>
+                  <X size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </Card>
   );
 }

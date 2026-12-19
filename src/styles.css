@@ -46,7 +46,7 @@ small { font-size: 13px; }
 :root[data-theme='light'] .banner { background: #fbefcf; color: #5c4300; }
 main { flex: 1; width: 100%; max-width: 980px; margin: 0 auto; padding: 20px 16px 110px; }
 
-.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
+.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); background: var(--panel); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
 .tabs button { background: none; border: 0; padding: 8px 2px 10px; min-height: 58px; display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--mute); font-size: 12px; cursor: pointer; }
 .tabs button.on { color: var(--acc2); }
 .tabs button.on svg { stroke-width: 2.5; }
@@ -310,3 +310,37 @@ label.file.small { padding: 8px 12px; font-size: 14px; justify-self: start; }
 .diagram .replay svg { width: 14px; height: 14px; display: inline; margin: 0; }
 .grafik-edit label.file { display: inline-flex; flex-direction: row; width: auto; }
 .werte-zeile { justify-content: space-between; align-items: center; flex-wrap: wrap; }
+
+/* Herkunft unter der Lösung: zugeklappt eine Zeile */
+details.herkunft summary { cursor: pointer; list-style: none; display: flex; gap: 6px; align-items: baseline; }
+details.herkunft summary::-webkit-details-marker { display: none; }
+details.herkunft summary::before { content: '▸'; font-size: 11px; }
+details.herkunft[open] summary::before { content: '▾'; }
+details.herkunft summary .kurz { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+details.herkunft dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
+details.herkunft dt { color: var(--mute); }
+details.herkunft dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+details.herkunft a, .moodle a { color: var(--acc2); }
+
+/* Themen und Moodle-Links */
+.thema-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; }
+.thema-row .grow { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.moodle { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 10px; font-size: 14px; }
+.moodle h3 { width: 100%; margin: 0; font-size: 14px; color: var(--mute); }
+.moodle a { display: inline-flex; gap: 4px; align-items: center; }
+.moodle.kompakt { margin: 0 0 10px; font-size: 13px; }
+details.quellen-filter { margin-top: 14px; }
+details.quellen-filter summary { cursor: pointer; font-weight: 600; }
+details.quellen-filter input[type='search'] { flex: 1; min-width: 160px; }
+details.quellen-filter .filter-list { max-height: 360px; overflow: auto; }
+
+/* Markierte Aufgaben auf der Startseite */
+.icon-btn.merken.on { color: var(--warn); }
+.markiert-kopf { display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.markiert-kopf h2 { margin: 0; display: flex; gap: 8px; align-items: center; }
+.markiert details { border-top: 1px solid var(--line); padding: 8px 0; }
+.markiert details:first-of-type { margin-top: 10px; }
+.markiert summary { cursor: pointer; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.markiert summary .small { margin-left: auto; }
+.markiert-item { display: flex; gap: 8px; align-items: center; justify-content: space-between; font-size: 14px; }
+.markiert-item .icon-btn { flex: none; }
