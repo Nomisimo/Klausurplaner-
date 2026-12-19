@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Play, Settings, AlertTriangle, TrainFront } from 'lucide-react';
+import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless } from 'lucide-react';
+import { makeEndless } from '../endless.js';
 import { planRound, fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
@@ -45,7 +46,7 @@ export function Today({ ctx }) {
             <p>
               {plan.round.length
                 ? `${plan.round.length} Aufgaben: ${Math.min(plan.dueCount, plan.round.length - plan.newCount)} Wiederholungen, ${plan.newCount} neue`
-                : 'Für heute ist alles erledigt. Morgen geht es weiter, oder übe frei.'}
+                : 'Für heute ist alles erledigt. Mit „Einfach lernen“ geht es trotzdem weiter.'}
             </p>
             <label className="check go">
               <input type="checkbox" id="go" checked={onTheGo} onChange={(e) => ctx.store.putSettings({ onTheGo: e.target.checked })} />
@@ -55,9 +56,14 @@ export function Today({ ctx }) {
             </label>
             {today.n ? <p className="muted">Heute schon {today.n} beantwortet, {today.ok || 0} richtig.</p> : null}
           </div>
-          <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
-            <Play size={20} /> Starten
-          </button>
+          <div className="round-btns">
+            <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
+              <Play size={20} /> Tagesrunde
+            </button>
+            <button className="ghost-btn" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
+              <Endless size={20} /> Einfach lernen
+            </button>
+          </div>
         </div>
       </Card>
 

@@ -185,3 +185,41 @@ Erkläre in höchstens 120 Wörtern, warum die Lösung stimmt. Gib ein konkretes
   const r = await sample(prompt, { modelTier: 'default' });
   return r.text.trim();
 }
+
+// Frische Fragen für „Einfach lernen“, ohne die vorhandenen zu wiederholen.
+export async function freshQuestions(field, knownQuestions, { noCalc } = {}) {
+  const prompt = `${ROLE}
+
+Schreibe neue Übungsaufgaben für ${fieldLabel(field)} "${field.title}" (Themen: ${field.topics.join('; ')}).
+Wiederhole keine dieser vorhandenen Fragen:
+${knownQuestions.slice(0, 60).map((q) => '- ' + q).join('\n')}
+
+${ITEM_RULES}
+${noCalc ? '- Keine Rechenaufgaben: der Azubi ist unterwegs ohne Stift und Papier.' : ''}
+
+Gib nur JSON zurück:
+{"mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "...", "thema": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false, "thema": "..."}]}
+2 Multiple-Choice-Fragen und 4 Karten. "thema" ist eines der Themen des Lernfelds.`;
+  const r = await askJson(prompt, { modelTier: 'default' });
+  const topics = new Map([...arr2(r.mc), ...arr2(r.karten)].map((k) => [k.q, k.thema]));
+  return toItems(r).map((it) => ({ ...it, topic: field.topics.includes(topics.get(it.q)) ? topics.get(it.q) : field.topics[0] }));
+}
+
+function arr2(x) {
+  return Array.isArray(x) ? x.filter((k) => k && k.q) : [];
+}
+
+// Inhaltsverzeichnis der Formelsammlung per Foto lesen und Formeln Seiten zuordnen.
+export async function readTocPages(images, formulas) {
+  const list = formulas.map((f) => `${f.key}: ${f.name} (${f.f})`).join('\n');
+  const prompt = `Auf den Fotos ist das Inhaltsverzeichnis (oder Stichwortverzeichnis) einer Formelsammlung für Veranstaltungstechnik.
+Ordne jeder dieser Formeln die Seite zu, auf der sie laut Verzeichnis steht. Nur Seiten, die du im Bild wirklich lesen kannst; sonst weglassen.
+
+${list}
+
+Gib nur JSON zurück: {"seiten": {"key": "Seitenzahl", ...}}`;
+  const r = await askJson(prompt, { modelTier: 'complex', images });
+  const out = {};
+  for (const [k, v] of Object.entries((r && r.seiten) || {})) if (formulas.some((f) => f.key === k) && String(v).trim()) out[k] = String(v).trim().slice(0, 12);
+  return out;
+}

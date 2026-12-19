@@ -3,6 +3,8 @@ import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb } from 'l
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
+import { formulaByKey, BOOK } from '../data/formulas.js';
+import { Diagram } from './Diagram.jsx';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -13,7 +15,7 @@ const RATINGS = [
 
 const CAUSES = { wissen: 'Wissen fehlt', formel: 'Formel verwechselt', einheit: 'Einheit falsch', gelesen: 'Aufgabe falsch gelesen' };
 
-export function Session({ ctx, title, items, onClose }) {
+export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const { store, data, examDay } = ctx;
   const [queue, setQueue] = useState(items);
   const [idx, setIdx] = useState(0);
@@ -27,14 +29,27 @@ export function Session({ ctx, title, items, onClose }) {
   const [picked, setPicked] = useState(null);
   const [more, setMore] = useState('');
   const requeued = useRef(new Set());
+  const [loading, setLoading] = useState(false);
+  const [stopped, setStopped] = useState(false);
 
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
   }, []);
 
   const it = queue[idx];
-  const done = !it;
-  const st = it ? data.state[it.id] : null;
+  const done = stopped || (!it && !moreItems);
+  const sid = it ? it.stateId || it.id : null;
+  const st = it ? data.state[sid] : null;
+
+  // Endlos-Modus: rechtzeitig Nachschub holen.
+  useEffect(() => {
+    if (!moreItems || loading || stopped || idx < queue.length - 2) return;
+    setLoading(true);
+    moreItems()
+      .then((list) => list.length && setQueue((q) => [...q, ...list]))
+      .catch((e) => setErr(aiError(e)))
+      .finally(() => setLoading(false));
+  }, [idx, queue.length, loading]);
 
   function next() {
     setIdx((i) => i + 1);
@@ -60,7 +75,7 @@ export function Session({ ctx, title, items, onClose }) {
     try {
       const t = await explainMore(it);
       setMore(t);
-      store.put('state', it.id, { ...(data.state[it.id] || {}), more: t });
+      if (it.src !== 'gen') store.put('state', sid, { ...(st || {}), more: t });
     } catch (e) {
       setMore('');
       setErr(aiError(e));
@@ -70,7 +85,7 @@ export function Session({ ctx, title, items, onClose }) {
   function rate(r) {
     const isNew = !st || !st.fsrs;
     const extra = grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {};
-    store.put('state', it.id, review(st, r, examDay, extra));
+    store.put('state', sid, review(st, r, examDay, extra));
     const k = localDay();
     const d = data.days[k] || {};
     store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) });
@@ -95,14 +110,16 @@ export function Session({ ctx, title, items, onClose }) {
   }
 
   function hide() {
-    store.put('state', it.id, { ...(st || {}), hidden: true });
+    if (it.src !== 'gen') store.put('state', it.id, { ...(st || {}), hidden: true });
     next();
   }
 
   function correct(q, a) {
     const patch = { q, a };
     if (it.type === 'mc') patch.options = [a, ...it.options.filter((o) => o !== it.a)];
-    if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: patch });
+    if (it.src === 'gen') {
+      /* Zufallsaufgabe: nur hier korrigieren */
+    } else if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: patch });
     else store.put('cards', it.id, { ...data.cards[it.id], ...patch, edited: true });
     setQueue((list) => list.map((x) => (x.id === it.id ? { ...x, ...patch } : x)));
     setFlagging(false);
@@ -110,7 +127,7 @@ export function Session({ ctx, title, items, onClose }) {
 
   useEffect(() => {
     const on = (e) => {
-      if (done || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (done || !it || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
       if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
       else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
@@ -122,8 +139,23 @@ export function Session({ ctx, title, items, onClose }) {
   });
 
   if (done) return <Summary title={title} results={results} onClose={onClose} />;
+  if (!it)
+    return (
+      <div className="session">
+        <div className="s-body center">
+          <p className="muted">
+            <Loader2 className="spin" size={18} /> Neue Aufgaben werden vorbereitet …
+          </p>
+          {err && <p className="error">{err}</p>}
+          <button onClick={() => setStopped(true)}>Beenden</button>
+        </div>
+      </div>
+    );
 
   const field = fieldById[it.lf];
+  const formula = it.formula ? formulaByKey[it.formula] : null;
+  const diagram = it.diagram || (formula && formula.diagram);
+  const page = formula && (ctx.data.settings.formulaPages || {})[formula.key];
   const iv = phase === 'shown' ? preview(st, examDay) : null;
   const suggested = grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : null;
   const moreText = more || (st && st.more) || '';
@@ -132,15 +164,13 @@ export function Session({ ctx, title, items, onClose }) {
   return (
     <div className="session">
       <header className="s-top">
-        <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setIdx(queue.length) : onClose())}>
+        <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
           <X size={22} />
         </button>
         <div className="s-prog">
-          <i style={{ width: (idx / queue.length) * 100 + '%' }} />
+          <i style={{ width: moreItems ? '100%' : (idx / queue.length) * 100 + '%' }} />
         </div>
-        <span className="muted">
-          {idx + 1}/{queue.length}
-        </span>
+        <span className="muted">{moreItems ? `${results.length} geschafft` : `${idx + 1}/${queue.length}`}</span>
       </header>
 
       <div className="s-body">
@@ -161,6 +191,7 @@ export function Session({ ctx, title, items, onClose }) {
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
         </div>
         <h1 className="q">{it.q}</h1>
+        {diagram && it.dd && <Diagram type={diagram} data={it.dd} />}
 
         {it.type === 'mc' && (
           <div className="mc">
@@ -230,6 +261,15 @@ export function Session({ ctx, title, items, onClose }) {
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{it.a}</p>
+              {formula && (
+                <div className="formula">
+                  <code>{formula.f}</code>
+                  <small>{formula.vars}</small>
+                  <span className="page">
+                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Material → Formelsammlung)'}
+                  </span>
+                </div>
+              )}
               {it.erkl && (
                 <div className="erkl">
                   <h3>
@@ -260,10 +300,12 @@ export function Session({ ctx, title, items, onClose }) {
                 {it.src === 'basis' && 'Grundbestand'}
                 {it.src === 'material' && `Aus deinem Material${srcName ? ': ' + srcName : ''}`}
                 {it.src === 'ki' && 'Von Claude erzeugt, bitte gegenprüfen'}
+                {it.src === 'gen' && 'Zufallswerte, Lösung vom Code gerechnet'}
                 {it.check && ' · Wert mit deinem Tabellenbuch abgleichen'}
                 {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
               </p>
             </div>
+            <p className="rate-cap">Wie gut wusstest du es? Darunter steht, wann die Aufgabe wiederkommt.</p>
             <div className="rate">
               {RATINGS.map((x) => (
                 <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>

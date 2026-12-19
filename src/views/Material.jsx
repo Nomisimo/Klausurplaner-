@@ -5,6 +5,7 @@ import { getSample, analyzeMaterial, applyCheck, aiError } from '../ai.js';
 import { extract, chunkText, fileKind } from '../extract.js';
 import { newId } from '../store.js';
 import { Card } from './ui.jsx';
+import { FormulaBook } from './FormulaBook.jsx';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
@@ -174,6 +175,8 @@ export function Material({ ctx }) {
         )}
         {err && <p className="error">{err}</p>}
       </Card>
+
+      <FormulaBook ctx={ctx} />
 
       {drafts && <Review drafts={drafts} setDrafts={setDrafts} onSave={save} onCancel={() => setDrafts(null)} busy={busy} />}
 

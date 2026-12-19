@@ -30,7 +30,7 @@ export function App({ store }) {
   );
   const data = store.data;
   const [tab, setTab] = useState(tabFromHash);
-  const [session, setSession] = useState(null); // { title, items }
+  const [session, setSession] = useState(null); // { title, items, more }
 
   useEffect(() => {
     const on = () => setTab(tabFromHash());
@@ -45,7 +45,7 @@ export function App({ store }) {
     items,
     examDay: data.settings.examDay || EXAM_DEFAULT,
     newPerDay: data.settings.newPerDay ?? 12,
-    startSession: (title, list) => list.length && setSession({ title, items: list }),
+    startSession: (title, list, more) => (list.length || more) && setSession({ title, items: list, more }),
     go: (t) => {
       location.hash = t;
       setTab(t);

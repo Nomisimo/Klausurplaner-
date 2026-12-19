@@ -3,6 +3,7 @@
 // check: true heißt, der Wert soll mit dem eigenen Tabellenbuch abgeglichen werden.
 
 import { EXPLAIN, CALC_IDS, MC_ITEMS } from './extra.js';
+import { ITEM_FORMULA, ITEM_DIAGRAM_DATA } from './formulas.js';
 
 const L = (lf, title, points) => ({ lf, title, points });
 // Karte: [Lernfeld, Thema, Frage, Antwort, check?]
@@ -244,7 +245,13 @@ function id(prefix, i) {
   return `${prefix}${String(i + 1).padStart(3, '0')}`;
 }
 
-const withExtra = (it) => ({ ...it, erkl: EXPLAIN[it.id] || '', calc: CALC_IDS.has(it.id) });
+const withExtra = (it) => ({
+  ...it,
+  erkl: EXPLAIN[it.id] || '',
+  calc: CALC_IDS.has(it.id),
+  formula: ITEM_FORMULA[it.id] || null,
+  dd: ITEM_DIAGRAM_DATA[it.id] || null,
+});
 
 export const BASIS_ITEMS = [
   ...MC_ITEMS.map((it) => ({ ...it, calc: false })),

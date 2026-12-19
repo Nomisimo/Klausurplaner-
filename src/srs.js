@@ -54,14 +54,17 @@ export function preview(stateDoc, examDay, now = new Date()) {
   return out;
 }
 
+// Wann die Aufgabe wiederkommt, in Worten.
 export function fmtInterval(ms) {
   const min = Math.round(ms / 60000);
-  if (min < 60) return `${Math.max(1, min)} min`;
+  if (min < 60) return `in ${Math.max(1, min)} Min.`;
   const h = Math.round(min / 60);
-  if (h < 24) return `${h} h`;
+  if (h < 24) return `in ${h} Std.`;
   const d = Math.round(h / 24);
-  if (d < 31) return `${d} T`;
-  return `${Math.round(d / 30)} Mon`;
+  if (d === 1) return 'morgen';
+  if (d < 31) return `in ${d} Tagen`;
+  const m = Math.round(d / 30);
+  return m === 1 ? 'in 1 Monat' : `in ${m} Monaten`;
 }
 
 // Erinnerungswahrscheinlichkeit jetzt (0..1); ungesehen = 0.
