@@ -7,6 +7,7 @@ import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Grafik } from './Grafik.jsx';
 import { herkunft } from '../importformat.js';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
+import { instanz, istDynamisch } from '../dynamisch.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -40,7 +41,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     getSample().then((s) => setHasAi(!!s));
   }, []);
 
-  const it = queue[idx];
+  // Dynamische Aufgaben bekommen bei jedem Auftauchen neue Werte (roh = Vorlage mit Platzhaltern).
+  const roh = queue[idx];
+  const it = useMemo(() => (roh ? instanz(roh) : roh), [roh, idx]);
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
   const st = it ? data.state[sid] : null;
@@ -69,7 +72,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   }
 
   // Antwortmöglichkeiten einmal je Aufgabe mischen.
-  const options = useMemo(() => (it && it.type === 'mc' ? [...it.options].sort(() => Math.random() - 0.5) : []), [idx, queue.length]);
+  const options = useMemo(() => (it && it.type === 'mc' ? [...it.options].sort(() => Math.random() - 0.5) : []), [it]);
 
   function pick(o) {
     setPicked(o);
@@ -98,7 +101,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
     if (r === Rating.Again && !requeued.current.has(it.id)) {
       requeued.current.add(it.id);
-      setQueue((q) => [...q, it]);
+      setQueue((q) => [...q, roh]);
     }
     next();
   }
@@ -122,10 +125,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
 
   async function correct(q, a, { notiz = '', zuruecksetzen = true, melden = '' } = {}) {
     const patch = { q, a };
-    if (it.type === 'mc') patch.options = [a, ...it.options.filter((o) => o !== it.a)];
+    if (roh.type === 'mc') patch.options = [a, ...roh.options.filter((o) => o !== roh.a)];
     if (it.server && store.darfAendern(it)) {
       // zentral korrigieren: alle bekommen die neue Fassung
-      const auto = [it.q !== q ? 'Frage geändert' : '', it.a !== a ? `Lösung: „${it.a}“ → „${a}“` : ''].filter(Boolean).join('; ');
+      const auto = [roh.q !== q ? 'Frage geändert' : '', roh.a !== a ? `Lösung: „${roh.a}“ → „${a}“` : ''].filter(Boolean).join('; ');
       try {
         await store.korrigiere(it.id, patch, { notiz: [notiz, auto].filter(Boolean).join(' · '), zuruecksetzen });
       } catch (e) {
@@ -135,12 +138,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     } else if (it.server) {
       // Meldung an Admin und Autor, bis dahin nur für mich korrigiert
       try {
-        const vorschlag = it.q !== q || it.a !== a ? patch : undefined;
-        await store.melden(it, melden || 'Korrekturvorschlag', vorschlag);
+        const vorschlag = roh.q !== q || roh.a !== a ? patch : undefined;
+        const werte = it.werte ? `\n(Werte dabei: ${Object.entries(it.werte).map(([k, v]) => `${k} = ${Math.round(v * 1000) / 1000}`).join(', ')})` : '';
+        await store.melden(it, (melden || 'Korrekturvorschlag') + werte, vorschlag);
       } catch (e) {
         setErr(e.message);
       }
-      if (it.q !== q || it.a !== a) store.put('state', sid, { ...(st || {}), override: patch });
+      if (roh.q !== q || roh.a !== a) store.put('state', sid, { ...(st || {}), override: patch });
     } else if (it.src === 'gen') {
       /* Zufallsaufgabe: nur hier korrigieren */
     } else if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: patch });
@@ -220,6 +224,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
               <Calculator size={13} /> Rechnen
             </span>
           )}
+          {istDynamisch(roh) && <span className="tag ghost">Werte wechseln</span>}
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
         </div>
         {it.kontext && (
@@ -393,7 +398,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           <Flag size={16} /> Stimmt nicht
         </button>
         {flagging && (
-          <FlagBox item={it} mode={!it.server ? 'local' : store.darfAendern(it) ? 'central' : 'report'} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />
+          <FlagBox item={roh} mode={!it.server ? 'local' : store.darfAendern(it) ? 'central' : 'report'} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />
         )}
       </div>
     </div>

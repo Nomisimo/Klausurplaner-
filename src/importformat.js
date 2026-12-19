@@ -2,6 +2,7 @@
 // Wandelt eine Datei in Aufgaben der App um und meldet, was nicht passt.
 import { FIELDS } from './data/curriculum.js';
 import { FORMULAS } from './data/formulas.js';
+import { leseDynamik, fremdePlatzhalter, instanz, standardWerte, PLATZHALTER } from './dynamisch.js';
 
 export const FORMAT = 'pruefungsplaner-aufgaben';
 export const FORMAT_VERSION = 1;
@@ -101,10 +102,15 @@ function einzeln(a, base, warn) {
     if (falsch.length < 2) throw new Error('auswahl braucht mindestens 2 falsche Antworten in "falsch"');
     it.options = [antwort, ...falsch.slice(0, 5)];
   }
+  const dyn = leseDynamik(a.variablen !== undefined || a.berechnet !== undefined ? a : base._dyn || {}, warn);
+  delete it._dyn;
+  if (dyn) Object.assign(it, dyn);
   if (a.ergebnis !== undefined) {
     const e = a.ergebnis;
-    const wert = e && typeof e === 'object' ? Number(String(e.wert).replace(',', '.')) : NaN;
-    if (!Number.isFinite(wert)) warn('ergebnis.wert muss eine Zahl sein, ohne ergebnis übernommen');
+    const roh = e && typeof e === 'object' ? String(e.wert).trim() : '';
+    const platz = dyn && /^(\{\{\s*[A-Za-z][A-Za-z0-9_]*\s*\}\}|[A-Za-z][A-Za-z0-9_]*)$/.test(roh);
+    const wert = platz ? roh : Number(roh.replace(',', '.'));
+    if (!platz && !Number.isFinite(wert)) warn('ergebnis.wert muss eine Zahl sein (bei dynamischen Aufgaben auch "{{name}}"), ohne ergebnis übernommen');
     else {
       it.ergebnis = { wert, einheit: str(e.einheit, 20) };
       const tol = Number(e.toleranz);
@@ -119,9 +125,23 @@ function einzeln(a, base, warn) {
     else warn(`Formel "${a.formel}" gibt es nicht, ohne Formel übernommen`);
   }
   Object.assign(it, grafik(a.grafik, warn));
+  pruefePlatzhalter(it, dyn);
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');
   return it;
+}
+
+// Platzhalter {{name}} müssen zu variablen/berechnet passen; ohne variablen gibt es keine.
+function pruefePlatzhalter(it, dyn) {
+  const texte = [it.q, it.a, it.erkl, it.kontext, it.bild, ...(it.options || []), ...Object.values(it.dd || {}), it.ergebnis && String(it.ergebnis.wert)];
+  if (!dyn) {
+    if (texte.some((t) => typeof t === 'string' && new RegExp(PLATZHALTER.source).test(t))) throw new Error('Platzhalter {{…}} gehen nur mit "variablen"');
+    return;
+  }
+  const namen = new Set([...Object.keys(dyn.variablen), ...Object.keys(dyn.berechnet || {})]);
+  const fremd = [...new Set(texte.flatMap((t) => fremdePlatzhalter(t, namen)))];
+  if (fremd.length) throw new Error(`Platzhalter ohne Wert: ${fremd.map((n) => '{{' + n + '}}').join(', ')}`);
+  if (it.ergebnis && !Number.isFinite(instanz(it, standardWerte(it)).ergebnis.wert)) throw new Error('ergebnis.wert ergibt mit den Standardwerten keine Zahl');
 }
 
 // Datei (Text oder Objekt) → { autor, agent, titel, items, fehler, hinweise }
@@ -171,8 +191,9 @@ export function parseImport(input) {
         const teile = Array.isArray(a.teilaufgaben) ? a.teilaufgaben : [];
         if (!teile.length) throw new Error('szenario braucht "teilaufgaben"');
         const g = grafik(a.grafik, warn);
+        const _dyn = a.variablen !== undefined ? { variablen: a.variablen, berechnet: a.berechnet, bedingung: a.bedingung } : undefined;
         teile.forEach((t, n) => {
-          const it = einzeln(t || {}, { ...base, ...g, kontext: lage }, (x) => warn(`Teil ${n + 1}: ${x}`));
+          const it = einzeln(t || {}, { ...base, ...g, kontext: lage, _dyn }, (x) => warn(`Teil ${n + 1}: ${x}`));
           items.push({ ...it, id: `${id}-${n + 1}`.slice(0, 80) });
         });
       } else {

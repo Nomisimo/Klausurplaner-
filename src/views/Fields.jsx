@@ -7,6 +7,7 @@ import { getSample, lessonForGap, applyCheck, aiError } from '../ai.js';
 import { newId } from '../store.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { FORMULAS } from '../data/formulas.js';
+import { mitStandard } from '../dynamisch.js';
 
 export function Fields({ ctx }) {
   const [open, setOpen] = useState(null);
@@ -217,7 +218,7 @@ function Lesson({ ctx, lesson, onBack }) {
         <ul className="list">
           {cards.map((c) => (
             <li key={c.id} className="qa">
-              <b>{c.q}</b>
+              <b>{mitStandard(c).q}</b>
               <span className="muted">{c.a}</span>
               <small>{Math.round(recall(data.state[c.id]) * 100)} % abrufbar</small>
             </li>

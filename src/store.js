@@ -5,6 +5,7 @@
 // - local: nur dieser Browser (localStorage).
 // - login: Server bekannt, aber noch nicht angemeldet.
 import { api, serverUrl, token, wantsLocal, desktop, forgetToken } from './server-api.js';
+import { mitStandard } from './dynamisch.js';
 
 export const LISTS = ['state', 'cards', 'lessons', 'materials', 'days'];
 const LS_KEY = 'pruefungsplaner:v1';
@@ -245,7 +246,7 @@ export class Store {
     }
     const notes = reset.map((t) => {
       const k = [...this.korrekturen].reverse().find((x) => x.id === t.id && x.version === t.version);
-      return { id: t.id, q: t.q, notiz: k ? k.notiz : '', von: k ? k.von : '', zeit: k ? k.zeit : new Date().toISOString() };
+      return { id: t.id, q: mitStandard(t).q, notiz: k ? k.notiz : '', von: k ? k.von : '', zeit: k ? k.zeit : new Date().toISOString() };
     });
     this.putSettings({ taskVersions: next, ...(notes.length ? { korrigiert: [...(this.data.settings.korrigiert || []), ...notes].slice(-50) } : {}) });
   }
