@@ -139,6 +139,16 @@ Zwei Möglichkeiten:
 
 **2. Eigenes SVG**: `"grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 150\">…</svg>" }`. Nur reines SVG mit Formen und Text, ohne Skripte, Links oder eingebettete Bilder (sonst lehnt die App die Grafik ab). Höchstens 100 KB. Auch hier: keine Lösung in der Grafik.
 
+**Animationen** gehen mit eigenem SVG, zum Beispiel ein Elektron, das durch den Stromkreis läuft, ein Scheinwerfer, der schwenkt, oder ein DMX-Paket auf der Leitung. Erlaubt sind SVG-Animationen (`<animate>`, `<animateTransform>`, `<animateMotion>`, `<set>`) und CSS-Animationen mit `@keyframes` in einem `<style>` im SVG. Skripte laufen nicht. Unter einer animierten Grafik zeigt die App „Nochmal abspielen“. Tipps:
+
+- Kurz und ruhig: Schleifen von 2 bis 6 Sekunden oder einmal abspielen (`fill="freeze"`). Die Animation soll den Vorgang zeigen, nicht die Lösung verraten.
+- Mit `@media (prefers-reduced-motion: reduce)` im `<style>` die Animation für Leute abschalten, die das eingestellt haben.
+- Verweise nur innerhalb des SVG (`href="#id"`, `url(#verlauf)`), keine externen Dateien, Schriften oder Bilder.
+
+```json
+"grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 120\"><rect x=\"20\" y=\"20\" width=\"200\" height=\"80\" rx=\"6\" fill=\"none\" stroke=\"#555\" stroke-width=\"3\"/><text x=\"120\" y=\"64\" text-anchor=\"middle\" font-size=\"14\">R = 23 Ω</text><circle r=\"5\" fill=\"#d9655b\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M20,20 H220 V100 H20 Z\"/></circle></svg>" }
+```
+
 ## Lernfelder und Themen
 
 | lf | Lernfeld | Themen (Wert für "thema") |
@@ -205,7 +215,7 @@ Regeln:
 - Nur fachlich sichere Inhalte. Normen, Grenzwerte und Formeln nur, wenn du sicher bist; sonst weglassen.
 - Jede Aufgabe mit lf und thema aus den Tabellen, mit erklaerung (1 bis 3 Sätze mit Praxisbezug) und quelle (Norm mit Paragraf, Lernzettel oder Lehrbuch).
 - Rechnungen: alle Werte in der Frage, Rechenweg mit Einheiten in der Antwort, ergebnis mit wert und einheit, formel aus der Tabelle, wenn eine passt.
-- Grafiken nur mit Werten, die in der Frage stehen; nie das Ergebnis.
+- Grafiken nur mit Werten, die in der Frage stehen; nie das Ergebnis. Wo eine Bewegung beim Verstehen hilft (Stromfluss, Schwenk, Signalweg), darf das SVG animiert sein: SVG- oder CSS-Animation, ohne Skripte und externe Dateien.
 - Jede Aufgabe bekommt eine eindeutige id mit Kürzel und Nummer, z. B. rig-001.
 - Gib nur das JSON aus, ohne Text davor oder danach.
 ```

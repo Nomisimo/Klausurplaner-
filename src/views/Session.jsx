@@ -4,7 +4,7 @@ import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from 
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
-import { Diagram } from './Diagram.jsx';
+import { Grafik } from './Grafik.jsx';
 import { herkunft } from '../importformat.js';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 
@@ -229,12 +229,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           </div>
         )}
         <h1 className="q">{it.q}</h1>
-        {diagram && it.dd && <Diagram type={diagram} data={it.dd} />}
-        {it.bild && (
-          <figure className="diagram">
-            <img src={'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(it.bild)} alt="Grafik zur Aufgabe" />
-          </figure>
-        )}
+        <Grafik it={it} diagram={diagram} />
 
         {it.type === 'mc' && (
           <div className="mc">

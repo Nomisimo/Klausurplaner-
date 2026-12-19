@@ -57,7 +57,7 @@ function hash(s) {
 export function safeSvg(svg) {
   const s = str(svg, 100000);
   if (!/^<svg[\s>]/i.test(s) || !/<\/svg>\s*$/i.test(s)) return '';
-  if (/<script|<foreignObject|\son\w+\s*=|javascript:|(?:xlink:)?href\s*=\s*(?!["']?#)/i.test(s)) return '';
+  if (/<script|<foreignObject|<image|<iframe|@import|url\(\s*["']?(?!#)|\son\w+\s*=|javascript:|(?:xlink:)?href\s*=\s*(?!["']?#)/i.test(s)) return '';
   return s;
 }
 
