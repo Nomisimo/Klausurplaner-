@@ -1,0 +1,9 @@
+node_modules/
+dist/
+# Eigene Lernzettel, Klausuren und Fotos gehören nie ins Repo.
+# Sie werden in der App importiert und liegen nur in deren Datenbank.
+material/
+privat/
+*.pdf
+*.docx
+*.heic

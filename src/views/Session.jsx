@@ -1,0 +1,264 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { X, Flag, Sparkles, Loader2, Eye, Check } from 'lucide-react';
+import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
+import { fieldById, fieldLabel } from '../data/curriculum.js';
+import { getSample, gradeOpen, aiError } from '../ai.js';
+
+const RATINGS = [
+  { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
+  { r: Rating.Hard, label: 'Schwer', cls: 'r2' },
+  { r: Rating.Good, label: 'Gut', cls: 'r3' },
+  { r: Rating.Easy, label: 'Leicht', cls: 'r4' },
+];
+
+const CAUSES = { wissen: 'Wissen fehlt', formel: 'Formel verwechselt', einheit: 'Einheit falsch', gelesen: 'Aufgabe falsch gelesen' };
+
+export function Session({ ctx, title, items, onClose }) {
+  const { store, data, examDay } = ctx;
+  const [queue, setQueue] = useState(items);
+  const [idx, setIdx] = useState(0);
+  const [phase, setPhase] = useState('ask'); // ask | shown | grading
+  const [answer, setAnswer] = useState('');
+  const [grade, setGrade] = useState(null);
+  const [err, setErr] = useState('');
+  const [flagging, setFlagging] = useState(false);
+  const [results, setResults] = useState([]);
+  const [hasAi, setHasAi] = useState(false);
+  const requeued = useRef(new Set());
+
+  useEffect(() => {
+    getSample().then((s) => setHasAi(!!s));
+  }, []);
+
+  const it = queue[idx];
+  const done = !it;
+  const st = it ? data.state[it.id] : null;
+
+  function next() {
+    setIdx((i) => i + 1);
+    setPhase('ask');
+    setAnswer('');
+    setGrade(null);
+    setErr('');
+    setFlagging(false);
+  }
+
+  function rate(r) {
+    const isNew = !st || !st.fsrs;
+    const extra = grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {};
+    store.put('state', it.id, review(st, r, examDay, extra));
+    const k = localDay();
+    const d = data.days[k] || {};
+    store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) });
+    setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
+    if (r === Rating.Again && !requeued.current.has(it.id)) {
+      requeued.current.add(it.id);
+      setQueue((q) => [...q, it]);
+    }
+    next();
+  }
+
+  async function askClaude() {
+    setPhase('grading');
+    setErr('');
+    try {
+      const g = await gradeOpen({ q: it.q, a: it.a, answer });
+      setGrade(g);
+    } catch (e) {
+      setErr(aiError(e));
+    }
+    setPhase('shown');
+  }
+
+  function hide() {
+    store.put('state', it.id, { ...(st || {}), hidden: true });
+    next();
+  }
+
+  function correct(q, a) {
+    if (it.src === 'basis') store.put('state', it.id, { ...(st || {}), override: { q, a } });
+    else store.put('cards', it.id, { ...data.cards[it.id], q, a, edited: true });
+    setQueue((list) => list.map((x) => (x.id === it.id ? { ...x, q, a } : x)));
+    setFlagging(false);
+  }
+
+  useEffect(() => {
+    const on = (e) => {
+      if (done || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
+        e.preventDefault();
+        setPhase('shown');
+      } else if (phase === 'shown' && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key));
+    };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  });
+
+  if (done) return <Summary title={title} results={results} onClose={onClose} />;
+
+  const field = fieldById[it.lf];
+  const iv = phase === 'shown' ? preview(st, examDay) : null;
+  const suggested = grade ? grade10ToRating(grade.punkte) : null;
+  const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
+
+  return (
+    <div className="session">
+      <header className="s-top">
+        <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setIdx(queue.length) : onClose())}>
+          <X size={22} />
+        </button>
+        <div className="s-prog">
+          <i style={{ width: (idx / queue.length) * 100 + '%' }} />
+        </div>
+        <span className="muted">
+          {idx + 1}/{queue.length}
+        </span>
+      </header>
+
+      <div className="s-body">
+        <div className="tags">
+          <span className="tag">{fieldLabel(field)}</span>
+          <span className="tag ghost">{it.topic}</span>
+          {it.type === 'open' && <span className="tag ghost">offene Frage · 10 P</span>}
+          {(!st || !st.fsrs) && <span className="tag new">neu</span>}
+        </div>
+        <h1 className="q">{it.q}</h1>
+
+        {it.type === 'open' && (
+          <textarea
+            id="answer"
+            className="answer"
+            rows={6}
+            placeholder="Deine Antwort, wie in der Prüfung"
+            value={answer}
+            disabled={phase !== 'ask'}
+            onChange={(e) => setAnswer(e.target.value)}
+          />
+        )}
+
+        {phase === 'ask' && (
+          <div className="actions">
+            {it.type === 'open' && hasAi && (
+              <button className="primary" onClick={askClaude} disabled={!answer.trim()}>
+                <Sparkles size={18} /> Bewerten lassen
+              </button>
+            )}
+            <button className={it.type === 'card' || !hasAi ? 'primary' : ''} onClick={() => setPhase('shown')}>
+              <Eye size={18} /> {it.type === 'card' ? 'Antwort zeigen' : 'Musterlösung zeigen'}
+            </button>
+          </div>
+        )}
+        {phase === 'grading' && (
+          <p className="muted">
+            <Loader2 className="spin" size={18} /> Claude bewertet deine Antwort …
+          </p>
+        )}
+
+        {phase === 'shown' && (
+          <>
+            {err && <p className="error">{err}</p>}
+            {grade && (
+              <div className="grade">
+                <div className="pts">
+                  <b>{grade.punkte}</b>/10 Punkte
+                </div>
+                <p>{grade.begruendung}</p>
+                {grade.fehlt.length > 0 && (
+                  <ul>
+                    {grade.fehlt.map((f, i) => (
+                      <li key={i}>{f}</li>
+                    ))}
+                  </ul>
+                )}
+                {grade.ursache && <p className="cause">Fehlerursache: {CAUSES[grade.ursache]}</p>}
+              </div>
+            )}
+            <div className="solution">
+              <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
+              <p>{it.a}</p>
+              <p className="src">
+                {it.src === 'basis' && 'Grundbestand'}
+                {it.src === 'material' && `Aus deinem Material${srcName ? ': ' + srcName : ''}`}
+                {it.src === 'ki' && 'Von Claude erzeugt, bitte gegenprüfen'}
+                {it.check && ' · Wert mit deinem Tabellenbuch abgleichen'}
+                {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
+              </p>
+            </div>
+            <div className="rate">
+              {RATINGS.map((x) => (
+                <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>
+                  <b>{x.label}</b>
+                  <small>{fmtInterval(iv[x.r])}</small>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+
+        <button className="link flag" onClick={() => setFlagging((v) => !v)}>
+          <Flag size={16} /> Stimmt nicht
+        </button>
+        {flagging && <FlagBox item={it} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />}
+      </div>
+    </div>
+  );
+}
+
+function FlagBox({ item, onHide, onSave, onCancel }) {
+  const [q, setQ] = useState(item.q);
+  const [a, setA] = useState(item.a);
+  return (
+    <div className="flagbox">
+      <p>Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.</p>
+      <label>
+        Frage
+        <textarea id="fix-q" rows={2} value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <label>
+        Antwort
+        <textarea id="fix-a" rows={3} value={a} onChange={(e) => setA(e.target.value)} />
+      </label>
+      <div className="actions">
+        <button className="primary" onClick={() => onSave(q.trim(), a.trim())} disabled={!q.trim() || !a.trim()}>
+          <Check size={18} /> Korrektur speichern
+        </button>
+        <button onClick={onHide}>Aufgabe ausblenden</button>
+        <button className="link" onClick={onCancel}>
+          Abbrechen
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Summary({ title, results, onClose }) {
+  const ok = results.filter((r) => r.r >= Rating.Good).length;
+  const causes = {};
+  for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
+  return (
+    <div className="session">
+      <div className="s-body center">
+        <h1>{title} fertig</h1>
+        <p className="big-num">
+          {ok} von {results.length} gewusst
+        </p>
+        {Object.keys(causes).length > 0 && (
+          <div className="card">
+            <h3>Fehlerursachen</h3>
+            <ul className="plain">
+              {Object.entries(causes).map(([k, n]) => (
+                <li key={k}>
+                  {CAUSES[k]}: {n}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+        <p className="muted">Was du nicht wusstest, kommt bald wieder. Alle Wiederholungen liegen vor dem Prüfungstag.</p>
+        <button className="primary big" onClick={onClose}>
+          Zurück
+        </button>
+      </div>
+    </div>
+  );
+}
