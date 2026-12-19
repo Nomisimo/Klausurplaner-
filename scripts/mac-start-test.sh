@@ -6,7 +6,7 @@ echo "App: $APP"
 file "$APP"/Contents/MacOS/*
 codesign --verify --deep --strict --verbose=2 "$APP"
 BIN=$(ls "$APP"/Contents/MacOS/* | head -1)
-"$BIN" --enable-logging=stderr > start.log 2>&1 &
+ELECTRON_ENABLE_LOGGING=1 "$BIN" --enable-logging=stderr > start.log 2>&1 &
 PID=$!
 sleep 20
 if kill -0 "$PID" 2>/dev/null; then
@@ -18,5 +18,6 @@ fi
 wait "$PID"
 echo "::error::App beendet mit Code $? innerhalb von 20 s"
 cat start.log
-ls -t ~/Library/Logs/DiagnosticReports 2>/dev/null | head -3 | while read f; do head -80 ~/Library/Logs/DiagnosticReports/"$f"; done
+f=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1)
+[ -n "$f" ] && head -c 6000 "$f"
 exit 1

@@ -43,7 +43,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx electron-builder --mac ${{ matrix.arch }} --dir --publish never
+      - run: npx electron-builder --mac ${{ matrix.arch }} -c.productName=Pruefungsplaner --dir --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
       - name: App starten
