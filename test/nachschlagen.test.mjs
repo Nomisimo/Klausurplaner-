@@ -26,3 +26,22 @@ test('Lexikon vom Server wird geprüft', () => {
   assert.throws(() => pruefeNachschlag({ eintraege: [{ titel: 'ohne id' }] }));
   assert.throws(() => pruefeNachschlag({}));
 });
+
+test('Jedes Standardthema hat einen festen Eintrag, Schaubilder sind sauberes SVG, Verweise stimmen', async () => {
+  const { FIELDS } = await import('../src/data/curriculum.js');
+  const { safeSvg } = await import('../src/importformat.js');
+  const ids = new Set(NACHSCHLAGEWERK.map((e) => e.id));
+  for (const t of FIELDS.flatMap((f) => f.topics)) assert.ok(NACHSCHLAGEWERK.some((e) => (e.themen || []).includes(t)), t);
+  for (const e of NACHSCHLAGEWERK) {
+    if (e.grafik) assert.ok(safeSvg(e.grafik), e.id);
+    for (const s of e.siehe || []) assert.ok(ids.has(s), `${e.id} → ${s}`);
+  }
+  assert.ok(NACHSCHLAGEWERK.find((e) => e.id === 'ohm-leistung').grafik);
+});
+
+test('Lexikon vom Server: Schaubild, Themen, Siehe auch', () => {
+  const r = pruefeNachschlag({ eintraege: [{ id: 'x', titel: 'X', themen: ['Dimmer'], siehe: ['dmx512'], grafik: '<svg xmlns="http://www.w3.org/2000/svg"></svg>', bildtext: 'B' }] });
+  assert.deepEqual(r.eintraege[0].themen, ['Dimmer']);
+  assert.equal(r.eintraege[0].bildtext, 'B');
+  assert.throws(() => pruefeNachschlag({ eintraege: [{ id: 'y', titel: 'Y', grafik: '<svg><script>x</script></svg>' }] }));
+});

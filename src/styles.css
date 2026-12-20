@@ -1027,3 +1027,6 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .serie-karte .woche li span { width: 28px; height: 28px; font-size: 14px; }
 .serie-karte .woche li small { font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .serie-wert .flamme { animation: none !important; } }
+.lex-bild { margin: 8px 0 12px; }
+.lex-bild img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border-radius: 6px; }
+.lex-bild figcaption { font-size: 13px; color: var(--mute); text-align: center; margin-top: 6px; }
