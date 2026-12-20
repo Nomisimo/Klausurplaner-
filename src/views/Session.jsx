@@ -11,6 +11,7 @@ import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschl
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
+import { useTastatur } from '../tastatur.js';
 import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet, seiteVon } from '../rechenwege.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
@@ -60,6 +61,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
   }, []);
+  useTastatur();
 
   // Jedes Auftauchen kann anders aussehen: Autor-Variante, neue Werte bei dynamischen Aufgaben
   // (roh = Vorlage mit Platzhaltern) und Form passend zum Lernstand (Auswahl oder frei).
@@ -305,6 +307,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     const r = pruefe(eingabe, erg);
     if (r.leer) return;
     setCheck(r);
+    // Tastatur zu, Aufgabe und Lösung von oben zeigen
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
     // Rechenweg: zählt fürs Sicher-Werden nur ohne „Formel zeigen“
     if (rw) freiGerechnet(store, rw.key, r.ok, formelHilfe);
     setPhase('shown');
@@ -449,24 +454,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             </div>
           )
         )}
-        {erg && (
-          <form className="ergebnis" id="erg-form" onSubmit={pruefen}>
-            <label htmlFor="erg-in">
-              Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
-              {erg.einheit ? ` in ${erg.einheit}` : ''}
-            </label>
-            <div className="row">
-              <input
-                id="erg-in"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder={erg.einheit ? `z. B. 12,5 ${erg.einheit}` : 'z. B. 12,5'}
-                value={eingabe}
-                disabled={phase !== 'ask'}
-                onChange={(e) => setEingabe(e.target.value)}
-              />
-            </div>
-          </form>
+        {erg && phase !== 'ask' && eingabe.trim() && (
+          <p className="ergebnis-eingabe">
+            Dein Ergebnis: <b>{eingabe}</b>
+          </p>
         )}
 
         {phase === 'grading' && (
@@ -600,6 +591,24 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         it.type !== 'beschriften' &&
         phase === 'ask' && (
           <div className="s-fuss" ref={fussRef}>
+            {erg && (
+              // Eingabe unten über „Prüfen“: hängt mit der Tastatur, die Aufgabe bleibt oben sichtbar
+              <form className="ergebnis fuss-ergebnis" id="erg-form" onSubmit={pruefen}>
+                <label htmlFor="erg-in">
+                  Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
+                  {erg.einheit ? ` in ${erg.einheit}` : ''}
+                </label>
+                <input
+                  id="erg-in"
+                  inputMode="decimal"
+                  enterKeyHint="done"
+                  autoComplete="off"
+                  placeholder={erg.einheit ? `z. B. 12,5 ${erg.einheit}` : 'z. B. 12,5'}
+                  value={eingabe}
+                  onChange={(e) => setEingabe(e.target.value)}
+                />
+              </form>
+            )}
             <div className="s-fuss-innen">
               {erg && (
                 <button className="primary big" form="erg-form" disabled={!eingabe.trim()}>

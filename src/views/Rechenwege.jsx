@@ -31,6 +31,7 @@ import { Grafik } from './Grafik.jsx';
 import { pruefe, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, mitStandard } from '../dynamisch.js';
 import { Bar } from './ui.jsx';
+import { useTastatur } from '../tastatur.js';
 
 // Feste Zufallsquelle für das Beispiel in der Lektion (bleibt beim erneuten Öffnen gleich)
 function seeded(seed) {
@@ -51,6 +52,7 @@ function StufenChip({ p }) {
 }
 
 export function Rechenwege({ ctx }) {
+  useTastatur();
   const [offen, setOffen] = useState(null); // key
   const [gemischt, setGemischt] = useState(false);
   const s = ctx.data.settings;
@@ -411,6 +413,7 @@ function Gemischt({ ctx, onBack }) {
     const c = pruefe(eingabe, erg);
     if (c.leer) return;
     setCheck(c);
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
     freiGerechnet(ctx.store, r.key, c.ok, formel);
     setZahl((z) => ({ n: z.n + 1, ok: z.ok + (c.ok && wahl === r.key ? 1 : 0) }));
   }

@@ -1085,3 +1085,20 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .rw-schritte .mc p, .gemischt .mc p { margin: 4px 0; }
 .rw-ende.gut { border-color: var(--ok); }
 .ok-text { color: var(--ok); font-weight: 600; }
+
+/* Ergebnis-Eingabe unten über „Prüfen“, über der Bildschirmtastatur */
+.s-fuss { bottom: var(--tastatur, 0px); }
+.tastatur-offen .s-fuss { padding-bottom: 10px; }
+.fuss-ergebnis { box-sizing: border-box; max-width: 760px; margin: 0 auto 10px; display: grid; gap: 4px; }
+.fuss-ergebnis label { font-size: 13px; color: var(--mute); }
+.fuss-ergebnis input { box-sizing: border-box; width: 100%; font-size: 18px; min-height: 48px; }
+.ergebnis-eingabe { margin: 4px 0; color: var(--mute); }
+.ergebnis-eingabe b { color: var(--ink); }
+/* „Weiter“ und „Nur geraten“ nebeneinander, ohne Abschneiden */
+.rate.rate1 { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.rate.rate1 .link { white-space: nowrap; min-height: 44px; padding: 8px 6px; flex-direction: row; }
+/* Rechenwege: Eingabe mit „Prüfen“ klebt unten, über Tab-Leiste bzw. Tastatur */
+.rechenweg form.ergebnis { position: sticky; bottom: calc(var(--leiste-h, 70px) + env(safe-area-inset-bottom, 0px) + 18px); z-index: 4; background: var(--bg); padding: 8px 0; margin-bottom: 0; }
+.tastatur-offen .rechenweg form.ergebnis { bottom: calc(var(--tastatur, 0px) + 8px); }
+.tastatur-offen .tabs { visibility: hidden; }
+.session { overflow-x: clip; }
