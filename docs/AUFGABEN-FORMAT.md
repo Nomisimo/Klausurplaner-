@@ -53,7 +53,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `lexikon` | optional | Liste von Lexikon-ids, auf die die Aufgabe verweist, z. B. `["ohm-leistung", "elektrische-leistung"]` (höchstens 6). Die Einträge stehen unter der Erklärung zuerst. Bei `szenario` gilt das Feld für alle Teilaufgaben ohne eigenes. ids siehe unten unter „Lexikon“ |
 | `ergebnis` | empfohlen bei `rechnung` | Zahlenergebnis für das Eingabefeld: `{ "wert": 7.25, "einheit": "A", "toleranz": 0.02, "groesse": "I" }`. `wert` als Zahl mit Punkt, `einheit` wie in der Antwort (`A`, `kW`, `Ω`, `%`, `€` …), `toleranz` relativ (0.02 = 2 %, Standard), `groesse` optional (Formelzeichen, z. B. `I`). Fragt die Aufgabe mehrere Werte, gehört hier der zuletzt gefragte hin. Ohne `ergebnis` liest die App den letzten Wert aus der `antwort`. |
 | `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
-| `rechenweg` | nein | Nur bei `rechnung`: Schlüssel eines Rechenwegs der Montagetechnik (Tabelle „Rechenwege“ unten). Die Aufgabe kommt dann beim freien und gemischten Üben dieses Rechenwegs dran, und die Formel verblasst vor dem Rechnen mit der Übung. |
+| `rechenweg` | nein | Nur bei `rechnung`: Schlüssel eines Rechenwegs (Tabelle „Rechenwege“ unten). Die Aufgabe kommt dann beim freien und gemischten Üben dieses Rechenwegs dran, und die Formel verblasst vor dem Rechnen mit der Übung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
 | `varianten` | nein | andere Formulierungen derselben Frage, damit sie nicht jedes Mal gleich klingt (siehe „Varianten“). Der Lernstand gilt für alle Varianten gemeinsam. |
 | `niveau` | nein | kognitive Stufe 1 bis 4: 1 Fakten/Definition, 2 Verstehen/Erklären, 3 Anwenden/Standardrechnung, 4 Analyse/Transfer/mehrstufig. Daraus schätzt die App die Schwierigkeit, bis echte Antworten da sind. Ohne `niveau` schätzt sie aus dem Typ. |
@@ -374,3 +374,59 @@ Die App prüft die Datei beim Import und zeigt Fehler (Aufgabe wird nicht übern
 | flaechenlast | Podest: Flächenlast: F = q · A   und   F_Fuß = F / Anzahl Füße |
 | anschlagart | Anschlagart und Tragfähigkeit: zulässige Last = WLL · Lastfaktor |
 | ladung | Ladungssicherung: F_S = F_G · (c − μ)   mit c = 0,8 nach vorn, 0,5 zur Seite und nach hinten |
+| ohm | Ohmsches Gesetz: U = R · I   I = U / R   R = U / I |
+| leistung | Elektrische Leistung: P = U · I   P = I² · R   P = U² / R |
+| ladung-energie | Ladung, Energie, Kosten: Q = I · t   W = P · t   Kosten = W · Preis |
+| leiterwiderstand | Leitungswiderstand: R = l / (κ · A)   Hin und zurück: R = 2 · l / (κ · A) |
+| reihe | Reihenschaltung: R = R₁ + R₂ + …   I überall gleich   U₁ = R₁ · I |
+| parallel | Parallelschaltung: 1/R = 1/R₁ + 1/R₂   zwei: R = R₁ · R₂ / (R₁ + R₂)   n gleiche: R = R₁ / n |
+| vorwiderstand | LED-Vorwiderstand: R_V = (U − U_F) / I |
+| drehstrom | Drehstromleistung: P = √3 · U · I · cos φ   I = P / (√3 · U · cos φ) |
+| lastverteilung | Lastverteilung auf L1 bis L3: P je Außenleiter = Summe der Lasten am Leiter   I = P / 230 V |
+| leistungsarten | Schein-, Wirk- und Blindleistung: S = U · I   P = S · cos φ   Q = √(S² − P²) |
+| wirkungsgrad | Wirkungsgrad: η = P_ab / P_zu   P_V = P_zu − P_ab |
+| scheitelwert | Scheitel- und Effektivwert: û = U · √2   U = û / √2 |
+| belastbarkeit | Strombelastbarkeit und Sicherung: I_z = I_r · f₁ · f₂   Bedingung: I_b ≤ I_n ≤ I_z |
+| spannungsfall | Spannungsfall Wechselstrom: ΔU = 2 · l · I · cos φ / (κ · A)   Δu = ΔU / U · 100 % |
+| spannungsfall-dreh | Spannungsfall Drehstrom: ΔU = √3 · l · I · cos φ / (κ · A)   Δu = ΔU / 400 V · 100 % |
+| schleife | Abschaltstrom und Schleifenimpedanz: I_a = 5 · I_n (B)   I_a = 10 · I_n (C)   Z_S ≤ U₀ / I_a   I_k = U₀ / Z_S |
+| koerperstrom | Körperstrom: I_K = U_B / R_K |
+| erdung | Erdungswiderstand beim RCD: R_A ≤ U_L / I_Δn |
+| beleuchtung | Beleuchtungsstärke aus Lichtstärke: E = I / r²   r = √(I / E)   schräg: E = I · cos ε / r² |
+| abstand-licht | Abstandsgesetz (Licht): E₂ = E₁ · (r₁ / r₂)² |
+| lichtstrom | Lichtstrom, Fläche, Lichtausbeute: E = Φ / A   Φ = E · A   η = Φ / P |
+| lichtkegel | Lichtkegel und Abstrahlwinkel: d = 2 · a · tan(α / 2)   a = d / (2 · tan(α / 2)) |
+| dmx | DMX-Adressen und Universen: Endadresse = Start + Kanäle − 1   nächste Start = Start + Kanäle   Universen = aufgerundet(Parameter / 512) |
+| dimmerkanal | Dimmerkanal belegen: P_max = 230 V · I_Kanal   Scheinwerfer = P_max / P (abrunden) |
+| mired | Mired und Farbtemperatur: Mired = 1.000.000 / T   Filterwert = Mired_Ziel − Mired_Quelle |
+| datenrate-audio | Datenrate Audio: R = f_s · Bit · Kanäle |
+| datenrate-video | Datenrate Video: R = Breite · Höhe · Bit je Pixel · Bilder je s |
+| speicher | Speicherbedarf und Aufnahmezeit: Speicher = R · t / 8   t = Speicher · 8 / R |
+| bit | Bit, Stufen, Dynamik, Abtastung: Stufen = 2ⁿ   Dynamik ≈ 6 dB · n   f_s ≥ 2 · f_max |
+| hosts | Hosts im Subnetz, Binärzahlen: Hosts = 2^(32 − Präfix) − 2 |
+| projektion | Projektionsabstand und Bildformat: Abstand = Throw Ratio · Bildbreite   Throw Ratio = Abstand / Breite   Höhe = Breite · 9 / 16 |
+| wellenlaenge | Wellenlänge, Frequenz, Periode: λ = c / f   f = c / λ   T = 1 / f |
+| laufzeit | Laufzeit und Delay: t = s / c   s = c · t |
+| pegel-abstand | Schallpegel und Entfernung: Punktquelle: L₂ = L₁ − 20 · lg(r₂ / r₁)   Linienquelle: L₂ = L₁ − 10 · lg(r₂ / r₁) |
+| kennschall | Pegel aus Kennschalldruck: L = L_K + 10 · lg(P / 1 W) − 20 · lg(r / 1 m) |
+| db-faktor | Dezibel und Faktor: Leistung: Faktor = 10^(dB / 10)   Spannung: Faktor = 10^(dB / 20)   n gleiche Quellen: + 10 · lg(n)   U = 0,775 V · 10^(dBu / 20) |
+| kompressor | Kompressor: L_aus = T + (L_ein − T) / Ratio   Gain Reduction = (L_ein − T) − (L_ein − T) / Ratio |
+| laerm | Lärmdosis und Expositionszeit: erlaubte Zeit = 8 h / 2^((L − 85) / 3) |
+| im3 | Intermodulation (IM3): IM3 = 2 · f₁ − f₂   und   2 · f₂ − f₁ |
+| daempfungsfaktor | Dämpfungsfaktor: D = Z / (R_i + R_L) |
+| rettungsweg | Rettungswegbreite: b = aufgerundet(P / 200) · 1,20 m   im Freien: aufgerundet(P / 600) · 1,20 m |
+| personen-flaeche | Besucherzahl aus der Fläche: Personen = Fläche · Personen je m²   (Stehplätze 2, Reihen 2, Tische 1) |
+| anzahl-je | Anzahl je Personen (aufrunden): Anzahl = aufgerundet(Personen / je)   bzw. aufgerundet(Personen · Prozent / 100) |
+| risiko | Risikozahl: R = W · S   Senkung in % = (R_alt − R_neu) / R_alt · 100 |
+| personenstunden | Personenstunden: PS = Personen · Stunden   Dauer = PS / Personen   Personen = aufgerundet(PS / Stunden) |
+| zeitplan | Zeitplan rückwärts rechnen: Beginn = fester Termin − Summe aller Dauern davor |
+| arbzg | Pausen und Ruhezeit (ArbZG): über 6 h: 30 min Pause, über 9 h: 45 min   Ruhezeit 11 h (unter 18: 12 h) |
+| nutzlast | Nutzlast und Auslastung: Nutzlast = zul. Gesamtgewicht − Leergewicht   Auslastung = Ladung / Nutzlast · 100 % |
+| volumen | Volumen und Ladefläche: V = l · b · h   Stück je Lage = abgerundet(L / a) · abgerundet(B / b) |
+| fahrzeit | Fahrzeit, Lenkzeit, Verbrauch: t = s / v   nach 4,5 h Lenkzeit 45 min Pause   Verbrauch = s · l/100 km / 100 |
+| leiter | Anlegeleiter und Fallraum: Abstand = L · cos 70°   Höhe = L · sin 70° |
+| ust | Umsatzsteuer: brutto = netto · 1,19   netto = brutto / 1,19   USt = brutto − netto |
+| prozent | Prozentrechnung (Rabatt, Skonto, Quote): W = G · p / 100   p = W / G · 100   neu = G · (1 ± p / 100) |
+| kalkulation | Kalkulation mit Zuschlägen: Personalkosten = Personen · Stunden · Stundensatz   Angebotspreis = Selbstkosten · (1 + Gewinn % / 100) |
+| sozialversicherung | Sozialversicherungsbeiträge: Arbeitnehmeranteil = Brutto · Beitragssatz / 2   (KV: (14,6 % + Zusatzbeitrag) / 2) |
+| inflation | Inflation, Reallohn, Wachstum: Preis neu = Preis · (1 + i / 100)ⁿ   real ≈ nominal − Inflation   Wachstum = (neu − alt) / alt · 100 |

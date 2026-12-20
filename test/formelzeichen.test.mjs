@@ -18,3 +18,14 @@ test('Formelzeichen: Einheiten, Brüche ohne Leerzeichen und Links bleiben', () 
   assert.equal(fz('2^(32 − Präfix)'), '2^(32 − Präfix)');
   assert.equal(fz(undefined), undefined);
 });
+
+test('Formelzeichen: kleines l als ℓ, damit es nicht wie I aussieht', () => {
+  assert.equal(fz('ΔU = 2 · l · I · cos φ / (κ · A)'), 'ΔU = 2 · ℓ · I · cos φ ÷ (κ · A)');
+  assert.equal(fz('F1 · l1 = F2 · l2'), 'F1 · ℓ1 = F2 · ℓ2');
+  assert.equal(fz('l einfache Länge in m'), 'ℓ einfache Länge in m');
+  assert.equal(fz('R = l / (κ · A)'), 'R = ℓ ÷ (κ · A)');
+  assert.equal(fz('Ein Eimer mit 5 l Wasser'), 'Ein Eimer mit 5 l Wasser');
+  assert.equal(fz('l = 25 m, I = 16 A'), 'ℓ = 25 m, I = 16 A');
+  assert.equal(fz('Hallo, alles klar? Modell l-förmig'), 'Hallo, alles klar? Modell l-förmig');
+  assert.equal(fz("Ist's l'Oréal"), "Ist's l'Oréal");
+});

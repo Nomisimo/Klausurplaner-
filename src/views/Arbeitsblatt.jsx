@@ -1,5 +1,6 @@
 import { fz } from '../formelzeichen.js';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck, SlidersHorizontal, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
@@ -508,7 +509,9 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
     const bg = document.querySelector('.blatt-karten-bg');
     if (bg) bg.scrollTo(0, 0);
   };
-  return (
+  // Über ein Portal direkt in body, damit weder Kopf noch Tab-Leiste darüber liegen
+  // und der feste Fuß mit Weiter immer sichtbar bleibt.
+  return createPortal(
     <div className="arbeitsblatt-bg blatt-karten-bg">
     <div className="session blatt-karten">
       <header className="s-top">
@@ -603,6 +606,7 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
         </div>
       </div>
     </div>
-    </div>
+    </div>,
+    document.body
   );
 }

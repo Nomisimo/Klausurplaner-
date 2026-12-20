@@ -11,6 +11,9 @@
 //   a          Lösung als Text (wie in der Prüfung aufgeschrieben)
 //   d          Beschriftungen fürs Schaubild
 
+import { RECHENWEGE_ALLE, GRUPPEN_ALLE } from './rechenwege-alle.js';
+import { ZUORDNUNG_ALLE } from './rechenwege-zuordnung.js';
+
 export const G = 9.81;
 const pick = (rnd, arr) => arr[Math.floor(rnd() * arr.length)];
 const stufe = (rnd, min, max, schritt) => min + schritt * Math.floor(rnd() * (Math.round((max - min) / schritt) + 1));
@@ -19,7 +22,7 @@ const rad = (g) => (g * Math.PI) / 180;
 const deg = (r) => (r * 180) / Math.PI;
 
 // Gruppen in der Übersicht
-export const GRUPPEN = [
+const GRUPPEN_MONTAGE = [
   { id: 'kraefte', name: 'Kräfte, Hebel und Auflager' },
   { id: 'anschlagen', name: 'Anschlagen und Kräfte am Punkt' },
   { id: 'heben', name: 'Heben: Flaschenzug, Kettenzug, Konterzug' },
@@ -27,7 +30,7 @@ export const GRUPPEN = [
   { id: 'lasten', name: 'Podeste, Anschlagmittel, Ladung' },
 ];
 
-export const RECHENWEGE = [
+const RECHENWEGE_MONTAGE = [
   // ───────────────────────── Kräfte, Hebel, Auflager
   {
     key: 'gewicht',
@@ -690,6 +693,9 @@ export const RECHENWEGE = [
   },
 ];
 
+// Montagetechnik (LF 7, LF 4) plus alle anderen Themen
+export const GRUPPEN = [...GRUPPEN_MONTAGE.map((g) => ({ ...g, name: g.name + (g.id === 'lasten' ? ' (LF 4, LF 7)' : ' (LF 7)') })), ...GRUPPEN_ALLE];
+export const RECHENWEGE = [...RECHENWEGE_MONTAGE, ...RECHENWEGE_ALLE];
 export const rechenwegByKey = Object.fromEntries(RECHENWEGE.map((r) => [r.key, r]));
 export const seitenKey = (r) => 'rw-' + r.key;
 
@@ -714,7 +720,7 @@ export const ZUORDNUNG = {
   ladung: ['ax-lf4-v03', 'ax-lf4-v04'],
 };
 const PER_ID = {};
-for (const [k, ids] of Object.entries(ZUORDNUNG)) for (const id of ids) PER_ID[id] = k;
+for (const [k, ids] of [...Object.entries(ZUORDNUNG), ...Object.entries(ZUORDNUNG_ALLE)]) for (const id of ids) PER_ID[id] = k;
 
 // Rechenweg einer Aufgabe (Feld aus der Aufgabe, sonst aus der Zuordnung)
 // Vom Server kommen Ids wie „x.momo.ax-lf7-h05“, Teile von Szenarien mit „-1“, „-2“ dahinter.

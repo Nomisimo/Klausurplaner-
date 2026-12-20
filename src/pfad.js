@@ -63,10 +63,28 @@ export function pfadAbschnitte(items, data, { weg, progress = {}, now = new Date
         k.zustand = 'offen';
         offenGesetzt = true;
       } else k.zustand = k.art === 'truhe' && !davorFertig ? 'zu' : 'gesperrt';
+      k.fortschritt = knotenFortschritt(k, knoten.slice(0, i));
+      // Geschafft, aber das Wissen ist inzwischen verblasst: Antje schlägt Auffrischen vor
+      k.auffrischen = k.fertig && k.art !== 'truhe' && k.stand.seen > 0 && k.stand.ready < 0.5;
     }
     abschnitte.push({ lf, titel: f.title, label: fieldLabel(f), knoten, stand: sAlle, fertig: knoten.every((k) => k.fertig) });
   }
   return abschnitte;
+}
+
+// Wie weit ein Knoten bis „geschafft“ ist (0 bis 1), für den Ring am Knoten.
+// Geschafft heißt immer voller Ring. Vorher erreicht der Ring nie ganz 1, damit „fast voll“ nicht wie geschafft aussieht.
+export function knotenFortschritt(k, davor = []) {
+  if (k.fertig) return 1;
+  const s = k.stand || { total: 0, seen: 0, ready: 0 };
+  let v;
+  if (k.art === 'truhe') v = davor.length ? davor.filter((x) => x.fertig).length / davor.length : 0;
+  else if (k.art === 'grundlagen') {
+    // Geschafft ab 80 % gesehen und 60 % prüfungsreif: beides zählt zur Hälfte
+    const gesehen = s.total ? Math.min(1, s.seen / (s.total * 0.8)) : 0;
+    v = 0.5 * gesehen + 0.5 * Math.min(1, s.ready / 0.6);
+  } else v = s.ready || 0; // Praxis-Check und Boss: geschafft erst mit bestandenem Test
+  return Math.min(0.92, Math.max(0, v));
 }
 
 // Der nächste offene Knoten über alle Abschnitte (für Antje und „Weiter“)

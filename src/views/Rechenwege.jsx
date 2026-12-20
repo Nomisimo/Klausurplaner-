@@ -65,7 +65,7 @@ export function Rechenwege({ ctx }) {
     <div className="stack-v rechenwege">
       <h1 className="page">Rechenwege</h1>
       <p className="muted">
-        Montagetechnik Schritt für Schritt: erst eine kurze Lektion, dann geführt in Schritten, dann frei mit neuen Zahlen. Sicher ist ein Rechenweg, wenn du ihn an {SICHER_TAGE} Tagen frei und ohne Formel-Hilfe gelöst hast.
+        Alle Rechnungen aus allen Lernfeldern Schritt für Schritt: erst eine kurze Lektion, dann geführt in Schritten, dann frei mit neuen Zahlen. Sicher ist ein Rechenweg, wenn du ihn an {SICHER_TAGE} Tagen frei und ohne Formel-Hilfe gelöst hast.
       </p>
       <div className="card rw-kopf">
         <div>
@@ -256,7 +256,7 @@ function ZahlSchritt({ st, onFertig }) {
     <form className="ergebnis rw-fuss" onSubmit={pruefen}>
       <label htmlFor="rw-in">
         {fz(st.t)}
-        {st.einheit ? ` (in ${st.einheit})` : ''}
+        {st.einheit && !st.t.includes(` in ${st.einheit}`) ? ` (in ${st.einheit})` : ''}
       </label>
       <div className="row">
         <input id="rw-in" autoFocus inputMode="decimal" autoComplete="off" value={eingabe} placeholder={st.einheit ? `z. B. 12,5 ${st.einheit}` : 'z. B. 1,5'} onChange={(e) => setEingabe(e.target.value)} />

@@ -72,3 +72,35 @@ test('erzeugte Aufgabe hat Ergebnis und Rechenweg, gemischt braucht zwei Rechenw
     assert.ok(a.optionen.some((o) => o.key === a.r.key));
   }
 });
+
+test('alle Themen: Zuordnung zeigt auf vorhandene Rechenwege, jede Gruppe hat Rechenwege', async () => {
+  const { ZUORDNUNG_ALLE } = await import('../src/data/rechenwege-zuordnung.js');
+  const { GRUPPEN } = await import('../src/data/rechenwege.js');
+  for (const k of Object.keys(ZUORDNUNG_ALLE)) assert.ok(RECHENWEGE.some((r) => r.key === k), k);
+  for (const g of GRUPPEN) assert.ok(RECHENWEGE.some((r) => r.gruppe === g.id), g.id);
+  assert.equal(new Set(RECHENWEGE.map((r) => r.key)).size, RECHENWEGE.length);
+  assert.equal(rechenwegVon({ id: 'x.momo.ax-lf10-s02' }).key, 'spannungsfall');
+  assert.equal(rechenwegVon({ id: 'x.momo.ls08-el-002-3' }).key, 'leistungsarten');
+  assert.equal(rechenwegVon({ id: 'ax-wiso-s04' }).key, 'sozialversicherung');
+});
+
+test('Tagesrunde und Unterwegs: fällige und frei geübte Rechenwege kommen dazu', async () => {
+  const { heuteDran, rechenwegAufgaben, einstreuen } = await import('../src/rechenwege.js');
+  const now = new Date('2026-12-20T10:00:00');
+  const settings = {
+    rechenwege: {
+      ohm: { lektion: 'x', gefuehrt: 2, frei: [] }, // frei, heute noch nicht
+      hebel: { lektion: 'x', gefuehrt: 2, frei: [{ tag: '2026-12-20', ok: true }] }, // heute schon geschafft
+      reihe: { lektion: 'x' }, // noch geführt
+      kreis: { lektion: 'x', gefuehrt: 2, frei: ['2026-11-01', '2026-11-02', '2026-11-03'].map((tag) => ({ tag, ok: true })) }, // sicher, fällig
+    },
+  };
+  const dran = heuteDran(settings, now).map((r) => r.key).sort();
+  assert.deepEqual(dran, ['kreis', 'ohm']);
+  const neu = rechenwegAufgaben([], settings, 3, now);
+  assert.equal(neu.length, 2);
+  assert.ok(neu.every((it) => it.calc && it.ergebnis && it.rechenweg));
+  const runde = einstreuen([{ id: 'a' }, { id: 'b' }], neu);
+  assert.equal(runde.length, 4);
+  assert.equal(runde[0].id, 'a');
+});

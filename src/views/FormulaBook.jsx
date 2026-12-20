@@ -90,7 +90,7 @@ export function FormulaBook({ ctx }) {
         </div>
       ))}
       <div className="fgroup">
-        <h3>Rechenwege Montagetechnik</h3>
+        <h3>Rechenwege</h3>
         <ul className="list">
           {RECHENWEGE.map((r) => (
             <li key={r.key} className="frow">
