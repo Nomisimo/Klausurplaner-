@@ -7,10 +7,28 @@ import { level } from '../gamification.js';
 export const reifeFarbe = (v) => `hsl(${Math.round(Math.max(0, Math.min(1, v)) * 125)}, 70%, 50%)`;
 
 // Kreis, der sich füllt. wert 0 bis 1.
-export function Ring({ wert = 0, groesse = 96, dicke = 10, farbe, spur = 'var(--panel2)', children, label, marken = [], className = '' }) {
+// Rahmen mit runden Ecken als ein Pfad, der oben in der Mitte beginnt (für eckige Knoten wie den Boss)
+function rahmenPfad(groesse, dicke, ecke) {
+  const a = dicke / 2, b = groesse - dicke / 2, m = groesse / 2, r = Math.min(ecke, m - a);
+  return `M ${m} ${a} H ${b - r} A ${r} ${r} 0 0 1 ${b} ${a + r} V ${b - r} A ${r} ${r} 0 0 1 ${b - r} ${b} H ${a + r} A ${r} ${r} 0 0 1 ${a} ${b - r} V ${a + r} A ${r} ${r} 0 0 1 ${a + r} ${a} Z`;
+}
+
+export function Ring({ wert = 0, groesse = 96, dicke = 10, farbe, spur = 'var(--panel2)', children, label, marken = [], className = '', ecke }) {
   const r = (groesse - dicke) / 2;
   const u = 2 * Math.PI * r;
   const v = Math.max(0, Math.min(1, wert || 0));
+  if (ecke !== undefined) {
+    const d = rahmenPfad(groesse, dicke, ecke);
+    return (
+      <div className={'ring eckig ' + className + (v >= 1 ? ' voll' : '')} style={{ width: groesse, height: groesse }} role="img" aria-label={label || `${Math.round(v * 100)} %`}>
+        <svg viewBox={`0 0 ${groesse} ${groesse}`} width={groesse} height={groesse}>
+          <path d={d} fill="none" stroke={spur} strokeWidth={dicke} />
+          {v > 0.004 && <path className="ring-fuellung" d={d} pathLength="1" fill="none" stroke={farbe || reifeFarbe(v)} strokeWidth={dicke} strokeLinecap="round" strokeLinejoin="round" strokeDasharray={`${v} 1`} />}
+        </svg>
+        {children && <div className="ring-innen">{children}</div>}
+      </div>
+    );
+  }
   return (
     <div className={'ring ' + className + (v >= 1 ? ' voll' : '')} style={{ width: groesse, height: groesse }} role="img" aria-label={label || `${Math.round(v * 100)} %`}>
       <svg viewBox={`0 0 ${groesse} ${groesse}`} width={groesse} height={groesse}>
