@@ -2,13 +2,14 @@ import React, { useState } from 'react';
 import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X, Compass } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { Antje, antjeAn } from './Antje.jsx';
-import { serie, punkte } from '../antje/sprueche.js';
 import { makeEndless } from '../endless.js';
 import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { planeRunde, neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
+import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
+import { spielstand } from '../gamification.js';
 
 export function Today({ ctx }) {
   const { data, items, examDay } = ctx;
@@ -158,23 +159,28 @@ export function Today({ ctx }) {
       <Card>
         <h2>Prüfungsreife</h2>
         <p className="muted">Anteil des Stoffs, den du gerade sicher abrufen kannst. Energieversorgung muss allein bestanden werden und kommt deshalb öfter dran.</p>
-        <div className="rows">
-          {areas.map((a) => (
-            <div className="row" key={a.id}>
-              <span className="lbl">
-                {a.short} <small>{a.weight} %</small>
-              </span>
-              <Bar value={a.ready} tone={a.id === 'energie' ? 'hot' : ''} />
-              <span className="num">{pct(a.ready)}</span>
-            </div>
-          ))}
-        </div>
+        <RingRaster groesse={84} eintraege={areas.map((a) => ({ id: a.id, wert: a.ready, label: `${a.short} (${a.weight} %)`, kurz: a.short }))} />
+        <h3>Je Lernfeld</h3>
+        <RingRaster
+          groesse={60}
+          eintraege={FIELDS.filter((f) => fstats[f.id].total).map((f) => ({ id: f.id, wert: fstats[f.id].ready, label: `${fieldLabel(f)} ${f.title}`, kurz: fieldLabel(f) }))}
+        />
+        <h3>Verlauf bis zur Prüfung</h3>
+        <Verlauf
+          punkte={Object.entries(spielstand(data.settings, data.days).reifeTage || {})
+            .sort()
+            .slice(-60)
+            .map(([tag, wert]) => ({ tag, wert }))}
+          ziel={{ tag: examDay, wert: 0.85 }}
+          label="Prüfungsreife der letzten Tage mit Ziellinie bis zur Prüfung"
+        />
       </Card>
 
       <div className="grid2">
         <Card>
-          <h2>Letzte 14 Tage</h2>
-          <div className="hist" aria-label="Beantwortete Aufgaben je Tag">
+          <h2>Lerntage</h2>
+          <Kalender days={data.days} wochen={14} />
+          <div className="hist" aria-label="Beantwortete Aufgaben je Tag, letzte 14 Tage">
             {hist.map((h) => (
               <div key={h.k} title={`${h.k}: ${h.n}`}>
                 <i style={{ height: (h.n / maxN) * 100 + '%' }} />
@@ -326,32 +332,8 @@ function AntjeKarte({ ctx }) {
         </div>
       </Card>
     );
-  if (!antjeAn(ctx)) return null;
-  const tage = serie(data.days);
-  const heute = data.days[localDay()] || {};
-  const woche = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    woche.push(punkte(data.days[localDay(d)]));
-  }
-  const anlass = !heute.n ? 'pause' : tage >= 2 ? 'streak' : 'start';
-  return (
-    <Card className="antje-karte">
-      <Antje anlass={anlass} werte={{ n: tage, name: store.konto ? store.konto.name : '', thema: 'die Prüfung' }} />
-      <div className="antje-stand">
-        <span>
-          <b>{tage}</b> Lerntage am Stück
-        </span>
-        <span>
-          <b>{punkte(heute)}</b> Punkte heute
-        </span>
-        <span>
-          <b>{woche.reduce((a, b) => a + b, 0)}</b> Punkte in 7 Tagen
-        </span>
-      </div>
-    </Card>
-  );
+  // Im Antje-Modus zeigt der Pfad Antje, Serie und XP.
+  return null;
 }
 
 // Großer Schalter für den Antje-Modus. XP, Serie und Meilensteine zählen auch ausgeschaltet weiter.

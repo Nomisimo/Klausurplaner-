@@ -1,0 +1,61 @@
+import React, { useMemo } from 'react';
+import { BILDER } from '../antje/bilder.js';
+import { spruch } from '../antje/sprueche.js';
+import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
+import { localDay } from '../srs.js';
+import { Ring, Kalender } from './Fortschritt.jsx';
+
+// Antje statt des roten Logos oben: Bild, Serie, XP und Level.
+export function AntjeKopf({ ctx }) {
+  const g = spielstand(ctx.data.settings, ctx.data.days);
+  const l = level(g.xp);
+  const serie = aktuelleSerie(g);
+  return (
+    <div className="antje-kopf">
+      <img src={serie ? BILDER.rakete : BILDER.neutral} alt="" />
+      <div className="antje-kopf-name">
+        <b>Antje</b>
+        <small>Prüfungsplaner</small>
+      </div>
+      <div className="antje-kopf-chips">
+        <span className={'chip serie' + (serie ? ' an' : '')} title="Lerntage am Stück">
+          🔥 {serie}
+        </span>
+        <span className="chip" title="XP gesamt">
+          ⭐ {g.xp.toLocaleString('de-DE')}
+        </span>
+        <span className="chip level" title={`Level ${l.level}, noch ${l.rest} XP`}>
+          <Ring wert={l.anteil} groesse={22} dicke={4} farbe="#a77de8" label={`Level ${l.level}`} /> {l.level}
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// Seitenspalte am breiten Bildschirm: Antje groß mit Sprechblase, Tagesziel und Lernkalender.
+export function AntjeSeiten({ ctx }) {
+  const g = spielstand(ctx.data.settings, ctx.data.days);
+  const heute = ctx.data.days[localDay()] || {};
+  const serie = aktuelleSerie(g);
+  const xp = heuteXp(g);
+  const text = useMemo(() => (!heute.n ? spruch('pause') : xp >= TAGES_XP ? spruch('streak', { n: Math.max(1, serie) }) : spruch('start', { name: '' })), [!heute.n, xp >= TAGES_XP]);
+  return (
+    <aside className="antje-seite" aria-label="Antje">
+      <div className="antje-seite-figur">
+        <p className="antje-blase gross">{text}</p>
+        <img src={!heute.n ? BILDER.kaffee : xp >= TAGES_XP ? BILDER.pokal : BILDER.jubel} alt="" />
+      </div>
+      <div className="antje-seite-ziel">
+        <Ring wert={xp / TAGES_XP} groesse={110} dicke={12} farbe={xp >= TAGES_XP ? '#59cd90' : '#f2b632'} label={`${xp} von ${TAGES_XP} XP heute`}>
+          <b>{xp}</b>
+          <small>/{TAGES_XP} XP</small>
+        </Ring>
+        <span className="muted">Tagesziel für die Serie</span>
+      </div>
+      <div>
+        <small className="muted">Lerntage, letzte 10 Wochen</small>
+        <Kalender days={ctx.data.days} wochen={10} />
+      </div>
+    </aside>
+  );
+}

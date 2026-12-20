@@ -17,16 +17,18 @@ function Moewe() {
 export const antjeAn = (ctx) => !!(ctx && ctx.data && ctx.data.settings && ctx.data.settings.antje);
 
 // Antje mit Sprechblase. anlass wie in sprueche.js; werte für Platzhalter.
-export function Antje({ anlass, werte, klein }) {
+export function Antje({ anlass, werte, klein, stumm }) {
   const text = useMemo(() => spruch(anlass, werte), [anlass, JSON.stringify(werte || {})]);
   const pose = POSE[anlass] || 'neutral';
   const bild = BILDER[pose] || BILDER.neutral;
   return (
     <div className={'antje' + (klein ? ' klein' : '')} role="status">
       <div className={'antje-bild pose-' + pose}>{bild ? <img src={bild} alt="" /> : <Moewe />}</div>
-      <p className="antje-blase" key={text}>
-        {text}
-      </p>
+      {!stumm && (
+        <p className="antje-blase" key={text}>
+          {text}
+        </p>
+      )}
     </div>
   );
 }

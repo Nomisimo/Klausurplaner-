@@ -14,6 +14,7 @@ import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
 import { fieldStats } from '../srs.js';
+import { knotenGeschafft } from '../pfad.js';
 import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
 import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
@@ -26,7 +27,7 @@ const RATINGS = [
 
 const CAUSES = { wissen: 'Wissen fehlt', formel: 'Formel verwechselt', einheit: 'Einheit falsch', gelesen: 'Aufgabe falsch gelesen' };
 
-export function Session({ ctx, title, items, onClose, more: moreItems }) {
+export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const { store, data, examDay } = ctx;
   const [queue, setQueue] = useState(items);
   const [idx, setIdx] = useState(0);
@@ -218,7 +219,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     return () => removeEventListener('keydown', on);
   });
 
-  if (done) return <Summary ctx={ctx} title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} spiel={spiel} offen={stopped ? 0 : queue.length - idx} />;
+  if (done) return <Summary ctx={ctx} pfad={pfad} title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} spiel={spiel} offen={stopped ? 0 : queue.length - idx} />;
   if (!it)
     return (
       <div className="session">
@@ -249,8 +250,25 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const moreText = more || (st && st.more) || '';
   const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
 
+  const antje = antjeAn(ctx);
+  const wiederholt = (requeued.current.get(it.id) || 0) > 0 && results.some((r) => r.id === it.id);
+  const seitenAnlass =
+    phase === 'shown' ? antjeAnlass({ it, picked, check, beschr, grade }) : wiederholt ? 'wieder' : [3, 5, 10, 15, 20, 25].includes(spiel.combo) ? 'combo' : idx === 0 ? 'start' : null;
   return (
-    <div className="session">
+    <div className={'session' + (antje ? ' antje-session' : '')}>
+      {antje && (
+        <aside className="session-antje" aria-hidden="true">
+          {seitenAnlass ? <Antje anlass={seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} /> : <Antje anlass="start" stumm />}
+          <div className="session-antje-werte">
+            <span>
+              🔥 <b>{spiel.combo}</b> Combo
+            </span>
+            <span>
+              ⭐ <b>{spiel.xp}</b> XP
+            </span>
+          </div>
+        </aside>
+      )}
       <NachschlagPanel eintrag={nach} onClose={() => setNach(null)} />
       <header className="s-top">
         <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
@@ -569,9 +587,10 @@ function ComboAnzeige({ spiel }) {
   );
 }
 
-function Summary({ ctx, title, results, onClose, antje, spiel = { xp: 0, bestCombo: 0 } }) {
+function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, bestCombo: 0 } }) {
   const ok = results.filter((r) => r.r >= Rating.Good).length;
   const [feier, setFeier] = useState(null);
+  const [pfadErgebnis, setPfadErgebnis] = useState(null);
   // Rundenende: Serie fürs Tagesziel zählen und Meilensteine prüfen
   useEffect(() => {
     if (!ctx || !results.length) return;
@@ -583,9 +602,27 @@ function Summary({ ctx, title, results, onClose, antje, spiel = { xp: 0, bestCom
     const reife = {};
     for (const [lf, o] of Object.entries(fs)) if (o.total >= 10) reife[lf] = o.ready;
     const labels = Object.fromEntries(Object.keys(reife).map((lf) => [lf, fieldById[lf] ? fieldLabel(fieldById[lf]) : lf]));
+    // Lernpfad: Knoten geschafft? Dazu Tagesstand der Prüfungsreife für den Verlauf
+    const erste = new Map();
+    for (const r of results) if (!erste.has(r.id)) erste.set(r.id, r.r >= Rating.Good);
+    const richtigErst = [...erste.values()].filter(Boolean).length;
+    let pfadNeu = null;
+    if (pfad && pfad.knoten && knotenGeschafft(pfad.art, richtigErst, erste.size)) {
+      pfadNeu = pfad;
+      g = { ...g, xp: g.xp + (pfad.art === 'boss' ? 100 : 20), pathProgress: { ...g.pathProgress, [pfad.knoten]: localDay() } };
+    }
+    let tot = 0;
+    let rec = 0;
+    for (const o of Object.values(fs)) {
+      tot += o.total;
+      rec += o.recall;
+    }
+    if (tot) g = { ...g, reifeTage: { ...(g.reifeTage || {}), [localDay()]: Math.round((rec / tot) * 1000) / 1000 } };
     const m = neueMeilensteine(g, { reife, labels });
     store.putSettings({ gamification: m.g });
-    if (antje && (m.neu.length || s.neu || spiel.serieNeu)) setFeier(m.neu.length ? { art: 'milestone', meilensteine: m.neu } : { art: 'streak', serie: m.g.streak });
+    setPfadErgebnis(pfad && pfad.knoten ? { geschafft: !!pfadNeu, richtig: richtigErst, gesamt: erste.size, art: pfad.art } : null);
+    const gefeiert = [...(pfadNeu && pfadNeu.art === 'boss' ? [{ id: 'boss', titel: `${title} besiegt`, xp: 100 }] : []), ...m.neu];
+    if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak });
   }, []);
   const causes = {};
   for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
@@ -606,6 +643,13 @@ function Summary({ ctx, title, results, onClose, antje, spiel = { xp: 0, bestCom
               <b>{spiel.bestCombo}</b> beste Combo
             </span>
           </div>
+        )}
+        {pfadErgebnis && (
+          <p className={pfadErgebnis.geschafft ? 'okmsg pfad-ergebnis' : 'error pfad-ergebnis'}>
+            {pfadErgebnis.geschafft
+              ? `${pfadErgebnis.art === 'boss' ? 'Boss besiegt' : 'Knoten geschafft'}: ${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Weiter geht’s auf dem Pfad.`
+              : `${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Für den Knoten brauchst du ${pfadErgebnis.art === 'boss' ? '70' : '60'} %, versuch es gleich nochmal.`}
+          </p>
         )}
         {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
         {Object.keys(causes).length > 0 && (

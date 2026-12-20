@@ -61,7 +61,7 @@ export function AntjeOverlay({ art = 'happy', text, meilensteine = [], serie, on
           <ul className="meilenstein-liste">
             {meilensteine.map((m) => (
               <li key={m.id}>
-                <b>{m.titel}</b> <small>+25 XP</small>
+                <b>{m.titel}</b> <small>+{m.xp || 25} XP</small>
               </li>
             ))}
           </ul>
