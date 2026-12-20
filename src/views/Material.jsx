@@ -10,6 +10,8 @@ import { ImportCard, TaskChoice } from './Aufgaben.jsx';
 import { setLocal } from '../server-api.js';
 import { VersionCard } from './Update.jsx';
 import { mitStandard } from '../dynamisch.js';
+import { MoodleUpload, useMoodle } from './Moodle.jsx';
+import { BlattEinlesen, Auswertung } from './Arbeitsblatt.jsx';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
@@ -18,6 +20,8 @@ const MAX_FILES = 25;
 export function Material({ ctx }) {
   const { data, store } = ctx;
   const [hasAi, setHasAi] = useState(null);
+  const moodle = useMoodle(ctx);
+  const [eingelesen, setEingelesen] = useState(null);
   const [files, setFiles] = useState([]);
   const [paste, setPaste] = useState('');
   const [name, setName] = useState('');
@@ -154,8 +158,23 @@ export function Material({ ctx }) {
 
   return (
     <div className="stack-v">
-      <h1 className="page">Material</h1>
+      <h1 className="page">Material und Import</h1>
       <ImportCard ctx={ctx} />
+      <Card>
+        <h2>Moodle und Arbeitsblätter</h2>
+        <details className="moodle-laden">
+          <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
+          <MoodleUpload ctx={ctx} knapp />
+        </details>
+        <div className="actions">
+          <BlattEinlesen ctx={ctx} onGelesen={(zeilen, titel) => setEingelesen({ zeilen, titel })} />
+        </div>
+      </Card>
+      {eingelesen && (
+        <div className="arbeitsblatt-bg">
+          <Auswertung ctx={ctx} titel={eingelesen.titel} zeilen={eingelesen.zeilen} onClose={() => setEingelesen(null)} />
+        </div>
+      )}
       <TaskChoice ctx={ctx} />
       {store.mode === 'local' && (
         <Card>

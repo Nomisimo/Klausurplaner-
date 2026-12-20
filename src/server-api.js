@@ -65,9 +65,17 @@ export async function api(method, path, body) {
       if (r.fehler) throw new Error(r.fehler);
       ({ status, text } = r);
     } else {
-      const r = await fetch(base + path, init);
-      status = r.status;
-      text = await r.text();
+      // Offline sofort abbrechen, bei schlechtem Netz nach 12 s, damit die App mit dem gespeicherten Stand startet
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
+      const ab = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const t = ab ? setTimeout(() => ab.abort(), method === 'GET' ? 12000 : 30000) : null;
+      try {
+        const r = await fetch(base + path, ab ? { ...init, signal: ab.signal } : init);
+        status = r.status;
+        text = await r.text();
+      } finally {
+        if (t) clearTimeout(t);
+      }
     }
   } catch (e) {
     throw new ApiError(0, 'Server nicht erreichbar' + (e && e.message ? ` (${e.message})` : ''));

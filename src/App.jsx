@@ -1,5 +1,5 @@
-import React, { useState, useSyncExternalStore, useMemo, useEffect } from 'react';
-import { Route, CalendarCheck, BookOpen, Dumbbell, ClipboardList, FolderUp, UserRound, Layers, BookMarked } from 'lucide-react';
+import React, { useState, useSyncExternalStore, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
+import { Route, CalendarCheck, Dumbbell, ClipboardList, UserRound, Layers } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
 import { activeItems } from './srs.js';
@@ -9,32 +9,48 @@ import { Nachschlagen } from './views/Nachschlagen.jsx';
 import { Fields } from './views/Fields.jsx';
 import { Practice } from './views/Practice.jsx';
 import { Exam } from './views/Exam.jsx';
-import { Material } from './views/Material.jsx';
 import { Session } from './views/Session.jsx';
 import { Login } from './views/Login.jsx';
-import { Konto } from './views/Konto.jsx';
+import { Profil, PROFIL_SEITEN } from './views/Profil.jsx';
 import { filterItems } from './importformat.js';
 import { UpdateBanner } from './views/Update.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
 import { PfadView } from './views/PfadView.jsx';
-import { AntjeKopf, AntjeSeiten } from './components/AntjeKopf.jsx';
+import { Haftung, haftungOffen } from './views/Haftung.jsx';
+import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.jsx';
 
-const TABS = [
-  { id: 'heute', label: 'Heute', icon: CalendarCheck, View: Today },
-  { id: 'themen', label: 'Themen', icon: Layers, View: Themen },
-  { id: 'lernfelder', label: 'Lernfelder', icon: BookOpen, View: Fields },
-  { id: 'ueben', label: 'Üben', icon: Dumbbell, View: Practice },
-  { id: 'klausur', label: 'Klausur', icon: ClipboardList, View: Exam },
-  { id: 'material', label: 'Material', icon: FolderUp, View: Material },
-  { id: 'lexikon', label: 'Lexikon', icon: BookMarked, View: Nachschlagen },
+// Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon), Üben, Klausur, Profil.
+// Material, Einstellungen und Konto liegen im Profil.
+const LERNEN = [
+  { id: 'themen', label: 'Themen', View: Themen },
+  { id: 'lernfelder', label: 'Lernfelder', View: Fields },
+  { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
 ];
-
-const KONTO = { id: 'konto', label: 'Konto', icon: UserRound, View: Konto };
+const NAV = [
+  { id: 'heute', label: 'Heute', icon: CalendarCheck },
+  { id: 'lernen', label: 'Lernen', icon: Layers },
+  { id: 'ueben', label: 'Üben', icon: Dumbbell },
+  { id: 'klausur', label: 'Klausur', icon: ClipboardList },
+  { id: 'profil', label: 'Profil', icon: UserRound },
+];
+const ALLE = ['heute', 'ueben', 'klausur', 'profil', ...LERNEN.map((l) => l.id), ...PROFIL_SEITEN];
+const LERN_KEY = 'pruefungsplaner:lernen';
 
 function tabFromHash() {
   const h = (location.hash || '').slice(1);
-  return TABS.some((t) => t.id === h) || h === 'konto' ? h : 'heute';
+  if (h === 'lernen') return letzterLernTab();
+  return ALLE.includes(h) ? h : 'heute';
 }
+function letzterLernTab() {
+  try {
+    const t = sessionStorage.getItem(LERN_KEY);
+    return LERNEN.some((l) => l.id === t) ? t : 'themen';
+  } catch (e) {
+    return 'themen';
+  }
+}
+export const navVon = (tab) => (LERNEN.some((l) => l.id === tab) ? 'lernen' : PROFIL_SEITEN.includes(tab) ? 'profil' : tab);
+const navIndex = (tab) => NAV.findIndex((n) => n.id === navVon(tab));
 
 export function App({ store }) {
   useSyncExternalStore(
@@ -45,12 +61,33 @@ export function App({ store }) {
   const [tab, setTab] = useState(tabFromHash);
   const [session, setSession] = useState(null); // { title, items, more }
   const [einstieg, setEinstieg] = useState(false);
+  const richtung = useRef('');
+  const vorher = useRef(tab);
 
   useEffect(() => {
-    const on = () => setTab(tabFromHash());
+    const on = () => {
+      const t = tabFromHash();
+      if (t !== vorher.current) wechsle(t);
+    };
     addEventListener('hashchange', on);
     return () => removeEventListener('hashchange', on);
   }, []);
+
+  function wechsle(t) {
+    const a = navIndex(vorher.current);
+    const b = navIndex(t);
+    // Rutschrichtung: nach rechts in der Leiste kommt die Seite von rechts, Unterseiten im Profil auch
+    richtung.current = b > a ? 'von-rechts' : b < a ? 'von-links' : t === 'profil' && vorher.current !== 'profil' ? 'von-links' : 'von-rechts';
+    vorher.current = t;
+    if (LERNEN.some((l) => l.id === t)) {
+      try {
+        sessionStorage.setItem(LERN_KEY, t);
+      } catch (e) {
+        /* egal */
+      }
+    }
+    setTab(t);
+  }
 
   // Im Server-Modus kommen die Aufgaben vom Server. Solange dort noch nichts liegt, der eingebaute Grundbestand.
   const allItems = useMemo(() => {
@@ -67,8 +104,9 @@ export function App({ store }) {
     zeigeEinstieg: () => setEinstieg(true),
     startSession: (title, list, more, pfad) => (list.length || more) && setSession({ title, items: list, more, pfad }),
     go: (t) => {
-      location.hash = t;
-      setTab(t);
+      const ziel = t === 'lernen' ? letzterLernTab() : t;
+      if (location.hash.slice(1) !== ziel) location.hash = ziel;
+      wechsle(ziel);
       scrollTo(0, 0);
     },
   };
@@ -90,37 +128,74 @@ export function App({ store }) {
   // wenn die Einstellungen geladen sind, damit es nicht kurz aufblitzt.
   const settingsDa = store.mode !== 'db' || store.loaded.has('settings');
   const m = data.settings.modell;
+  if (settingsDa && haftungOffen(data.settings)) return <Haftung ctx={ctx} />;
   if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg ctx={ctx} onDone={() => setEinstieg(false)} />;
 
   const antje = !!data.settings.antje;
-  const tabs = antje ? TABS.map((t) => (t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route, View: PfadView } : t)) : TABS;
-  const Cur = (tab === 'konto' && store.mode === 'server' ? KONTO : tabs.find((t) => t.id === tab) || tabs[0]).View;
+  const nav = antje ? NAV.map((t) => (t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route } : t)) : NAV;
+  const aktiv = navVon(tab);
+  const lern = LERNEN.find((l) => l.id === tab);
+  let inhalt;
+  if (tab === 'heute') inhalt = antje ? <PfadView ctx={ctx} /> : <Today ctx={ctx} />;
+  else if (lern) inhalt = <lern.View ctx={ctx} />;
+  else if (tab === 'ueben') inhalt = <Practice ctx={ctx} />;
+  else if (tab === 'klausur') inhalt = <Exam ctx={ctx} />;
+  else inhalt = <Profil ctx={ctx} seite={tab} />;
+
   return (
     <div className={'app' + (antje ? ' antje-modus' : '')}>
       {antje && <AntjeSeiten ctx={ctx} />}
-      <header className={'top' + (antje ? ' antje-top' : '')}>
-        {antje && <AntjeKopf ctx={ctx} />}
-        {!antje && <span className="logo">Prüfungsplaner</span>}
-        {!antje && <span className="sub">Fachkraft für Veranstaltungstechnik</span>}
-        {store.mode === 'server' && (
-          <button className={'konto-btn' + (tab === 'konto' ? ' on' : '')} onClick={() => ctx.go('konto')}>
-            <UserRound size={18} /> <span>{store.konto ? store.konto.name : 'Konto'}</span>
-          </button>
-        )}
-      </header>
+      <Kopf antje={antje} ctx={ctx} />
       {store.note && <div className="banner">{store.note}</div>}
       <UpdateBanner />
-      <main>
-        <Cur ctx={ctx} />
+      {lern && <Segmente werte={LERNEN} aktiv={tab} onWahl={(t) => ctx.go(t)} />}
+      <main key={tab} className={'ansicht ' + richtung.current}>
+        {inhalt}
       </main>
-      <nav className="tabs">
-        {tabs.map((t) => (
-          <button key={t.id} className={t.id === tab ? 'on' : ''} onClick={() => ctx.go(t.id)}>
-            <t.icon size={20} />
+      <nav className="tabs" style={{ '--i': Math.max(0, nav.findIndex((n) => n.id === aktiv)), '--n': nav.length }}>
+        <span className="tab-pille" aria-hidden="true" />
+        {nav.map((t) => (
+          <button key={t.id} className={t.id === aktiv ? 'on' : ''} aria-current={t.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(t.id)}>
+            <t.icon size={22} />
             <span>{t.label}</span>
           </button>
         ))}
       </nav>
+    </div>
+  );
+}
+
+// Kopfzeile aus Glas: lässt oben Platz für die Statusleiste (iOS blendet dort unscharf über),
+// misst ihre Höhe, damit klebende Abschnittsköpfe darunter andocken.
+function Kopf({ antje, ctx }) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return undefined;
+    const setze = () => document.documentElement.style.setProperty('--kopf-h', el.offsetHeight + 'px');
+    setze();
+    const ro = new ResizeObserver(setze);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [antje]);
+  return (
+    <header ref={ref} className={'top' + (antje ? ' antje-top' : '')}>
+      {antje ? <AntjeKopf ctx={ctx} /> : <KopfOhneAntje ctx={ctx} />}
+    </header>
+  );
+}
+
+// Segmentschalter wie in iOS, mit gleitendem Hintergrund
+export function Segmente({ werte, aktiv, onWahl, className = '' }) {
+  const i = Math.max(0, werte.findIndex((w) => w.id === aktiv));
+  return (
+    <div className={'segmente ' + className} role="tablist" style={{ '--i': i, '--n': werte.length }}>
+      <span className="segment-pille" aria-hidden="true" />
+      {werte.map((w) => (
+        <button key={w.id} role="tab" aria-selected={w.id === aktiv} className={w.id === aktiv ? 'on' : ''} onClick={() => onWahl(w.id)}>
+          {w.label}
+        </button>
+      ))}
     </div>
   );
 }

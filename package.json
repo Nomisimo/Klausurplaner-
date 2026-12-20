@@ -1,6 +1,6 @@
 {
   "name": "pruefungsplaner",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "private": true,
   "description": "Lern-App für die Abschlussprüfung Fachkraft für Veranstaltungstechnik",
   "scripts": {

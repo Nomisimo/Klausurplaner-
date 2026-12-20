@@ -1,4 +1,5 @@
 import React from 'react';
+import { fz } from '../formelzeichen.js';
 
 export function Bar({ value, tone }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -26,7 +27,7 @@ export function MitLinks({ text }) {
         {t.replace(/^https?:\/\/(www\.)?/, '').replace(/[.,;:)]+$/, '')}
       </a>
     ) : (
-      t
+      fz(t)
     ),
   );
 }

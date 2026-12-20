@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.7.0]
+
+- Aufgabenkatalog (Konto): Filter nach Sterne-Bewertung (schlecht bewertet, gemeldet, unbewertet usw., schlechteste zuerst) und „Feedback exportieren“ als JSON mit Sternen, Meldungen und einem Hinweis zum Überarbeiten. Überarbeitete Aufgaben mit gleicher id lassen sich wieder importieren und werden aktualisiert.
+- Handy zuerst: Unten eine schwebende Tab-Leiste aus Glas wie in iOS mit fünf Zielen (Heute oder Pfad, Lernen, Üben, Klausur, Profil). Themen, Lernfelder und Lexikon liegen unter „Lernen“ mit Segmentschalter.
+- Kopf aus Glas mit Platz für die Statusleiste, die iOS oben unscharf überblendet. Als Web-App vom Startbildschirm läuft die App bis unter die Statusleiste.
+- Profil: Serie, XP, Level und Wochenstreifen. Dort liegen jetzt Statistik, Einstellungen, Material und Import (Lernzettel, Aufgaben-Dateien, Moodle-Links, ausgefüllte PDFs, Formelsammlung) und das Konto. Material ist keine eigene Seite mehr unten.
+- Startseite und Üben passen am Handy auf einen Bildschirm: kompakte Tagesrunde, zwei Tipps, Üben mit Chips statt Klapplisten, Start-Knopf immer sichtbar.
+- Lernrunde wie bei Duolingo: dicke Fortschrittsleiste, Knöpfe unten, nach jeder Antwort fährt eine grüne oder rote Leiste hoch, in der Antje reagiert und du bewertest. Neue Aufgaben gleiten herein, falsche Antworten wackeln, kurze Töne und Vibration (in den Einstellungen abschaltbar). Rundenende mit hochzählenden XP-, Quote- und Combo-Kacheln.
+- Serie: Flamme im Kopf flackert, beim neuen Lerntag zählt die Zahl hoch und der Wochenstreifen füllt sich.
+- Arbeitsblätter am Handy: „Schritt für Schritt“ zeigt eine Aufgabe pro Bildschirm mit großen Knöpfen, am Ende kommt die Auswertung. Die Optionen sind eingeklappt.
+- Echte Formelzeichen in der Anzeige: · statt *, ÷ statt /, ², √, ≤, ≥, ±. Einheiten wie m/s bleiben.
+- Haftungshinweis beim ersten Start, den jede Person einmal bestätigt.
+- Offline: Die Web-App vom Planer-Server merkt sich die App (Service Worker, braucht Planer-Server 0.6) und startet ohne Netz mit dem gespeicherten Lernstand. Ohne Netz bricht die App Anfragen sofort ab statt zu hängen.
+- Antje als App-Symbol und Favicon, auch für den Startbildschirm und die PC-App.
+- Einrichtung ohne Selbsteinschätzung: Prüfungstag, Lernzeit, Antje, Töne, anonymes Daten teilen und lokales Sprachmodell auf einer Seite, danach direkt der Einstufungstest.
+- Serie, XP heute, Level und der Wochenstreifen stehen jetzt auch auf der Startseite (Pfad und Heute).
+- Alle Aufgaben aus Moodle sind im Quellen-Filter eine Quelle „Moodle“, statt je Kurs und Arbeitsblatt einzeln.
+- Behoben: Kopf und Seitenleiste am Mac überlappten, wenn der Kopf höher wurde. Auswahlknöpfe beim Online-Ausfüllen der Arbeitsblätter verrutschten.
+
 ## [0.6.1]
 
 - Antje nachgezeichnet nach den Vorlagen: Paket antje-svg 3.1 mit 176 Motiven (Antje, Antje mit Fisch, Fisch allein). Die 106 Motive, die die App für ihre Anlässe nutzt, sind eingebaut, gepackt und werden erst beim Zeigen entpackt.

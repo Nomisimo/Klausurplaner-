@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Star, Dumbbell, Gift, Crown, Lock, Check, Play, LayoutDashboard, Route, X } from 'lucide-react';
+import { Star, Dumbbell, Gift, Crown, Lock, Check, Play, X } from 'lucide-react';
 import * as auswahl from '../auswahl.js';
 import { planeRunde } from '../auswahl.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
@@ -9,39 +9,19 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
-import { Today, EinstufungErinnerung } from './Today.jsx';
+import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
+import { SerieKarte } from './Profil.jsx';
 
 const FARBEN = ['#3fa7d6', '#59cd90', '#f2b632', '#e5533d', '#a77de8', '#ff8fab', '#2ec4b6', '#f79256'];
 const ICON = { grundlagen: Star, praxis: Dumbbell, truhe: Gift, boss: Crown };
 const VERSATZ = [0, 56, 84, 56, 0, -56, -84, -56]; // Schlangenlinie
 
-// Startseite im Antje-Modus: Antje statt rotem Kopf, darunter der Lernpfad.
+// Startseite im Antje-Modus: Antje mit Tagesziel, darunter der Lernpfad. Statistik liegt im Profil.
 export function PfadView({ ctx }) {
-  const [ansicht, setAnsicht] = useState('pfad');
-  if (ansicht === 'uebersicht')
-    return (
-      <div className="stack-v">
-        <AnsichtWahl ansicht={ansicht} setAnsicht={setAnsicht} />
-        <Today ctx={ctx} />
-      </div>
-    );
-  return <Pfad ctx={ctx} ansicht={ansicht} setAnsicht={setAnsicht} />;
+  return <Pfad ctx={ctx} />;
 }
 
-function AnsichtWahl({ ansicht, setAnsicht }) {
-  return (
-    <div className="ansicht-wahl" role="tablist">
-      <button role="tab" aria-selected={ansicht === 'pfad'} className={ansicht === 'pfad' ? 'on' : ''} onClick={() => setAnsicht('pfad')}>
-        <Route size={16} /> Pfad
-      </button>
-      <button role="tab" aria-selected={ansicht === 'uebersicht'} className={ansicht === 'uebersicht' ? 'on' : ''} onClick={() => setAnsicht('uebersicht')}>
-        <LayoutDashboard size={16} /> Übersicht
-      </button>
-    </div>
-  );
-}
-
-function Pfad({ ctx, ansicht, setAnsicht }) {
+function Pfad({ ctx }) {
   const { data, items, examDay } = ctx;
   const g = spielstand(data.settings, data.days);
   const weg = useMemo(() => (typeof auswahl.lernweg === 'function' ? auswahl.lernweg(items, data) : null), [items, ctx.store.version]);
@@ -56,8 +36,12 @@ function Pfad({ ctx, ansicht, setAnsicht }) {
   const tage = Math.max(0, daysUntil(examDay));
   const hinRef = useRef(null);
 
+  // Zum aktuellen Knoten rutschen, aber nur, wenn er nicht schon zu sehen ist
   useEffect(() => {
-    if (hinRef.current) hinRef.current.scrollIntoView({ block: 'center' });
+    const el = hinRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top > innerHeight * 1.1) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, []);
 
   const gruss = useMemo(() => {
@@ -81,21 +65,18 @@ function Pfad({ ctx, ansicht, setAnsicht }) {
 
   return (
     <div className="stack-v pfad-seite">
-      <AnsichtWahl ansicht={ansicht} setAnsicht={setAnsicht} />
+      <KorrekturHinweis ctx={ctx} />
       <div className="antje-kopf-karte">
         <AntjeFigur className="antje-kopf-bild" pose={heute.n ? 'richtig' : 'pause'} sprechen={1600} />
         <div className="antje-kopf-text">
           <p className="antje-blase gross">{gruss}</p>
-          <div className="antje-werte">
-            <span className="serie-chip" title="Lerntage am Stück">
-              🔥 <b>{serie}</b> {serie === 1 ? 'Tag' : 'Tage'}
-            </span>
-            <span title="Punkte heute">
-              ⭐ <b>{heuteXp(g)}</b>/{TAGES_XP} XP heute
-            </span>
-            <span title="Tage bis zur Prüfung">
-              🎯 <b>{tage}</b> Tage bis zur Prüfung
-            </span>
+          <div className="tagesziel-balken" title="Tagesziel für die Serie">
+            <div className="balken">
+              <i style={{ width: Math.min(100, (heuteXp(g) / TAGES_XP) * 100) + '%' }} />
+            </div>
+            <small>
+              {heuteXp(g) >= TAGES_XP ? 'Tagesziel geschafft 🔥' : `${heuteXp(g)}/${TAGES_XP} XP Tagesziel`} · 🎯 {tage} Tage
+            </small>
           </div>
         </div>
         <div className="antje-kopf-ringe">
@@ -107,12 +88,13 @@ function Pfad({ ctx, ansicht, setAnsicht }) {
             <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})` : 'Tagesrunde erledigt'}
           </button>
           {naechster && (
-            <button className="big" onClick={() => starten(naechster)}>
-              Weiter auf dem Pfad: {naechster.titel}
+            <button className="big weiter-btn" onClick={() => starten(naechster)}>
+              Weiter: {naechster.titel}
             </button>
           )}
         </div>
       </div>
+      <SerieKarte ctx={ctx} />
       <EinstufungErinnerung ctx={ctx} />
 
       <div className="pfad">
