@@ -1,22 +1,80 @@
-import React, { useMemo, useState, useEffect } from 'react';
-import { Printer, X, Shuffle } from 'lucide-react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
 import { MoodleLinks } from './Moodle.jsx';
-import { themenRunde } from './Themen.jsx';
+import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
+import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
 
-// Arbeitsblatt zum Drucken: Aufgaben zu einem Fach oder Thema, auf Wunsch mit Lösungsteil und Moodle-Links.
+const ERGEBNIS_TEXT = { richtig: 'Richtig', teilweise: 'Teilweise', falsch: 'Falsch', leer: 'Nicht bearbeitet', selbst: 'Selbst einschätzen' };
+
+// Arbeitsblatt: nach Fach, Thema oder Stichwort, aufbauend in Stufen. Drucken, als ausfüllbares PDF
+// speichern oder direkt in der App ausfüllen. Ergebnisse zählen wie eine Lernrunde.
 export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
   const [n, setN] = useState(Math.min(12, items.length));
   const [loes, setLoes] = useState(true);
   const [runde, setRunde] = useState(0);
-  const liste = useMemo(() => themenRunde(items, ctx.data, n).map((it) => instanz(it)), [items, n, runde]);
+  const [suche, setSuche] = useState('');
+  const [modus, setModus] = useState('blatt'); // blatt | ausfuellen | auswertung
+  const [antworten, setAntworten] = useState({});
+  const [auswertung, setAuswertung] = useState(null);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const artikel = useRef(null);
+  const lexikon = useNachschlagewerk(ctx.store);
+
+  const gefiltert = useMemo(() => sucheBlatt(items, suche), [items, suche]);
+  const chips = useMemo(() => unterthemen(items), [items]);
+  const liste = useMemo(() => baueBlatt(gefiltert, ctx.data, n).map((it) => instanz(it)), [gefiltert, n, runde]);
+  const optionen = useMemo(() => Object.fromEntries(liste.filter((it) => it.type === 'mc').map((it) => [it.id, [...it.options].sort(() => Math.random() - 0.5)])), [liste]);
+  const merk = useMemo(() => passendeEintraege(lexikon, [titel, suche, ...liste.slice(0, 6).map((it) => it.q)].join(' ')).slice(0, 2), [lexikon, liste]);
+  const index = new Map(liste.map((it, i) => [it, i]));
+  const blattTitel = titel + (suche.trim() ? ` – ${suche.trim()}` : '');
+
   useEffect(() => {
     document.body.classList.add('druck-aktiv');
     return () => document.body.classList.remove('druck-aktiv');
   }, []);
+  useEffect(() => {
+    setAntworten({});
+    setAuswertung(null);
+    setModus((m) => (m === 'auswertung' ? 'blatt' : m));
+  }, [liste]);
+
   const datum = new Date().toLocaleDateString('de-DE');
+  const setze = (i, v) => setAntworten((a) => ({ ...a, [i]: v }));
+
+  function abgeben() {
+    setAuswertung(liste.map((it, i) => ({ it, ant: antworten[i], ...bewerte(it, antworten[i]) })));
+    setModus('auswertung');
+    scrollTo(0, 0);
+  }
+
+  async function pdfSpeichern() {
+    setPdfBusy(true);
+    setMsg('');
+    try {
+      const { erzeugePdf } = await import('../pdfblatt.js');
+      const blatt = blattDaten({ titel: blattTitel, liste, optionen });
+      const bilder = await grafikenAlsPng(artikel.current, liste);
+      const bytes = await erzeugePdf(blatt, { bilder, loesungen: loes });
+      laden(bytes, `Arbeitsblatt ${blattTitel}.pdf`.replace(/[\\/:*?"<>|]/g, '-'));
+      setMsg('PDF gespeichert. Ausfüllen, speichern und hier mit „Ausgefülltes PDF einlesen“ zurückholen.');
+    } catch (e) {
+      setMsg('PDF ging nicht: ' + (e.message || e));
+    } finally {
+      setPdfBusy(false);
+    }
+  }
+
+  if (modus === 'auswertung' && auswertung)
+    return (
+      <div className="arbeitsblatt-bg">
+        <Auswertung ctx={ctx} titel={blattTitel} zeilen={auswertung} onZurueck={() => setModus('ausfuellen')} onClose={onClose} />
+      </div>
+    );
+
   return (
     <div className="arbeitsblatt-bg">
       <div className="ab-steuerung">
@@ -33,6 +91,11 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
             ))}
           </select>
         </label>
+        <label className="ab-suche">
+          <Search size={15} />
+          <input id="ab-suche" type="search" placeholder="Nur zu … (z. B. Hebel, Flaschenzug)" value={suche} onChange={(e) => setSuche(e.target.value)} />
+          <small>{gefiltert.length} passend</small>
+        </label>
         <label className="check">
           <input type="checkbox" checked={loes} onChange={(e) => setLoes(e.target.checked)} />
           <span>Lösungen anhängen</span>
@@ -40,76 +103,335 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
         <button className="small" onClick={() => setRunde(runde + 1)}>
           <Shuffle size={15} /> Andere Auswahl
         </button>
-        <button className="primary" onClick={() => print()}>
-          <Printer size={18} /> Drucken / PDF
-        </button>
+        {chips.length > 0 && (
+          <div className="ab-chips">
+            {chips.map((c) => (
+              <button key={c} className={'chip' + (suche.toLowerCase() === c.toLowerCase() ? ' an' : '')} onClick={() => setSuche(suche.toLowerCase() === c.toLowerCase() ? '' : c)}>
+                {c}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="ab-aktionen">
+          {modus === 'blatt' ? (
+            <button className="primary" id="ab-online" disabled={!liste.length} onClick={() => setModus('ausfuellen')}>
+              <PencilLine size={18} /> Online ausfüllen
+            </button>
+          ) : (
+            <button className="primary" id="ab-abgeben" onClick={abgeben}>
+              <Check size={18} /> Abgeben und auswerten
+            </button>
+          )}
+          <button id="ab-pdf" disabled={pdfBusy || !liste.length} onClick={pdfSpeichern}>
+            {pdfBusy ? <Loader2 className="spin" size={18} /> : <FileDown size={18} />} Ausfüllbares PDF
+          </button>
+          <button onClick={() => print()}>
+            <Printer size={18} /> Drucken
+          </button>
+          <BlattEinlesen ctx={ctx} onGelesen={(z, t) => (setAuswertung(z), setModus('auswertung'))} />
+          <button className="small" title="Auf Papier gelöst? Ergebnisse selbst eintragen" onClick={() => (setAuswertung(liste.map((it) => ({ it, ergebnis: 'selbst', loesung: it.a }))), setModus('auswertung'))}>
+            <ClipboardCheck size={15} /> Papier-Ergebnis nachtragen
+          </button>
+        </div>
+        {msg && <p className="ab-msg">{msg}</p>}
       </div>
-      <article className="arbeitsblatt">
+      <article className={'arbeitsblatt' + (modus === 'ausfuellen' ? ' ausfuellen' : '')} ref={artikel}>
         <header>
-          <h1>Arbeitsblatt: {titel}</h1>
+          <h1>Arbeitsblatt: {blattTitel}</h1>
           <p>
             Fachkraft für Veranstaltungstechnik · {datum} · Name: ______________________
           </p>
         </header>
-        <ol className="ab-aufgaben">
-          {liste.map((it) => (
-            <li key={it.id}>
-              <div className="ab-kopf">
-                {fieldById[it.lf] ? fieldLabel(fieldById[it.lf]) : it.lf} · {it.topic}
+        {!liste.length && <p>Zu dieser Suche gibt es keine Aufgaben.</p>}
+        {merk.length > 0 && (
+          <aside className="ab-merk">
+            <b>Zum Nachschlagen</b>
+            {merk.map((e) => (
+              <div key={e.id}>
+                <i>{e.titel}:</i> {String(e.text || '').split(/\n\s*\n/)[0].slice(0, 400)}
               </div>
-              {it.kontext && <p className="pre ab-kontext">{it.kontext}</p>}
-              <p className="ab-frage pre">{it.q}</p>
-              {it.type === 'beschriften' ? (
-                <div className="ab-beschriften">
-                  <div className="b-bild">
-                    <img src={svgUrl(it.bild)} alt="" />
-                    {it.felder.map((f, i) => (
-                      <span key={i} className="b-feld" style={{ left: f.x + '%', top: f.y + '%' }}>
-                        <b>{i + 1}</b>
-                      </span>
-                    ))}
-                  </div>
-                  <p className="ab-begriffe">Begriffe: {[...it.options].sort().join(' · ')}</p>
-                  <div className="ab-zeilen">
-                    {it.felder.map((f, i) => (
-                      <div key={i}>{i + 1}: ________________________</div>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <Grafik it={it} />
-              )}
-              {it.type === 'mc' && (
-                <ul className="ab-optionen">
-                  {[...it.options].sort(() => Math.random() - 0.5).map((o) => (
-                    <li key={o}>☐ {o}</li>
-                  ))}
-                </ul>
-              )}
-              {it.type !== 'mc' && it.type !== 'beschriften' && <div className={'ab-platz' + (it.type === 'open' || it.calc ? ' gross' : '')} />}
-              {it.ergebnis && <p>Ergebnis: ______________ {it.ergebnis.einheit}</p>}
-            </li>
-          ))}
-        </ol>
+            ))}
+          </aside>
+        )}
+        {nachStufen(liste).map((s) => (
+          <section key={s.id} className="ab-stufe">
+            <h2>
+              {s.titel} <small>{s.text}</small>
+            </h2>
+            <ol className="ab-aufgaben" start={liste.indexOf(s.items[0]) + 1}>
+              {s.items.map((it) => {
+                const i = index.get(it);
+                return (
+                  <li key={it.id + i} data-ab={i}>
+                    <div className="ab-kopf">
+                      {fieldById[it.lf] ? fieldLabel(fieldById[it.lf]) : it.lf} · {it.topic}
+                    </div>
+                    {it.kontext && <p className="pre ab-kontext">{it.kontext}</p>}
+                    <p className="ab-frage pre">{it.q}</p>
+                    {it.type === 'beschriften' ? (
+                      <div className="ab-beschriften">
+                        <div className="b-bild ab-grafik">
+                          <img src={svgUrl(it.bild)} alt="" />
+                          {it.felder.map((f, k) => (
+                            <span key={k} className="b-feld" style={{ left: f.x + '%', top: f.y + '%' }}>
+                              <b>{k + 1}</b>
+                            </span>
+                          ))}
+                        </div>
+                        <p className="ab-begriffe">Begriffe: {[...it.options].sort().join(' · ')}</p>
+                        <div className="ab-zeilen">
+                          {it.felder.map((f, k) =>
+                            modus === 'ausfuellen' ? (
+                              <label key={k}>
+                                {k + 1}:{' '}
+                                <select value={(antworten[i] || [])[k] || ''} onChange={(e) => setze(i, Object.assign([...(antworten[i] || it.felder.map(() => ''))], { [k]: e.target.value }))}>
+                                  <option value="">–</option>
+                                  {[...it.options].sort().map((o) => (
+                                    <option key={o}>{o}</option>
+                                  ))}
+                                </select>
+                              </label>
+                            ) : (
+                              <div key={k}>{k + 1}: ________________________</div>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="ab-grafik">
+                        <Grafik it={it} />
+                      </div>
+                    )}
+                    {it.type === 'mc' &&
+                      (modus === 'ausfuellen' ? (
+                        <div className="ab-optionen online" role="radiogroup">
+                          {optionen[it.id].map((o) => (
+                            <label key={o} className="check">
+                              <input type="radio" name={'ab' + i} checked={antworten[i] === o} onChange={() => setze(i, o)} />
+                              <span>{o}</span>
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <ul className="ab-optionen">
+                          {optionen[it.id].map((o) => (
+                            <li key={o}>☐ {o}</li>
+                          ))}
+                        </ul>
+                      ))}
+                    {it.type !== 'mc' && it.type !== 'beschriften' && modus === 'ausfuellen' && stufeVon(it) === 2 && (
+                      <label className="ab-ergebnis-ein">
+                        Ergebnis <input value={antworten[i] || ''} onChange={(e) => setze(i, e.target.value)} placeholder={it.ergebnis && it.ergebnis.einheit ? 'z. B. 12,5 ' + it.ergebnis.einheit : 'Zahl mit Einheit'} />
+                      </label>
+                    )}
+                    {it.type !== 'mc' && it.type !== 'beschriften' && modus === 'ausfuellen' && stufeVon(it) !== 2 && (
+                      <textarea className="ab-text-ein" rows={it.type === 'open' ? 5 : 3} value={antworten[i] || ''} onChange={(e) => setze(i, e.target.value)} placeholder="Deine Antwort" />
+                    )}
+                    {it.type !== 'mc' && it.type !== 'beschriften' && modus !== 'ausfuellen' && <div className={'ab-platz' + (it.type === 'open' || it.calc ? ' gross' : '')} />}
+                    {it.ergebnis && modus !== 'ausfuellen' && <p>Ergebnis: ______________ {it.ergebnis.einheit}</p>}
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+        ))}
         <footer className="ab-moodle">
           {fach && <MoodleLinks ctx={ctx} fach={fach} />}
           {thema && <MoodleLinks ctx={ctx} thema={thema} />}
         </footer>
-        {loes && (
+        {loes && modus !== 'ausfuellen' && (
           <section className="ab-loesungen">
             <h2>Lösungen</h2>
             <ol>
-              {liste.map((it) => (
-                <li key={it.id}>
-                  <p className="pre">{it.a}</p>
-                  {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(it.bildLoesung)} alt="" />}
-                  {it.quelle && <small>Quelle: {it.quelle}</small>}
-                </li>
-              ))}
+              {nachStufen(liste)
+                .flatMap((s) => s.items)
+                .map((it, k) => (
+                  <li key={it.id + k}>
+                    <p className="pre">{it.a}</p>
+                    {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(it.bildLoesung)} alt="" />}
+                    {it.quelle && <small>Quelle: {it.quelle}</small>}
+                  </li>
+                ))}
             </ol>
           </section>
         )}
       </article>
     </div>
   );
+}
+
+// Datei-Knopf: ausgefülltes PDF einlesen und auswerten
+export function BlattEinlesen({ ctx, onGelesen }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  return (
+    <>
+      <label className={'file small' + (busy ? ' busy' : '')}>
+        {busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />} Ausgefülltes PDF einlesen
+        <input
+          type="file"
+          id="ab-einlesen"
+          accept="application/pdf,.pdf"
+          hidden
+          onChange={async (e) => {
+            const f = e.target.files[0];
+            e.target.value = '';
+            if (!f) return;
+            setBusy(true);
+            setErr('');
+            try {
+              const { lesePdf } = await import('../pdfblatt.js');
+              const { blatt, antworten } = await lesePdf(new Uint8Array(await f.arrayBuffer()));
+              onGelesen(
+                blatt.aufgaben.map((it, i) => ({ it, ant: antworten[i], ...(antworten[i] === '__mehrere__' ? { ergebnis: 'falsch', hinweis: 'Mehrere Kästchen angekreuzt.', loesung: it.a } : bewerte(it, antworten[i])) })),
+                blatt.titel,
+              );
+            } catch (x) {
+              setErr(x.message || String(x));
+            } finally {
+              setBusy(false);
+            }
+          }}
+        />
+      </label>
+      {err && <p className="error ab-msg">{err}</p>}
+    </>
+  );
+}
+
+// Auswertung mit Möglichkeit zum Korrigieren, dann ins Lernen übernehmen
+export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
+  const [wahl, setWahl] = useState(() => zeilen.map((z) => (z.ergebnis === 'selbst' ? z.vorschlag || '' : z.ergebnis)));
+  const [fertig, setFertig] = useState(null);
+  const zaehl = (e) => wahl.filter((w) => w === e).length;
+  const offen = wahl.filter((w) => !w).length;
+  return (
+    <div className="ab-auswertung">
+      <div className="ab-auswertung-kopf">
+        <h1>Auswertung: {titel}</h1>
+        <p>
+          <b className="ok">{zaehl('richtig')} richtig</b> · <b className="teil">{zaehl('teilweise')} teilweise</b> · <b className="falsch">{zaehl('falsch')} falsch</b>
+          {zaehl('leer') ? ` · ${zaehl('leer')} leer` : ''}
+          {offen ? ` · ${offen} noch selbst einschätzen` : ''}
+        </p>
+      </div>
+      <ol className="ab-auswertung-liste">
+        {zeilen.map((z, i) => (
+          <li key={i} className={'ae-' + (wahl[i] || 'offen')}>
+            <p className="ab-frage">{z.it.q}</p>
+            {z.ant !== undefined && z.ant !== '' && (
+              <p>
+                <small>Deine Antwort:</small> {Array.isArray(z.ant) ? z.ant.map((x, k) => `${k + 1}: ${x || '–'}`).join(', ') : z.ant}
+              </p>
+            )}
+            <p className="pre">
+              <small>Lösung:</small> {z.loesung || z.it.a}
+            </p>
+            {z.hinweis && <p className="muted">{z.hinweis}</p>}
+            {z.abgleich && z.abgleich.fehlend.length > 0 && <p className="muted">Schnell-Abgleich: es fehlt vielleicht {z.abgleich.fehlend.slice(0, 4).join(', ')}.</p>}
+            <div className="ab-wahl" role="radiogroup" aria-label="Ergebnis">
+              {['richtig', 'teilweise', 'falsch'].map((e) => (
+                <button key={e} role="radio" aria-checked={wahl[i] === e} className={'small' + (wahl[i] === e ? ' on ' + e : '')} onClick={() => setWahl((w) => Object.assign([...w], { [i]: e }))}>
+                  {ERGEBNIS_TEXT[e]}
+                </button>
+              ))}
+            </div>
+          </li>
+        ))}
+      </ol>
+      <div className="ab-auswertung-fuss">
+        {fertig !== null ? (
+          <>
+            <p className="okmsg">{fertig} Aufgaben ins Lernen übernommen. Was nicht saß, kommt bald wieder dran.</p>
+            <button className="primary big" onClick={onClose}>
+              Fertig
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              className="primary big"
+              id="ab-uebernehmen"
+              onClick={() => setFertig(eintragen(ctx.store, ctx.examDay, zeilen.map((z, i) => ({ it: z.it, ergebnis: wahl[i] || null }))))}
+            >
+              Ins Lernen übernehmen
+            </button>
+            {onZurueck && <button onClick={onZurueck}>Zurück zum Blatt</button>}
+            <button onClick={onClose}>Verwerfen</button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function laden(bytes, name) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// Grafiken des Blatts als PNG für das PDF: SVG aus der Seite (mit aufgelösten Farben) oder Bild
+async function grafikenAlsPng(artikel, liste) {
+  const out = {};
+  if (!artikel) return out;
+  const stil = getComputedStyle(artikel);
+  const farben = (s) => s.replace(/var\((--[\w-]+)\)/g, (_, v) => stil.getPropertyValue(v).trim() || '#000');
+  for (let i = 0; i < liste.length; i++) {
+    const box = artikel.querySelector(`li[data-ab="${i}"] .ab-grafik`);
+    if (!box) continue;
+    const svg = box.querySelector('svg');
+    const img = box.querySelector('img');
+    let src;
+    let w;
+    let h;
+    if (svg && !img) {
+      const r = svg.getBoundingClientRect();
+      if (!r.width) continue;
+      const kopie = svg.cloneNode(true);
+      kopie.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+      kopie.setAttribute('width', r.width);
+      kopie.setAttribute('height', r.height);
+      // Texte und Linien übernehmen die berechneten Farben
+      const orig = svg.querySelectorAll('*');
+      kopie.querySelectorAll('*').forEach((el, k) => {
+        const cs = getComputedStyle(orig[k]);
+        if (cs.fill && cs.fill !== 'none') el.setAttribute('fill', cs.fill);
+        if (cs.stroke && cs.stroke !== 'none') el.setAttribute('stroke', cs.stroke);
+        el.setAttribute('font-family', 'Helvetica, Arial, sans-serif');
+      });
+      src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(farben(new XMLSerializer().serializeToString(kopie)));
+      w = r.width;
+      h = r.height;
+    } else if (img) {
+      src = img.src;
+      const r = img.getBoundingClientRect();
+      w = r.width || img.naturalWidth;
+      h = r.height || img.naturalHeight;
+    } else continue;
+    try {
+      const bild = await new Promise((res, rej) => {
+        const im = new Image();
+        im.onload = () => res(im);
+        im.onerror = rej;
+        im.src = src;
+      });
+      const c = document.createElement('canvas');
+      c.width = Math.round(w * 2);
+      c.height = Math.round(h * 2);
+      const g = c.getContext('2d');
+      g.fillStyle = '#fff';
+      g.fillRect(0, 0, c.width, c.height);
+      g.drawImage(bild, 0, 0, c.width, c.height);
+      out[i] = { png: c.toDataURL('image/png'), w: Math.min(w, 400), h };
+    } catch (e) {
+      /* Grafik fehlt dann im PDF */
+    }
+  }
+  return out;
 }

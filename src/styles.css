@@ -615,3 +615,39 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
   .session-antje-werte b { color: #f2b632; font-size: 20px; }
 }
 .antje-modus .hero { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+
+/* Arbeitsblatt 2: Suche, Stufen, online ausfüllen, Auswertung */
+.ab-suche { flex: 1 1 260px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: var(--panel2); }
+.ab-suche input { flex: 1; border: 0; background: none; padding: 8px 0; min-width: 0; }
+.ab-suche small { color: var(--mute); white-space: nowrap; }
+.ab-chips { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; }
+.ab-chips .chip { cursor: pointer; min-height: 30px; font-weight: 500; }
+.ab-chips .chip.an { background: var(--acc); color: #fff; border-color: var(--acc); }
+.ab-aktionen { flex-basis: 100%; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ab-aktionen label.file { padding: 8px 12px; }
+.ab-msg { flex-basis: 100%; margin: 0; font-size: 14px; }
+.ab-stufe h2 { font-size: 16px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #222; color: #111; }
+.ab-stufe h2 small { font-weight: 400; color: #666; font-size: 12px; margin-left: 6px; }
+.ab-merk { border: 1px solid #c9b25c; background: #fbf6e3; border-radius: 6px; padding: 8px 12px; font-size: 13px; display: grid; gap: 4px; }
+.arbeitsblatt.ausfuellen input, .arbeitsblatt.ausfuellen textarea, .arbeitsblatt.ausfuellen select { background: #fff; color: #111; border: 1px solid #999; border-radius: 6px; padding: 6px 8px; }
+.ab-text-ein { width: 100%; font: inherit; }
+.ab-ergebnis-ein { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.ab-optionen.online { gap: 4px; }
+.ab-optionen.online .check { color: #111; }
+.ab-zeilen label { display: flex; gap: 6px; align-items: center; }
+.ab-auswertung { max-width: 820px; margin: 20px auto; background: var(--panel); border-radius: 14px; padding: 24px; display: grid; gap: 16px; }
+.ab-auswertung-kopf h1 { margin: 0 0 6px; font-size: 22px; }
+.ab-auswertung-kopf .ok { color: #59cd90; }
+.ab-auswertung-kopf .teil { color: #f2b632; }
+.ab-auswertung-kopf .falsch { color: #e5533d; }
+.ab-auswertung-liste { padding-left: 22px; display: grid; gap: 14px; }
+.ab-auswertung-liste > li { border-left: 4px solid var(--line); padding: 6px 0 6px 12px; }
+.ab-auswertung-liste > li.ae-richtig { border-color: #59cd90; }
+.ab-auswertung-liste > li.ae-teilweise { border-color: #f2b632; }
+.ab-auswertung-liste > li.ae-falsch, .ab-auswertung-liste > li.ae-leer { border-color: #e5533d; }
+.ab-auswertung-liste p { margin: 2px 0; }
+.ab-wahl { display: flex; gap: 6px; margin-top: 6px; }
+.ab-wahl .on.richtig { background: #2f7d55; color: #fff; }
+.ab-wahl .on.teilweise { background: #a5720f; color: #fff; }
+.ab-wahl .on.falsch { background: #9a3428; color: #fff; }
+.ab-auswertung-fuss { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
