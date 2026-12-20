@@ -16,15 +16,17 @@ import { filterItems } from './importformat.js';
 import { UpdateBanner } from './views/Update.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
 import { PfadView } from './views/PfadView.jsx';
+import { Rechenwege } from './views/Rechenwege.jsx';
 import { Haftung, haftungOffen } from './views/Haftung.jsx';
 import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.jsx';
 
-// Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon), Üben, Klausur, Profil.
+// Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur, Profil.
 // Material, Einstellungen und Konto liegen im Profil.
 const LERNEN = [
   { id: 'themen', label: 'Themen', View: Themen },
   { id: 'lernfelder', label: 'Lernfelder', View: Fields },
   { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
+  { id: 'rechenwege', label: 'Rechnen', View: Rechenwege },
 ];
 const NAV = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck },

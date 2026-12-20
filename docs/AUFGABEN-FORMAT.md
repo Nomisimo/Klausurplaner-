@@ -52,6 +52,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `quelle` | empfohlen | woher das Wissen kommt: Norm/Gesetz mit Paragraf (z. B. „DGUV V 17 § 5“, „VStättVO § 7“), Lernzettel, Lehrbuch mit Seite. Mehrere Quellen mit `;` trennen. Links (`https://…`) werden in der App anklickbar. Der Quellen-Filter nutzt den Teil vor Klammer, `§` und `Kap.`, also „DGUV Regel 100-500 Kap. 2.8 (Hebezeuge)“ zählt als „DGUV Regel 100-500“. Stammt die Aufgabe aus Moodle, `Moodle: LS03 Beleuchtungstechnik` schreiben (oder einen Moodle-Link): sie zählt dann zur Quelle „Moodle“ und im Lexikon als Moodle-Inhalt. Schul-Links nicht in öffentliche Dateien schreiben |
 | `ergebnis` | empfohlen bei `rechnung` | Zahlenergebnis für das Eingabefeld: `{ "wert": 7.25, "einheit": "A", "toleranz": 0.02, "groesse": "I" }`. `wert` als Zahl mit Punkt, `einheit` wie in der Antwort (`A`, `kW`, `Ω`, `%`, `€` …), `toleranz` relativ (0.02 = 2 %, Standard), `groesse` optional (Formelzeichen, z. B. `I`). Fragt die Aufgabe mehrere Werte, gehört hier der zuletzt gefragte hin. Ohne `ergebnis` liest die App den letzten Wert aus der `antwort`. |
 | `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
+| `rechenweg` | nein | Nur bei `rechnung`: Schlüssel eines Rechenwegs der Montagetechnik (Tabelle „Rechenwege“ unten). Die Aufgabe kommt dann beim freien und gemischten Üben dieses Rechenwegs dran, und die Formel verblasst vor dem Rechnen mit der Übung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
 | `varianten` | nein | andere Formulierungen derselben Frage, damit sie nicht jedes Mal gleich klingt (siehe „Varianten“). Der Lernstand gilt für alle Varianten gemeinsam. |
 | `niveau` | nein | kognitive Stufe 1 bis 4: 1 Fakten/Definition, 2 Verstehen/Erklären, 3 Anwenden/Standardrechnung, 4 Analyse/Transfer/mehrstufig. Daraus schätzt die App die Schwierigkeit, bis echte Antworten da sind. Ohne `niveau` schätzt sie aus dem Typ. |
@@ -335,3 +336,25 @@ Die App prüft die Datei beim Import und zeigt Fehler (Aufgabe wird nicht übern
 - `lf` falsch geschrieben, z. B. `LF4a`
 - Text vor oder nach dem JSON (Agenten schreiben gern „Hier ist die Datei:“ davor)
 - dieselbe `id` doppelt
+
+
+## Rechenwege (Wert für „rechenweg“)
+
+| rechenweg | Name |
+|---|---|
+| gewicht | Gewichtskraft: F_G = m · g |
+| hebel | Hebelgesetz: F₁ · l₁ = F₂ · l₂ |
+| auflager | Auflagerkräfte: F_B · l = F · a   und   F_A + F_B = F |
+| kippen | Standsicherheit (Kippen): ν = M_S / M_K   mit   M_S = F_G · b   und   M_K = F_H · h |
+| zweistrang | Zwei Stränge mit Neigungswinkel: F_S = F_G / (2 · cos β) |
+| bridle | Bridle aus Maßen: L = √((a/2)² + h²)   und   F_S = F/2 · L / h |
+| rolle | Kraft an der Umlenkrolle: F_R = 2 · F · cos(φ / 2) |
+| resultierende | Resultierende aus zwei Kräften: F_x = Σ F · cos α,  F_y = Σ F · sin α,  F_R = √(F_x² + F_y²) |
+| flaschenzug | Flaschenzug: F = F_G / (n · η)   und   s = n · h |
+| hubleistung | Hubleistung: P = F_G · v   und   P_zu = P / η |
+| konterzug | Gegengewicht am Konterzug: direkt: m_Gegengewicht = m_Last   doubliert (1:2): m_Gegengewicht = 2 · m_Last, Weg = h / 2 |
+| weg-zeit | Weg, Zeit, Geschwindigkeit: v = s / t |
+| kreis | Drehbühne und Seiltrommel: v = π · d · n |
+| flaechenlast | Podest: Flächenlast: F = q · A   und   F_Fuß = F / Anzahl Füße |
+| anschlagart | Anschlagart und Tragfähigkeit: zulässige Last = WLL · Lastfaktor |
+| ladung | Ladungssicherung: F_S = F_G · (c − μ)   mit c = 0,8 nach vorn, 0,5 zur Seite und nach hinten |

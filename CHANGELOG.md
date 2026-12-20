@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.1]
+
+- Neu unter Lernen: „Rechnen“ mit 16 Rechenwegen der Montagetechnik (Gewichtskraft, Hebel, Auflager, Kippen, zwei Stränge, Bridle, Umlenkrolle, Resultierende, Flaschenzug, Hubleistung, Konterzug, Weg und Zeit, Drehbühne und Seiltrommel, Flächenlast, Anschlagart, Ladungssicherung).
+- Jeder Rechenweg in vier Stufen: Mini-Lektion (Idee, Formel, Vorgehen, Beispiel, typische Fehler), geführt in Schritten mit Prüfung jedes Zwischenergebnisses, frei mit neuen Zahlen und Aufgaben aus den Arbeitsblättern, gemischt (erst erkennen, welcher Rechenweg passt, dann rechnen). Sicher ist ein Rechenweg nach drei Tagen mit richtiger Lösung ohne Formel-Hilfe, danach kommt er in wachsenden Abständen wieder.
+- Formel bei Rechnungen schon vor dem Antworten: Bei Rechenwegen steht sie zuerst da, nach zwei richtigen Lösungen nur noch die Seite in der Formelsammlung, wenn der Rechenweg sitzt nur noch „Formel zeigen“. Bei anderen Rechnungen mit Formel gibt es „Formel zeigen“.
+- Formelsammlung: Seitenzahlen auch für die Rechenwege, auch per Foto des Inhaltsverzeichnisses.
+- Aufgaben-Format: neues Feld `rechenweg`. Die vorhandenen Montagetechnik-Rechnungen sind zugeordnet, auch ohne neuen Upload.
+
 ## [0.7.0]
 
 - Keine Selbsteinstufung mehr nach jeder Aufgabe: Ist die Antwort prüfbar (Auswahl, Ergebnis, Beschriften, Punkte), bewertet die App selbst aus richtig/falsch und Antwortzeit, du tippst nur „Weiter“ (oder „Nur geraten“). Bei Karten fragt sie nur noch „Gewusst“ oder „Nicht gewusst“. Die vier Stufen gibt es weiter als Einstellung.

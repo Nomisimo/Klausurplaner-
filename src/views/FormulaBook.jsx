@@ -2,6 +2,7 @@ import { fz } from '../formelzeichen.js';
 import React, { useState, useEffect } from 'react';
 import { Camera, Loader2, Play } from 'lucide-react';
 import { FORMULAS, BOOK } from '../data/formulas.js';
+import { RECHENWEGE, seitenKey } from '../data/rechenwege.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { getSample, readTocPages, aiError } from '../ai.js';
 import { shrinkImage } from '../extract.js';
@@ -32,7 +33,7 @@ export function FormulaBook({ ctx }) {
     try {
       const imgs = [];
       for (const f of [...files].slice(0, 6)) imgs.push(await shrinkImage(f));
-      const found = await readTocPages(imgs, FORMULAS);
+      const found = await readTocPages(imgs, [...FORMULAS, ...RECHENWEGE.map((r) => ({ key: seitenKey(r), name: r.name, f: r.formel }))]);
       const n = Object.keys(found).length;
       ctx.store.putSettings({ formulaPages: { ...pages, ...found } });
       setMsg(n ? `${n} Seitenzahlen erkannt und eingetragen. Prüf sie kurz unten.` : 'Keine passenden Einträge erkannt. Versuch ein schärferes Foto oder das Stichwortverzeichnis.');
@@ -47,7 +48,7 @@ export function FormulaBook({ ctx }) {
     <Card>
       <h2>Formelsammlung</h2>
       <p className="muted">
-        {BOOK}. Trag ein, auf welcher Seite jede Formel steht. Die Seite erscheint dann bei jeder Rechenaufgabe. {count} von {FORMULAS.length} eingetragen.
+        {BOOK}. Trag ein, auf welcher Seite jede Formel steht. Die Seite erscheint dann bei jeder Rechenaufgabe. {count} von {FORMULAS.length + RECHENWEGE.length} eingetragen.
       </p>
       {hasAi && (
         <div className="actions">
@@ -88,6 +89,29 @@ export function FormulaBook({ ctx }) {
           </ul>
         </div>
       ))}
+      <div className="fgroup">
+        <h3>Rechenwege Montagetechnik</h3>
+        <ul className="list">
+          {RECHENWEGE.map((r) => (
+            <li key={r.key} className="frow">
+              <span>
+                <b>{r.name}</b>
+                <code>{fz(r.formel.split('   ')[0])}</code>
+              </span>
+              <label className="pg">
+                S.
+                <input
+                  id={'pg-' + seitenKey(r)}
+                  inputMode="numeric"
+                  defaultValue={pages[seitenKey(r)] || ''}
+                  key={pages[seitenKey(r)] || ''}
+                  onBlur={(e) => setPage(seitenKey(r), e.target.value)}
+                />
+              </label>
+            </li>
+          ))}
+        </ul>
+      </div>
     </Card>
   );
 }

@@ -2,6 +2,7 @@
 // Wandelt eine Datei in Aufgaben der App um und meldet, was nicht passt.
 import { FIELDS } from './data/curriculum.js';
 import { FORMULAS } from './data/formulas.js';
+import { rechenwegByKey } from './data/rechenwege.js';
 import { leseDynamik, fremdePlatzhalter, instanz, standardWerte, PLATZHALTER } from './dynamisch.js';
 
 export const FORMAT = 'pruefungsplaner-aufgaben';
@@ -132,6 +133,10 @@ function einzeln(a, base, warn) {
   if (a.formel) {
     if (formulaKeys.has(a.formel)) it.formula = a.formel;
     else warn(`Formel "${a.formel}" gibt es nicht, ohne Formel übernommen`);
+  }
+  if (a.rechenweg) {
+    if (rechenwegByKey[a.rechenweg]) it.rechenweg = a.rechenweg;
+    else warn(`Rechenweg "${a.rechenweg}" gibt es nicht, ohne Rechenweg übernommen`);
   }
   Object.assign(it, grafik(a.grafik, warn));
   Object.assign(it, varianten(a, it, typ, warn));

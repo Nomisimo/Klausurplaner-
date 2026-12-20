@@ -11,6 +11,7 @@ import { NachschlagLinks, NachschlagPanel } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
+import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet, seiteVon } from '../rechenwege.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
@@ -46,6 +47,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const [picked, setPicked] = useState(null);
   const [eingabe, setEingabe] = useState('');
   const [check, setCheck] = useState(null); // Ergebnis der Prüfung bei Rechenaufgaben
+  const [formelHilfe, setFormelHilfe] = useState(false); // „Formel zeigen“ vor dem Antworten gedrückt
   const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
   const [nach, setNach] = useState(null); // offener Lexikon-Eintrag im Seitenfenster
   const [more, setMore] = useState('');
@@ -113,6 +115,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     setPicked(null);
     setEingabe('');
     setCheck(null);
+    setFormelHilfe(false);
     setMore('');
     setBeschr(null);
   }
@@ -286,6 +289,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const formula = it.formula ? formulaByKey[it.formula] : null;
   const diagram = it.diagram || (formula && formula.diagram);
   const page = formula && (ctx.data.settings.formulaPages || {})[formula.key];
+  // Formel vor dem Rechnen: bei Rechenwegen verblasst sie mit der Übung (zeigen → nur Seite → nur auf Knopfdruck)
+  const rw = it && it.calc ? rechenwegVon(it) : null;
+  const rwStufe = rw ? formelStufe(rwFortschritt(ctx.data.settings, rw.key)) : null;
+  const rwSeite = rw ? seiteVon(ctx.data.settings, rw) : '';
   const iv = phase === 'shown' ? preview(st, examDay) : null;
   const erg = it.type === 'card' ? ergebnisAus(it) : null;
   // Bewertung ohne Selbsteinschätzung: aus richtig/falsch bzw. Punkten und der Antwortzeit.
@@ -297,6 +304,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     const r = pruefe(eingabe, erg);
     if (r.leer) return;
     setCheck(r);
+    // Rechenweg: zählt fürs Sicher-Werden nur ohne „Formel zeigen“
+    if (rw) freiGerechnet(store, rw.key, r.ok, formelHilfe);
     setPhase('shown');
   }
   const moreText = more || (st && st.more) || '';
@@ -416,6 +425,29 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           />
         )}
 
+        {erg && phase === 'ask' && (rw || formula) && (
+          rw && (rwStufe === 'zeigen' || formelHilfe) ? (
+            <div className="formula rw-formel">
+              <code>{fz(rw.formel)}</code>
+              <small>{rw.name}</small>
+              <span className="page">{rwSeite ? `Formelsammlung S. ${rwSeite}` : 'Formelsammlung'}</span>
+            </div>
+          ) : !rw && formelHilfe ? (
+            <div className="formula">
+              <code>{fz(formula.f)}</code>
+              <small>{formula.vars}</small>
+              {page && <span className="page">Formelsammlung S. {page}</span>}
+            </div>
+          ) : (
+            <div className="formula rw-formel-zu">
+              {rw && rwStufe === 'seite' && <span className="page">{rwSeite ? `Formel: Formelsammlung S. ${rwSeite}` : `Formel: ${rw.name}, schlag sie in deiner Formelsammlung nach`}</span>}
+              <button type="button" className="small" id="formel-zeigen" onClick={() => setFormelHilfe(true)}>
+                Formel zeigen
+              </button>
+              {rw && <small className="muted">Ohne Hilfe zählt es für „sicher“.</small>}
+            </div>
+          )
+        )}
         {erg && (
           <form className="ergebnis" id="erg-form" onSubmit={pruefen}>
             <label htmlFor="erg-in">
@@ -469,6 +501,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{fz(it.a)}</p>
+              {rw && !formula && (
+                <div className="formula">
+                  <code>{fz(rw.formel)}</code>
+                  <small>Rechenweg: {rw.name}</small>
+                  {rwSeite && <span className="page">Formelsammlung S. {rwSeite}</span>}
+                </div>
+              )}
               {formula && (
                 <div className="formula">
                   <code>{fz(formula.f)}</code>
