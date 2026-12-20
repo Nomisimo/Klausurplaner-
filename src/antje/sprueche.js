@@ -12,6 +12,10 @@ export const SPRUECHE = {
   endeSchwer: ['Heute war Seegang. Macht nix, morgen ist ruhigere See.', 'Schwere Runde. Genau so lernt man, die Fehler kommen bald wieder.'],
   streak: ['{n} Tage am Stück. Nicht nachlassen.', '{n} Tage in Folge. Läuft bei dir.'],
   einstieg: ['Moin. Ich bin Antje und pass ein bisschen auf, dass du dranbleibst.', 'Moin. Zusammen kriegen wir die Prüfung klar.'],
+  combo: ['{n} am Stück richtig. Volle Fahrt!', 'Combo {n}. Jetzt nicht abreißen lassen.', '{n} in Folge. Da staunt der Prüfungsausschuss.'],
+  comboWeg: ['Combo weg, egal. Die Aufgabe kommt gleich nochmal.', 'Kurz aus dem Tritt. Gleich nochmal versuchen.'],
+  meilenstein: ['Truhe auf! {titel}.', 'Meilenstein geschafft: {titel}. Das hast du dir verdient.'],
+  wieder: ['Die hier hatten wir eben schon. Jetzt sitzt sie.', 'Zweiter Anlauf. Du schaffst das.'],
   pause: ['Heute noch nichts gemacht. Drei Minuten zum Festzurren?', 'Deine Formeln wehen langsam aufs Meer hinaus. Kurz festzurren?'],
 };
 
@@ -22,7 +26,7 @@ export function spruch(anlass, werte = {}, zufall = Math.random) {
 }
 
 // Pose zum Anlass
-export const POSE = { start: 'neutral', richtig: 'jubel', richtigSchnell: 'rakete', geraten: 'skeptisch', falsch: 'trost', aufgedeckt: 'nachdenklich', endeGut: 'pokal', endeMittel: 'statistik', endeSchwer: 'trost', streak: 'rakete', pause: 'kaffee', einstieg: 'doktorhut' };
+export const POSE = { start: 'neutral', richtig: 'jubel', richtigSchnell: 'rakete', geraten: 'skeptisch', falsch: 'trost', aufgedeckt: 'nachdenklich', endeGut: 'pokal', endeMittel: 'statistik', endeSchwer: 'trost', streak: 'rakete', pause: 'kaffee', einstieg: 'doktorhut', combo: 'rakete', comboWeg: 'trost', meilenstein: 'pokal', wieder: 'nachdenklich' };
 
 // Lernserie in Tagen: aufeinanderfolgende Tage mit mindestens einer Antwort, bis heute oder gestern.
 export function serie(days, heute = new Date()) {

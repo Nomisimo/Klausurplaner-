@@ -460,3 +460,198 @@ table.tabelle th { color: var(--mute); font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .antje-blase, .antje-bild { animation: none !important; } }
 .antje-stand { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
 .antje-stand b { font-size: 20px; display: block; }
+
+/* Moodle-Links laden */
+details.moodle-laden { margin-top: 8px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; background: var(--panel); }
+details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight: 600; }
+.moodle-upload { display: grid; gap: 8px; margin-top: 8px; }
+
+/* Antje-Modus 2.0: Combo, XP, Overlay, Konfetti */
+.combo-anzeige { position: relative; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; white-space: nowrap; }
+.combo-flamme { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); animation: combo-puls 0.35s ease-out; }
+.combo-anzeige.heiss .combo-flamme { background: linear-gradient(135deg, #f2b632, #e5533d); color: #fff; border-color: transparent; }
+.combo-anzeige.sehr-heiss .combo-flamme { box-shadow: 0 0 12px #f2b632aa; transform: scale(1.08); }
+.xp-funke { position: absolute; right: 0; top: 100%; font-weight: 700; color: #f2b632; animation: xp-flieg 1.4s ease-out forwards; pointer-events: none; }
+@keyframes combo-puls { 0% { transform: scale(0.7); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+@keyframes xp-flieg { 0% { opacity: 0; transform: translateY(6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-26px); } }
+.runde-xp { display: flex; gap: 22px; justify-content: center; margin: 6px 0 14px; font-size: 15px; }
+.runde-xp b { font-size: 26px; color: #f2b632; }
+
+.antje-overlay { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(10, 14, 22, 0.62); padding: 18px; animation: overlay-rein 0.25s ease-out; }
+.antje-overlay-karte { position: relative; z-index: 2; width: min(460px, 100%); background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 22px 22px 18px; text-align: center; display: grid; gap: 12px; justify-items: center; animation: karte-rein 0.45s cubic-bezier(0.2, 1.4, 0.4, 1); }
+.antje-gross { width: 160px; height: 160px; object-fit: contain; }
+.antje-gross.pose-pokal, .antje-gross.pose-rakete, .antje-gross.pose-jubel { animation: antje-hopp 0.7s ease-out 0.2s 2; }
+.antje-overlay-text { font-size: 19px; font-weight: 600; margin: 0; }
+.truhe { font-size: 44px; animation: truhe-auf 0.9s ease-out; }
+.serie-gross { display: flex; align-items: baseline; gap: 8px; }
+.serie-gross span { font-size: 36px; }
+.serie-gross b { font-size: 48px; color: #f2b632; }
+.meilenstein-liste { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.meilenstein-liste li { background: var(--panel2); border-radius: 10px; padding: 8px 12px; }
+.meilenstein-liste small { color: #f2b632; font-weight: 700; }
+@keyframes overlay-rein { from { opacity: 0; } to { opacity: 1; } }
+@keyframes karte-rein { from { opacity: 0; transform: translateY(30px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes truhe-auf { 0% { transform: scale(0.3) rotate(-20deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
+.konfetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
+.konfetti i { position: absolute; top: -20px; height: 12px; border-radius: 2px; animation-name: konfetti-fall; animation-timing-function: linear; animation-fill-mode: forwards; }
+@keyframes konfetti-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(var(--dreh)); opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) {
+  .konfetti, .xp-funke { display: none; }
+  .antje-overlay, .antje-overlay-karte, .antje-gross, .truhe, .combo-flamme { animation: none !important; }
+}
+.antje-schalter { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel2); }
+.antje-schalter.an { border-color: #f2b632; box-shadow: inset 0 0 0 1px #f2b63266; }
+.antje-schalter small { display: block; margin-top: 2px; }
+.einstufung-karte { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.row-flex { display: flex; gap: 10px; align-items: center; }
+
+/* Fortschritt-Grafiken */
+.ring { position: relative; display: inline-grid; place-items: center; flex: none; }
+.ring svg { position: absolute; inset: 0; }
+.ring-fuellung { transition: stroke-dasharray 0.9s cubic-bezier(0.3, 1, 0.4, 1); }
+.ring.voll .ring-fuellung { filter: drop-shadow(0 0 4px currentColor); }
+.ring-innen { position: relative; display: grid; justify-items: center; line-height: 1.05; }
+.ring-innen b { font-size: 1.15em; }
+.ring-innen small { font-size: 11px; color: var(--mute); }
+.tagesziel .ring-innen b { font-size: 26px; }
+.ring-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
+.ring-zelle { flex-direction: column; background: none; border: 0; padding: 4px; gap: 4px; font-size: 12px; color: var(--mute); }
+.ring-zelle:disabled { opacity: 1; }
+.ring-zelle .ring-innen b { font-size: 15px; color: var(--ink); }
+.verlauf { width: 100%; height: auto; display: block; }
+.verlauf-linie { stroke-dasharray: 2000; animation: linie-zeichnen 1.4s ease-out; }
+@keyframes linie-zeichnen { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
+.kalender { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 3px; margin-top: 6px; }
+.kalender i { aspect-ratio: 1; border-radius: 3px; background: var(--panel2); }
+.kalender i.aktiv { background: #59cd90; }
+.kalender i.zukunft { background: transparent; border: 1px dashed var(--line); }
+.combo-gross { display: inline-flex; align-items: baseline; gap: 4px; font-size: 18px; }
+.combo-gross.heiss b { color: #f2b632; }
+@media (prefers-reduced-motion: reduce) { .ring-fuellung, .verlauf-linie { transition: none; animation: none; } }
+
+/* Antje-Kopf statt rotem Logo */
+.antje-top { align-items: center; }
+.antje-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.antje-kopf img { width: 44px; height: 44px; object-fit: contain; }
+.antje-kopf-name { display: grid; line-height: 1.1; }
+.antje-kopf-name small { color: var(--mute); font-size: 12px; }
+.antje-kopf-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); font-size: 13px; font-weight: 600; }
+.chip.serie.an { background: linear-gradient(135deg, #f2b632, #e5533d); color: #fff; border-color: transparent; }
+.chip.level .ring { width: 18px !important; height: 18px !important; }
+@media (min-width: 900px) {
+  .app.antje-modus .top { height: auto; padding: 14px 14px; }
+  .app.antje-modus .antje-kopf { flex-direction: column; align-items: flex-start; }
+  .app.antje-modus .antje-kopf img { width: 72px; height: 72px; }
+  .app.antje-modus .tabs { padding-top: 220px; }
+}
+
+/* Startseite Pfad */
+.ansicht-wahl { display: inline-flex; gap: 4px; background: var(--panel2); border-radius: 999px; padding: 4px; align-self: center; }
+.ansicht-wahl button { border: 0; border-radius: 999px; min-height: 36px; padding: 6px 14px; background: none; }
+.ansicht-wahl button.on { background: var(--panel); box-shadow: 0 1px 4px #0004; font-weight: 600; }
+.antje-kopf-karte { display: grid; grid-template-columns: auto 1fr auto; gap: 14px 18px; align-items: center; background: linear-gradient(135deg, color-mix(in srgb, #3fa7d6 22%, var(--panel)), var(--panel)); border: 1px solid var(--line); border-radius: 20px; padding: 18px; }
+.antje-kopf-bild { width: 120px; height: 120px; object-fit: contain; animation: antje-hopp 0.8s ease-out; }
+.antje-blase.gross { font-size: 18px; font-weight: 600; border-radius: 18px 18px 18px 4px; padding: 12px 16px; }
+.antje-werte { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 14px; color: var(--mute); }
+.antje-werte b { color: var(--ink); font-size: 16px; }
+.serie-chip b { color: #f2b632; }
+.antje-kopf-ringe { display: flex; gap: 10px; align-items: center; }
+.antje-kopf-aktionen { grid-column: 1 / -1; display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .antje-kopf-karte { grid-template-columns: auto 1fr; }
+  .antje-kopf-bild { width: 80px; height: 80px; }
+  .antje-kopf-ringe { grid-column: 1 / -1; justify-content: center; }
+  .antje-blase.gross { font-size: 16px; }
+}
+.pfad { display: grid; gap: 28px; padding-bottom: 20px; }
+.pfad-abschnitt { --farbe: #3fa7d6; }
+.pfad-kopf { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--farbe) 85%, #000); color: #fff; position: sticky; top: 0; z-index: 3; }
+.pfad-kopf h2 { margin: 0; font-size: 18px; }
+.pfad-kopf small { opacity: 0.85; }
+.pfad-kopf .ring-innen b { color: #fff; font-size: 14px; }
+.pfad-abschnitt.fertig .pfad-kopf::after { content: '✓'; margin-left: auto; font-size: 22px; }
+.pfad-knoten { list-style: none; margin: 0; padding: 18px 0 0; display: grid; justify-items: center; gap: 6px; }
+.pfad-knoten li { position: relative; display: grid; justify-items: center; transform: translateX(var(--x)); }
+.knoten { position: relative; width: 84px; height: 84px; padding: 0; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }
+.knoten > .ring { position: absolute; inset: 0; }
+.knoten-kreis { width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--farbe); box-shadow: 0 6px 0 color-mix(in srgb, var(--farbe) 60%, #000); transition: transform 0.12s; }
+.knoten:active .knoten-kreis { transform: translateY(4px); box-shadow: 0 2px 0 color-mix(in srgb, var(--farbe) 60%, #000); }
+.knoten.z-gesperrt .knoten-kreis, .knoten.z-zu .knoten-kreis { background: var(--panel2); color: var(--mute); box-shadow: 0 6px 0 var(--line); }
+.knoten.z-fertig .knoten-kreis { background: linear-gradient(135deg, #f2b632, #e59a1d); box-shadow: 0 6px 0 #a5690c; }
+.knoten.z-offen .knoten-kreis { animation: knoten-puls 1.6s ease-in-out infinite; }
+.knoten.art-boss .knoten-kreis { width: 76px; height: 76px; border-radius: 22px; }
+.knoten.art-truhe.z-offen .knoten-kreis { animation: truhe-wackeln 1.4s ease-in-out infinite; }
+.knoten-titel { font-size: 13px; color: var(--mute); max-width: 160px; text-align: center; margin-top: 8px; }
+.antje-am-knoten { position: absolute; left: calc(100% + 4px); top: 0; width: 64px; height: 64px; object-fit: contain; animation: antje-hopp 1.2s ease-in-out infinite; }
+@keyframes knoten-puls { 0%, 100% { box-shadow: 0 6px 0 color-mix(in srgb, var(--farbe) 60%, #000), 0 0 0 0 color-mix(in srgb, var(--farbe) 50%, transparent); } 50% { box-shadow: 0 6px 0 color-mix(in srgb, var(--farbe) 60%, #000), 0 0 0 12px transparent; } }
+@keyframes truhe-wackeln { 0%, 80%, 100% { transform: none; } 85% { transform: rotate(-8deg); } 90% { transform: rotate(8deg); } 95% { transform: rotate(-4deg); } }
+.knoten-blatt-bg { position: fixed; inset: 0; z-index: 40; background: rgba(0, 0, 0, 0.45); display: flex; align-items: flex-end; justify-content: center; }
+.knoten-blatt { position: relative; width: min(520px, 100%); background: var(--panel); border-radius: 20px 20px 0 0; padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); display: grid; gap: 10px; animation: blatt-hoch 0.25s ease-out; }
+.knoten-blatt h2 { margin: 0; padding-right: 40px; }
+.knoten-blatt .zu { position: absolute; right: 12px; top: 12px; }
+@keyframes blatt-hoch { from { transform: translateY(100%); } to { transform: none; } }
+@media (min-width: 900px) { .knoten-blatt-bg { align-items: center; } .knoten-blatt { border-radius: 20px; } }
+.pfad-ergebnis { max-width: 520px; }
+@media (prefers-reduced-motion: reduce) { .knoten-kreis, .antje-am-knoten, .antje-kopf-bild { animation: none !important; } }
+
+/* Seitenspalte am breiten Bildschirm */
+.antje-seite { display: none; }
+@media (min-width: 1280px) {
+  .app.antje-modus main { max-width: min(980px, calc(100vw - 200px - 340px)); margin-left: max(16px, calc((100vw - 200px - 340px - 980px) / 2)); }
+  .antje-seite { display: grid; gap: 18px; align-content: start; position: fixed; right: 0; top: 0; bottom: 0; width: 320px; padding: 24px 20px; border-left: 1px solid var(--line); background: var(--panel); overflow: auto; z-index: 4; }
+  .antje-seite-figur { display: grid; gap: 8px; justify-items: center; }
+  .antje-seite-figur img { width: 200px; height: 200px; object-fit: contain; animation: antje-hopp 1s ease-out; }
+  .antje-seite-ziel { display: grid; justify-items: center; gap: 6px; }
+}
+.session-antje { display: none; }
+@media (min-width: 1200px) {
+  .antje-session .session-antje { display: grid; gap: 14px; position: fixed; left: 0; top: 80px; width: calc((100vw - 760px) / 2 - 24px); max-width: 360px; padding: 0 20px; z-index: 3; }
+  .antje-session .session-antje .antje { flex-direction: column-reverse; align-items: center; }
+  .antje-session .session-antje .antje-bild { width: min(220px, 100%); height: auto; aspect-ratio: 1; }
+  .antje-session .session-antje .antje-blase { font-size: 18px; font-weight: 600; border-radius: 18px 18px 4px 18px; }
+  .antje-session .s-body .antje.klein { display: none; }
+  .session-antje-werte { display: flex; gap: 16px; justify-content: center; font-size: 15px; }
+  .session-antje-werte b { color: #f2b632; font-size: 20px; }
+}
+.antje-modus .hero { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
+
+/* Arbeitsblatt 2: Suche, Stufen, online ausfüllen, Auswertung */
+.ab-suche { flex: 1 1 260px; border: 1px solid var(--line); border-radius: 10px; padding: 0 10px; background: var(--panel2); }
+.ab-suche input { flex: 1; border: 0; background: none; padding: 8px 0; min-width: 0; }
+.ab-suche small { color: var(--mute); white-space: nowrap; }
+.ab-chips { flex-basis: 100%; display: flex; gap: 6px; flex-wrap: wrap; }
+.ab-chips .chip { cursor: pointer; min-height: 30px; font-weight: 500; }
+.ab-chips .chip.an { background: var(--acc); color: #fff; border-color: var(--acc); }
+.ab-aktionen { flex-basis: 100%; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.ab-aktionen label.file { padding: 8px 12px; }
+.ab-msg { flex-basis: 100%; margin: 0; font-size: 14px; }
+.ab-stufe h2 { font-size: 16px; margin: 22px 0 8px; padding-bottom: 4px; border-bottom: 2px solid #222; color: #111; }
+.ab-stufe h2 small { font-weight: 400; color: #666; font-size: 12px; margin-left: 6px; }
+.ab-merk { border: 1px solid #c9b25c; background: #fbf6e3; border-radius: 6px; padding: 8px 12px; font-size: 13px; display: grid; gap: 4px; }
+.arbeitsblatt.ausfuellen input, .arbeitsblatt.ausfuellen textarea, .arbeitsblatt.ausfuellen select { background: #fff; color: #111; border: 1px solid #999; border-radius: 6px; padding: 6px 8px; }
+.ab-text-ein { width: 100%; font: inherit; }
+.ab-ergebnis-ein { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+.ab-optionen.online { gap: 4px; }
+.ab-optionen.online .check { color: #111; }
+.ab-zeilen label { display: flex; gap: 6px; align-items: center; }
+.ab-auswertung { max-width: 820px; margin: 20px auto; background: var(--panel); border-radius: 14px; padding: 24px; display: grid; gap: 16px; }
+.ab-auswertung-kopf h1 { margin: 0 0 6px; font-size: 22px; }
+.ab-auswertung-kopf .ok { color: #59cd90; }
+.ab-auswertung-kopf .teil { color: #f2b632; }
+.ab-auswertung-kopf .falsch { color: #e5533d; }
+.ab-auswertung-liste { padding-left: 22px; display: grid; gap: 14px; }
+.ab-auswertung-liste > li { border-left: 4px solid var(--line); padding: 6px 0 6px 12px; }
+.ab-auswertung-liste > li.ae-richtig { border-color: #59cd90; }
+.ab-auswertung-liste > li.ae-teilweise { border-color: #f2b632; }
+.ab-auswertung-liste > li.ae-falsch, .ab-auswertung-liste > li.ae-leer { border-color: #e5533d; }
+.ab-auswertung-liste p { margin: 2px 0; }
+.ab-wahl { display: flex; gap: 6px; margin-top: 6px; }
+.ab-wahl .on.richtig { background: #2f7d55; color: #fff; }
+.ab-wahl .on.teilweise { background: #a5720f; color: #fff; }
+.ab-wahl .on.falsch { background: #9a3428; color: #fff; }
+.ab-auswertung-fuss { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.lex-herkunft .chip small { opacity: 0.7; font-weight: 400; }
+.eintrag-aufgaben { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+.field.lex-thema .ti { font-style: italic; }
+.lokale-ki { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }

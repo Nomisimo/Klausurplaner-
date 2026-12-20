@@ -12,6 +12,10 @@ import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
+import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
+import { fieldStats } from '../srs.js';
+import { knotenGeschafft } from '../pfad.js';
+import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
 import { vielleichtUmformulieren } from '../umformulieren.js';
 import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
@@ -24,7 +28,7 @@ const RATINGS = [
 
 const CAUSES = { wissen: 'Wissen fehlt', formel: 'Formel verwechselt', einheit: 'Einheit falsch', gelesen: 'Aufgabe falsch gelesen' };
 
-export function Session({ ctx, title, items, onClose, more: moreItems }) {
+export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const { store, data, examDay } = ctx;
   const [queue, setQueue] = useState(items);
   const [idx, setIdx] = useState(0);
@@ -41,7 +45,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
   const [nach, setNach] = useState(null); // offener Lexikon-Eintrag im Seitenfenster
   const [more, setMore] = useState('');
-  const requeued = useRef(new Set());
+  const requeued = useRef(new Map()); // Aufgabe → wie oft in dieser Runde wiederholt
+  const [spiel, setSpiel] = useState({ xp: 0, bestCombo: 0, combo: 0, funke: null }); // XP und Combo dieser Runde
   const [loading, setLoading] = useState(false);
   const [stopped, setStopped] = useState(false);
 
@@ -141,11 +146,41 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     const d = data.days[k] || {};
     store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) });
     setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
-    if (r === Rating.Again && !requeued.current.has(it.id)) {
-      requeued.current.add(it.id);
+    // Spielstand zählt immer mit, angezeigt wird er nur im Antje-Modus
+    const sp = antwort(spielstand(store.data.settings, store.data.days), { rating: r, punkte: grade ? grade.punkte : undefined });
+    store.putSettings({ gamification: sp.g });
+    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
+    // Falsch: im Antje-Modus kommt die Aufgabe wieder, bis sie sitzt (höchstens dreimal), sonst einmal
+    const schon = requeued.current.get(it.id) || 0;
+    const nochmal = antjeAn(ctx) ? sp.wertung === 'falsch' && schon < MAX_WIEDERHOLUNG : r === Rating.Again && !schon;
+    if (nochmal) {
+      requeued.current.set(it.id, schon + 1);
       setQueue((q) => [...q, roh]);
     }
     next();
+  }
+
+  // Lokal prüfen: Schlüsselwörter, auf Wunsch Satz-Modell und Mini-LLM, alles im Gerät
+  async function lokalPruefen() {
+    setPhase('grading');
+    setErr('');
+    try {
+      const { bewerteLokal, feedbackLokal } = await import('../local-ai.js');
+      const s = store.data.settings;
+      const g = await bewerteLokal(answer, it, { modell: !!s.lokaleKi });
+      if (s.lokalesLlm) {
+        try {
+          const f = await feedbackLokal(answer, it, g.punkte);
+          if (f) g.begruendung = f + ' ' + g.begruendung;
+        } catch (e) {
+          /* ohne Feedback-Text */
+        }
+      }
+      setGrade(g);
+    } catch (e) {
+      setErr('Lokaler Abgleich ging nicht: ' + (e.message || e));
+    }
+    setPhase('shown');
   }
 
   async function askClaude() {
@@ -208,7 +243,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     return () => removeEventListener('keydown', on);
   });
 
-  if (done) return <Summary title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} />;
+  if (done) return <Summary ctx={ctx} pfad={pfad} title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} spiel={spiel} offen={stopped ? 0 : queue.length - idx} />;
   if (!it)
     return (
       <div className="session">
@@ -239,8 +274,25 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const moreText = more || (st && st.more) || '';
   const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
 
+  const antje = antjeAn(ctx);
+  const wiederholt = (requeued.current.get(it.id) || 0) > 0 && results.some((r) => r.id === it.id);
+  const seitenAnlass =
+    phase === 'shown' ? antjeAnlass({ it, picked, check, beschr, grade }) : wiederholt ? 'wieder' : [3, 5, 10, 15, 20, 25].includes(spiel.combo) ? 'combo' : idx === 0 ? 'start' : null;
   return (
-    <div className="session">
+    <div className={'session' + (antje ? ' antje-session' : '')}>
+      {antje && (
+        <aside className="session-antje" aria-hidden="true">
+          {seitenAnlass ? <Antje anlass={seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} /> : <Antje anlass="start" stumm />}
+          <div className="session-antje-werte">
+            <span>
+              🔥 <b>{spiel.combo}</b> Combo
+            </span>
+            <span>
+              ⭐ <b>{spiel.xp}</b> XP
+            </span>
+          </div>
+        </aside>
+      )}
       <NachschlagPanel eintrag={nach} onClose={() => setNach(null)} />
       <header className="s-top">
         <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
@@ -250,6 +302,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           <i style={{ width: moreItems ? '100%' : (idx / queue.length) * 100 + '%' }} />
         </div>
         <span className="muted">{moreItems ? `${results.length} geschafft` : `${idx + 1}/${queue.length}`}</span>
+        {antjeAn(ctx) && <ComboAnzeige spiel={spiel} />}
         {it && it.src !== 'gen' && (
           <button
             className={'icon-btn merken' + (st && st.markiert ? ' on' : '')}
@@ -364,14 +417,19 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 <Sparkles size={18} /> Bewerten lassen
               </button>
             )}
-            <button className={it.type === 'card' || !hasAi ? 'primary' : ''} onClick={() => setPhase('shown')}>
+            {it.type === 'open' && (
+              <button className={hasAi ? '' : 'primary'} id="lokal-pruefen" onClick={lokalPruefen} disabled={!answer.trim()} title="Wird auf deinem Gerät mit der Musterlösung verglichen">
+                <Check size={18} /> Lokal prüfen
+              </button>
+            )}
+            <button className={it.type === 'card' ? 'primary' : ''} onClick={() => setPhase('shown')}>
               <Eye size={18} /> {it.type === 'card' ? 'Antwort zeigen' : 'Musterlösung zeigen'}
             </button>
           </div>
         )}
         {phase === 'grading' && (
           <p className="muted">
-            <Loader2 className="spin" size={18} /> Claude bewertet deine Antwort …
+            <Loader2 className="spin" size={18} /> Deine Antwort wird bewertet …
           </p>
         )}
 
@@ -381,7 +439,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
             {grade && (
               <div className="grade">
                 <div className="pts">
-                  <b>{grade.punkte}</b>/10 Punkte
+                  <b>{grade.punkte}</b>/10 Punkte {grade.lokal && <small className="muted">(lokal geprüft{grade.lokal === 'modell' ? ', mit Sprachmodell' : ', Schlüsselwörter'})</small>}
                 </div>
                 <p>{grade.begruendung}</p>
                 {grade.fehlt.length > 0 && (
@@ -542,8 +600,60 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
   );
 }
 
-function Summary({ title, results, onClose, antje }) {
+// Combo und XP im Kopf der Runde, mit kurzem Aufblitzen nach jeder Antwort
+function ComboAnzeige({ spiel }) {
+  const f = spiel.funke;
+  return (
+    <span className={'combo-anzeige' + (spiel.combo >= 3 ? ' heiss' : '') + (spiel.combo >= 10 ? ' sehr-heiss' : '')} aria-label={`Combo ${spiel.combo}, ${spiel.xp} XP in dieser Runde`}>
+      <b className="combo-flamme" key={spiel.combo}>
+        🔥 {spiel.combo}
+      </b>
+      {f && f.xp > 0 && (
+        <span className="xp-funke" key={f.key}>
+          +{f.xp} XP{f.mult > 1 ? ` ×${String(f.mult).replace('.', ',')}` : ''}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, bestCombo: 0 } }) {
   const ok = results.filter((r) => r.r >= Rating.Good).length;
+  const [feier, setFeier] = useState(null);
+  const [pfadErgebnis, setPfadErgebnis] = useState(null);
+  // Rundenende: Serie fürs Tagesziel zählen und Meilensteine prüfen
+  useEffect(() => {
+    if (!ctx || !results.length) return;
+    const { store } = ctx;
+    let g = combo0(spielstand(store.data.settings, store.data.days));
+    const s = serieAktualisieren(g, { rundeFertig: title === 'Tagesrunde' });
+    g = s.g;
+    const fs = fieldStats(ctx.items || [], store.data);
+    const reife = {};
+    for (const [lf, o] of Object.entries(fs)) if (o.total >= 10) reife[lf] = o.ready;
+    const labels = Object.fromEntries(Object.keys(reife).map((lf) => [lf, fieldById[lf] ? fieldLabel(fieldById[lf]) : lf]));
+    // Lernpfad: Knoten geschafft? Dazu Tagesstand der Prüfungsreife für den Verlauf
+    const erste = new Map();
+    for (const r of results) if (!erste.has(r.id)) erste.set(r.id, r.r >= Rating.Good);
+    const richtigErst = [...erste.values()].filter(Boolean).length;
+    let pfadNeu = null;
+    if (pfad && pfad.knoten && knotenGeschafft(pfad.art, richtigErst, erste.size)) {
+      pfadNeu = pfad;
+      g = { ...g, xp: g.xp + (pfad.art === 'boss' ? 100 : 20), pathProgress: { ...g.pathProgress, [pfad.knoten]: localDay() } };
+    }
+    let tot = 0;
+    let rec = 0;
+    for (const o of Object.values(fs)) {
+      tot += o.total;
+      rec += o.recall;
+    }
+    if (tot) g = { ...g, reifeTage: { ...(g.reifeTage || {}), [localDay()]: Math.round((rec / tot) * 1000) / 1000 } };
+    const m = neueMeilensteine(g, { reife, labels });
+    store.putSettings({ gamification: m.g });
+    setPfadErgebnis(pfad && pfad.knoten ? { geschafft: !!pfadNeu, richtig: richtigErst, gesamt: erste.size, art: pfad.art } : null);
+    const gefeiert = [...(pfadNeu && pfadNeu.art === 'boss' ? [{ id: 'boss', titel: `${title} besiegt`, xp: 100 }] : []), ...m.neu];
+    if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak });
+  }, []);
   const causes = {};
   for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
   return (
@@ -554,6 +664,24 @@ function Summary({ title, results, onClose, antje }) {
           {ok} von {results.length} gewusst
         </p>
         {antje && results.length > 0 && <Antje anlass={ok / results.length >= 0.8 ? 'endeGut' : ok / results.length >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: results.length }} />}
+        {antje && results.length > 0 && (
+          <div className="runde-xp">
+            <span>
+              <b>+{spiel.xp}</b> XP
+            </span>
+            <span>
+              <b>{spiel.bestCombo}</b> beste Combo
+            </span>
+          </div>
+        )}
+        {pfadErgebnis && (
+          <p className={pfadErgebnis.geschafft ? 'okmsg pfad-ergebnis' : 'error pfad-ergebnis'}>
+            {pfadErgebnis.geschafft
+              ? `${pfadErgebnis.art === 'boss' ? 'Boss besiegt' : 'Knoten geschafft'}: ${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Weiter geht’s auf dem Pfad.`
+              : `${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Für den Knoten brauchst du ${pfadErgebnis.art === 'boss' ? '70' : '60'} %, versuch es gleich nochmal.`}
+          </p>
+        )}
+        {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
         {Object.keys(causes).length > 0 && (
           <div className="card">
             <h3>Fehlerursachen</h3>

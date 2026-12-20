@@ -2,13 +2,15 @@ import React, { useState } from 'react';
 import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X, Compass } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { Antje, antjeAn } from './Antje.jsx';
-import { serie, punkte } from '../antje/sprueche.js';
 import { makeEndless } from '../endless.js';
 import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { planeRunde, neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
+import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
+import { spielstand } from '../gamification.js';
+import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 
 export function Today({ ctx }) {
   const { data, items, examDay } = ctx;
@@ -68,6 +70,7 @@ export function Today({ ctx }) {
           </div>
         </div>
       )}
+      <EinstufungErinnerung ctx={ctx} />
       <Card className="hero">
         <div className="count">
           <b>{days > 0 ? days : 0}</b>
@@ -157,23 +160,28 @@ export function Today({ ctx }) {
       <Card>
         <h2>Prüfungsreife</h2>
         <p className="muted">Anteil des Stoffs, den du gerade sicher abrufen kannst. Energieversorgung muss allein bestanden werden und kommt deshalb öfter dran.</p>
-        <div className="rows">
-          {areas.map((a) => (
-            <div className="row" key={a.id}>
-              <span className="lbl">
-                {a.short} <small>{a.weight} %</small>
-              </span>
-              <Bar value={a.ready} tone={a.id === 'energie' ? 'hot' : ''} />
-              <span className="num">{pct(a.ready)}</span>
-            </div>
-          ))}
-        </div>
+        <RingRaster groesse={84} eintraege={areas.map((a) => ({ id: a.id, wert: a.ready, label: `${a.short} (${a.weight} %)`, kurz: a.short }))} />
+        <h3>Je Lernfeld</h3>
+        <RingRaster
+          groesse={60}
+          eintraege={FIELDS.filter((f) => fstats[f.id].total).map((f) => ({ id: f.id, wert: fstats[f.id].ready, label: `${fieldLabel(f)} ${f.title}`, kurz: fieldLabel(f) }))}
+        />
+        <h3>Verlauf bis zur Prüfung</h3>
+        <Verlauf
+          punkte={Object.entries(spielstand(data.settings, data.days).reifeTage || {})
+            .sort()
+            .slice(-60)
+            .map(([tag, wert]) => ({ tag, wert }))}
+          ziel={{ tag: examDay, wert: 0.85 }}
+          label="Prüfungsreife der letzten Tage mit Ziellinie bis zur Prüfung"
+        />
       </Card>
 
       <div className="grid2">
         <Card>
-          <h2>Letzte 14 Tage</h2>
-          <div className="hist" aria-label="Beantwortete Aufgaben je Tag">
+          <h2>Lerntage</h2>
+          <Kalender days={data.days} wochen={14} />
+          <div className="hist" aria-label="Beantwortete Aufgaben je Tag, letzte 14 Tage">
             {hist.map((h) => (
               <div key={h.k} title={`${h.k}: ${h.n}`}>
                 <i style={{ height: (h.n / maxN) * 100 + '%' }} />
@@ -225,10 +233,7 @@ function SettingsBox({ ctx, neu, mod }) {
           onChange={(e) => ctx.store.putSettings({ minuten: Math.max(5, Math.min(120, Number(e.target.value) || 20)) })}
         />
       </label>
-      <label className="check">
-        <input type="checkbox" id="set-antje" checked={!!s.antje} onChange={(e) => ctx.store.putSettings({ antje: e.target.checked })} />
-        <span>Antje-Modus: Walross Antje mit Sprüchen, Lerntagen am Stück und Punkten</span>
-      </label>
+      <AntjeSchalter ctx={ctx} />
       <label className="check">
         <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
         <span>Neue Aufgaben pro Tag automatisch ({neu.auto}), damit alles bis drei Wochen vor der Prüfung einmal dran war</span>
@@ -252,9 +257,8 @@ function SettingsBox({ ctx, neu, mod }) {
           <span>Anonym helfen, die Schwierigkeit der Aufgaben zu messen (Aufgaben-ID, richtig/falsch, Zeit, ohne Konto)</span>
         </label>
       )}
-      <button className="small" onClick={ctx.zeigeEinstieg}>
-        Einstufung wiederholen
-      </button>
+      <EinstufungKarte ctx={ctx} mod={mod} />
+      <LokaleKiEinstellung ctx={ctx} />
       <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
     </div>
   );
@@ -330,29 +334,71 @@ function AntjeKarte({ ctx }) {
         </div>
       </Card>
     );
-  if (!antjeAn(ctx)) return null;
-  const tage = serie(data.days);
-  const heute = data.days[localDay()] || {};
-  const woche = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    woche.push(punkte(data.days[localDay(d)]));
-  }
-  const anlass = !heute.n ? 'pause' : tage >= 2 ? 'streak' : 'start';
+  // Im Antje-Modus zeigt der Pfad Antje, Serie und XP.
+  return null;
+}
+
+// Großer Schalter für den Antje-Modus. XP, Serie und Meilensteine zählen auch ausgeschaltet weiter.
+export function AntjeSchalter({ ctx }) {
+  const an = !!ctx.data.settings.antje;
   return (
-    <Card className="antje-karte">
-      <Antje anlass={anlass} werte={{ n: tage, name: store.konto ? store.konto.name : '', thema: 'die Prüfung' }} />
-      <div className="antje-stand">
+    <div className={'antje-schalter' + (an ? ' an' : '')}>
+      <label className="check">
+        <input type="checkbox" role="switch" id="set-antje" checked={an} onChange={(e) => ctx.store.putSettings({ antje: e.target.checked })} />
         <span>
-          <b>{tage}</b> Lerntage am Stück
+          <b>Antje-Modus</b> {an ? 'an' : 'aus'}
+          <small className="muted">Lernpfad als Startseite, Walross Antje, XP, Combos und Lerntage am Stück. Punkte zählen auch ausgeschaltet weiter.</small>
         </span>
-        <span>
-          <b>{punkte(heute)}</b> Punkte heute
+      </label>
+    </div>
+  );
+}
+
+// Einstufungstest: jetzt wiederholen oder später daran erinnern
+export function EinstufungKarte({ ctx, mod }) {
+  const e = (mod && mod.einstieg) || {};
+  const setze = (extra) => ctx.store.putSettings({ modell: { ...mod, einstieg: { ...e, ...extra } } });
+  return (
+    <div className="einstufung-karte">
+      <b>Einstufungstest</b>
+      <small className="muted">
+        {e.uebersprungen ? 'Noch nicht gemacht.' : e.zeit ? `Zuletzt am ${new Date(e.zeit).toLocaleDateString('de-DE')} mit ${e.fragen || 0} Fragen.` : 'Noch nicht gemacht.'} Wiederholen setzt nur die
+        Startschätzung neu, dein Lernstand bleibt.
+      </small>
+      <div className="actions">
+        <button className="small" id="einstufung-jetzt" onClick={ctx.zeigeEinstieg}>
+          Jetzt wiederholen
+        </button>
+        {!e.spaeter && (
+          <button className="small" id="einstufung-spaeter" onClick={() => setze({ spaeter: true })}>
+            Später erinnern
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// Erinnerung an den Einstufungstest, wenn er auf später gelegt wurde
+export function EinstufungErinnerung({ ctx }) {
+  const mod = ctx.data.settings.modell || {};
+  const e = mod.einstieg || {};
+  if (!e.spaeter) return null;
+  return (
+    <Card className="einstufung-erinnerung">
+      <div className="row-flex">
+        <Compass size={20} />
+        <span className="grow">
+          <b>Einstufungstest steht noch aus.</b> Drei Minuten, dann passen die Aufgaben besser zu dir.
         </span>
-        <span>
-          <b>{woche.reduce((a, b) => a + b, 0)}</b> Punkte in 7 Tagen
-        </span>
+      </div>
+      <div className="actions">
+        <button className="primary small" onClick={ctx.zeigeEinstieg}>
+          Jetzt machen
+        </button>
+        <button className="small" onClick={() => ctx.store.putSettings({ modell: { ...mod, einstieg: { ...e, spaeter: false } } })}>
+          Nicht mehr erinnern
+        </button>
       </div>
     </Card>
   );

@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.6.0]
+
+- Antje-Modus 2.0: Lernpfad als Startseite (je Lernfeld Grundlagen je Thema, Praxis-Check, Meilenstein-Truhe und Boss-Level), Antje statt Logo oben, am PC eine Antje-Spalte rechts und beim Lernen links.
+- XP, Combos mit Multiplikator (×1,5 ab 3, ×2 ab 5, ×3 ab 10), Lerntage am Stück (ab 50 XP oder fertiger Tagesrunde) und Meilensteine (Prüfungsreife 50/80 % je Lernfeld, Serien, Combos). Zählt auch ohne Antje-Modus still mit.
+- Im Antje-Modus kommen falsche Aufgaben in derselben Runde wieder, bis sie sitzen (höchstens dreimal).
+- Große Antje-Dialoge mit Konfetti bei Serie und Meilensteinen.
+- Fortschritt als Ringe, Verlauf bis zur Prüfung und Lern-Kalender statt nur Zahlen und Balken.
+- Antje-Modus als großer Schalter in den Einstellungen, in der Einrichtung vorausgewählt. Einstufungstest: „Später“ mit Erinnerung, jederzeit wiederholbar.
+- Moodle-Links: Hochladen klappt auch mit älterem Server (dann erst einmal nur für dein Konto) und im Themen-Tab. Moodle ist eine eigene Quelle im Quellen-Filter.
+- Lexikon aus allen Aufgaben: Begriffe und Merkzettel je Thema, Filter nach Herkunft, „Üben“ direkt aus dem Eintrag.
+- Arbeitsblätter: Suche nach Stichwort (z. B. nur Hebel, nur Flaschenzug) mit Vorschlägen, aufbauend in Teil A bis D, online ausfüllen, ausfüllbares PDF, ausgefülltes PDF wieder einlesen oder Papier-Ergebnis nachtragen. Ergebnisse zählen ins Lernen.
+- Lokal prüfen: Freitext-Antworten auf dem Gerät mit der Musterlösung vergleichen (Schlüsselwörter sofort, optional Satz-Modell ca. 120 MB, am PC optional Mini-LLM für Feedback).
+
 ## [0.5.1]
 
 - Rechenaufgaben mit Zufallswerten haben jetzt mehrere Szenarien je Formel und werden auch umgekehrt gefragt (z. B. Leistung aus Strom, zulässige Leitungslänge, nötige Lichtstärke, Seilweg am Flaschenzug). Das Ergebnis wird direkt geprüft.

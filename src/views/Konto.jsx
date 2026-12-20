@@ -10,7 +10,8 @@ import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
 import { VersionCard } from './Update.jsx';
 import { mitStandard, istDynamisch, standardWerte, instanz, ziehe, leseDynamik, fremdePlatzhalter, rechneNeu } from '../dynamisch.js';
-import { useInhalt, speichereInhalt, pruefeMoodle, pruefeNachschlag } from '../inhalte.js';
+import { useInhalt, speichereInhalt, pruefeNachschlag } from '../inhalte.js';
+import { MoodleUpload } from './Moodle.jsx';
 
 // Konto und Verwaltung (nur im Server-Modus).
 export function Konto({ ctx }) {
@@ -27,7 +28,7 @@ export function Konto({ ctx }) {
       <GrafikKatalog store={store} onEdit={setEdit} />
       {admin && <Konten store={store} />}
       {admin && <Grundbestand store={store} />}
-      {admin && <MoodleVerwaltung store={store} />}
+      {admin && <MoodleVerwaltung ctx={ctx} />}
       {admin && <NachschlagVerwaltung store={store} />}
       {admin && <WebApp />}
       <VersionCard />
@@ -927,32 +928,11 @@ function Grundbestand({ store }) {
 }
 
 // Neue App-Version für die Web-App unter /lernen hochladen.
-function MoodleVerwaltung({ store }) {
-  const a = useAsync();
-  const m = useInhalt(store, 'moodle');
-  const zahl = (o) => Object.values(o || {}).reduce((n, l) => n + l.length, 0);
+function MoodleVerwaltung({ ctx }) {
   return (
     <Card>
       <h2>Moodle-Links</h2>
-      <p className="muted">
-        Die Links zu den Moodle-Kursen liegen nur auf dem Server, nicht im öffentlichen Repo. Format: JSON mit faecher (Fach-ID → Liste aus titel und url) und themen
-        (Thema → Liste). Fach-IDs: elektro, licht, medien, netzwerk, ton, montage, planorg, wirtschaft.
-      </p>
-      <p>{m ? `Gespeichert: ${zahl(m.faecher)} Links zu Fächern, ${zahl(m.themen)} zu Themen.` : 'Noch keine Links gespeichert.'}</p>
-      <input
-        type="file"
-        accept=".json,application/json"
-        onChange={(e) => {
-          const f = e.target.files[0];
-          e.target.value = '';
-          if (f)
-            a.run(
-              async () => speichereInhalt('moodle', pruefeMoodle(JSON.parse(await f.text()))),
-              () => 'Moodle-Links gespeichert.',
-            );
-        }}
-      />
-      <Status a={a} />
+      <MoodleUpload ctx={ctx} />
     </Card>
   );
 }

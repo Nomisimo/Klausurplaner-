@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore, useMemo, useEffect } from 'react';
-import { CalendarCheck, BookOpen, Dumbbell, ClipboardList, FolderUp, UserRound, Layers, BookMarked } from 'lucide-react';
+import { Route, CalendarCheck, BookOpen, Dumbbell, ClipboardList, FolderUp, UserRound, Layers, BookMarked } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
 import { activeItems } from './srs.js';
@@ -16,6 +16,8 @@ import { Konto } from './views/Konto.jsx';
 import { filterItems } from './importformat.js';
 import { UpdateBanner } from './views/Update.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
+import { PfadView } from './views/PfadView.jsx';
+import { AntjeKopf, AntjeSeiten } from './components/AntjeKopf.jsx';
 
 const TABS = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck, View: Today },
@@ -63,7 +65,7 @@ export function App({ store }) {
     allItems,
     examDay: data.settings.examDay || EXAM_DEFAULT,
     zeigeEinstieg: () => setEinstieg(true),
-    startSession: (title, list, more) => (list.length || more) && setSession({ title, items: list, more }),
+    startSession: (title, list, more, pfad) => (list.length || more) && setSession({ title, items: list, more, pfad }),
     go: (t) => {
       location.hash = t;
       setTab(t);
@@ -90,12 +92,16 @@ export function App({ store }) {
   const m = data.settings.modell;
   if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg ctx={ctx} onDone={() => setEinstieg(false)} />;
 
-  const Cur = (tab === 'konto' && store.mode === 'server' ? KONTO : TABS.find((t) => t.id === tab) || TABS[0]).View;
+  const antje = !!data.settings.antje;
+  const tabs = antje ? TABS.map((t) => (t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route, View: PfadView } : t)) : TABS;
+  const Cur = (tab === 'konto' && store.mode === 'server' ? KONTO : tabs.find((t) => t.id === tab) || tabs[0]).View;
   return (
-    <div className="app">
-      <header className="top">
-        <span className="logo">Prüfungsplaner</span>
-        <span className="sub">Fachkraft für Veranstaltungstechnik</span>
+    <div className={'app' + (antje ? ' antje-modus' : '')}>
+      {antje && <AntjeSeiten ctx={ctx} />}
+      <header className={'top' + (antje ? ' antje-top' : '')}>
+        {antje && <AntjeKopf ctx={ctx} />}
+        {!antje && <span className="logo">Prüfungsplaner</span>}
+        {!antje && <span className="sub">Fachkraft für Veranstaltungstechnik</span>}
         {store.mode === 'server' && (
           <button className={'konto-btn' + (tab === 'konto' ? ' on' : '')} onClick={() => ctx.go('konto')}>
             <UserRound size={18} /> <span>{store.konto ? store.konto.name : 'Konto'}</span>
@@ -108,7 +114,7 @@ export function App({ store }) {
         <Cur ctx={ctx} />
       </main>
       <nav className="tabs">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button key={t.id} className={t.id === tab ? 'on' : ''} onClick={() => ctx.go(t.id)}>
             <t.icon size={20} />
             <span>{t.label}</span>

@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, Play, Printer } from 'lucide-react';
-import { Arbeitsblatt } from './Arbeitsblatt.jsx';
+import { Arbeitsblatt, BlattEinlesen, Auswertung } from './Arbeitsblatt.jsx';
 import { FAECHER, fachById, themenImFach } from '../data/faecher.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { recall } from '../srs.js';
 import { Bar, pct, Card } from './ui.jsx';
-import { MoodleLinks } from './Moodle.jsx';
+import { MoodleLinks, MoodleUpload, useMoodle } from './Moodle.jsx';
 
 const sid = (it) => it.stateId || it.id;
 
@@ -44,14 +44,30 @@ export function themenRunde(items, data, n = 20) {
 
 export function Themen({ ctx }) {
   const [fach, setFach] = useState(null);
+  const moodle = useMoodle(ctx);
+  const [blatt, setBlatt] = useState(null);
+  const [eingelesen, setEingelesen] = useState(null);
   useEffect(() => {
     scrollTo(0, 0);
   }, [fach]);
+  if (eingelesen)
+    return (
+      <div className="arbeitsblatt-bg">
+        <Auswertung ctx={ctx} titel={eingelesen.titel} zeilen={eingelesen.zeilen} onClose={() => setEingelesen(null)} />
+      </div>
+    );
   if (fach) return <FachDetail ctx={ctx} fach={fachById[fach]} onBack={() => setFach(null)} />;
   return (
     <div className="stack-v">
       <h1 className="page">Themen</h1>
       <p className="muted">Nach Fächern sortiert wie die Kurse in Moodle. Ein Thema kann Aufgaben aus mehreren Lernfeldern haben.</p>
+      {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
+      <div className="actions blatt-aktionen">
+        <button id="blatt-stichwort" onClick={() => setBlatt({ titel: 'Eigene Auswahl', items: ctx.items })}>
+          <Printer size={18} /> Arbeitsblatt nach Stichwort
+        </button>
+        <BlattEinlesen ctx={ctx} onGelesen={(zeilen, titel) => setEingelesen({ zeilen, titel })} />
+      </div>
       <div className="fields">
         {FAECHER.map((f) => {
           const its = ctx.items.filter((it) => themenImFach(f.id, [it]).length);
@@ -68,6 +84,10 @@ export function Themen({ ctx }) {
           );
         })}
       </div>
+      <details className="moodle-laden">
+        <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
+        <MoodleUpload ctx={ctx} knapp />
+      </details>
     </div>
   );
 }
