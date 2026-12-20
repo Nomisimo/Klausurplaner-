@@ -159,6 +159,29 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     next();
   }
 
+  // Lokal prüfen: Schlüsselwörter, auf Wunsch Satz-Modell und Mini-LLM, alles im Gerät
+  async function lokalPruefen() {
+    setPhase('grading');
+    setErr('');
+    try {
+      const { bewerteLokal, feedbackLokal } = await import('../local-ai.js');
+      const s = store.data.settings;
+      const g = await bewerteLokal(answer, it, { modell: !!s.lokaleKi });
+      if (s.lokalesLlm) {
+        try {
+          const f = await feedbackLokal(answer, it, g.punkte);
+          if (f) g.begruendung = f + ' ' + g.begruendung;
+        } catch (e) {
+          /* ohne Feedback-Text */
+        }
+      }
+      setGrade(g);
+    } catch (e) {
+      setErr('Lokaler Abgleich ging nicht: ' + (e.message || e));
+    }
+    setPhase('shown');
+  }
+
   async function askClaude() {
     setPhase('grading');
     setErr('');
@@ -392,14 +415,19 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 <Sparkles size={18} /> Bewerten lassen
               </button>
             )}
-            <button className={it.type === 'card' || !hasAi ? 'primary' : ''} onClick={() => setPhase('shown')}>
+            {it.type === 'open' && (
+              <button className={hasAi ? '' : 'primary'} id="lokal-pruefen" onClick={lokalPruefen} disabled={!answer.trim()} title="Wird auf deinem Gerät mit der Musterlösung verglichen">
+                <Check size={18} /> Lokal prüfen
+              </button>
+            )}
+            <button className={it.type === 'card' ? 'primary' : ''} onClick={() => setPhase('shown')}>
               <Eye size={18} /> {it.type === 'card' ? 'Antwort zeigen' : 'Musterlösung zeigen'}
             </button>
           </div>
         )}
         {phase === 'grading' && (
           <p className="muted">
-            <Loader2 className="spin" size={18} /> Claude bewertet deine Antwort …
+            <Loader2 className="spin" size={18} /> Deine Antwort wird bewertet …
           </p>
         )}
 
@@ -409,7 +437,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             {grade && (
               <div className="grade">
                 <div className="pts">
-                  <b>{grade.punkte}</b>/10 Punkte
+                  <b>{grade.punkte}</b>/10 Punkte {grade.lokal && <small className="muted">(lokal geprüft{grade.lokal === 'modell' ? ', mit Sprachmodell' : ', Schlüsselwörter'})</small>}
                 </div>
                 <p>{grade.begruendung}</p>
                 {grade.fehlt.length > 0 && (

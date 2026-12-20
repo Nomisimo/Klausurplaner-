@@ -10,6 +10,7 @@ import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
 import { spielstand } from '../gamification.js';
+import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 
 export function Today({ ctx }) {
   const { data, items, examDay } = ctx;
@@ -257,6 +258,7 @@ function SettingsBox({ ctx, neu, mod }) {
         </label>
       )}
       <EinstufungKarte ctx={ctx} mod={mod} />
+      <LokaleKiEinstellung ctx={ctx} />
       <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
     </div>
   );

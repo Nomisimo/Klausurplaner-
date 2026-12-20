@@ -96,7 +96,9 @@ export function nachStufen(liste) {
 export function schluesselwoerter(a, max = 8) {
   const w = String(a || '').match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]{4,}/g) || [];
   const out = [];
-  for (const x of w) {
+  // Fachwörter bevorzugen: groß geschrieben, mit Ziffern/Großbuchstaben im Wort oder lang
+  const fach = (x) => /^[A-ZÄÖÜ]/.test(x) || /\d|[a-zäöü][A-Z]/.test(x) || x.length >= 10;
+  for (const x of [...w.filter(fach), ...w.filter((x) => !fach(x) && x.length >= 8)]) {
     const k = norm(x);
     if (STOPP.has(k) || out.some((o) => norm(o) === k)) continue;
     out.push(x);
