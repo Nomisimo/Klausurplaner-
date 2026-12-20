@@ -5,7 +5,7 @@ import { planeRunde } from '../auswahl.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
 import { spielstand, aktuelleSerie, heuteXp, TAGES_XP } from '../gamification.js';
 import { daysUntil, localDay } from '../srs.js';
-import { BILDER } from '../antje/bilder.js';
+import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
@@ -83,7 +83,7 @@ function Pfad({ ctx, ansicht, setAnsicht }) {
     <div className="stack-v pfad-seite">
       <AnsichtWahl ansicht={ansicht} setAnsicht={setAnsicht} />
       <div className="antje-kopf-karte">
-        <img className="antje-kopf-bild" src={heute.n ? BILDER.jubel : BILDER.kaffee} alt="" />
+        <AntjeFigur className="antje-kopf-bild" pose={heute.n ? 'richtig' : 'pause'} sprechen={1600} />
         <div className="antje-kopf-text">
           <p className="antje-blase gross">{gruss}</p>
           <div className="antje-werte">
@@ -146,7 +146,7 @@ function Pfad({ ctx, ansicht, setAnsicht }) {
                         </span>
                       </button>
                       <span className="knoten-titel">{k.titel}</span>
-                      {hier && <img className="antje-am-knoten" src={BILDER.neutral} alt="" />}
+                      {hier && <AntjeFigur className="antje-am-knoten" pose="neutral" abwechseln={false} />}
                     </li>
                   );
                 })}

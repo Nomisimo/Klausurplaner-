@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BILDER } from '../antje/bilder.js';
+import { AntjeFigur } from './AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
 import { localDay } from '../srs.js';
@@ -12,7 +12,7 @@ export function AntjeKopf({ ctx }) {
   const serie = aktuelleSerie(g);
   return (
     <div className="antje-kopf">
-      <img src={serie ? BILDER.rakete : BILDER.neutral} alt="" />
+      <AntjeFigur className="antje-kopf-figur" pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
       <div className="antje-kopf-name">
         <b>Antje</b>
         <small>Prüfungsplaner</small>
@@ -43,7 +43,7 @@ export function AntjeSeiten({ ctx }) {
     <aside className="antje-seite" aria-label="Antje">
       <div className="antje-seite-figur">
         <p className="antje-blase gross">{text}</p>
-        <img src={!heute.n ? BILDER.kaffee : xp >= TAGES_XP ? BILDER.pokal : BILDER.jubel} alt="" />
+        <AntjeFigur className="antje-seite-bild" pose={!heute.n ? 'pause' : xp >= TAGES_XP ? 'endeGut' : 'richtig'} sprechen={2000} data-text={text} />
       </div>
       <div className="antje-seite-ziel">
         <Ring wert={xp / TAGES_XP} groesse={110} dicke={12} farbe={xp >= TAGES_XP ? '#59cd90' : '#f2b632'} label={`${xp} von ${TAGES_XP} XP heute`}>

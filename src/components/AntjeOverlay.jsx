@@ -1,15 +1,15 @@
 import React, { useEffect, useMemo } from 'react';
-import { BILDER } from '../antje/bilder.js';
+import { AntjeFigur } from './AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 
 // Großer Antje-Dialog für besondere Momente: Serie, Meilenstein, Fehler, Lob.
 // art: idle | happy | streak | fail | milestone
 const ART = {
   idle: { pose: 'neutral', anlass: 'start' },
-  happy: { pose: 'jubel', anlass: 'richtig' },
-  streak: { pose: 'rakete', anlass: 'streak' },
-  fail: { pose: 'trost', anlass: 'falsch' },
-  milestone: { pose: 'pokal', anlass: 'meilenstein' },
+  happy: { pose: 'jubel', anlass: 'richtig', zustand: 'ist-froh' },
+  streak: { pose: 'streak', anlass: 'streak', zustand: 'ist-froh' },
+  fail: { pose: 'trost', anlass: 'falsch', zustand: 'ist-traurig' },
+  milestone: { pose: 'meilenstein', anlass: 'meilenstein', zustand: 'ist-froh' },
 };
 
 export function Konfetti({ n = 60 }) {
@@ -47,7 +47,7 @@ export function AntjeOverlay({ art = 'happy', text, meilensteine = [], serie, on
     <div className={'antje-overlay art-' + art} role="dialog" aria-modal="true" aria-label="Antje" onClick={onClose}>
       {feiern && <Konfetti />}
       <div className="antje-overlay-karte" onClick={(e) => e.stopPropagation()}>
-        <img className={'antje-gross pose-' + a.pose} src={BILDER[a.pose] || BILDER.neutral} alt="" />
+        <AntjeFigur className={'antje-gross pose-' + a.pose} pose={a.pose} zustand={a.zustand} sprechen={1800} />
         {art === 'milestone' && <div className="truhe" aria-hidden="true">🎁</div>}
         {art === 'streak' && (
           <div className="serie-gross">

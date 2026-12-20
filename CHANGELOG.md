@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.1]
+
+- Antje nachgezeichnet nach den Vorlagen: Paket antje-svg 3.1 mit 176 Motiven (Antje, Antje mit Fisch, Fisch allein). Die 106 Motive, die die App für ihre Anlässe nutzt, sind eingebaut, gepackt und werden erst beim Zeigen entpackt.
+- Antje blinzelt, schnuppert und bewegt beim Sprechen den Mund; je nach Anlass freut sie sich, ist traurig oder staunt. Dampf, Regen, Licht und Uhrzeiger bewegen sich. Mit „Bewegung reduzieren“ steht alles still.
+- Hell und dunkel: im Dunkelmodus bekommt die Figur einen hellen Rand.
+- Mehr Abwechslung: je Anlass mehrere passende Motive.
+- Neues Skript `scripts/antje-import.mjs` übernimmt künftige Pakete (`--alle` nimmt alle Motive auf).
+
 ## [0.6.0]
 
 - Antje-Modus 2.0: Lernpfad als Startseite (je Lernfeld Grundlagen je Thema, Praxis-Check, Meilenstein-Truhe und Boss-Level), Antje statt Logo oben, am PC eine Antje-Spalte rechts und beim Lernen links.
