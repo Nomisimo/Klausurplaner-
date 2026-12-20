@@ -2,6 +2,7 @@
 
 ## [0.7.0]
 
+- Aufgabenkatalog (Konto): Filter nach Sterne-Bewertung (schlecht bewertet, gemeldet, unbewertet usw., schlechteste zuerst) und „Feedback exportieren“ als JSON mit Sternen, Meldungen und einem Hinweis zum Überarbeiten. Überarbeitete Aufgaben mit gleicher id lassen sich wieder importieren und werden aktualisiert.
 - Handy zuerst: Unten eine schwebende Tab-Leiste aus Glas wie in iOS mit fünf Zielen (Heute oder Pfad, Lernen, Üben, Klausur, Profil). Themen, Lernfelder und Lexikon liegen unter „Lernen“ mit Segmentschalter.
 - Kopf aus Glas mit Platz für die Statusleiste, die iOS oben unscharf überblendet. Als Web-App vom Startbildschirm läuft die App bis unter die Statusleiste.
 - Profil: Serie, XP, Level und Wochenstreifen. Dort liegen jetzt Statistik, Einstellungen, Material und Import (Lernzettel, Aufgaben-Dateien, Moodle-Links, ausgefüllte PDFs, Formelsammlung) und das Konto. Material ist keine eigene Seite mehr unten.
