@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X, Compass } from 'lucide-react';
+import { Play, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { Antje, antjeAn } from './Antje.jsx';
 import { makeEndless } from '../endless.js';
@@ -14,72 +14,25 @@ import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 
 export function Today({ ctx }) {
   const { data, items, examDay } = ctx;
-  const [showSettings, setShowSettings] = useState(false);
   const days = daysUntil(examDay);
   const onTheGo = !!data.settings.onTheGo;
   const max = Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2));
   const plan = planeRunde(items, data, { examDay, max, noCalc: onTheGo });
-  const neu = neuProTag(items, data, examDay);
-  const tipps = empfehlungen(items, data).slice(0, 3);
-  const komp = kompetenzen(data);
-  const mod = modellAus(data.settings);
-  const fstats = fieldStats(items, data);
-  const areas = areaStats(fstats);
+  const tipps = empfehlungen(items, data).slice(0, 2);
   const today = data.days[localDay()] || {};
+  const examDate = parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
-  // Letzte 14 Tage
-  const hist = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const k = localDay(d);
-    hist.push({ k, n: (data.days[k] || {}).n || 0 });
-  }
-  const maxN = Math.max(10, ...hist.map((h) => h.n));
-  const examDate = parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
-  const weakest = FIELDS.filter((f) => fstats[f.id].seen > 0)
-    .sort((a, b) => fstats[a.id].ready - fstats[b.id].ready)
-    .slice(0, 3);
-
-  const korrigiert = data.settings.korrigiert || [];
-
+  // Am Handy passt die Startseite auf einen Bildschirm: Countdown, Tagesrunde, zwei Tipps.
+  // Statistik und Einstellungen liegen im Profil.
   return (
-    <div className="stack-v">
-      {korrigiert.length > 0 && (
-        <div className="modal-bg">
-          <div className="modal" role="dialog" aria-labelledby="korr-h">
-            <h2 id="korr-h">
-              {korrigiert.length === 1 ? 'Eine Aufgabe wurde korrigiert' : `${korrigiert.length} Aufgaben wurden korrigiert`}
-            </h2>
-            <p className="muted">Dein Lernstand dazu fängt wieder bei 0 an, damit du die richtige Fassung lernst.</p>
-            <ul>
-              {korrigiert.map((k, i) => (
-                <li key={i}>
-                  <b>{k.q}</b>
-                  {k.notiz && <div className="muted">{k.notiz}</div>}
-                  <small className="muted">
-                    {k.von ? k.von + ', ' : ''}
-                    {new Date(k.zeit).toLocaleDateString('de-DE')}
-                  </small>
-                </li>
-              ))}
-            </ul>
-            <button className="primary" autoFocus onClick={() => ctx.store.putSettings({ korrigiert: [] })}>
-              Verstanden
-            </button>
-          </div>
-        </div>
-      )}
+    <div className="stack-v heute">
+      <KorrekturHinweis ctx={ctx} />
       <EinstufungErinnerung ctx={ctx} />
       <Card className="hero">
         <div className="count">
           <b>{days > 0 ? days : 0}</b>
-          <span>Tage bis zur schriftlichen Prüfung am {examDate}</span>
+          <span>Tage bis zur Prüfung am {examDate}</span>
         </div>
-        <button className="icon-btn" aria-label="Einstellungen" onClick={() => setShowSettings((v) => !v)}>
-          <Settings size={20} />
-        </button>
-        {showSettings && <SettingsBox ctx={ctx} neu={neu} mod={mod} />}
         <div className="round">
           <div>
             <h2>Heutige Runde</h2>
@@ -88,18 +41,7 @@ export function Today({ ctx }) {
                 ? `${plan.round.length} Aufgaben: ${Math.min(plan.dueCount, plan.round.length - plan.newCount)} Wiederholungen, ${plan.newCount} neue`
                 : 'Für heute ist alles erledigt. Mit „Einfach lernen“ geht es trotzdem weiter.'}
             </p>
-            <label className="check go">
-              <input type="checkbox" id="go" checked={onTheGo} onChange={(e) => ctx.store.putSettings({ onTheGo: e.target.checked })} />
-              <span>
-                <TrainFront size={16} /> Unterwegs: nur Wissensfragen, keine Rechenaufgaben
-              </span>
-            </label>
             {today.n ? <p className="muted">Heute schon {today.n} beantwortet, {today.ok || 0} richtig.</p> : null}
-            <p className="muted plan">
-              {neu.offen
-                ? `Noch ${neu.offen} Aufgaben nie gesehen. Mit ${neu.anzahl} neuen pro Tag ${neu.anzahl >= neu.auto ? 'hast du alle bis ' + neu.zielTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ' einmal gesehen' : 'reicht es nicht bis ' + neu.zielTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ' (nötig: ' + neu.auto + ')'}, danach nur noch Wiederholung.`
-                : 'Alle Aufgaben hast du schon gesehen. Jetzt zählt Wiederholen.'}
-            </p>
           </div>
           <div className="round-btns">
             <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
@@ -109,54 +51,125 @@ export function Today({ ctx }) {
               <Endless size={20} /> Einfach lernen
             </button>
           </div>
+          <UnterwegsSchalter ctx={ctx} />
         </div>
       </Card>
 
       <AntjeKarte ctx={ctx} />
-      <Markiert ctx={ctx} />
+      <MarkiertZeile ctx={ctx} />
 
-      {(tipps.length > 0 || Object.keys(mod.theta).length > 0) && (
-        <Card>
+      {tipps.length > 0 && (
+        <Card className="tipps">
           <h2>
-            <Compass size={18} /> Empfehlungen
+            <Compass size={18} /> Als Nächstes
           </h2>
-          {tipps.length ? (
-            <ul className="plain empf">
-              {tipps.map((t) => (
-                <li key={t.art + t.lf + t.topic}>
-                  <div>
-                    <b>{t.text}</b>
-                    <small className="muted">{t.info}</small>
-                  </div>
-                  <button
-                    className="small"
-                    onClick={() => {
-                      const list = items.filter((it) => it.lf === t.lf && it.topic === t.topic);
-                      ctx.startSession(t.topic, naechsterBlock(list, data, { groesse: 10 }));
-                    }}
-                  >
-                    <Play size={16} /> Üben
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">Gerade nichts Dringendes. Die Tagesrunde passt sich deinem Stand an.</p>
-          )}
-          <h3>Dein Stand je Lernfeld</h3>
-          <p className="muted">Chance auf eine mittelschwere Prüfungsaufgabe, aus deinen Antworten geschätzt.</p>
-          <div className="rows">
-            {komp.map((k) => (
-              <div className="row" key={k.id}>
-                <span className="lbl">{fieldLabel(FIELDS.find((f) => f.id === k.id))}</span>
-                <Bar value={k.niveau} />
-                <span className="num">{pct(k.niveau)}</span>
-              </div>
+          <ul className="plain empf">
+            {tipps.map((t) => (
+              <li key={t.art + t.lf + t.topic}>
+                <div>
+                  <b>{t.text}</b>
+                  <small className="muted">{t.info}</small>
+                </div>
+                <button
+                  className="small"
+                  onClick={() => {
+                    const list = items.filter((it) => it.lf === t.lf && it.topic === t.topic);
+                    ctx.startSession(t.topic, naechsterBlock(list, data, { groesse: 10 }));
+                  }}
+                >
+                  <Play size={16} /> Üben
+                </button>
+              </li>
             ))}
-          </div>
+          </ul>
         </Card>
       )}
+      <button className="link mehr-link" onClick={() => ctx.go('statistik')}>
+        Statistik und Prüfungsreife <ChevronRight size={16} />
+      </button>
+    </div>
+  );
+}
 
+// Schalter „Unterwegs“: nur Wissensfragen, keine Rechenaufgaben
+export function UnterwegsSchalter({ ctx }) {
+  const an = !!ctx.data.settings.onTheGo;
+  return (
+    <label className="schalter-zeile">
+      <span>
+        <TrainFront size={16} /> Unterwegs: ohne Rechenaufgaben
+      </span>
+      <input type="checkbox" className="ios-schalter" role="switch" id="go" checked={an} onChange={(e) => ctx.store.putSettings({ onTheGo: e.target.checked })} />
+    </label>
+  );
+}
+
+// Hinweis, wenn Aufgaben zentral korrigiert wurden
+export function KorrekturHinweis({ ctx }) {
+  const korrigiert = ctx.data.settings.korrigiert || [];
+  if (!korrigiert.length) return null;
+  return (
+    <div className="modal-bg">
+      <div className="modal" role="dialog" aria-labelledby="korr-h">
+        <h2 id="korr-h">{korrigiert.length === 1 ? 'Eine Aufgabe wurde korrigiert' : `${korrigiert.length} Aufgaben wurden korrigiert`}</h2>
+        <p className="muted">Dein Lernstand dazu fängt wieder bei 0 an, damit du die richtige Fassung lernst.</p>
+        <ul>
+          {korrigiert.map((k, i) => (
+            <li key={i}>
+              <b>{k.q}</b>
+              {k.notiz && <div className="muted">{k.notiz}</div>}
+              <small className="muted">
+                {k.von ? k.von + ', ' : ''}
+                {new Date(k.zeit).toLocaleDateString('de-DE')}
+              </small>
+            </li>
+          ))}
+        </ul>
+        <button className="primary" autoFocus onClick={() => ctx.store.putSettings({ korrigiert: [] })}>
+          Verstanden
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Eine Zeile auf der Startseite statt der ganzen Liste
+function MarkiertZeile({ ctx }) {
+  const { data, items } = ctx;
+  const marked = items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert);
+  if (!marked.length) return null;
+  return (
+    <div className="zeile-karte">
+      <Bookmark size={18} />
+      <button className="grow link-zeile" onClick={() => ctx.go('markiert')}>
+        <b>{marked.length} markiert</b> <small className="muted">ansehen</small>
+      </button>
+      <button className="small primary" onClick={() => ctx.startSession('Markierte Aufgaben', [...marked].sort(() => Math.random() - 0.5))}>
+        <Play size={14} /> Lernen
+      </button>
+    </div>
+  );
+}
+
+// Statistik im Profil: Stand je Lernfeld, Prüfungsreife, Verlauf, Lerntage
+export function Statistik({ ctx }) {
+  const { data, items, examDay } = ctx;
+  const komp = kompetenzen(data);
+  const fstats = fieldStats(items, data);
+  const areas = areaStats(fstats);
+  const hist = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const k = localDay(d);
+    hist.push({ k, n: (data.days[k] || {}).n || 0 });
+  }
+  const maxN = Math.max(10, ...hist.map((h) => h.n));
+  const weakest = FIELDS.filter((f) => fstats[f.id].seen > 0)
+    .sort((a, b) => fstats[a.id].ready - fstats[b.id].ready)
+    .slice(0, 3);
+  return (
+    <>
       <Card>
         <h2>Prüfungsreife</h2>
         <p className="muted">Anteil des Stoffs, den du gerade sicher abrufen kannst. Energieversorgung muss allein bestanden werden und kommt deshalb öfter dran.</p>
@@ -176,7 +189,21 @@ export function Today({ ctx }) {
           label="Prüfungsreife der letzten Tage mit Ziellinie bis zur Prüfung"
         />
       </Card>
-
+      {komp.length > 0 && (
+        <Card>
+          <h2>Dein Stand je Lernfeld</h2>
+          <p className="muted">Chance auf eine mittelschwere Prüfungsaufgabe, aus deinen Antworten geschätzt.</p>
+          <div className="rows">
+            {komp.map((k) => (
+              <div className="row" key={k.id}>
+                <span className="lbl">{fieldLabel(FIELDS.find((f) => f.id === k.id))}</span>
+                <Bar value={k.niveau} />
+                <span className="num">{pct(k.niveau)}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
       <div className="grid2">
         <Card>
           <h2>Lerntage</h2>
@@ -204,20 +231,21 @@ export function Today({ ctx }) {
           )}
         </Card>
       </div>
-
-      {ctx.store.mode === 'local' && (
-        <Card className="warn">
-          <AlertTriangle size={18} /> Dein Stand liegt nur in diesem Browser. Öffne die App als Claude-Seite, damit Handy und PC denselben Stand haben.
-        </Card>
-      )}
-    </div>
+    </>
   );
+}
+
+// Einstellungen im Profil
+export function Einstellungen({ ctx }) {
+  const neu = neuProTag(ctx.items, ctx.data, ctx.examDay);
+  const mod = modellAus(ctx.data.settings);
+  return <SettingsBox ctx={ctx} neu={neu} mod={mod} />;
 }
 
 function SettingsBox({ ctx, neu, mod }) {
   const s = ctx.data.settings;
   return (
-    <div className="settings">
+    <div className="card einstellungen">
       <label>
         Prüfungstag
         <input type="date" id="set-exam" value={ctx.examDay} onChange={(e) => e.target.value && ctx.store.putSettings({ examDay: e.target.value })} />
@@ -234,6 +262,11 @@ function SettingsBox({ ctx, neu, mod }) {
         />
       </label>
       <AntjeSchalter ctx={ctx} />
+      <UnterwegsSchalter ctx={ctx} />
+      <label className="schalter-zeile">
+        <span>Töne und Vibration beim Antworten</span>
+        <input type="checkbox" className="ios-schalter" role="switch" id="set-toene" checked={s.toene !== false} onChange={(e) => ctx.store.putSettings({ toene: e.target.checked })} />
+      </label>
       <label className="check">
         <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
         <span>Neue Aufgaben pro Tag automatisch ({neu.auto}), damit alles bis drei Wochen vor der Prüfung einmal dran war</span>
@@ -265,7 +298,7 @@ function SettingsBox({ ctx, neu, mod }) {
 }
 
 // Markierte Aufgaben, nach Thema sortiert
-function Markiert({ ctx }) {
+export function Markiert({ ctx }) {
   const { data, items, store } = ctx;
   const sid = (it) => it.stateId || it.id;
   const marked = items.filter((it) => (data.state[sid(it)] || {}).markiert);

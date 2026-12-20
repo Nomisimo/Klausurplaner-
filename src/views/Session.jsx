@@ -15,7 +15,10 @@ import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
-import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
+import { AntjeOverlay, Hochzaehlen } from '../components/AntjeOverlay.jsx';
+import { AntjeFigur } from '../components/AntjeFigur.jsx';
+import { spruch } from '../antje/sprueche.js';
+import { klang } from '../klang.js';
 import { vielleichtUmformulieren } from '../umformulieren.js';
 import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
@@ -76,6 +79,18 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   useEffect(() => {
     if (phase !== 'ask' && beantwortet.current === null) beantwortet.current = Date.now();
   }, [phase]);
+
+  // Leisten unten messen, damit der Inhalt darüber frei scrollt
+  const fussRef = useRef(null);
+  const [fussH, setFussH] = useState(0);
+  useEffect(() => {
+    const el = fussRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return setFussH(el ? el.offsetHeight : 0);
+    const ro = new ResizeObserver(() => setFussH(el.offsetHeight));
+    ro.observe(el);
+    setFussH(el.offsetHeight);
+    return () => ro.disconnect();
+  }, [phase, idx, it && it.type]);
 
   // Endlos-Modus: rechtzeitig Nachschub holen.
   useEffect(() => {
@@ -149,6 +164,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     // Spielstand zählt immer mit, angezeigt wird er nur im Antje-Modus
     const sp = antwort(spielstand(store.data.settings, store.data.days), { rating: r, punkte: grade ? grade.punkte : undefined });
     store.putSettings({ gamification: sp.g });
+    if ([3, 5, 10, 15, 20, 25].includes(sp.combo)) klang('combo', store.data.settings);
     setSpiel((x) => ({ ...x, xp: x.xp + sp.xp, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
     // Falsch: im Antje-Modus kommt die Aufgabe wieder, bis sie sitzt (höchstens dreimal), sonst einmal
     const schon = requeued.current.get(it.id) || 0;
@@ -275,6 +291,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
 
   const antje = antjeAn(ctx);
+  const urteil = phase === 'shown' ? urteilVon({ it, picked, check, beschr, grade }) : null;
   const wiederholt = (requeued.current.get(it.id) || 0) > 0 && results.some((r) => r.id === it.id);
   const seitenAnlass =
     phase === 'shown' ? antjeAnlass({ it, picked, check, beschr, grade }) : wiederholt ? 'wieder' : [3, 5, 10, 15, 20, 25].includes(spiel.combo) ? 'combo' : idx === 0 ? 'start' : null;
@@ -315,7 +332,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         )}
       </header>
 
-      <div className="s-body">
+      <div className="s-body rein" key={idx} style={{ paddingBottom: fussH + 24 }}>
         <div className="ctx">
           <span className="ctx-lf">
             {fieldLabel(field)} · {field.title}
@@ -343,7 +360,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <p className="pre">{it.kontext}</p>
           </div>
         )}
-        {antjeAn(ctx) && idx === 0 && phase === 'ask' && <Antje klein anlass="start" werte={{ name: store.konto ? store.konto.name : '', thema: it.topic }} />}
+        {antje && phase === 'ask' && (idx === 0 || seitenAnlass === 'combo' || seitenAnlass === 'wieder') && (
+          <Antje klein anlass={idx === 0 ? 'start' : seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} />
+        )}
         <h1 className="q">{it.q}</h1>
         <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
         {it.type === 'beschriften' && (
@@ -386,7 +405,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         )}
 
         {erg && (
-          <form className="ergebnis" onSubmit={pruefen}>
+          <form className="ergebnis" id="erg-form" onSubmit={pruefen}>
             <label htmlFor="erg-in">
               Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
               {erg.einheit ? ` in ${erg.einheit}` : ''}
@@ -401,32 +420,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 disabled={phase !== 'ask'}
                 onChange={(e) => setEingabe(e.target.value)}
               />
-              {phase === 'ask' && (
-                <button className="primary" disabled={!eingabe.trim()}>
-                  <Check size={18} /> Prüfen
-                </button>
-              )}
             </div>
           </form>
         )}
 
-        {phase === 'ask' && it.type !== 'mc' && it.type !== 'beschriften' && (
-          <div className="actions">
-            {it.type === 'open' && hasAi && (
-              <button className="primary" onClick={askClaude} disabled={!answer.trim()}>
-                <Sparkles size={18} /> Bewerten lassen
-              </button>
-            )}
-            {it.type === 'open' && (
-              <button className={hasAi ? '' : 'primary'} id="lokal-pruefen" onClick={lokalPruefen} disabled={!answer.trim()} title="Wird auf deinem Gerät mit der Musterlösung verglichen">
-                <Check size={18} /> Lokal prüfen
-              </button>
-            )}
-            <button className={it.type === 'card' ? 'primary' : ''} onClick={() => setPhase('shown')}>
-              <Eye size={18} /> {it.type === 'card' ? 'Antwort zeigen' : 'Musterlösung zeigen'}
-            </button>
-          </div>
-        )}
         {phase === 'grading' && (
           <p className="muted">
             <Loader2 className="spin" size={18} /> Deine Antwort wird bewertet …
@@ -452,18 +449,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 {grade.ursache && <p className="cause">Fehlerursache: {CAUSES[grade.ursache]}</p>}
               </div>
             )}
-            {beschr && (
-              <p className={beschr.richtig === beschr.gesamt ? 'okmsg' : 'error'}>
-                {beschr.richtig === beschr.gesamt ? 'Alles richtig beschriftet.' : `${beschr.richtig} von ${beschr.gesamt} richtig.`}
+            {check && !check.ok && (
+              <p className="error">
+                Richtig ist {zeigeErgebnis(erg)}. {check.hinweis}
               </p>
             )}
-            {picked && <p className={picked === it.a ? 'okmsg' : 'error'}>{picked === it.a ? 'Richtig.' : 'Leider falsch.'}</p>}
-            {check && (
-              <p className={check.ok ? 'okmsg' : 'error'}>
-                {check.ok ? 'Richtig gerechnet.' : `Leider falsch. Richtig ist ${zeigeErgebnis(erg)}.`} {check.hinweis}
-              </p>
-            )}
-            {antjeAn(ctx) && <Antje klein anlass={antjeAnlass({ it, picked, check, beschr, grade })} />}
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{it.a}</p>
@@ -506,15 +496,6 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               <Herkunft it={it} srcName={srcName} page={formula && page} />
             </div>
             {it.server && <Stars it={it} mine={store.meineSterne[it.id] || 0} onRate={(n) => store.bewerten(it.id, n).catch((e) => setErr(e.message))} />}
-            <p className="rate-cap">Wie gut wusstest du es? Darunter steht, wann die Aufgabe wiederkommt.</p>
-            <div className="rate">
-              {RATINGS.map((x) => (
-                <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>
-                  <b>{x.label}</b>
-                  <small>{fmtInterval(iv[x.r])}</small>
-                </button>
-              ))}
-            </div>
           </>
         )}
 
@@ -525,8 +506,96 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           <FlagBox item={roh} mode={!it.server ? 'local' : store.darfAendern(it) ? 'central' : 'report'} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />
         )}
       </div>
+
+      {phase === 'shown' ? (
+        <Feedback key={'f' + idx} fussRef={fussRef} urteil={urteil} it={it} picked={picked} check={check} beschr={beschr} grade={grade} antje={antje} settings={store.data.settings}>
+          <div className="rate">
+            {RATINGS.map((x) => (
+              <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>
+                <b>{x.label}</b>
+                <small>{fmtInterval(iv[x.r])}</small>
+              </button>
+            ))}
+          </div>
+        </Feedback>
+      ) : (
+        it.type !== 'mc' &&
+        it.type !== 'beschriften' &&
+        phase === 'ask' && (
+          <div className="s-fuss" ref={fussRef}>
+            <div className="s-fuss-innen">
+              {erg && (
+                <button className="primary big" form="erg-form" disabled={!eingabe.trim()}>
+                  <Check size={18} /> Prüfen
+                </button>
+              )}
+              {it.type === 'open' && hasAi && (
+                <button className="primary big" onClick={askClaude} disabled={!answer.trim()}>
+                  <Sparkles size={18} /> Bewerten lassen
+                </button>
+              )}
+              {it.type === 'open' && (
+                <button className={'big' + (hasAi ? '' : ' primary')} id="lokal-pruefen" onClick={lokalPruefen} disabled={!answer.trim()} title="Wird auf deinem Gerät mit der Musterlösung verglichen">
+                  <Check size={18} /> Lokal prüfen
+                </button>
+              )}
+              <button className={'big' + (it.type === 'card' && !erg ? ' primary' : '')} onClick={() => setPhase('shown')}>
+                <Eye size={18} /> {it.type === 'card' ? (erg ? 'Lösung zeigen' : 'Antwort zeigen') : 'Musterlösung'}
+              </button>
+            </div>
+          </div>
+        )
+      )}
     </div>
   );
+}
+
+const URTEIL_TEXT = { richtig: 'Richtig!', teilweise: 'Fast!', falsch: 'Leider falsch', offen: 'Wie gut wusstest du es?' };
+
+// Leiste unten nach der Antwort, wie bei Duolingo: grün oder rot, Antje sagt was dazu, darunter die Bewertung.
+function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, fussRef, children }) {
+  const anlass = antjeAnlass({ it, picked, check, beschr, grade });
+  const text = useMemo(() => spruch(anlass), [anlass]);
+  useEffect(() => {
+    if (urteil === 'richtig' || urteil === 'falsch') klang(urteil, settings);
+  }, []);
+  const zusatz =
+    beschr && urteil !== 'richtig'
+      ? `${beschr.richtig} von ${beschr.gesamt} richtig beschriftet.`
+      : grade
+        ? `${grade.punkte} von 10 Punkten.`
+        : urteil === 'offen'
+          ? 'Darunter steht, wann die Aufgabe wiederkommt.'
+          : '';
+  return (
+    <div className={'s-feedback u-' + urteil} ref={fussRef} role="status">
+      <div className="s-fuss-innen">
+        <div className="feedback-kopf">
+          {antje ? (
+            <AntjeFigur className="feedback-antje" pose={anlass} zustand={urteil === 'richtig' ? 'ist-froh' : urteil === 'falsch' ? 'ist-traurig' : 'ist-staunend'} sprechen={1400} />
+          ) : (
+            <span className="feedback-zeichen" aria-hidden="true">
+              {urteil === 'richtig' ? '✓' : urteil === 'falsch' ? '✕' : urteil === 'teilweise' ? '~' : '?'}
+            </span>
+          )}
+          <div className="feedback-text">
+            <b>{URTEIL_TEXT[urteil]}</b>
+            {antje ? <span>{text}</span> : null}
+            {zusatz && <small>{zusatz}</small>}
+          </div>
+        </div>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+function urteilVon({ it, picked, check, beschr, grade }) {
+  if (picked) return picked === it.a ? 'richtig' : 'falsch';
+  if (check) return check.ok ? 'richtig' : 'falsch';
+  if (beschr) return beschr.richtig === beschr.gesamt ? 'richtig' : beschr.richtig > 0 ? 'teilweise' : 'falsch';
+  if (grade) return grade.punkte >= 7 ? 'richtig' : grade.punkte >= 4 ? 'teilweise' : 'falsch';
+  return 'offen';
 }
 
 // Sterne für die Qualität der Frage, freiwillig. Gleicher Stern noch einmal nimmt die Bewertung zurück.
@@ -652,28 +721,41 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     store.putSettings({ gamification: m.g });
     setPfadErgebnis(pfad && pfad.knoten ? { geschafft: !!pfadNeu, richtig: richtigErst, gesamt: erste.size, art: pfad.art } : null);
     const gefeiert = [...(pfadNeu && pfadNeu.art === 'boss' ? [{ id: 'boss', titel: `${title} besiegt`, xp: 100 }] : []), ...m.neu];
-    if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak });
+    if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak, g: m.g });
+    else klang('fertig', store.data.settings);
   }, []);
   const causes = {};
   for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
   return (
     <div className="session">
-      <div className="s-body center">
-        <h1>{title} fertig</h1>
-        <p className="big-num">
-          {ok} von {results.length} gewusst
-        </p>
-        {antje && results.length > 0 && <Antje anlass={ok / results.length >= 0.8 ? 'endeGut' : ok / results.length >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: results.length }} />}
-        {antje && results.length > 0 && (
-          <div className="runde-xp">
-            <span>
-              <b>+{spiel.xp}</b> XP
-            </span>
-            <span>
-              <b>{spiel.bestCombo}</b> beste Combo
-            </span>
+      <div className="s-body center ende">
+        {antje && results.length > 0 ? (
+          <Antje anlass={ok / results.length >= 0.8 ? 'endeGut' : ok / results.length >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: results.length }} />
+        ) : null}
+        <h1 className="ende-titel">{title} geschafft!</h1>
+        {results.length > 0 && (
+          <div className="ende-kacheln">
+            <div className="ende-kachel gold" style={{ '--v': '0.15s' }}>
+              <small>XP</small>
+              <b>
+                +<Hochzaehlen bis={spiel.xp} />
+              </b>
+            </div>
+            <div className={'ende-kachel ' + (ok / results.length >= 0.8 ? 'gruen' : 'blau')} style={{ '--v': '0.3s' }}>
+              <small>Gewusst</small>
+              <b>
+                <Hochzaehlen bis={Math.round((ok / results.length) * 100)} /> %
+              </b>
+            </div>
+            <div className="ende-kachel rot" style={{ '--v': '0.45s' }}>
+              <small>Beste Combo</small>
+              <b>🔥 {spiel.bestCombo}</b>
+            </div>
           </div>
         )}
+        <p className="muted">
+          {ok} von {results.length} gewusst.
+        </p>
         {pfadErgebnis && (
           <p className={pfadErgebnis.geschafft ? 'okmsg pfad-ergebnis' : 'error pfad-ergebnis'}>
             {pfadErgebnis.geschafft
@@ -695,9 +777,13 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
           </div>
         )}
         <p className="muted">Was du nicht wusstest, kommt bald wieder. Alle Wiederholungen liegen vor dem Prüfungstag.</p>
-        <button className="primary big" onClick={onClose}>
-          Zurück
-        </button>
+        <div className="s-fuss fest">
+          <div className="s-fuss-innen">
+            <button className="primary big" onClick={onClose}>
+              Weiter
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   );

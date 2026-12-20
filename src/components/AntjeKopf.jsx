@@ -2,31 +2,59 @@ import React, { useMemo } from 'react';
 import { AntjeFigur } from './AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
-import { localDay } from '../srs.js';
+import { localDay, daysUntil } from '../srs.js';
+import { EXAM_DEFAULT } from '../data/curriculum.js';
 import { Ring, Kalender } from './Fortschritt.jsx';
 
-// Antje statt des roten Logos oben: Bild, Serie, XP und Level.
+// Antje statt des roten Logos oben: Bild, Serie, XP und Level. Am Handy nur Figur und Chips.
 export function AntjeKopf({ ctx }) {
   const g = spielstand(ctx.data.settings, ctx.data.days);
   const l = level(g.xp);
   const serie = aktuelleSerie(g);
+  const xp = heuteXp(g);
   return (
     <div className="antje-kopf">
-      <AntjeFigur className="antje-kopf-figur" pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
+      <button className="kopf-figur-btn" aria-label="Profil" onClick={() => ctx.go('profil')}>
+        <AntjeFigur className="antje-kopf-figur" pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
+      </button>
       <div className="antje-kopf-name">
         <b>Antje</b>
         <small>Prüfungsplaner</small>
       </div>
       <div className="antje-kopf-chips">
-        <span className={'chip serie' + (serie ? ' an' : '')} title="Lerntage am Stück">
-          🔥 {serie}
+        <span className={'chip serie' + (serie ? ' an' : '') + (xp >= TAGES_XP ? ' heute' : '')} title="Lerntage am Stück">
+          <span className="flamme">🔥</span> {serie}
         </span>
-        <span className="chip" title="XP gesamt">
+        <span className="chip xp" title={`${xp} von ${TAGES_XP} XP heute`}>
           ⭐ {g.xp.toLocaleString('de-DE')}
         </span>
         <span className="chip level" title={`Level ${l.level}, noch ${l.rest} XP`}>
-          <Ring wert={l.anteil} groesse={22} dicke={4} farbe="#a77de8" label={`Level ${l.level}`} /> {l.level}
+          <Ring wert={l.anteil} groesse={20} dicke={4} farbe="#a77de8" label={`Level ${l.level}`} />
+          <span>{l.level}</span>
         </span>
+      </div>
+    </div>
+  );
+}
+
+// Kopf ohne Antje: Name links, rechts Tage bis zur Prüfung und Lerntage am Stück
+export function KopfOhneAntje({ ctx }) {
+  const g = spielstand(ctx.data.settings, ctx.data.days);
+  const serie = aktuelleSerie(g);
+  const tage = Math.max(0, daysUntil(ctx.data.settings.examDay || EXAM_DEFAULT));
+  return (
+    <div className="kopf-schlicht">
+      <span className="logo">Prüfungsplaner</span>
+      <span className="sub">Fachkraft für Veranstaltungstechnik</span>
+      <div className="antje-kopf-chips">
+        <span className="chip" title="Tage bis zur Prüfung">
+          🎯 {tage} T
+        </span>
+        {serie > 0 && (
+          <span className="chip serie an" title="Lerntage am Stück">
+            <span className="flamme">🔥</span> {serie}
+          </span>
+        )}
       </div>
     </div>
   );

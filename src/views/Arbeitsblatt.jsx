@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect, useRef } from 'react';
-import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck } from 'lucide-react';
+import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck, SlidersHorizontal, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
+import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
@@ -21,6 +22,9 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
   const [auswertung, setAuswertung] = useState(null);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [msg, setMsg] = useState('');
+  const schmal = useSchmal();
+  const [optionenAuf, setOptionenAuf] = useState(false);
+  const [karte, setKarte] = useState(null); // Schritt-für-Schritt: Nummer der Aufgabe
   const artikel = useRef(null);
   const lexikon = useNachschlagewerk(ctx.store);
 
@@ -75,12 +79,42 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
       </div>
     );
 
+  if (karte !== null && liste.length)
+    return (
+      <BlattKarten
+        ctx={ctx}
+        titel={blattTitel}
+        liste={liste}
+        optionen={optionen}
+        antworten={antworten}
+        setze={setze}
+        i={Math.min(karte, liste.length - 1)}
+        setI={setKarte}
+        onAbgeben={() => (setKarte(null), abgeben())}
+        onClose={() => setKarte(null)}
+      />
+    );
+
+  const zeigeOptionen = !schmal || optionenAuf;
   return (
     <div className="arbeitsblatt-bg">
-      <div className="ab-steuerung">
+      <div className={'ab-steuerung' + (schmal ? ' schmal' : '')}>
         <button className="icon-btn" aria-label="Schließen" onClick={onClose}>
           <X size={22} />
         </button>
+        {schmal && (
+          <>
+            <b className="ab-titel">{blattTitel}</b>
+            <button className="icon-btn" aria-label="Optionen" aria-expanded={optionenAuf} onClick={() => setOptionenAuf((v) => !v)}>
+              <SlidersHorizontal size={20} />
+            </button>
+            <button className="primary ab-handy" id="ab-karten" disabled={!liste.length} onClick={() => setKarte(0)}>
+              <Smartphone size={18} /> Am Handy lösen, Schritt für Schritt
+            </button>
+          </>
+        )}
+        {zeigeOptionen && (
+          <>
         <label>
           Aufgaben
           <select value={n} onChange={(e) => setN(Number(e.target.value))}>
@@ -113,8 +147,13 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
           </div>
         )}
         <div className="ab-aktionen">
+          {!schmal && (
+            <button id="ab-karten-breit" disabled={!liste.length} onClick={() => setKarte(0)}>
+              <Smartphone size={18} /> Schritt für Schritt
+            </button>
+          )}
           {modus === 'blatt' ? (
-            <button className="primary" id="ab-online" disabled={!liste.length} onClick={() => setModus('ausfuellen')}>
+            <button className={schmal ? '' : 'primary'} id="ab-online" disabled={!liste.length} onClick={() => setModus('ausfuellen')}>
               <PencilLine size={18} /> Online ausfüllen
             </button>
           ) : (
@@ -133,6 +172,8 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
             <ClipboardCheck size={15} /> Papier-Ergebnis nachtragen
           </button>
         </div>
+          </>
+        )}
         {msg && <p className="ab-msg">{msg}</p>}
       </div>
       <article className={'arbeitsblatt' + (modus === 'ausfuellen' ? ' ausfuellen' : '')} ref={artikel}>
@@ -434,4 +475,130 @@ async function grafikenAlsPng(artikel, liste) {
     }
   }
   return out;
+}
+
+// Schmaler Bildschirm (Handy)?
+function useSchmal(grenze = 700) {
+  const q = typeof matchMedia === 'function' ? matchMedia(`(max-width: ${grenze}px)`) : null;
+  const [schmal, setSchmal] = useState(q ? q.matches : false);
+  useEffect(() => {
+    if (!q) return undefined;
+    const on = () => setSchmal(q.matches);
+    q.addEventListener ? q.addEventListener('change', on) : q.addListener(on);
+    return () => (q.removeEventListener ? q.removeEventListener('change', on) : q.removeListener(on));
+  }, []);
+  return schmal;
+}
+
+// Arbeitsblatt am Handy: eine Aufgabe pro Bildschirm, große Knöpfe, unten Zurück und Weiter.
+// Die Antworten landen in denselben Feldern wie beim Ausfüllen am Blatt, am Ende kommt die Auswertung.
+function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, onAbgeben, onClose }) {
+  const it = liste[i];
+  const letzte = i === liste.length - 1;
+  const ant = antworten[i];
+  const beantwortet = liste.filter((_, k) => {
+    const a = antworten[k];
+    return Array.isArray(a) ? a.some(Boolean) : a !== undefined && String(a).trim() !== '';
+  }).length;
+  const [richtung, setRichtung] = useState('von-rechts');
+  const gehe = (k) => {
+    setRichtung(k > i ? 'von-rechts' : 'von-links');
+    setI(k);
+    scrollTo(0, 0);
+  };
+  return (
+    <div className="session blatt-karten">
+      <header className="s-top">
+        <button className="icon-btn" aria-label="Zurück zum Blatt" onClick={onClose}>
+          <X size={22} />
+        </button>
+        <div className="s-prog">
+          <i style={{ width: ((i + 1) / liste.length) * 100 + '%' }} />
+        </div>
+        <span className="muted">
+          {i + 1}/{liste.length}
+        </span>
+      </header>
+      <div className={'s-body rein ' + richtung} key={i}>
+        {antjeAn(ctx) && i === 0 && <Antje klein anlass="arbeitsblatt" />}
+        <div className="ctx">
+          <span className="ctx-lf">{titel}</span>
+          <span className="ctx-topic">
+            {fieldById[it.lf] ? fieldLabel(fieldById[it.lf]) : it.lf} · {it.topic}
+          </span>
+        </div>
+        {it.kontext && (
+          <div className="kontext">
+            <b>Ausgangslage</b>
+            <p className="pre">{it.kontext}</p>
+          </div>
+        )}
+        <h1 className="q pre">{it.q}</h1>
+        {it.type === 'beschriften' ? (
+          <div className="beschriften">
+            <div className="b-bild">
+              <img src={svgUrl(it.bild)} alt="" />
+              {it.felder.map((f, k) => (
+                <span key={k} className={'b-feld' + ((ant || [])[k] ? ' voll' : '')} style={{ left: f.x + '%', top: f.y + '%' }}>
+                  <b>{k + 1}</b>
+                </span>
+              ))}
+            </div>
+            <div className="karten-felder">
+              {it.felder.map((f, k) => (
+                <label key={k} className="feld-zeile">
+                  <span className="feld-nr">{k + 1}</span>
+                  <select value={(ant || [])[k] || ''} onChange={(e) => setze(i, Object.assign([...(ant || it.felder.map(() => ''))], { [k]: e.target.value }))}>
+                    <option value="">Begriff wählen …</option>
+                    {[...it.options].sort().map((o) => (
+                      <option key={o}>{o}</option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <Grafik it={it} />
+        )}
+        {it.type === 'mc' && (
+          <div className="mc" role="radiogroup">
+            {optionen[it.id].map((o, k) => (
+              <button key={o} role="radio" aria-checked={ant === o} className={ant === o ? 'gewaehlt' : ''} onClick={() => setze(i, ant === o ? undefined : o)}>
+                <span className="key">{k + 1}</span> {o}
+              </button>
+            ))}
+          </div>
+        )}
+        {it.type !== 'mc' && it.type !== 'beschriften' && stufeVon(it) === 2 && (
+          <label className="ergebnis">
+            <span className="muted">Ergebnis{it.ergebnis && it.ergebnis.einheit ? ` in ${it.ergebnis.einheit}` : ''}</span>
+            <input inputMode="decimal" autoComplete="off" value={ant || ''} onChange={(e) => setze(i, e.target.value)} placeholder={it.ergebnis && it.ergebnis.einheit ? 'z. B. 12,5 ' + it.ergebnis.einheit : 'Zahl mit Einheit'} />
+          </label>
+        )}
+        {it.type !== 'mc' && it.type !== 'beschriften' && stufeVon(it) !== 2 && (
+          <textarea className="answer" rows={it.type === 'open' ? 6 : 4} value={ant || ''} onChange={(e) => setze(i, e.target.value)} placeholder="Deine Antwort" />
+        )}
+        <p className="muted klein">
+          {beantwortet} von {liste.length} beantwortet. Leer lassen geht auch, das zählt dann als nicht bearbeitet.
+        </p>
+      </div>
+      <div className="s-fuss">
+        <div className="s-fuss-innen zwei">
+          <button className="big" disabled={i === 0} onClick={() => gehe(i - 1)}>
+            <ChevronLeft size={18} /> Zurück
+          </button>
+          {letzte ? (
+            <button className="primary big" id="ab-karten-abgeben" onClick={onAbgeben}>
+              <Check size={18} /> Abgeben
+            </button>
+          ) : (
+            <button className="primary big" onClick={() => gehe(i + 1)}>
+              Weiter <ChevronRight size={18} />
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
 }
