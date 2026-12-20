@@ -16,6 +16,7 @@ import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHO
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
 import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
+import { vielleichtUmformulieren } from '../umformulieren.js';
 import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
 const RATINGS = [
@@ -59,7 +60,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const it = useMemo(() => {
     if (!roh) return roh;
     const s0 = data.state[roh.stateId || roh.id];
-    return waehleForm(instanz(waehleVariante(roh, s0)), s0, ctx.items || queue);
+    return waehleForm(instanz(vielleichtUmformulieren(waehleVariante(roh, s0), s0)), s0, ctx.items || queue);
   }, [roh, idx]);
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
@@ -332,7 +333,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           )}
           {istDynamisch(roh) && <span className="tag ghost">Werte wechseln</span>}
           {it.form && <span className="tag ghost">{FORM_TEXT[it.form]}</span>}
-          {it.variante > 0 && <span className="tag ghost">anders gefragt</span>}
+          {(it.variante > 0 || it.umformuliert === 'wortlaut') && <span className="tag ghost">anders gefragt</span>}
+          {it.umformuliert === 'umgekehrt' && <span className="tag ghost">umgekehrt gefragt</span>}
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
         </div>
         {it.kontext && (

@@ -188,3 +188,33 @@ test('Import: varianten und niveau', () => {
   assert.deepEqual(it.varianten[0], { q: 'F2', a: 'Flüssig', options: ['Flüssig', 'Gas', 'Metall'] });
   assert.ok(r.hinweise.some((h) => h.includes('Variante 3')));
 });
+
+test('Umformulieren: Wortlaut ändern, Begriffskarte umdrehen, erstes Mal Original', async () => {
+  const { umformulierungen, vielleichtUmformulieren } = await import('../src/umformulieren.js');
+  const qs = (q, extra = {}) => umformulierungen({ q, a: 'x', type: 'card', ...extra }).map((x) => x.q);
+  assert.ok(qs('Nennen Sie vier Kriterien für die Auswahl einer Traverse.').includes('Welche vier Kriterien für die Auswahl einer Traverse kennen Sie?'));
+  assert.ok(qs('Ein Gerät hat 28 V / 250 W. Wie groß ist der Strom?').includes('Ein Gerät hat 28 V / 250 W. Berechnen Sie den Strom.'));
+  assert.deepEqual(qs('Was ist ein VLAN, und was bedeuten tagged und untagged Port?'), []);
+  const karte = { q: 'Was ist die Schleifenimpedanz?', a: 'Widerstand der Fehlerschleife: Außenleiter bis zur Fehlerstelle und zurück über den Schutzleiter.', type: 'card' };
+  const um = umformulierungen(karte).find((x) => x.art === 'umgekehrt');
+  assert.equal(um.a, 'Schleifenimpedanz');
+  assert.ok(um.q.includes('Fehlerschleife'));
+  assert.equal(vielleichtUmformulieren(karte, undefined, () => 0).q, karte.q);
+  const st = review(undefined, Rating.Good, '2027-05-11', {}, new Date(2027, 0, 1));
+  assert.notEqual(vielleichtUmformulieren(karte, st, () => 0).q, karte.q);
+});
+
+test('Es geht nie aus: alles gesehen, nichts fällig, trotzdem ein voller Block', () => {
+  const d = empty();
+  const now = new Date(2027, 0, 20, 10);
+  for (const it of BASIS_ITEMS) d.state[it.id] = review(undefined, Rating.Easy, '2027-05-11', {}, new Date(2027, 0, 19, 10));
+  const b = naechsterBlock(BASIS_ITEMS, d, { groesse: 8 }, now, rng(11));
+  assert.equal(b.length, 8);
+});
+
+test('Lernweg: Grundlagen-Lernfelder vor Aufbau', async () => {
+  const { lernweg } = await import('../src/auswahl.js');
+  const w = lernweg(BASIS_ITEMS, empty()).map((x) => x.lf);
+  assert.equal(w.length, 12);
+  assert.ok(w.indexOf('lf1') < w.indexOf('lf10') && w.indexOf('lf2') < w.indexOf('lf10') && w.indexOf('lf4') < w.indexOf('lf7'));
+});
