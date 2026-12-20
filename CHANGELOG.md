@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1]
+
+- Antje neu gezeichnet: 144 Motive (Paket antje-svg 3.0) als eingebettete, animierte SVGs statt der Vorschaubilder. Antje atmet, blinzelt, schnuppert und bewegt beim Sprechen den Mund; bei richtig freut sie sich, bei falsch lässt sie die Flossen hängen. Mit „Bewegung reduzieren“ steht sie still.
+- Hell und dunkel: im Dunkelmodus bekommt die Figur einen hellen Rand.
+- Mehr Abwechslung: je Anlass mehrere passende Motive (posen.js).
+- Neues Skript `scripts/antje-import.mjs` übernimmt künftige Pakete.
+
 ## [0.6.0]
 
 - Antje-Modus 2.0: Lernpfad als Startseite (je Lernfeld Grundlagen je Thema, Praxis-Check, Meilenstein-Truhe und Boss-Level), Antje statt Logo oben, am PC eine Antje-Spalte rechts und beim Lernen links.

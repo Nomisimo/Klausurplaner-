@@ -451,6 +451,10 @@ table.tabelle th { color: var(--mute); font-weight: 600; }
 .antje-bild { flex: none; width: 72px; height: 72px; }
 .antje.klein .antje-bild { width: 52px; height: 52px; }
 .antje-bild img, .antje-bild svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+/* Antje als eingebettete SVG (src/components/AntjeFigur.jsx) */
+.antje-figur { display: inline-block; line-height: 0; }
+.antje-bild .antje-figur { width: 100%; height: 100%; }
+.antje-figur > svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .antje-blase { position: relative; margin: 0 0 8px; padding: 10px 14px; background: var(--panel2); border: 1px solid var(--line); border-radius: 14px 14px 14px 4px; font-size: 15px; animation: antje-rein 0.35s ease-out; }
 .antje-bild.pose-jubel { animation: antje-hopp 0.5s ease-out; }
 .antje-bild.pose-trost { animation: antje-wippen 0.8s ease-in-out; }
@@ -532,7 +536,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 /* Antje-Kopf statt rotem Logo */
 .antje-top { align-items: center; }
 .antje-kopf { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.antje-kopf img { width: 44px; height: 44px; object-fit: contain; }
+.antje-kopf .antje-kopf-figur { width: 48px; height: 48px; flex: none; }
 .antje-kopf-name { display: grid; line-height: 1.1; }
 .antje-kopf-name small { color: var(--mute); font-size: 12px; }
 .antje-kopf-chips { display: flex; gap: 6px; flex-wrap: wrap; }
@@ -601,7 +605,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
   .app.antje-modus main { max-width: min(980px, calc(100vw - 200px - 340px)); margin-left: max(16px, calc((100vw - 200px - 340px - 980px) / 2)); }
   .antje-seite { display: grid; gap: 18px; align-content: start; position: fixed; right: 0; top: 0; bottom: 0; width: 320px; padding: 24px 20px; border-left: 1px solid var(--line); background: var(--panel); overflow: auto; z-index: 4; }
   .antje-seite-figur { display: grid; gap: 8px; justify-items: center; }
-  .antje-seite-figur img { width: 200px; height: 200px; object-fit: contain; animation: antje-hopp 1s ease-out; }
+  .antje-seite-figur .antje-seite-bild { width: 200px; height: 200px; animation: antje-hopp 1s ease-out; }
   .antje-seite-ziel { display: grid; justify-items: center; gap: 6px; }
 }
 .session-antje { display: none; }
