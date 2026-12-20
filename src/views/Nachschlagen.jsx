@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { X, Search, BookMarked, Play } from 'lucide-react';
-import { lexikonGesamt, aufgabenZu } from '../lexikon.js';
+import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe } from '../lexikon.js';
+import { svgUrl } from './Grafik.jsx';
 import { MoodleLinks } from './Moodle.jsx';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
@@ -21,21 +22,28 @@ export function useNachschlagewerk(store) {
   }, [srv]);
 }
 
-const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// Einträge, deren Stichworte im Text vorkommen (ganze Wörter, Groß-/Kleinschreibung egal)
-export function passendeEintraege(eintraege, text) {
-  const t = String(text || '');
-  if (!t) return [];
-  return eintraege.filter((e) => [e.titel, ...(e.stichworte || [])].some((w) => w && new RegExp(`(^|[^\\p{L}])${esc(w)}($|[^\\p{L}])`, 'iu').test(t)));
-}
+export { passendeEintraege };
 
-export function Eintrag({ e, ctx, onUeben }) {
+export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
   const verwandt = useMemo(() => (ctx ? aufgabenZu(e, ctx.items) : []), [e, ctx && ctx.items]);
   const absaetze = String(e.text || '').split(/\n\s*\n/);
+  const liste = eintraege || NACHSCHLAGEWERK;
+  const siehe = (e.siehe || []).map((id) => liste.find((x) => x.id === id)).filter(Boolean);
   return (
     <article className="eintrag">
       <h2>{e.titel}</h2>
-      {e.fach && fachById[e.fach] && <p className="muted small-text">{fachById[e.fach].name}</p>}
+      {e.fach && fachById[e.fach] && (
+        <p className="muted small-text">
+          {fachById[e.fach].name}
+          {e.themen && e.themen.length ? ' · ' + e.themen.join(', ') : ''}
+        </p>
+      )}
+      {e.grafik && (
+        <figure className="diagram lex-bild">
+          <img src={svgUrl(e.grafik)} alt={e.bildtext || 'Schaubild: ' + e.titel} />
+          {e.bildtext && <figcaption>{e.bildtext}</figcaption>}
+        </figure>
+      )}
       {absaetze.map((a, i) => {
         const zeilen = a.split('\n');
         if (zeilen.every((z) => /^\s*- /.test(z)))
@@ -76,6 +84,16 @@ export function Eintrag({ e, ctx, onUeben }) {
           </table>
         </div>
       )}
+      {siehe.length > 0 && onOpen && (
+        <div className="nach-links">
+          <BookMarked size={15} /> Siehe auch:
+          {siehe.map((x) => (
+            <button key={x.id} type="button" className="small link" onClick={() => onOpen(x)}>
+              {x.titel}
+            </button>
+          ))}
+        </div>
+      )}
       {e.quelle && (
         <p className="src">
           Quelle: <MitLinks text={e.quelle} />
@@ -98,31 +116,39 @@ export function Eintrag({ e, ctx, onUeben }) {
   );
 }
 
-// Seitenfenster rechts (am Handy über die ganze Breite). Esc schließt.
-export function NachschlagPanel({ eintrag, onClose, ctx, onUeben }) {
+// Seitenfenster rechts (am Handy über die ganze Breite). Esc schließt. „Siehe auch“ blättert im Fenster weiter.
+export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege }) {
+  const [weiter, setWeiter] = useState(null);
+  useEffect(() => setWeiter(null), [eintrag]);
   useEffect(() => {
     const k = (ev) => ev.key === 'Escape' && onClose();
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
   if (!eintrag) return null;
+  const e = weiter || eintrag;
   return (
     <>
       <div className="panel-bg" onClick={onClose} />
-      <aside className="nach-panel" role="dialog" aria-label={'Nachschlagen: ' + eintrag.titel}>
+      <aside className="nach-panel" role="dialog" aria-label={'Nachschlagen: ' + e.titel}>
         <button className="icon-btn panel-zu" aria-label="Schließen" onClick={onClose}>
           <X size={20} />
         </button>
-        <Eintrag e={eintrag} ctx={ctx} onUeben={onUeben} />
+        {weiter && (
+          <button type="button" className="small link" onClick={() => setWeiter(null)}>
+            ← {eintrag.titel}
+          </button>
+        )}
+        <Eintrag e={e} ctx={ctx} onUeben={onUeben} eintraege={eintraege} onOpen={setWeiter} />
       </aside>
     </>
   );
 }
 
-// Knöpfe „Nachschlagen: …“ unter der Erklärung
-export function NachschlagLinks({ ctx, text, onOpen }) {
+// Knöpfe „Nachschlagen: …“ unter der Erklärung: verlinkte Einträge, passende Stichworte, sonst das Thema
+export function NachschlagLinks({ ctx, it, text, onOpen }) {
   const alle = useNachschlagewerk(ctx.store);
-  const treffer = passendeEintraege(alle, text).slice(0, 4);
+  const treffer = it ? eintraegeFuerAufgabe(alle, it) : passendeEintraege(alle, text).slice(0, 4);
   if (!treffer.length) return null;
   return (
     <div className="nach-links">
@@ -180,6 +206,7 @@ export function Nachschlagen({ ctx }) {
                 <span className="ti">
                   {e.art === 'thema' ? 'Thema: ' : ''}
                   {e.titel}
+                  {e.grafik ? ' 🖼' : ''}
                 </span>
                 <span className="meta">
                   {e.herkunft === 'eingebaut' ? 'Eingebaut' : e.herkunft === 'server' ? 'Server' : e.herkunft === 'moodle' ? 'Moodle' : 'Aus Aufgaben'}
@@ -191,7 +218,7 @@ export function Nachschlagen({ ctx }) {
         </section>
       ))}
       {!hits.length && <p className="muted">Nichts gefunden.</p>}
-      <NachschlagPanel eintrag={auf} ctx={ctx} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
+      <NachschlagPanel eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
     </div>
   );
 }

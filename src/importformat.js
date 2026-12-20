@@ -89,6 +89,15 @@ function grafik(g, warn) {
   return { diagram: typ, dd: werte };
 }
 
+// Verweise auf Lexikon-Einträge: ["ohmsches-gesetz", "leistung"]
+function lexikonIds(x, warn) {
+  if (x === undefined || x === null) return [];
+  const l = Array.isArray(x) ? x : [x];
+  const ids = l.map((v) => str(v, 60)).filter((v) => /^[a-z0-9][a-z0-9-]*$/.test(v));
+  if (ids.length < l.length) warn('lexikon: nur ids aus Kleinbuchstaben, Ziffern und Bindestrich');
+  return [...new Set(ids)].slice(0, 6);
+}
+
 // Eine einzelne Aufgabe (auch Teilaufgabe eines Szenarios) umwandeln.
 function einzeln(a, base, warn) {
   const typ = str(a.typ).toLowerCase();
@@ -107,6 +116,8 @@ function einzeln(a, base, warn) {
     calc: typ === 'rechnung' || !!a.rechnen,
   };
   if (a.quelle) it.quelle = str(a.quelle, 300);
+  const lex = lexikonIds(a.lexikon, warn);
+  if (lex.length) it.lexikon = lex;
   if (typ === 'auswahl') {
     const falsch = (Array.isArray(a.falsch) ? a.falsch : []).map((x) => str(x, 500)).filter((x) => x && x !== antwort);
     if (falsch.length < 2) throw new Error('auswahl braucht mindestens 2 falsche Antworten in "falsch"');
@@ -179,6 +190,8 @@ function beschriften(a, base, frage, warn) {
     options: [...begriffe, ...falsch.slice(0, 6)],
   };
   if (a.quelle) it.quelle = str(a.quelle, 300);
+  const lex = lexikonIds(a.lexikon, warn);
+  if (lex.length) it.lexikon = lex;
   if (a.variablen) warn('beschriften kann keine variablen, ohne übernommen');
   delete it._dyn;
   if (!it.erkl) warn('erklaerung fehlt');
@@ -273,6 +286,10 @@ export function parseImport(input) {
         const _dyn = a.variablen !== undefined ? { variablen: a.variablen, berechnet: a.berechnet, bedingung: a.bedingung } : undefined;
         teile.forEach((t, n) => {
           const it = einzeln(t || {}, { ...base, ...g, kontext: lage, _dyn }, (x) => warn(`Teil ${n + 1}: ${x}`));
+          if (!it.lexikon && a.lexikon) {
+            const lex = lexikonIds(a.lexikon, warn);
+            if (lex.length) it.lexikon = lex;
+          }
           items.push({ ...it, id: `${id}-${n + 1}`.slice(0, 80) });
         });
       } else {

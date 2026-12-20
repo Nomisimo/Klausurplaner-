@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.7.1]
+## [0.8.1]
 
 - Neu unter Lernen: „Rechnen“ mit 16 Rechenwegen der Montagetechnik (Gewichtskraft, Hebel, Auflager, Kippen, zwei Stränge, Bridle, Umlenkrolle, Resultierende, Flaschenzug, Hubleistung, Konterzug, Weg und Zeit, Drehbühne und Seiltrommel, Flächenlast, Anschlagart, Ladungssicherung).
 - Jeder Rechenweg in vier Stufen: Mini-Lektion (Idee, Formel, Vorgehen, Beispiel, typische Fehler), geführt in Schritten mit Prüfung jedes Zwischenergebnisses, frei mit neuen Zahlen und Aufgaben aus den Arbeitsblättern, gemischt (erst erkennen, welcher Rechenweg passt, dann rechnen). Sicher ist ein Rechenweg nach drei Tagen mit richtiger Lösung ohne Formel-Hilfe, danach kommt er in wachsenden Abständen wieder.
@@ -8,10 +8,18 @@
 - Formelsammlung: Seitenzahlen auch für die Rechenwege, auch per Foto des Inhaltsverzeichnisses.
 - Aufgaben-Format: neues Feld `rechenweg`. Die vorhandenen Montagetechnik-Rechnungen sind zugeordnet, auch ohne neuen Upload.
 
-## [0.7.0]
+## [0.8.0]
 
+- Lexikon ausgebaut: 77 feste Einträge statt 12, jedes Thema der Lernfelder hat mindestens einen. 46 davon mit Schaubild, z. B. Ohm- und Leistungsdreieck, Leistungsdreieck S/P/Q, Drehstrom, TN-S, RCD, Körperstrom, DMX-Kette, Entfernungsgesetz, Phasenanschnitt, OSI-Modell, Subnetz, Richtcharakteristik, Kompressor, Hebel, Bridle, Flaschenzug, STOP-Prinzip, Gantt, Kalkulation, Konjunktur, Sozialversicherung, Kommunikationsquadrat.
+- Aufgaben verlinken ins Lexikon: neues Feld `lexikon` im Aufgaben-Format, unter der Erklärung kommen verlinkte Einträge zuerst, dann passende Stichworte, sonst Einträge zum Thema. Skript `scripts/lexikon-verlinken.mjs` trägt die Verweise in eine Aufgaben-Datei ein.
+- Im Eintrag: „Siehe auch“ blättert im Seitenfenster weiter, Themen stehen unter dem Titel, „Kommt in … Aufgaben vor“ zählt die verlinkten Aufgaben mit.
+- Lexikon vom Server kann jetzt auch Schaubilder, Themen und Siehe-auch.
 - Keine Selbsteinstufung mehr nach jeder Aufgabe: Ist die Antwort prüfbar (Auswahl, Ergebnis, Beschriften, Punkte), bewertet die App selbst aus richtig/falsch und Antwortzeit, du tippst nur „Weiter“ (oder „Nur geraten“). Bei Karten fragt sie nur noch „Gewusst“ oder „Nicht gewusst“. Die vier Stufen gibt es weiter als Einstellung.
 - Einstufungstest ohne Selbsteinschätzung, dafür adaptiv: Er fragt dort, wo dein Stand noch am unsichersten ist, jeweils auf Höhe deiner Schätzung, und hört auf, sobald jedes Lernfeld genau genug ist (12 bis 24 Fragen, „Reicht für jetzt“ ab Frage 8). Karten mit kurzer Antwort werden dafür zu Auswahlfragen.
+
+## [0.7.0]
+
+- Aufgabenkatalog (Konto): Filter nach Sterne-Bewertung (schlecht bewertet, gemeldet, unbewertet usw., schlechteste zuerst) und „Feedback exportieren“ als JSON mit Sternen, Meldungen und einem Hinweis zum Überarbeiten. Überarbeitete Aufgaben mit gleicher id lassen sich wieder importieren und werden aktualisiert.
 - Handy zuerst: Unten eine schwebende Tab-Leiste aus Glas wie in iOS mit fünf Zielen (Heute oder Pfad, Lernen, Üben, Klausur, Profil). Themen, Lernfelder und Lexikon liegen unter „Lernen“ mit Segmentschalter.
 - Kopf aus Glas mit Platz für die Statusleiste, die iOS oben unscharf überblendet. Als Web-App vom Startbildschirm läuft die App bis unter die Statusleiste.
 - Profil: Serie, XP, Level und Wochenstreifen. Dort liegen jetzt Statistik, Einstellungen, Material und Import (Lernzettel, Aufgaben-Dateien, Moodle-Links, ausgefüllte PDFs, Formelsammlung) und das Konto. Material ist keine eigene Seite mehr unten.

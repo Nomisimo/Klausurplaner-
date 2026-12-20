@@ -1,6 +1,6 @@
 import { fz } from '../formelzeichen.js';
 import React, { useState, useEffect } from 'react';
-import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow, Shuffle } from 'lucide-react';
+import { Download, LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow, Shuffle } from 'lucide-react';
 import { parseZahl, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
@@ -13,6 +13,7 @@ import { VersionCard } from './Update.jsx';
 import { mitStandard, istDynamisch, standardWerte, instanz, ziehe, leseDynamik, fremdePlatzhalter, rechneNeu } from '../dynamisch.js';
 import { useInhalt, speichereInhalt, pruefeNachschlag } from '../inhalte.js';
 import { MoodleUpload } from './Moodle.jsx';
+import { STERNE_FILTER, passtSterne, nachSternen, feedbackExport } from '../feedback.js';
 
 // Konto und Verwaltung (nur im Server-Modus).
 export function Konto({ ctx }) {
@@ -129,6 +130,14 @@ function Katalog({ store, onEdit, admin }) {
   const [nurVerborgen, setNurVerborgen] = useState(false);
   const [seite, setSeite] = useState(0);
   const [melde, setMelde] = useState(null);
+  const [sterne, setSterne] = useState('');
+  const [meldungen, setMeldungen] = useState([]);
+  const [exportMsg, setExportMsg] = useState('');
+  useEffect(() => {
+    api('GET', '/api/lernen/meldungen').then((l) => setMeldungen(Array.isArray(l) ? l : []), () => {});
+  }, []);
+  const meldungenJe = new Map();
+  for (const m of meldungen) if (!m.erledigt) meldungenJe.set(m.aufgabe, (meldungenJe.get(m.aufgabe) || 0) + 1);
   const alle = store.tasks || [];
   const s = q.trim().toLowerCase();
   const hits = alle
@@ -136,8 +145,9 @@ function Katalog({ store, onEdit, admin }) {
     .filter((t) => !lf || t.lf === lf)
     .filter((t) => !typ || typName(t) === typ)
     .filter((t) => !nurMeine || store.darfAendern(t))
+    .filter((t) => passtSterne(t, sterne, meldungenJe))
     .filter((t) => !s || t.id.toLowerCase() === s || [t.q, t.a, t.topic, t.autor, t.agent, t.id].some((x) => String(x || '').toLowerCase().includes(s)))
-    .sort((a, b) => (a.id.toLowerCase() === s ? -1 : b.id.toLowerCase() === s ? 1 : 0) || String(a.lf).localeCompare(String(b.lf), 'de', { numeric: true }) || a.id.localeCompare(b.id, 'de', { numeric: true }));
+    .sort((a, b) => (a.id.toLowerCase() === s ? -1 : b.id.toLowerCase() === s ? 1 : 0) || (sterne && sterne !== 'unbewertet' ? nachSternen(a, b) : 0) || String(a.lf).localeCompare(String(b.lf), 'de', { numeric: true }) || a.id.localeCompare(b.id, 'de', { numeric: true }));
   const seiten = Math.max(1, Math.ceil(hits.length / SEITE));
   const p = Math.min(seite, seiten - 1);
   const zeige = hits.slice(p * SEITE, p * SEITE + SEITE);
@@ -146,6 +156,24 @@ function Katalog({ store, onEdit, admin }) {
     setSeite(0);
   };
   const eigene = alle.filter((t) => store.darfAendern(t)).length;
+  // Treffer mit Sternen und Meldungen als Datei, zum Überarbeiten (selbst oder mit einem Agenten)
+  function exportieren() {
+    const ids = new Set(hits.map((t) => t.id));
+    const daten = feedbackExport(
+      hits.map((t) => mitStandard(t)),
+      meldungen.filter((m) => ids.has(m.aufgabe)),
+      { filter: (STERNE_FILTER.find(([k]) => k === sterne) || [])[1] || '', suche: q.trim() },
+    );
+    const url = URL.createObjectURL(new Blob([JSON.stringify(daten, null, 2)], { type: 'application/json' }));
+    const el = document.createElement('a');
+    el.href = url;
+    el.download = `aufgaben-feedback-${new Date().toLocaleDateString('sv-SE')}.json`;
+    document.body.appendChild(el);
+    el.click();
+    el.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    setExportMsg(`${daten.anzahl} Aufgaben exportiert, ${daten.zusammenfassung.schlecht} schlecht bewertet, ${daten.zusammenfassung.mitMeldung} mit offener Meldung. Die Datei enthält oben einen Hinweis für den Agenten, der sie überarbeitet.`);
+  }
   return (
     <Card>
       <h2>Aufgabenkatalog</h2>
@@ -169,6 +197,13 @@ function Katalog({ store, onEdit, admin }) {
             <option key={x}>{x}</option>
           ))}
         </select>
+        <select id="task-sterne" value={sterne} onChange={filter(setSterne)} aria-label="Sterne-Bewertung">
+          {STERNE_FILTER.map(([k, name]) => (
+            <option key={k} value={k}>
+              {name}
+            </option>
+          ))}
+        </select>
         {!admin && eigene > 0 && (
           <label className="check">
             <input type="checkbox" checked={nurMeine} onChange={filter(setNurMeine)} />
@@ -182,10 +217,17 @@ function Katalog({ store, onEdit, admin }) {
           </label>
         )}
       </div>
-      <p className="muted">
-        {hits.length} {hits.length === 1 ? 'Treffer' : 'Treffer'}
-        {seiten > 1 && `, Seite ${p + 1} von ${seiten}`}
-      </p>
+      <div className="row werte-zeile">
+        <p className="muted">
+          {hits.length} Treffer
+          {seiten > 1 && `, Seite ${p + 1} von ${seiten}`}
+          {sterne && sterne !== 'unbewertet' ? ', schlechteste zuerst' : ''}
+        </p>
+        <button className="small" id="task-export" disabled={!hits.length} onClick={exportieren} title="Treffer mit Sternen und Meldungen als JSON-Datei, zum Überarbeiten">
+          <Download size={15} /> Feedback exportieren
+        </button>
+      </div>
+      {exportMsg && <p className="okmsg">{exportMsg}</p>}
       <ul className="admin-list katalog">
         {zeige.map((t) => (
           <li key={t.id}>
@@ -196,6 +238,7 @@ function Katalog({ store, onEdit, admin }) {
                 {fieldById[t.lf] ? fieldLabel(fieldById[t.lf]) : t.lf} · {t.topic} · {typName(t)} · {t.autor || 'ohne Autor'}
                 {t.agent ? ` (${t.agent})` : ''} · Version {t.version}
                 {t.bewertungen ? ` · ★ ${String(t.sterne).replace('.', ',')} (${t.bewertungen})` : ''}
+                {meldungenJe.get(t.id) ? ` · ${meldungenJe.get(t.id)} ${meldungenJe.get(t.id) === 1 ? 'Meldung' : 'Meldungen'} offen` : ''}
               </small>
               {melde === t.id && <MeldeForm store={store} task={t} onClose={() => setMelde(null)} />}
             </span>

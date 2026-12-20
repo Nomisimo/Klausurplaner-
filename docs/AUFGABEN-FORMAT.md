@@ -50,6 +50,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `falsch` | bei `auswahl` | 2 bis 5 falsche, aber plausible Antworten |
 | `erklaerung` | empfohlen | 1 bis 3 Sätze: warum die Antwort stimmt, mit Beispiel aus der Praxis oder Merkhilfe |
 | `quelle` | empfohlen | woher das Wissen kommt: Norm/Gesetz mit Paragraf (z. B. „DGUV V 17 § 5“, „VStättVO § 7“), Lernzettel, Lehrbuch mit Seite. Mehrere Quellen mit `;` trennen. Links (`https://…`) werden in der App anklickbar. Der Quellen-Filter nutzt den Teil vor Klammer, `§` und `Kap.`, also „DGUV Regel 100-500 Kap. 2.8 (Hebezeuge)“ zählt als „DGUV Regel 100-500“. Stammt die Aufgabe aus Moodle, `Moodle: LS03 Beleuchtungstechnik` schreiben (oder einen Moodle-Link): sie zählt dann zur Quelle „Moodle“ und im Lexikon als Moodle-Inhalt. Schul-Links nicht in öffentliche Dateien schreiben |
+| `lexikon` | optional | Liste von Lexikon-ids, auf die die Aufgabe verweist, z. B. `["ohm-leistung", "elektrische-leistung"]` (höchstens 6). Die Einträge stehen unter der Erklärung zuerst. Bei `szenario` gilt das Feld für alle Teilaufgaben ohne eigenes. ids siehe unten unter „Lexikon“ |
 | `ergebnis` | empfohlen bei `rechnung` | Zahlenergebnis für das Eingabefeld: `{ "wert": 7.25, "einheit": "A", "toleranz": 0.02, "groesse": "I" }`. `wert` als Zahl mit Punkt, `einheit` wie in der Antwort (`A`, `kW`, `Ω`, `%`, `€` …), `toleranz` relativ (0.02 = 2 %, Standard), `groesse` optional (Formelzeichen, z. B. `I`). Fragt die Aufgabe mehrere Werte, gehört hier der zuletzt gefragte hin. Ohne `ergebnis` liest die App den letzten Wert aus der `antwort`. |
 | `formel` | nein | Schlüssel einer Formel aus der Formelsammlung (Tabelle unten). Die App zeigt dann Formel und Seite in der Formelsammlung bei der Lösung. |
 | `rechenweg` | nein | Nur bei `rechnung`: Schlüssel eines Rechenwegs der Montagetechnik (Tabelle „Rechenwege“ unten). Die Aufgabe kommt dann beim freien und gemischten Üben dieses Rechenwegs dran, und die Formel verblasst vor dem Rechnen mit der Übung. |
@@ -252,7 +253,22 @@ Regeln:
 
 ## Lexikon (Nachschlagewerk)
 
-Unter der Erklärung zeigt die App passende Lexikon-Einträge, wenn ein Stichwort in Frage, Antwort, Erklärung oder Ausgangslage vorkommt (z. B. „Brandklasse“). Wer will, dass eine Aufgabe auf einen Eintrag verweist, nimmt das Stichwort wörtlich in die Erklärung auf. Eigene Einträge lädt ein Admin unter Konto → Lexikon ergänzen hoch (Format dort beschrieben).
+Unter der Erklärung zeigt die App bis zu vier passende Lexikon-Einträge:
+
+1. die Einträge aus dem Feld `lexikon` der Aufgabe,
+2. Einträge, deren Titel oder Stichwort in Frage, Antwort, Erklärung, Ausgangslage oder Antwortmöglichkeiten vorkommt (in der Frage zählt es am meisten),
+3. wenn sonst kaum etwas passt: Einträge zum Thema der Aufgabe.
+
+Jedes Standardthema hat mindestens einen festen Eintrag, viele mit Schaubild (z. B. Ohm-Dreieck, Leistungsdreieck, Drehstrom, RCD, DMX-Kette, OSI-Modell, Hebel, Bridle, Gantt, Konjunktur). Die ids stehen in `src/data/nachschlagewerk.js` und `src/data/lexikon-ergaenzung.js`.
+
+Verweise in eine Aufgaben-Datei eintragen lassen (vorhandene bleiben vorne stehen):
+
+```
+node scripts/lexikon-verlinken.mjs aufgaben.json            # nur Bericht
+node scripts/lexikon-verlinken.mjs aufgaben.json neu.json   # mit Verweisen speichern
+```
+
+Eigene Einträge lädt ein Admin unter Konto → Lexikon ergänzen hoch. Felder: `id`, `titel`, `fach`, `themen` (Liste), `stichworte`, `text`, `tabelle`, `grafik` (sauberes SVG, ohne Skripte und Links), `bildtext`, `siehe` (ids), `quelle`. Gleiche id ersetzt einen eingebauten Eintrag, `"aus": true` blendet ihn aus.
 
 ## Lernfelder und Themen
 
