@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.2]
+
+- Lokales Sprachmodell am Handy: Nach einem Neustart der App (iOS beendet Homescreen-Apps oft im Hintergrund) war das Modell nicht mehr im Speicher, und „Lokal prüfen“ nahm dann sofort nur die Schlüsselwörter. Jetzt lädt die App das Modell beim Start aus dem Cache, und die Bewertung wartet darauf („Sprachmodell wird gestartet …“). Klappt es nicht, steht der Grund in der Begründung.
+
 ## [0.8.1]
 
 - Pfad: Der Ring um einen Knoten zeigt jetzt, wie weit er bis „geschafft“ ist. Geschaffte Knoten haben immer einen vollen, goldenen Ring, vorher wird er nie ganz voll. Bisher zeigte er die Prüfungsreife, die nach dem Abschluss wieder sinken kann. Ist ein geschaffter Knoten verblasst, zeigt ein kleines ↻ „Auffrischen“ an. Das Blatt zum Knoten erklärt den Ring.

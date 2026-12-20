@@ -53,6 +53,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const requeued = useRef(new Map()); // Aufgabe → wie oft in dieser Runde wiederholt
   const [spiel, setSpiel] = useState({ xp: 0, bestCombo: 0, combo: 0, funke: null }); // XP und Combo dieser Runde
   const [loading, setLoading] = useState(false);
+  const [wartetModell, setWartetModell] = useState(false); // Bewertung wartet aufs lokale Sprachmodell
   const [stopped, setStopped] = useState(false);
 
   useEffect(() => {
@@ -185,6 +186,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     try {
       const { bewerteLokal, feedbackLokal } = await import('../local-ai.js');
       const s = store.data.settings;
+      setWartetModell(!!s.lokaleKi && (await import('../local-ai.js')).lokalStatus.modell !== 'bereit');
       const g = await bewerteLokal(answer, it, { modell: !!s.lokaleKi });
       if (s.lokalesLlm) {
         try {
@@ -198,6 +200,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     } catch (e) {
       setErr('Lokaler Abgleich ging nicht: ' + (e.message || e));
     }
+    setWartetModell(false);
     setPhase('shown');
   }
 
@@ -439,7 +442,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
         {phase === 'grading' && (
           <p className="muted">
-            <Loader2 className="spin" size={18} /> Deine Antwort wird bewertet …
+            <Loader2 className="spin" size={18} /> {wartetModell ? 'Sprachmodell wird gestartet, gleich geht es los …' : 'Deine Antwort wird bewertet …'}
           </p>
         )}
 
