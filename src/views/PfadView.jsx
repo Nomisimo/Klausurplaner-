@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Star, Dumbbell, Gift, Crown, Lock, Check, Play, X } from 'lucide-react';
+import { Star, Dumbbell, Gift, Crown, Lock, Check, Play, X, RotateCcw } from 'lucide-react';
 import * as auswahl from '../auswahl.js';
 import { planeRunde } from '../auswahl.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
@@ -122,13 +122,26 @@ function Pfad({ ctx }) {
                         aria-label={`${k.titel}, ${{ fertig: 'geschafft', offen: 'als Nächstes dran', gesperrt: 'noch nicht dran, trotzdem startbar', zu: 'öffnet sich, wenn alles davor geschafft ist' }[k.zustand]}`}
                         onClick={() => setWahl(k)}
                       >
-                        <Ring wert={k.art === 'truhe' ? (k.fertig ? 1 : 0) : k.stand.ready} groesse={84} dicke={6} farbe="var(--farbe)" spur="transparent" label={k.titel} />
+                        <Ring
+                          wert={k.fortschritt}
+                          groesse={84}
+                          dicke={6}
+                          farbe={k.fertig ? '#f2b632' : 'var(--farbe)'}
+                          spur="color-mix(in srgb, var(--farbe) 18%, transparent)"
+                          ecke={k.art === 'boss' ? 26 : undefined}
+                          label={`${k.titel}: ${k.fertig ? 'geschafft' : Math.round(k.fortschritt * 100) + ' % bis geschafft'}`}
+                        />
                         <span className="knoten-kreis">
                           <Icon size={k.art === 'boss' ? 30 : 26} />
                         </span>
+                        {k.auffrischen && (
+                          <span className="knoten-auffrischen" title="Auffrischen">
+                            <RotateCcw size={14} />
+                          </span>
+                        )}
                       </button>
                       <span className="knoten-titel">{k.titel}</span>
-                      {hier && <AntjeFigur className="antje-am-knoten" pose="neutral" abwechseln={false} />}
+                      {hier && <AntjeFigur className={'antje-am-knoten' + (VERSATZ[i % VERSATZ.length] > 0 ? ' links' : '')} pose="neutral" abwechseln={false} />}
                     </li>
                   );
                 })}
@@ -165,7 +178,14 @@ function KnotenBlatt({ k, onStart, onClose }) {
         <h2>{k.titel}</h2>
         <p className="muted">{text}</p>
         {k.zustand === 'gesperrt' && <p className="muted">Noch nicht dran. Wenn du das schon kannst, spring einfach rein.</p>}
-        {k.zustand === 'fertig' && <p className="okmsg">Geschafft. Wiederholen schadet nie.</p>}
+        {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg">Geschafft. Der Ring ist voll. Wiederholen schadet nie.</p>}
+        {k.auffrischen && <p className="muted">Geschafft, aber schon eine Weile her. Eine kurze Runde frischt es auf, bevor es verblasst.</p>}
+        {k.zustand !== 'fertig' && k.art !== 'truhe' && (
+          <p className="muted klein">
+            Der Ring zeigt, wie weit du bis „geschafft“ bist: {Math.round(k.fortschritt * 100)} %.
+            {k.art === 'grundlagen' ? ' Er füllt sich, wenn du Aufgaben siehst und sie sitzen.' : ' Voll wird er, wenn du den Test bestehst.'}
+          </p>
+        )}
         <button className="primary big" autoFocus disabled={k.art === 'truhe' && k.zustand !== 'offen'} onClick={onStart}>
           {k.art === 'truhe' ? 'Truhe öffnen' : k.art === 'boss' ? 'Boss starten' : 'Los geht’s'}
         </button>

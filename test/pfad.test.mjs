@@ -31,3 +31,12 @@ test('Runden und Grenzen', () => {
   assert.ok(!knotenGeschafft('boss', 6, 10));
   assert.ok(knotenGeschafft('grundlagen', 6, 10));
 });
+
+test('Knoten-Ring: geschafft ist immer voll, vorher nie ganz voll', async () => {
+  const { knotenFortschritt } = await import('../src/pfad.js');
+  assert.equal(knotenFortschritt({ art: 'grundlagen', fertig: true, stand: { total: 10, seen: 2, ready: 0.1 } }), 1);
+  assert.equal(knotenFortschritt({ art: 'boss', fertig: true, stand: { total: 10, seen: 0, ready: 0 } }), 1);
+  assert.ok(knotenFortschritt({ art: 'grundlagen', fertig: false, stand: { total: 10, seen: 10, ready: 0.9 } }) < 1);
+  assert.equal(knotenFortschritt({ art: 'grundlagen', fertig: false, stand: { total: 10, seen: 4, ready: 0.3 } }), 0.5);
+  assert.equal(knotenFortschritt({ art: 'truhe', fertig: false, stand: {} }, [{ fertig: true }, { fertig: false }]), 0.5);
+});

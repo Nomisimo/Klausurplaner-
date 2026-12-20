@@ -1037,3 +1037,12 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .lex-bild { margin: 8px 0 12px; }
 .lex-bild img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border-radius: 6px; }
 .lex-bild figcaption { font-size: 13px; color: var(--mute); text-align: center; margin-top: 6px; }
+
+/* Pfad: kein seitliches Scrollen am Handy (Schlangenlinie und Antje am Knoten ragen sonst über den Rand) */
+.pfad { overflow-x: clip; }
+@supports not (overflow: clip) { .pfad { overflow-x: hidden; } }
+@media (max-width: 420px) { .antje-am-knoten { width: 52px; height: 52px; } .pfad-knoten li { transform: translateX(calc(var(--x) * 0.6)); } .knoten-titel { max-width: 140px; } }
+/* Knoten-Ring: Spur in der Lernfeldfarbe, geschafft ist voll und golden; Boss-Ring folgt der eckigen Form */
+.knoten.z-fertig > .ring .ring-fuellung { filter: drop-shadow(0 0 3px #f2b63288); }
+.knoten-auffrischen { position: absolute; right: 2px; top: 2px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--panel); color: #f2b632; border: 2px solid #f2b632; z-index: 1; }
+.antje-am-knoten.links { left: auto; right: calc(100% + 4px); }

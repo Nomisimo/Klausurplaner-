@@ -2,6 +2,9 @@
 
 ## [0.8.1]
 
+- Pfad: Der Ring um einen Knoten zeigt jetzt, wie weit er bis „geschafft“ ist. Geschaffte Knoten haben immer einen vollen, goldenen Ring, vorher wird er nie ganz voll. Bisher zeigte er die Prüfungsreife, die nach dem Abschluss wieder sinken kann. Ist ein geschaffter Knoten verblasst, zeigt ein kleines ↻ „Auffrischen“ an. Das Blatt zum Knoten erklärt den Ring.
+- Pfad: Der Ring um den Boss folgt seiner eckigen Form mit runden Ecken.
+- Pfad am Handy: kein seitliches Scrollen mehr. Die Schlangenlinie ist auf schmalen Bildschirmen enger, und Antje steht auf der Innenseite des Knotens.
 - Arbeitsblatt am Handy Schritt für Schritt: Der Weiter-Button lag in Safari hinter der Tab-Leiste und der Kopf über der Aufgabe. Die Ansicht liegt jetzt ganz oben über allem, und der Seitenwechsel hält keine Verschiebung mehr fest, die feste Elemente in Safari einsperrt.
 - Formeln: Ein einzeln stehendes kleines l (Länge, l1, l2) wird als ℓ angezeigt, damit es nicht wie das große I (Strom) aussieht. „5 l“ als Liter bleibt.
 
