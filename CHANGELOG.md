@@ -6,6 +6,8 @@
 - Aufgaben verlinken ins Lexikon: neues Feld `lexikon` im Aufgaben-Format, unter der Erklärung kommen verlinkte Einträge zuerst, dann passende Stichworte, sonst Einträge zum Thema. Skript `scripts/lexikon-verlinken.mjs` trägt die Verweise in eine Aufgaben-Datei ein.
 - Im Eintrag: „Siehe auch“ blättert im Seitenfenster weiter, Themen stehen unter dem Titel, „Kommt in … Aufgaben vor“ zählt die verlinkten Aufgaben mit.
 - Lexikon vom Server kann jetzt auch Schaubilder, Themen und Siehe-auch.
+- Keine Selbsteinstufung mehr nach jeder Aufgabe: Ist die Antwort prüfbar (Auswahl, Ergebnis, Beschriften, Punkte), bewertet die App selbst aus richtig/falsch und Antwortzeit, du tippst nur „Weiter“ (oder „Nur geraten“). Bei Karten fragt sie nur noch „Gewusst“ oder „Nicht gewusst“. Die vier Stufen gibt es weiter als Einstellung.
+- Einstufungstest ohne Selbsteinschätzung, dafür adaptiv: Er fragt dort, wo dein Stand noch am unsichersten ist, jeweils auf Höhe deiner Schätzung, und hört auf, sobald jedes Lernfeld genau genug ist (12 bis 24 Fragen, „Reicht für jetzt“ ab Frage 8). Karten mit kurzer Antwort werden dafür zu Auswahlfragen.
 
 ## [0.7.0]
 

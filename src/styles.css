@@ -1016,6 +1016,13 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 @media (min-width: 900px) { .top { z-index: 25; } }
 @media (min-width: 900px) { .antje-kopf .antje-kopf-figur { width: 64px; height: 64px; } }
 
+/* Bewertung ohne Selbsteinschätzung */
+.rate.rate2 { grid-template-columns: 1fr 1fr; }
+.rate.rate1 { grid-template-columns: 1fr; justify-items: center; }
+.rate.rate1 button.primary { width: 100%; }
+.rate.rate1 button.primary small { color: rgba(255, 255, 255, 0.85); }
+.rate.rate1 button.link { min-height: 32px; padding: 4px 0; }
+
 /* Serie auf der Startseite */
 .serie-karte { width: 100%; display: grid; gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); text-align: left; min-height: 0; }
 .serie-werte { display: flex; justify-content: space-between; gap: 8px; }

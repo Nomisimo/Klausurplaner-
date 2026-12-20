@@ -8,6 +8,7 @@
 //     selbst: { lf2: 3 }, einstieg: { zeit, fragen } | undefined, teilen: bool }
 import { FIELDS } from './data/curriculum.js';
 import { istDynamisch } from './dynamisch.js';
+import { ablenker } from './varianten.js';
 
 export const START = 1000;
 export const ZIEL_P = 0.72; // angestrebte Lösungswahrscheinlichkeit für neue Aufgaben
@@ -131,35 +132,88 @@ export function selbstStart(selbst) {
   return theta;
 }
 
-// Einstufungstest: nächste Frage. Lernfeld mit der größten Unsicherheit (wenig Testfragen,
-// Selbsteinschätzung als Hinweis), dort die Aufgabe, deren Schwierigkeit am nächsten an der
-// aktuellen Kompetenz liegt (wie eine binäre Suche).
-export function einstiegFrage(items, m, gefragt, rnd = Math.random) {
-  const kandidaten = items.filter((it) => (it.type === 'mc' || (it.calc && it.ergebnis)) && !gefragt.has(it.id) && !istDynamisch(it));
-  if (!kandidaten.length) return null;
-  const proLf = {};
-  for (const id of gefragt) {
-    const it = items.find((x) => x.id === id);
-    if (it) proLf[it.lf] = (proLf[it.lf] || 0) + 1;
-  }
-  const lfs = [...new Set(kandidaten.map((it) => it.lf))];
-  lfs.sort((a, b) => (proLf[a] || 0) - (proLf[b] || 0) || rnd() - 0.5);
-  const lf = lfs[0];
-  const theta = m.theta[lf] ?? START;
-  const ausLf = kandidaten.filter((it) => it.lf === lf);
-  ausLf.sort((a, b) => Math.abs(schwierigkeit(a) - theta) - Math.abs(schwierigkeit(b) - theta) || rnd() - 0.5);
-  const nah = ausLf.slice(0, 4);
-  return nah[Math.floor(rnd() * nah.length)];
+// Einstufungstest, adaptiv (wie ein computerisierter adaptiver Test): Jedes Lernfeld hat eine
+// Unsicherheit (sigma, Start 200, weniger, wenn es schon Antworten gibt). Gefragt wird im Lernfeld
+// mit der größten Unsicherheit, und zwar die Aufgabe, die du mit etwa 50 % löst (Schwierigkeit
+// nahe an der Schätzung). Jede Antwort verschiebt die Schätzung um K = 0,8 · sigma und senkt sigma.
+// Karten mit kurzer Antwort werden dafür zu Auswahlfragen (falsche Antworten aus demselben Thema).
+export const EINSTIEG = { min: 12, max: 24, ziel: 125 };
+
+export function startSigma(m, lf) {
+  if (m.sigma && Number.isFinite(m.sigma[lf])) return m.sigma[lf];
+  const n = (m.n && m.n[lf]) || 0;
+  return n >= 20 ? 110 : n >= 8 ? 150 : 200;
 }
 
-// Nach einer Testantwort: großes K (150), nur Lernfeld-Ebene.
+function testbar(it, items, rnd) {
+  if (istDynamisch(it) || it.kontext) return null;
+  if (it.type === 'mc') return it;
+  if (it.type === 'card' && !it.calc && String(it.a || '').length <= 90) {
+    const falsch = ablenker(it, items, 3, rnd);
+    if (falsch) return { ...it, type: 'mc', options: [it.a, ...falsch], form: 'auswahl' };
+  }
+  return null;
+}
+
+export function einstiegFrage(items, m, gefragt, rnd = Math.random) {
+  const lfs = [...new Set(items.map((it) => it.lf))];
+  lfs.sort((a, b) => startSigma(m, b) - startSigma(m, a) || rnd() - 0.5);
+  for (const lf of lfs) {
+    const theta = m.theta[lf] ?? START;
+    const pool = items.filter((it) => it.lf === lf && !gefragt.has(it.id));
+    // nahe an der Schätzung zuerst; wenige Kandidaten prüfen, ob sie als Auswahl gehen
+    pool.sort((a, b) => Math.abs(schwierigkeit(a) - theta) - Math.abs(schwierigkeit(b) - theta) || rnd() - 0.5);
+    const nah = [];
+    for (const it of pool) {
+      const t = testbar(it, items, rnd);
+      if (t) nah.push(t);
+      if (nah.length >= 4) break;
+    }
+    if (nah.length) return nah[Math.floor(rnd() * nah.length)];
+  }
+  return null;
+}
+
 export function einstiegAntwort(m, it, richtig) {
-  const out = { ...m, theta: { ...m.theta }, n: { ...m.n } };
+  const out = { ...m, theta: { ...m.theta }, n: { ...m.n }, sigma: { ...(m.sigma || {}) } };
+  const sigma = startSigma(m, it.lf);
   const theta = out.theta[it.lf] ?? START;
-  const k = 150 / (1 + (out.n[it.lf] || 0) * 0.5);
-  out.theta[it.lf] = Math.round(theta + k * ((richtig ? 1 : 0) - p(theta, schwierigkeit(it))));
+  const delta = 0.8 * sigma * ((richtig ? 1 : 0) - p(theta, schwierigkeit(it)));
+  out.theta[it.lf] = Math.round(theta + delta);
+  const tk = themaKey(it);
+  out.theta[tk] = Math.round((out.theta[tk] ?? theta) + delta);
+  out.sigma[it.lf] = Math.max(60, Math.round(sigma * 0.78));
   out.n[it.lf] = (out.n[it.lf] || 0) + 1;
   return out;
+}
+
+// Wie viele Fragen noch, bis alle Lernfelder genau genug sind (geschätzt), und ob Schluss ist.
+export function einstiegRest(items, m, gestellt) {
+  const lfs = [...new Set(items.map((it) => it.lf))];
+  let rest = 0;
+  for (const lf of lfs) {
+    let s = startSigma(m, lf);
+    while (s > EINSTIEG.ziel) (s *= 0.78), rest++;
+  }
+  rest = Math.min(rest, EINSTIEG.max - gestellt);
+  if (gestellt < EINSTIEG.min) rest = Math.max(rest, EINSTIEG.min - gestellt);
+  return { rest: Math.max(0, rest), fertig: gestellt >= EINSTIEG.max || (gestellt >= EINSTIEG.min && rest <= 0) };
+}
+
+// Bewertung ohne Selbsteinschätzung: aus richtig/falsch (oder Punkten) und der Zeit.
+//   urteil: 'richtig' | 'teilweise' | 'falsch'; gewusst: bei Karten das eigene Ja/Nein
+export function autoBewertung({ urteil, punkte, sek, ziel }) {
+  if (Number.isFinite(punkte)) {
+    if (punkte <= 4) return 1;
+    if (punkte <= 6) return 2;
+    return punkte >= 9 && sek && ziel && sek < ziel ? 4 : 3;
+  }
+  if (urteil === 'falsch') return 1;
+  if (urteil === 'teilweise') return 2;
+  const tf = sek && ziel ? sek / ziel : 1;
+  if (tf < 0.6) return 4;
+  if (tf > 1.6) return 2;
+  return 3;
 }
 
 // Startwerte aus bisherigen Antworten (für alle, die schon vor dem Lernmodell gelernt haben):
