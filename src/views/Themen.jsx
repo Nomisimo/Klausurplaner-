@@ -5,7 +5,7 @@ import { FAECHER, fachById, themenImFach } from '../data/faecher.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { recall } from '../srs.js';
 import { Bar, pct, Card } from './ui.jsx';
-import { MoodleLinks } from './Moodle.jsx';
+import { MoodleLinks, MoodleUpload, useMoodle } from './Moodle.jsx';
 
 const sid = (it) => it.stateId || it.id;
 
@@ -44,6 +44,7 @@ export function themenRunde(items, data, n = 20) {
 
 export function Themen({ ctx }) {
   const [fach, setFach] = useState(null);
+  const moodle = useMoodle(ctx);
   useEffect(() => {
     scrollTo(0, 0);
   }, [fach]);
@@ -68,6 +69,10 @@ export function Themen({ ctx }) {
           );
         })}
       </div>
+      <details className="moodle-laden">
+        <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
+        <MoodleUpload ctx={ctx} knapp />
+      </details>
     </div>
   );
 }

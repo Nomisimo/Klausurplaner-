@@ -12,6 +12,9 @@ import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
+import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
+import { fieldStats } from '../srs.js';
+import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
 import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
 const RATINGS = [
@@ -40,7 +43,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
   const [nach, setNach] = useState(null); // offener Lexikon-Eintrag im Seitenfenster
   const [more, setMore] = useState('');
-  const requeued = useRef(new Set());
+  const requeued = useRef(new Map()); // Aufgabe → wie oft in dieser Runde wiederholt
+  const [spiel, setSpiel] = useState({ xp: 0, bestCombo: 0, combo: 0, funke: null }); // XP und Combo dieser Runde
   const [loading, setLoading] = useState(false);
   const [stopped, setStopped] = useState(false);
 
@@ -140,8 +144,15 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     const d = data.days[k] || {};
     store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) });
     setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
-    if (r === Rating.Again && !requeued.current.has(it.id)) {
-      requeued.current.add(it.id);
+    // Spielstand zählt immer mit, angezeigt wird er nur im Antje-Modus
+    const sp = antwort(spielstand(store.data.settings, store.data.days), { rating: r, punkte: grade ? grade.punkte : undefined });
+    store.putSettings({ gamification: sp.g });
+    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
+    // Falsch: im Antje-Modus kommt die Aufgabe wieder, bis sie sitzt (höchstens dreimal), sonst einmal
+    const schon = requeued.current.get(it.id) || 0;
+    const nochmal = antjeAn(ctx) ? sp.wertung === 'falsch' && schon < MAX_WIEDERHOLUNG : r === Rating.Again && !schon;
+    if (nochmal) {
+      requeued.current.set(it.id, schon + 1);
       setQueue((q) => [...q, roh]);
     }
     next();
@@ -207,7 +218,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     return () => removeEventListener('keydown', on);
   });
 
-  if (done) return <Summary title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} />;
+  if (done) return <Summary ctx={ctx} title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} spiel={spiel} offen={stopped ? 0 : queue.length - idx} />;
   if (!it)
     return (
       <div className="session">
@@ -249,6 +260,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           <i style={{ width: moreItems ? '100%' : (idx / queue.length) * 100 + '%' }} />
         </div>
         <span className="muted">{moreItems ? `${results.length} geschafft` : `${idx + 1}/${queue.length}`}</span>
+        {antjeAn(ctx) && <ComboAnzeige spiel={spiel} />}
         {it && it.src !== 'gen' && (
           <button
             className={'icon-btn merken' + (st && st.markiert ? ' on' : '')}
@@ -540,8 +552,41 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
   );
 }
 
-function Summary({ title, results, onClose, antje }) {
+// Combo und XP im Kopf der Runde, mit kurzem Aufblitzen nach jeder Antwort
+function ComboAnzeige({ spiel }) {
+  const f = spiel.funke;
+  return (
+    <span className={'combo-anzeige' + (spiel.combo >= 3 ? ' heiss' : '') + (spiel.combo >= 10 ? ' sehr-heiss' : '')} aria-label={`Combo ${spiel.combo}, ${spiel.xp} XP in dieser Runde`}>
+      <b className="combo-flamme" key={spiel.combo}>
+        🔥 {spiel.combo}
+      </b>
+      {f && f.xp > 0 && (
+        <span className="xp-funke" key={f.key}>
+          +{f.xp} XP{f.mult > 1 ? ` ×${String(f.mult).replace('.', ',')}` : ''}
+        </span>
+      )}
+    </span>
+  );
+}
+
+function Summary({ ctx, title, results, onClose, antje, spiel = { xp: 0, bestCombo: 0 } }) {
   const ok = results.filter((r) => r.r >= Rating.Good).length;
+  const [feier, setFeier] = useState(null);
+  // Rundenende: Serie fürs Tagesziel zählen und Meilensteine prüfen
+  useEffect(() => {
+    if (!ctx || !results.length) return;
+    const { store } = ctx;
+    let g = combo0(spielstand(store.data.settings, store.data.days));
+    const s = serieAktualisieren(g, { rundeFertig: title === 'Tagesrunde' });
+    g = s.g;
+    const fs = fieldStats(ctx.items || [], store.data);
+    const reife = {};
+    for (const [lf, o] of Object.entries(fs)) if (o.total >= 10) reife[lf] = o.ready;
+    const labels = Object.fromEntries(Object.keys(reife).map((lf) => [lf, fieldById[lf] ? fieldLabel(fieldById[lf]) : lf]));
+    const m = neueMeilensteine(g, { reife, labels });
+    store.putSettings({ gamification: m.g });
+    if (antje && (m.neu.length || s.neu || spiel.serieNeu)) setFeier(m.neu.length ? { art: 'milestone', meilensteine: m.neu } : { art: 'streak', serie: m.g.streak });
+  }, []);
   const causes = {};
   for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
   return (
@@ -552,6 +597,17 @@ function Summary({ title, results, onClose, antje }) {
           {ok} von {results.length} gewusst
         </p>
         {antje && results.length > 0 && <Antje anlass={ok / results.length >= 0.8 ? 'endeGut' : ok / results.length >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: results.length }} />}
+        {antje && results.length > 0 && (
+          <div className="runde-xp">
+            <span>
+              <b>+{spiel.xp}</b> XP
+            </span>
+            <span>
+              <b>{spiel.bestCombo}</b> beste Combo
+            </span>
+          </div>
+        )}
+        {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
         {Object.keys(causes).length > 0 && (
           <div className="card">
             <h3>Fehlerursachen</h3>

@@ -24,7 +24,7 @@ export function Einstieg({ ctx, onDone }) {
   const [gewaehlt, setGewaehlt] = useState(null);
   const [richtigN, setRichtigN] = useState(0);
   const [teilen, setTeilen] = useState(vorher.teilen ?? false);
-  const [antje, setAntje] = useState(!!data.settings.antje);
+  const [antje, setAntje] = useState(data.settings.antje ?? true);
   const verlaufN = useMemo(() => Object.values(data.state).filter((s) => s && s.lastRating).length, []);
 
   const optionen = useMemo(() => (frage ? [...frage.options].sort(() => Math.random() - 0.5) : []), [frage]);
@@ -79,6 +79,7 @@ export function Einstieg({ ctx, onDone }) {
   }
 
   const ueberspringen = () => speichern(verlaufN ? ausVerlauf(items, data.state, vorher).modell : vorher, { uebersprungen: true });
+  const spaeter = () => speichern(verlaufN ? ausVerlauf(items, data.state, vorher).modell : vorher, { uebersprungen: true, spaeter: true });
 
   return (
     <div className="session einstieg">
@@ -88,9 +89,14 @@ export function Einstieg({ ctx, onDone }) {
           <i style={{ width: { start: 10, selbst: 35, test: 40 + (gefragt.size / FRAGEN) * 50, fertig: 100 }[schritt] + '%' }} />
         </div>
         {schritt !== 'fertig' && (
-          <button className="link" onClick={ueberspringen}>
-            Überspringen
-          </button>
+          <>
+            <button className="link" id="ein-spaeter" onClick={spaeter} title="Später fragen: auf der Startseite erscheint eine Erinnerung">
+              Später
+            </button>
+            <button className="link" onClick={ueberspringen}>
+              Überspringen
+            </button>
+          </>
         )}
       </header>
       <div className="s-body">
@@ -122,7 +128,7 @@ export function Einstieg({ ctx, onDone }) {
                 <input type="checkbox" id="ein-antje" checked={antje} onChange={(e) => setAntje(e.target.checked)} />
                 <span>
                   <b>Mit Antje lernen</b> (optional): Das Walross Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Lässt sich
-                  jederzeit unter Heute → Einstellungen abschalten.
+                  jederzeit in den Einstellungen abschalten.
                 </span>
               </label>
               {antje && <Antje anlass="einstieg" klein />}
