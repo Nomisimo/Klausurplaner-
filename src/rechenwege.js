@@ -129,6 +129,40 @@ export function gemischteAufgabe(items, settings, rnd = Math.random) {
   return { r, it, optionen: mische([r, ...andere]) };
 }
 
+// Für Tagesrunde, Unterwegs und „Einfach lernen“: Rechenwege, die heute dran sind.
+// Frei geübte, die heute noch nicht ohne Hilfe richtig waren, und sichere, die fällig sind.
+export function heuteDran(settings, now = new Date()) {
+  const heute = localDay(now);
+  return RECHENWEGE.filter((r) => {
+    const p = fortschritt(settings, r.key);
+    const st = stufeVon(p);
+    if (st === 'sicher') return faellig(p, now);
+    if (st === 'frei') return !(p.frei || []).some((f) => f.tag === heute && f.ok && !f.hilfe);
+    return false;
+  });
+}
+
+// Bis zu max Aufgaben zu den heute fälligen Rechenwegen (neue Zahlen oder Arbeitsblatt-Aufgabe)
+export function rechenwegAufgaben(items, settings, max = 3, now = new Date(), rnd = Math.random) {
+  return mische(heuteDran(settings, now))
+    .slice(0, max)
+    .map((r) => {
+      const echt = aufgabenZu(items, r.key);
+      return echt.length && rnd() < 0.4 ? echt[Math.floor(rnd() * echt.length)] : genItem(r);
+    });
+}
+
+// Aufgaben an zufälligen Stellen einstreuen, nicht ganz am Anfang
+export function einstreuen(liste, neu, rnd = Math.random) {
+  const out = [...liste];
+  const ids = new Set(out.map((it) => it.stateId || it.id));
+  for (const it of neu) {
+    if (ids.has(it.stateId || it.id)) continue;
+    out.splice(Math.min(out.length, 1 + Math.floor(rnd() * out.length)), 0, it);
+  }
+  return out;
+}
+
 export const seiteVon = (settings, r) => ((settings && settings.formulaPages) || {})[seitenKey(r)] || '';
 
 export { RECHENWEGE, rechenwegByKey, rechenwegVon };

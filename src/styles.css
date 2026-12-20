@@ -1098,7 +1098,11 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .rate.rate1 { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .rate.rate1 .link { white-space: nowrap; min-height: 44px; padding: 8px 6px; flex-direction: row; }
 /* Rechenwege: Eingabe mit „Prüfen“ klebt unten, über Tab-Leiste bzw. Tastatur */
-.rechenweg form.ergebnis { position: sticky; bottom: calc(var(--leiste-h, 70px) + env(safe-area-inset-bottom, 0px) + 18px); z-index: 4; background: var(--bg); padding: 8px 0; margin-bottom: 0; }
-.tastatur-offen .rechenweg form.ergebnis { bottom: calc(var(--tastatur, 0px) + 8px); }
+/* Ergebnis-Eingabe in Rechenwegen: fest unten über der Tab-Leiste bzw. über der Tastatur */
+.rechenweg form.rw-fuss { position: fixed; z-index: 19; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--leiste-h, 64px) + env(safe-area-inset-bottom, 0px) + 18px); max-width: 736px; margin: 0 auto; padding: 10px 12px; border-radius: 20px; border: 1px solid var(--glas-rand); background: var(--glas, var(--panel)); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3); box-sizing: border-box; }
+.rechenweg form.rw-fuss .row { flex-wrap: nowrap; }
+.rechenweg form.rw-fuss input { min-width: 0; font-size: 18px; }
+.tastatur-offen .rechenweg form.rw-fuss { bottom: calc(var(--tastatur, 0px) + 8px); }
+.rechenweg.mit-fuss { padding-bottom: 150px; }
 .tastatur-offen .tabs { visibility: hidden; }
 .session { overflow-x: clip; }

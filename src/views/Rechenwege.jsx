@@ -253,7 +253,7 @@ function ZahlSchritt({ st, onFertig }) {
     setHinweis(r.hinweis || 'Stimmt noch nicht. Prüf Formel, Einheiten und Komma, dann versuch es nochmal.');
   }
   return (
-    <form className="ergebnis" onSubmit={pruefen}>
+    <form className="ergebnis rw-fuss" onSubmit={pruefen}>
       <label htmlFor="rw-in">
         {fz(st.t)}
         {st.einheit ? ` (in ${st.einheit})` : ''}
@@ -292,7 +292,7 @@ function Gefuehrt({ ctx, r, onBack }) {
   }
   const jetzt = (p.gefuehrt || 0) + 0;
   return (
-    <div className="stack-v rechenweg gefuehrt">
+    <div className={'stack-v rechenweg gefuehrt' + (!fertig && st.art === 'zahl' ? ' mit-fuss' : '')}>
       <button className="link zurueck" onClick={onBack}>
         <ChevronLeft size={18} /> {r.name}
       </button>
@@ -425,7 +425,7 @@ function Gemischt({ ctx, onBack }) {
     setCheck(null);
   }
   return (
-    <div className="stack-v rechenweg gemischt">
+    <div className={'stack-v rechenweg gemischt' + (erg && wahl && !check ? ' mit-fuss' : '')}>
       <button className="link zurueck" onClick={onBack}>
         <ChevronLeft size={18} /> Alle Rechenwege
       </button>
@@ -465,7 +465,7 @@ function Gemischt({ ctx, onBack }) {
             </div>
           )}
           {erg && (
-            <form className="ergebnis" onSubmit={pruefen}>
+            <form className={'ergebnis' + (check ? '' : ' rw-fuss')} onSubmit={pruefen}>
               <label htmlFor="rw-erg">
                 <b>2.</b> Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
                 {erg.einheit ? ` in ${erg.einheit}` : ''}
