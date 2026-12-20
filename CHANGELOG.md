@@ -1,9 +1,13 @@
 # Changelog
 
-## [0.7.0]
+## [0.7.1]
 
 - Keine Selbsteinstufung mehr nach jeder Aufgabe: Ist die Antwort prüfbar (Auswahl, Ergebnis, Beschriften, Punkte), bewertet die App selbst aus richtig/falsch und Antwortzeit, du tippst nur „Weiter“ (oder „Nur geraten“). Bei Karten fragt sie nur noch „Gewusst“ oder „Nicht gewusst“. Die vier Stufen gibt es weiter als Einstellung.
 - Einstufungstest ohne Selbsteinschätzung, dafür adaptiv: Er fragt dort, wo dein Stand noch am unsichersten ist, jeweils auf Höhe deiner Schätzung, und hört auf, sobald jedes Lernfeld genau genug ist (12 bis 24 Fragen, „Reicht für jetzt“ ab Frage 8). Karten mit kurzer Antwort werden dafür zu Auswahlfragen.
+
+## [0.7.0]
+
+- Aufgabenkatalog (Konto): Filter nach Sterne-Bewertung (schlecht bewertet, gemeldet, unbewertet usw., schlechteste zuerst) und „Feedback exportieren“ als JSON mit Sternen, Meldungen und einem Hinweis zum Überarbeiten. Überarbeitete Aufgaben mit gleicher id lassen sich wieder importieren und werden aktualisiert.
 - Handy zuerst: Unten eine schwebende Tab-Leiste aus Glas wie in iOS mit fünf Zielen (Heute oder Pfad, Lernen, Üben, Klausur, Profil). Themen, Lernfelder und Lexikon liegen unter „Lernen“ mit Segmentschalter.
 - Kopf aus Glas mit Platz für die Statusleiste, die iOS oben unscharf überblendet. Als Web-App vom Startbildschirm läuft die App bis unter die Statusleiste.
 - Profil: Serie, XP, Level und Wochenstreifen. Dort liegen jetzt Statistik, Einstellungen, Material und Import (Lernzettel, Aufgaben-Dateien, Moodle-Links, ausgefüllte PDFs, Formelsammlung) und das Konto. Material ist keine eigene Seite mehr unten.
