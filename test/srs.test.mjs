@@ -74,3 +74,11 @@ test('Gut bewertete neue Aufgaben kommen zuerst', async () => {
   assert.equal(quality(mk('x')), 3);
   assert.ok(quality(mk('y', 5, 1)) < 4);
 });
+
+test('Richtig gelöste neue Aufgabe kommt nicht am selben Tag wieder (keine Lernschritte)', () => {
+  const now = new Date(2027, 0, 5, 10);
+  const s = review(undefined, Rating.Good, '2027-05-11', {}, now);
+  assert.ok(new Date(s.fsrs.due) - now >= 86400000, s.fsrs.due);
+  const f = review(undefined, Rating.Again, '2027-05-11', {}, now);
+  assert.ok(new Date(f.fsrs.due) - now >= 12 * 3600000, f.fsrs.due);
+});

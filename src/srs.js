@@ -25,7 +25,11 @@ export function daysUntil(dayStr, now = new Date()) {
 // Scheduler, dessen längster Abstand vor dem Prüfungstag endet.
 export function scheduler(examDay, now = new Date()) {
   const left = Math.max(1, daysUntil(examDay, now) - 1);
-  return fsrs(generatorParameters({ enable_fuzz: true, maximum_interval: left, request_retention: 0.9 }));
+  // Ohne Lernschritte (Standard wären 1 und 10 Minuten): Eine neue Aufgabe, die sitzt, kommt in
+  // zwei Tagen wieder statt in zehn Minuten. Sonst steht jede richtig gelöste neue Aufgabe am
+  // nächsten Tag noch einmal in der Runde, und die Tagesrunde wächst schnell auf das Maximum.
+  // Falsche Antworten wiederholt die Runde selbst, bis sie sitzen.
+  return fsrs(generatorParameters({ enable_fuzz: true, maximum_interval: left, request_retention: 0.9, learning_steps: [], relearning_steps: [] }));
 }
 
 function toCard(s) {

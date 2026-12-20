@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.2]
+
+- Tagesrunde wächst nicht mehr so schnell: Eine neue Aufgabe, die du richtig gelöst hast, kommt erst in zwei Tagen wieder statt nach zehn Minuten. Bisher stand sie am nächsten Tag noch einmal in der Runde, sodass die Runde schon am dritten Tag auf 40 Aufgaben kam. Falsche Antworten wiederholt die Runde weiter selbst.
+- Pfad: Unter „Tagesrunde“ steht, wie viele davon neu und wie viele Wiederholungen sind.
+
 ## [0.8.1]
 
 - Pfad: Der Ring um einen Knoten zeigt jetzt, wie weit er bis „geschafft“ ist. Geschaffte Knoten haben immer einen vollen, goldenen Ring, vorher wird er nie ganz voll. Bisher zeigte er die Prüfungsreife, die nach dem Abschluss wieder sinken kann. Ist ein geschaffter Knoten verblasst, zeigt ein kleines ↻ „Auffrischen“ an. Das Blatt zum Knoten erklärt den Ring.
