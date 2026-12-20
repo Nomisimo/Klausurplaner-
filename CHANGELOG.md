@@ -1,9 +1,18 @@
 # Changelog
 
-## [0.7.2]
+## [0.8.1]
 
 - Arbeitsblatt am Handy Schritt für Schritt: Der Weiter-Button lag in Safari hinter der Tab-Leiste und der Kopf über der Aufgabe. Die Ansicht liegt jetzt ganz oben über allem, und der Seitenwechsel hält keine Verschiebung mehr fest, die feste Elemente in Safari einsperrt.
 - Formeln: Ein einzeln stehendes kleines l (Länge, l1, l2) wird als ℓ angezeigt, damit es nicht wie das große I (Strom) aussieht. „5 l“ als Liter bleibt.
+
+## [0.8.0]
+
+- Lexikon ausgebaut: 77 feste Einträge statt 12, jedes Thema der Lernfelder hat mindestens einen. 46 davon mit Schaubild, z. B. Ohm- und Leistungsdreieck, Leistungsdreieck S/P/Q, Drehstrom, TN-S, RCD, Körperstrom, DMX-Kette, Entfernungsgesetz, Phasenanschnitt, OSI-Modell, Subnetz, Richtcharakteristik, Kompressor, Hebel, Bridle, Flaschenzug, STOP-Prinzip, Gantt, Kalkulation, Konjunktur, Sozialversicherung, Kommunikationsquadrat.
+- Aufgaben verlinken ins Lexikon: neues Feld `lexikon` im Aufgaben-Format, unter der Erklärung kommen verlinkte Einträge zuerst, dann passende Stichworte, sonst Einträge zum Thema. Skript `scripts/lexikon-verlinken.mjs` trägt die Verweise in eine Aufgaben-Datei ein.
+- Im Eintrag: „Siehe auch“ blättert im Seitenfenster weiter, Themen stehen unter dem Titel, „Kommt in … Aufgaben vor“ zählt die verlinkten Aufgaben mit.
+- Lexikon vom Server kann jetzt auch Schaubilder, Themen und Siehe-auch.
+- Keine Selbsteinstufung mehr nach jeder Aufgabe: Ist die Antwort prüfbar (Auswahl, Ergebnis, Beschriften, Punkte), bewertet die App selbst aus richtig/falsch und Antwortzeit, du tippst nur „Weiter“ (oder „Nur geraten“). Bei Karten fragt sie nur noch „Gewusst“ oder „Nicht gewusst“. Die vier Stufen gibt es weiter als Einstellung.
+- Einstufungstest ohne Selbsteinschätzung, dafür adaptiv: Er fragt dort, wo dein Stand noch am unsichersten ist, jeweils auf Höhe deiner Schätzung, und hört auf, sobald jedes Lernfeld genau genug ist (12 bis 24 Fragen, „Reicht für jetzt“ ab Frage 8). Karten mit kurzer Antwort werden dafür zu Auswahlfragen.
 
 ## [0.7.0]
 

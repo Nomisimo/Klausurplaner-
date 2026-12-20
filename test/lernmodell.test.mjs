@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, einstiegFrage, einstiegAntwort, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
+import { autoBewertung, einstiegRest, EINSTIEG, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, einstiegFrage, einstiegAntwort, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
 import { planeRunde, naechsterBlock, neuProTag, empfehlungen } from '../src/auswahl.js';
 import { waehleVariante, waehleForm, ablenker } from '../src/varianten.js';
 import { review, Rating } from '../src/srs.js';
@@ -217,4 +217,39 @@ test('Lernweg: Grundlagen-Lernfelder vor Aufbau', async () => {
   const w = lernweg(BASIS_ITEMS, empty()).map((x) => x.lf);
   assert.equal(w.length, 12);
   assert.ok(w.indexOf('lf1') < w.indexOf('lf10') && w.indexOf('lf2') < w.indexOf('lf10') && w.indexOf('lf4') < w.indexOf('lf7'));
+});
+
+test('Automatische Bewertung aus Ergebnis und Zeit', () => {
+  assert.equal(autoBewertung({ urteil: 'falsch', sek: 5, ziel: 20 }), Rating.Again);
+  assert.equal(autoBewertung({ urteil: 'teilweise' }), Rating.Hard);
+  assert.equal(autoBewertung({ urteil: 'richtig', sek: 20, ziel: 20 }), Rating.Good);
+  assert.equal(autoBewertung({ urteil: 'richtig', sek: 8, ziel: 20 }), Rating.Easy);
+  assert.equal(autoBewertung({ urteil: 'richtig', sek: 60, ziel: 20 }), Rating.Hard);
+  assert.equal(autoBewertung({ punkte: 3 }), Rating.Again);
+  assert.equal(autoBewertung({ punkte: 8, sek: 100, ziel: 150 }), Rating.Good);
+});
+
+test('Einstufungstest passt die Länge an und fragt nahe am Stand', () => {
+  let m = { ...modellAus({}), sigma: {} };
+  const r = rng(21);
+  const gefragt = new Set();
+  let n = 0;
+  // Person, die alles weiß: Schätzungen steigen, Fragen werden schwerer
+  const d0 = [];
+  while (!einstiegRest(BASIS_ITEMS, m, n).fertig) {
+    const f = einstiegFrage(BASIS_ITEMS, m, gefragt, r);
+    if (!f) break;
+    assert.equal(f.type, 'mc');
+    d0.push(startSchwierigkeit(f));
+    m = einstiegAntwort(m, f, true);
+    gefragt.add(f.id);
+    n++;
+  }
+  assert.ok(n >= EINSTIEG.min && n <= EINSTIEG.max, `${n} Fragen`);
+  const lfMitTest = Object.keys(m.sigma);
+  assert.ok(lfMitTest.length >= 10, 'fast alle Lernfelder getestet');
+  assert.ok(lfMitTest.every((lf) => m.theta[lf] > 1000));
+  // Wer schon viele Antworten hat, wird kürzer getestet
+  const erfahren = { ...modellAus({}), sigma: {}, n: Object.fromEntries(lfMitTest.map((lf) => [lf, 30])) };
+  assert.ok(einstiegRest(BASIS_ITEMS, erfahren, 0).rest <= EINSTIEG.min);
 });
