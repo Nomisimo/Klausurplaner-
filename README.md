@@ -9,7 +9,7 @@ Aufbau wie Netzwerkplaner und Stromplaner: React 18, esbuild, alles in einer HTM
 - **Lernfelder:** LF 1 bis 11 plus WiSo mit Lektionen, Fortschritt und Themen laut Rahmenlehrplan. Fehlt zu einem Thema Stoff, steht dort „Lücke“, und Claude kann eine Lektion aus amtlichen Regeln schreiben.
 - **Üben:** frei nach Lernfeld, Aufgabentyp oder „nur meine Schwächen“.
 - **Klausur:** Prüfungsaufbau und Bestehensregeln. Testklausuren kommen in Phase 3.
-- **Material:** Lernzettel als Foto, PDF, Word oder Text importieren. Claude ordnet sie einem Lernfeld zu, schreibt Lektion und Aufgaben, prüft die Aufgaben ein zweites Mal, und du bestätigst vor dem Speichern.
+- **Profil:** Serie, XP und Level, dazu Statistik, Einstellungen, Konto und **Material und Import**: Lernzettel als Foto, PDF, Word oder Text importieren. Claude ordnet sie einem Lernfeld zu, schreibt Lektion und Aufgaben, prüft die Aufgaben ein zweites Mal, und du bestätigst vor dem Speichern.
 
 Was drankommt, entscheidet ein Lernmodell nach Elo (Kompetenz je Lernfeld und Thema, Schwierigkeit je Aufgabe, Antwortqualität aus Ergebnis, Zeit und Selbstbewertung); beim ersten Start gibt es eine Selbsteinschätzung und einen Kurztest. Wiederholungen laufen über [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT). Der längste Abstand endet immer vor dem Prüfungstag. Die Tagesrunde mischt Lernfelder und gibt der Energieversorgung doppeltes Gewicht, weil sie allein bestanden werden muss. Offene Fragen bewertet Claude mit 0 bis 10 Punkten und nennt die Fehlerursache. Mit „Stimmt nicht“ korrigierst du eine Aufgabe oder blendest sie aus.
 
@@ -28,7 +28,7 @@ Mit Server gilt:
 - **Welche Aufgaben nutzen?** Unter Material wählt jede Person Autoren und Agenten ab, deren Aufgaben sie nicht lernen will.
 - **Sterne:** Nach dem Aufdecken kann man die Frage mit 1 bis 5 Sternen bewerten. Gut bewertete neue Aufgaben kommen zuerst dran.
 - **Korrekturen:** Admin und Autor korrigieren über „Stimmt nicht“ oder Konto → Aufgaben bearbeiten. Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
-- **Offline:** Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
+- **Offline:** Ab Planer-Server 0.6 speichert ein Service Worker die Web-App selbst, sie startet also auch ohne Netz. Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
 - **Web-App aktualisieren:** `npm run build`, dann `dist/pruefungsplaner.html` unter Konto → Web-App hochladen.
 
 ## PC-App: Release und Updates

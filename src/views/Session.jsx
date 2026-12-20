@@ -1,3 +1,4 @@
+import { fz } from '../formelzeichen.js';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
@@ -357,13 +358,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         {it.kontext && (
           <div className="kontext">
             <b>Ausgangslage</b>
-            <p className="pre">{it.kontext}</p>
+            <p className="pre">{fz(it.kontext)}</p>
           </div>
         )}
         {antje && phase === 'ask' && (idx === 0 || seitenAnlass === 'combo' || seitenAnlass === 'wieder') && (
           <Antje klein anlass={idx === 0 ? 'start' : seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} />
         )}
-        <h1 className="q">{it.q}</h1>
+        <h1 className="q">{fz(it.q)}</h1>
         <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
         {it.type === 'beschriften' && (
           <Beschriften
@@ -386,7 +387,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 className={phase === 'ask' ? '' : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
                 onClick={() => pick(o)}
               >
-                <span className="key">{i + 1}</span> {o}
+                <span className="key">{i + 1}</span> {fz(o)}
               </button>
             ))}
           </div>
@@ -456,10 +457,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             )}
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
-              <p>{it.a}</p>
+              <p>{fz(it.a)}</p>
               {formula && (
                 <div className="formula">
-                  <code>{formula.f}</code>
+                  <code>{fz(formula.f)}</code>
                   <small>{formula.vars}</small>
                   <span className="page">
                     {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Material → Formelsammlung)'}
@@ -471,7 +472,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <h3>
                     <Lightbulb size={15} /> Erklärung
                   </h3>
-                  <p>{it.erkl}</p>
+                  <p>{fz(it.erkl)}</p>
                 </div>
               )}
               <NachschlagLinks ctx={ctx} text={[it.q, it.a, it.erkl, it.kontext].join(' ')} onOpen={setNach} />
@@ -480,7 +481,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <h3>
                     <Sparkles size={15} /> Ausführlicher, von Claude
                   </h3>
-                  <p className="pre">{moreText}</p>
+                  <p className="pre">{fz(moreText)}</p>
                 </div>
               )}
               {hasAi && !moreText && (

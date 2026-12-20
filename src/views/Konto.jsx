@@ -1,3 +1,4 @@
+import { fz } from '../formelzeichen.js';
 import React, { useState, useEffect } from 'react';
 import { LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow, Shuffle } from 'lucide-react';
 import { parseZahl, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
@@ -665,7 +666,7 @@ export function Vorschau({ it: vorlage }) {
       {it.kontext && (
         <div className="kontext">
           <b>Ausgangslage</b>
-          <p className="pre">{it.kontext}</p>
+          <p className="pre">{fz(it.kontext)}</p>
         </div>
       )}
       <h1 className="q">{it.q || '…'}</h1>
@@ -675,7 +676,7 @@ export function Vorschau({ it: vorlage }) {
         <div className="mc">
           {(it.options || []).map((o, i) => (
             <button key={i} disabled className={o === it.a ? 'right' : 'dim'}>
-              <span className="key">{i + 1}</span> {o}
+              <span className="key">{i + 1}</span> {fz(o)}
             </button>
           ))}
         </div>
@@ -695,7 +696,7 @@ export function Vorschau({ it: vorlage }) {
         <b>{it.type === 'open' ? 'Musterlösung' : 'Lösung'}</b>
         <p className="pre">{it.a || '…'}</p>
         {it.bildLoesung && <Grafik it={it} loesung />}
-        {it.erkl && <p className="pre muted">{it.erkl}</p>}
+        {it.erkl && <p className="pre muted">{fz(it.erkl)}</p>}
         {it.quelle && <p className="src">Quelle: {it.quelle}</p>}
       </div>
     </aside>

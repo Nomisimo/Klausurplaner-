@@ -29,7 +29,7 @@ export function AntjeKopf({ ctx }) {
           ⭐ {g.xp.toLocaleString('de-DE')}
         </span>
         <span className="chip level" title={`Level ${l.level}, noch ${l.rest} XP`}>
-          <Ring wert={l.anteil} groesse={20} dicke={4} farbe="#a77de8" label={`Level ${l.level}`} />
+          <Ring wert={l.anteil} groesse={20} dicke={4} farbe="#a77de8" spur="var(--line)" label={`Level ${l.level}`} />
           <span>{l.level}</span>
         </span>
       </div>

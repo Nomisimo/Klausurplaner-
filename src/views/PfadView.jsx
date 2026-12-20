@@ -40,7 +40,7 @@ function Pfad({ ctx }) {
     const el = hinRef.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
-    if (r.bottom > innerHeight - 110) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (r.top > innerHeight * 1.1) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, []);
 
   const gruss = useMemo(() => {

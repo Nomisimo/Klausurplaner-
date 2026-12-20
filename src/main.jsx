@@ -6,3 +6,9 @@ import { Store } from './store.js';
 const store = new Store();
 store.start();
 createRoot(document.getElementById('root')).render(<App store={store} />);
+
+// Web-App vom Planer-Server: Service Worker merkt sich die App, damit sie auch ohne Netz startet.
+// Den Lernstand hält die App ohnehin zwischengespeichert und schickt Änderungen nach.
+if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && /^\/lernen\/?$/.test(location.pathname) && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  addEventListener('load', () => navigator.serviceWorker.register('/lernen/sw.js', { scope: '/lernen' }).catch(() => {}));
+}

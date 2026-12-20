@@ -16,6 +16,7 @@ import { filterItems } from './importformat.js';
 import { UpdateBanner } from './views/Update.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
 import { PfadView } from './views/PfadView.jsx';
+import { Haftung, haftungOffen } from './views/Haftung.jsx';
 import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.jsx';
 
 // Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon), Üben, Klausur, Profil.
@@ -127,6 +128,7 @@ export function App({ store }) {
   // wenn die Einstellungen geladen sind, damit es nicht kurz aufblitzt.
   const settingsDa = store.mode !== 'db' || store.loaded.has('settings');
   const m = data.settings.modell;
+  if (settingsDa && haftungOffen(data.settings)) return <Haftung ctx={ctx} />;
   if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg ctx={ctx} onDone={() => setEinstieg(false)} />;
 
   const antje = !!data.settings.antje;

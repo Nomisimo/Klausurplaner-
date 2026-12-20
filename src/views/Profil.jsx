@@ -75,7 +75,9 @@ export function Profil({ ctx, seite = 'profil' }) {
       </div>
       <Card className="woche-karte">
         <WochenStreifen ctx={ctx} />
-        <Kalender days={data.days} wochen={10} />
+        <div className="nur-breit">
+          <Kalender days={data.days} wochen={10} />
+        </div>
       </Card>
       <ul className="ios-liste">
         {zeilen.map((z) => (

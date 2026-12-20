@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Play } from 'lucide-react';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { practiceSet } from '../srs.js';
-import { Antje, antjeAn } from './Antje.jsx';
 
 const TYPEN = [
   ['', 'Alle'],
@@ -40,7 +39,7 @@ export function Practice({ ctx }) {
   return (
     <div className="stack-v ueben">
       <h1 className="page">Üben</h1>
-      {antjeAn(ctx) && <Antje klein anlass="ueben" />}
+      <p className="muted klein">Freies Üben zählt mit: Bewertungen fließen in deine Wiederholungen ein.</p>
       <div className="card form-kompakt">
         <label className="feld">
           <span>Lernfeld</span>
@@ -79,7 +78,6 @@ export function Practice({ ctx }) {
           <Play size={20} /> {Math.min(size, set.length)} Aufgaben starten
         </button>
         {!set.length && <p className="muted">{weak ? 'Noch keine Schwächen bekannt. Mach zuerst ein paar Runden.' : 'Keine passenden Aufgaben.'}</p>}
-        <p className="muted klein">Freies Üben zählt mit: Bewertungen fließen in deine Wiederholungen ein.</p>
       </div>
     </div>
   );
