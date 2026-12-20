@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1]
+
+- Rechenaufgaben mit Zufallswerten haben jetzt mehrere Szenarien je Formel und werden auch umgekehrt gefragt (z. B. Leistung aus Strom, zulässige Leitungslänge, nötige Lichtstärke, Seilweg am Flaschenzug). Das Ergebnis wird direkt geprüft.
+- Umformulieren ohne Claude: Beim Wiedersehen kommt eine Frage oft mit anderen Worten („Nennen Sie vier …“ → „Welche vier … kennen Sie?“). Begriffskarten werden auch umgekehrt gefragt: Definition gegeben, Begriff gesucht.
+- „Einfach lernen“ geht nie aus: Ist alles gesehen, kommen die unsichersten Aufgaben in neuer Fassung und mehr Rechenaufgaben mit neuen Werten.
+- Lernweg: empfohlene Reihenfolge der Themen (Grundlagen-Lernfelder zuerst, Themen nach Rahmenlehrplan) mit Stand je Thema, zum Anzeigen als Pfad.
+
 ## [0.5.0]
 
 - Adaptiver Lernalgorithmus: Die App schätzt deine Kompetenz je Lernfeld und Thema (Elo) und die Schwierigkeit jeder Aufgabe. Neue Aufgaben kommen so, dass du sie mit etwa 70 % schaffst; wirst du besser, kommen schwerere.
