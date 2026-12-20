@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.8.1]
+## [0.8.2]
 
 - Neu unter Lernen: „Rechnen“ mit 16 Rechenwegen der Montagetechnik (Gewichtskraft, Hebel, Auflager, Kippen, zwei Stränge, Bridle, Umlenkrolle, Resultierende, Flaschenzug, Hubleistung, Konterzug, Weg und Zeit, Drehbühne und Seiltrommel, Flächenlast, Anschlagart, Ladungssicherung).
 - Jeder Rechenweg in vier Stufen: Mini-Lektion (Idee, Formel, Vorgehen, Beispiel, typische Fehler), geführt in Schritten mit Prüfung jedes Zwischenergebnisses, frei mit neuen Zahlen und Aufgaben aus den Arbeitsblättern, gemischt (erst erkennen, welcher Rechenweg passt, dann rechnen). Sicher ist ein Rechenweg nach drei Tagen mit richtiger Lösung ohne Formel-Hilfe, danach kommt er in wachsenden Abständen wieder.
