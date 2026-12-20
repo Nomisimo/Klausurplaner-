@@ -1,5 +1,7 @@
 import React, { useMemo, useState, useEffect } from 'react';
-import { X, Search, BookMarked } from 'lucide-react';
+import { X, Search, BookMarked, Play } from 'lucide-react';
+import { lexikonGesamt, aufgabenZu } from '../lexikon.js';
+import { MoodleLinks } from './Moodle.jsx';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
 import { useInhalt } from '../inhalte.js';
@@ -10,9 +12,10 @@ export function useNachschlagewerk(store) {
   const srv = useInhalt(store, 'nachschlagewerk');
   return useMemo(() => {
     const m = new Map(NACHSCHLAGEWERK.map((e) => [e.id, e]));
+    for (const e of m.values()) m.set(e.id, { ...e, herkunft: 'eingebaut' });
     for (const e of (srv && srv.eintraege) || []) {
       if (e.aus) m.delete(e.id);
-      else m.set(e.id, e);
+      else m.set(e.id, { ...e, herkunft: 'server' });
     }
     return [...m.values()].sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
   }, [srv]);
@@ -26,7 +29,8 @@ export function passendeEintraege(eintraege, text) {
   return eintraege.filter((e) => [e.titel, ...(e.stichworte || [])].some((w) => w && new RegExp(`(^|[^\\p{L}])${esc(w)}($|[^\\p{L}])`, 'iu').test(t)));
 }
 
-export function Eintrag({ e }) {
+export function Eintrag({ e, ctx, onUeben }) {
+  const verwandt = useMemo(() => (ctx ? aufgabenZu(e, ctx.items) : []), [e, ctx && ctx.items]);
   const absaetze = String(e.text || '').split(/\n\s*\n/);
   return (
     <article className="eintrag">
@@ -77,12 +81,25 @@ export function Eintrag({ e }) {
           Quelle: <MitLinks text={e.quelle} />
         </p>
       )}
+      {verwandt.length > 0 && (
+        <div className="eintrag-aufgaben">
+          <span className="muted">
+            Kommt in {verwandt.length} {verwandt.length === 1 ? 'Aufgabe' : 'Aufgaben'} vor.
+          </span>
+          {onUeben && (
+            <button className="small" onClick={() => onUeben(e.titel, verwandt.slice(0, 12))}>
+              <Play size={15} /> Üben
+            </button>
+          )}
+        </div>
+      )}
+      {ctx && e.fach && <MoodleLinks ctx={ctx} fach={e.fach} />}
     </article>
   );
 }
 
 // Seitenfenster rechts (am Handy über die ganze Breite). Esc schließt.
-export function NachschlagPanel({ eintrag, onClose }) {
+export function NachschlagPanel({ eintrag, onClose, ctx, onUeben }) {
   useEffect(() => {
     const k = (ev) => ev.key === 'Escape' && onClose();
     addEventListener('keydown', k);
@@ -96,7 +113,7 @@ export function NachschlagPanel({ eintrag, onClose }) {
         <button className="icon-btn panel-zu" aria-label="Schließen" onClick={onClose}>
           <X size={20} />
         </button>
-        <Eintrag e={eintrag} />
+        <Eintrag e={eintrag} ctx={ctx} onUeben={onUeben} />
       </aside>
     </>
   );
@@ -119,37 +136,65 @@ export function NachschlagLinks({ ctx, text, onOpen }) {
   );
 }
 
-// Tab „Lexikon“
+const HERKUNFT = [
+  ['alle', 'Alle'],
+  ['eingebaut', 'Eingebaut'],
+  ['server', 'Vom Server'],
+  ['aufgaben', 'Aus Aufgaben'],
+  ['moodle', 'Moodle'],
+];
+
+// Tab „Lexikon“: eingebaute Einträge, Server-Einträge und Begriffe und Themen aus allen Aufgaben
 export function Nachschlagen({ ctx }) {
-  const alle = useNachschlagewerk(ctx.store);
+  const kuratiert = useNachschlagewerk(ctx.store);
+  const alle = useMemo(() => lexikonGesamt(kuratiert, ctx.items), [kuratiert, ctx.items]);
   const [q, setQ] = useState('');
+  const [herkunft, setHerkunft] = useState('alle');
   const [auf, setAuf] = useState(null);
   const s = q.trim().toLowerCase();
-  const hits = s ? alle.filter((e) => [e.titel, e.text, ...(e.stichworte || [])].some((x) => String(x || '').toLowerCase().includes(s))) : alle;
+  const gefiltert = herkunft === 'alle' ? alle : alle.filter((e) => e.herkunft === herkunft);
+  const hits = s ? gefiltert.filter((e) => [e.titel, e.text, ...(e.stichworte || [])].some((x) => String(x || '').toLowerCase().includes(s))) : gefiltert;
   const gruppen = [...FAECHER.map((f) => [f.name, hits.filter((e) => e.fach === f.id)]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
+  const zahl = (h) => (h === 'alle' ? alle.length : alle.filter((e) => e.herkunft === h).length);
   return (
     <div className="stack-v">
       <h1 className="page">Lexikon</h1>
-      <p className="muted">Zum schnellen Nachlesen, etwa Brandklassen oder IP-Schutzarten. Beim Lernen stehen passende Einträge unter der Erklärung.</p>
+      <p className="muted">
+        Zum schnellen Nachlesen: feste Einträge wie Brandklassen oder IP-Schutzarten, dazu Begriffe und Merkzettel je Thema aus allen deinen Aufgaben. Beim Lernen stehen passende
+        Einträge unter der Erklärung.
+      </p>
       <label className="suche">
         <Search size={18} />
-        <input type="search" placeholder="Suchen, z. B. Feuerlöscher" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" id="lex-suche" placeholder="Suchen, z. B. Feuerlöscher" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
+      <div className="ab-chips lex-herkunft" role="radiogroup" aria-label="Herkunft">
+        {HERKUNFT.filter(([h]) => h === 'alle' || zahl(h)).map(([h, name]) => (
+          <button key={h} role="radio" aria-checked={herkunft === h} className={'chip' + (herkunft === h ? ' an' : '')} onClick={() => setHerkunft(h)}>
+            {name} <small>{zahl(h)}</small>
+          </button>
+        ))}
+      </div>
       {gruppen.map(([name, l]) => (
         <section key={name} className="card">
           <h2>{name}</h2>
           <div className="nach-liste">
             {l.map((e) => (
-              <button key={e.id} className="field" onClick={() => setAuf(e)}>
-                <span className="ti">{e.titel}</span>
-                {e.stichworte && e.stichworte.length > 0 && <span className="meta">{e.stichworte.slice(0, 4).join(', ')}</span>}
+              <button key={e.id} className={'field' + (e.art === 'thema' ? ' lex-thema' : '')} onClick={() => setAuf(e)}>
+                <span className="ti">
+                  {e.art === 'thema' ? 'Thema: ' : ''}
+                  {e.titel}
+                </span>
+                <span className="meta">
+                  {e.herkunft === 'eingebaut' ? 'Eingebaut' : e.herkunft === 'server' ? 'Server' : e.herkunft === 'moodle' ? 'Moodle' : 'Aus Aufgaben'}
+                  {e.stichworte && e.stichworte.length > 1 ? ' · ' + e.stichworte.slice(0, 3).join(', ') : ''}
+                </span>
               </button>
             ))}
           </div>
         </section>
       ))}
       {!hits.length && <p className="muted">Nichts gefunden.</p>}
-      <NachschlagPanel eintrag={auf} onClose={() => setAuf(null)} />
+      <NachschlagPanel eintrag={auf} ctx={ctx} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
     </div>
   );
 }

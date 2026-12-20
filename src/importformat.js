@@ -313,7 +313,10 @@ export function quellenVon(it) {
         .replace(/[\s:–-]+$/, '')
         .slice(0, 80),
     )
-    .filter((t) => /^\p{L}/u.test(t) && t.length > 1);
+    .filter((t) => /^\p{L}/u.test(t) && t.length > 1)
+    .map((t) => (/^lms\.lernen\.hamburg$|^moodle\b/i.test(t) ? 'Moodle' : t));
+  // Moodle ist eine eigene Quelle, auch wenn es nur im Text steht
+  if (/moodle|lms\.lernen\.hamburg/i.test(q) && !teile.includes('Moodle')) teile.push('Moodle');
   return [...new Set(teile)];
 }
 export const quelleKey = (name) => 'quelle:' + name;
