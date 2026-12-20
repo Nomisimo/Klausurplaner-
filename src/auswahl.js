@@ -239,3 +239,30 @@ export function kompetenzen(data) {
   const m = modellAus(data.settings);
   return FIELDS.map((f) => ({ id: f.id, theta: m.theta[f.id] ?? START, n: m.n[f.id] || 0, niveau: niveau(m.theta[f.id] ?? START) }));
 }
+
+// Lernweg (Lerngraph): empfohlene Reihenfolge der Themen. Lernfelder nach ihren
+// Voraussetzungen sortiert (z. B. LF 1 vor LF 2, 5, 8 und 10), innerhalb eines Lernfelds die
+// Themen in der Reihenfolge des Rahmenlehrplans. Je Thema: Stand und ob es „dran“ ist.
+// Für die Anzeige als Pfad; die Auswahl oben nutzt dieselbe Ordnung als weiche Gewichtung.
+export function lernweg(items, data, now = new Date()) {
+  const m = modellAus(data.settings);
+  const ts = themenStats(items, data, now);
+  const fertig = new Set();
+  const order = [];
+  const rest = [...FIELDS];
+  while (rest.length) {
+    const i = rest.findIndex((f) => (VORAUSSETZUNG[f.id] || []).every((v) => fertig.has(v)));
+    const f = rest.splice(i < 0 ? 0 : i, 1)[0];
+    fertig.add(f.id);
+    order.push(f);
+  }
+  return order.map((f) => ({
+    lf: f.id,
+    voraussetzung: VORAUSSETZUNG[f.id] || [],
+    themen: f.topics.map((topic, i) => {
+      const t = ts[`${f.id}|${topic}`] || { total: 0, seen: 0, r: 0 };
+      const theta = m.theta[`${f.id}|${topic}`] ?? m.theta[f.id] ?? START;
+      return { topic, nach: i ? f.topics[i - 1] : null, aufgaben: t.total, gesehen: t.seen, erinnern: t.r, niveau: niveau(theta), sitzt: t.total > 0 && t.seen >= t.total * 0.8 && theta >= 1050 };
+    }),
+  }));
+}

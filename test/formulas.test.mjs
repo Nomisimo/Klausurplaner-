@@ -43,3 +43,17 @@ test('Schaubilder verraten keine Lösung (Zufallsaufgaben)', () => {
     }
   }
 });
+
+test('Generatoren: mehrere Szenarien, Ergebnis als Zahl', () => {
+  let mehrere = 0;
+  for (const f of FORMULAS) {
+    const anfaenge = new Set();
+    for (let i = 0; i < 60; i++) {
+      const g = f.gen();
+      anfaenge.add(g.q.slice(0, 20));
+      if (g.e) assert.ok(Number.isFinite(g.e.wert), `${f.key}: ${g.q}`);
+    }
+    if (anfaenge.size > 1) mehrere++;
+  }
+  assert.ok(mehrere >= 18, `nur ${mehrere} Formeln mit mehreren Fragestellungen`);
+});

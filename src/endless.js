@@ -24,6 +24,7 @@ export function genTask(f) {
     erkl: 'Rechenweg: passende Formel aus der Formelsammlung nehmen, Werte mit Einheiten einsetzen, Ergebnis sinnvoll runden und bewerten.',
     formula: f.key,
     dd: g.d || null,
+    ...(g.e && Number.isFinite(g.e.wert) ? { ergebnis: { wert: g.e.wert, einheit: g.e.einheit || '' } } : {}),
     diagram: f.diagram,
     src: 'gen',
     quelle: `${f.name}: ${f.f}, ${BOOK}`,
@@ -74,9 +75,13 @@ export function makeEndless(ctx, { noCalc }) {
     const cur = ctx.store ? ctx.store.data : data;
     // Was in den letzten drei Blöcken kam, pausiert; danach darf es wieder, wenn FSRS es fällig nennt.
     const ausser = new Set([...seen].filter(([, b]) => batches - b < 3).map(([k]) => k));
-    const out = naechsterBlock(items, cur, { groesse: noCalc ? 10 : 8, ausser, noCalc });
-    // eine Rechenaufgabe mit Zufallswerten je Block
-    if (!noCalc) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, genTask(pickFormula(cur)));
+    let out = naechsterBlock(items, cur, { groesse: noCalc ? 10 : 8, ausser, noCalc });
+    // Kleiner Bestand: Pause aufheben, damit es nie leer wird
+    if (!out.length) out = naechsterBlock(items, cur, { groesse: noCalc ? 10 : 8, noCalc });
+    // Rechenaufgaben mit Zufallswerten und wechselnden Szenarien: eine je Block, mehr,
+    // wenn nichts Neues mehr da ist. Die gehen nie aus.
+    const nochNeu = items.some((it) => !cur.state[it.stateId || it.id] && (!noCalc || !it.calc));
+    if (!noCalc) for (let i = 0; i < (nochNeu ? 1 : 3); i++) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, genTask(pickFormula(cur)));
     const plan = { freshTotal: items.filter((it) => !cur.state[it.stateId || it.id]).length };
     // Alle drei Runden (oder wenn der Bestand knapp wird) neue Fragen bei Claude holen.
     const hasAi = !!(await getSample());
