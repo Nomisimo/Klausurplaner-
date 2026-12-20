@@ -716,8 +716,8 @@ h1.page { font-size: clamp(28px, 7vw, 34px); letter-spacing: -0.02em; margin-bot
 .stack-v { gap: 14px; }
 
 /* Ansichtswechsel: Seite gleitet sanft von der Seite herein, in Richtung der Tab-Leiste */
-.ansicht.von-rechts { animation: rein-rechts 0.34s var(--sanft) both; }
-.ansicht.von-links { animation: rein-links 0.34s var(--sanft) both; }
+.ansicht.von-rechts { animation: rein-rechts 0.34s var(--sanft) backwards; }
+.ansicht.von-links { animation: rein-links 0.34s var(--sanft) backwards; }
 @keyframes rein-rechts { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 @keyframes rein-links { from { opacity: 0; transform: translateX(-28px); } to { opacity: 1; transform: none; } }
 

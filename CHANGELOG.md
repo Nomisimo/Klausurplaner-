@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.7.1]
+
+- Arbeitsblatt am Handy Schritt für Schritt: Der Weiter-Button lag in Safari hinter der Tab-Leiste und der Kopf über der Aufgabe. Die Ansicht liegt jetzt ganz oben über allem, und der Seitenwechsel hält keine Verschiebung mehr fest, die feste Elemente in Safari einsperrt.
+- Formeln: Ein einzeln stehendes kleines l (Länge, l1, l2) wird als ℓ angezeigt, damit es nicht wie das große I (Strom) aussieht. „5 l“ als Liter bleibt.
+
 ## [0.7.0]
 
 - Aufgabenkatalog (Konto): Filter nach Sterne-Bewertung (schlecht bewertet, gemeldet, unbewertet usw., schlechteste zuerst) und „Feedback exportieren“ als JSON mit Sternen, Meldungen und einem Hinweis zum Überarbeiten. Überarbeitete Aufgaben mit gleicher id lassen sich wieder importieren und werden aktualisiert.
