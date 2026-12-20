@@ -35,4 +35,7 @@ test('Lexikon aus Aufgaben: Begriffe, Themen-Merkzettel, Moodle als Herkunft', (
 test('Moodle zählt als eigene Quelle', () => {
   assert.deepEqual(quellenVon({ quelle: 'Moodle: LS03 Beleuchtungstechnik' }), ['Moodle']);
   assert.deepEqual(quellenVon({ quelle: 'https://lms.lernen.hamburg/mod/page.php?id=5; DIN VDE 0100' }), ['Moodle', 'DIN VDE 0100']);
+  // Kurs, Lernsituation und Arbeitsblatt werden nicht zu eigenen Quellen
+  assert.deepEqual(quellenVon({ quelle: 'Moodle VT4a LS03, Medientechnik: übungen_digitalisierung – https://lms.lernen.hamburg/pluginfile.php/1/x.pdf' }), ['Moodle']);
+  assert.deepEqual(quellenVon({ quelle: 'DGUV Vorschrift 17, BGV C1' }), ['DGUV Vorschrift 17', 'BGV C1']);
 });

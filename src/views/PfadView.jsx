@@ -10,6 +10,7 @@ import { spruch } from '../antje/sprueche.js';
 import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
+import { SerieKarte } from './Profil.jsx';
 
 const FARBEN = ['#3fa7d6', '#59cd90', '#f2b632', '#e5533d', '#a77de8', '#ff8fab', '#2ec4b6', '#f79256'];
 const ICON = { grundlagen: Star, praxis: Dumbbell, truhe: Gift, boss: Crown };
@@ -93,6 +94,7 @@ function Pfad({ ctx }) {
           )}
         </div>
       </div>
+      <SerieKarte ctx={ctx} />
       <EinstufungErinnerung ctx={ctx} />
 
       <div className="pfad">

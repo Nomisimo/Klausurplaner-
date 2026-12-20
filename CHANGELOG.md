@@ -13,6 +13,9 @@
 - Haftungshinweis beim ersten Start, den jede Person einmal bestätigt.
 - Offline: Die Web-App vom Planer-Server merkt sich die App (Service Worker, braucht Planer-Server 0.6) und startet ohne Netz mit dem gespeicherten Lernstand. Ohne Netz bricht die App Anfragen sofort ab statt zu hängen.
 - Antje als App-Symbol und Favicon, auch für den Startbildschirm und die PC-App.
+- Einrichtung ohne Selbsteinschätzung: Prüfungstag, Lernzeit, Antje, Töne, anonymes Daten teilen und lokales Sprachmodell auf einer Seite, danach direkt der Einstufungstest.
+- Serie, XP heute, Level und der Wochenstreifen stehen jetzt auch auf der Startseite (Pfad und Heute).
+- Alle Aufgaben aus Moodle sind im Quellen-Filter eine Quelle „Moodle“, statt je Kurs und Arbeitsblatt einzeln.
 - Behoben: Kopf und Seitenleiste am Mac überlappten, wenn der Kopf höher wurde. Auswahlknöpfe beim Online-Ausfüllen der Arbeitsblätter verrutschten.
 
 ## [0.6.1]
