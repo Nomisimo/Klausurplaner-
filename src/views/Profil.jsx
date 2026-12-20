@@ -109,3 +109,33 @@ function MarkiertSeite({ ctx }) {
   if (!n) return <p className="muted">Nichts markiert. In einer Runde merkst du dir Aufgaben mit dem Lesezeichen oben rechts.</p>;
   return <Markiert ctx={ctx} />;
 }
+
+// Kurzfassung für die Startseite: Serie, XP heute, Level und die Woche. Tippen öffnet das Profil.
+export function SerieKarte({ ctx }) {
+  const { data } = ctx;
+  const g = spielstand(data.settings, data.days);
+  const l = level(g.xp);
+  const serie = aktuelleSerie(g);
+  const xp = heuteXp(g);
+  return (
+    <button className="serie-karte" onClick={() => ctx.go('profil')} aria-label="Serie und Punkte, zum Profil">
+      <span className="serie-werte">
+        <span className={'serie-wert' + (serie ? ' heiss' : '')}>
+          <span className="flamme">🔥</span>
+          <b>{serie}</b>
+          <small>{serie === 1 ? 'Tag' : 'Tage'}</small>
+        </span>
+        <span className="serie-wert">
+          <Ring wert={xp / TAGES_XP} groesse={26} dicke={4} farbe={xp >= TAGES_XP ? '#59cd90' : '#f2b632'} label={`${xp} von ${TAGES_XP} XP heute`} />
+          <b>{xp}</b>
+          <small>/{TAGES_XP} XP</small>
+        </span>
+        <span className="serie-wert">
+          <span>⭐</span>
+          <b>Lvl {l.level}</b>
+        </span>
+      </span>
+      <WochenStreifen ctx={ctx} g={g} />
+    </button>
+  );
+}

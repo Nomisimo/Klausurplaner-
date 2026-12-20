@@ -11,6 +11,7 @@ import { Bar, pct, Card } from './ui.jsx';
 import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
 import { spielstand } from '../gamification.js';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
+import { SerieKarte } from './Profil.jsx';
 
 export function Today({ ctx }) {
   const { data, items, examDay } = ctx;
@@ -55,6 +56,7 @@ export function Today({ ctx }) {
         </div>
       </Card>
 
+      <SerieKarte ctx={ctx} />
       <AntjeKarte ctx={ctx} />
       <MarkiertZeile ctx={ctx} />
 

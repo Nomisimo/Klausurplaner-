@@ -295,28 +295,35 @@ export const agentKey = (it) => (it.agent ? 'agent:' + it.agent : it.src === 'ba
 export function quellenVon(it) {
   const q = it.quelle || (it.src === 'basis' ? 'Grundbestand' : '');
   if (!q) return [];
-  const teile = String(q)
-    .replace(/https?:\/\/[^\s;,)]+/g, (u) => {
-      try {
-        return new URL(u).hostname.replace(/^www\./, '');
-      } catch (e) {
-        return u;
-      }
-    })
-    .replace(/\([^)]*\)/g, ' ')
-    .split(/[;,]/)
-    .map((t) =>
-      t
-        .split(/§|\bKap\.|\bS\.\s*\d|\bAbs\./)[0]
-        .replace(/\s+/g, ' ')
-        .trim()
-        .replace(/[\s:–-]+$/, '')
-        .slice(0, 80),
-    )
-    .filter((t) => /^\p{L}/u.test(t) && t.length > 1)
-    .map((t) => (/^lms\.lernen\.hamburg$|^moodle\b/i.test(t) ? 'Moodle' : t));
-  // Moodle ist eine eigene Quelle, auch wenn es nur im Text steht
-  if (/moodle|lms\.lernen\.hamburg/i.test(q) && !teile.includes('Moodle')) teile.push('Moodle');
+  const teile = [];
+  // Alles aus Moodle ist eine Quelle: Ein Abschnitt (bis zum „;“), der Moodle nennt, zählt nur als „Moodle“,
+  // egal welcher Kurs, welches Lernfeld oder welches Arbeitsblatt dahinter steht.
+  for (const abschnitt of String(q).split(';')) {
+    if (/moodle|lms\.lernen\.hamburg/i.test(abschnitt)) {
+      teile.push('Moodle');
+      continue;
+    }
+    abschnitt
+      .replace(/https?:\/\/[^\s;,)]+/g, (u) => {
+        try {
+          return new URL(u).hostname.replace(/^www\./, '');
+        } catch (e) {
+          return u;
+        }
+      })
+      .replace(/\([^)]*\)/g, ' ')
+      .split(',')
+      .map((t) =>
+        t
+          .split(/§|\bKap\.|\bS\.\s*\d|\bAbs\./)[0]
+          .replace(/\s+/g, ' ')
+          .trim()
+          .replace(/[\s:–-]+$/, '')
+          .slice(0, 80),
+      )
+      .filter((t) => /^\p{L}/u.test(t) && t.length > 1)
+      .forEach((t) => teile.push(t));
+  }
   return [...new Set(teile)];
 }
 export const quelleKey = (name) => 'quelle:' + name;

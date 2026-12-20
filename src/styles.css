@@ -1022,3 +1022,15 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .rate.rate1 button.primary { width: 100%; }
 .rate.rate1 button.primary small { color: rgba(255, 255, 255, 0.85); }
 .rate.rate1 button.link { min-height: 32px; padding: 4px 0; }
+
+/* Serie auf der Startseite */
+.serie-karte { width: 100%; display: grid; gap: 10px; padding: 12px 14px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); text-align: left; min-height: 0; }
+.serie-werte { display: flex; justify-content: space-between; gap: 8px; }
+.serie-wert { display: inline-flex; align-items: center; gap: 5px; font-size: 15px; }
+.serie-wert b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.serie-wert small { color: var(--mute); font-size: 12px; }
+.serie-wert.heiss b { color: #ffb020; }
+.serie-wert.heiss .flamme { animation: flamme-flackern 1.6s ease-in-out infinite; }
+.serie-karte .woche li span { width: 28px; height: 28px; font-size: 14px; }
+.serie-karte .woche li small { font-size: 11px; }
+@media (prefers-reduced-motion: reduce) { .serie-wert .flamme { animation: none !important; } }

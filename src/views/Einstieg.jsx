@@ -1,16 +1,16 @@
 import React, { useState, useMemo } from 'react';
-import { ArrowRight, Check, X, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { START, modellAus, ausVerlauf, einstiegFrage, einstiegAntwort, einstiegRest, niveau } from '../lernmodell.js';
 import { review, Rating } from '../srs.js';
 import { Bar, pct } from './ui.jsx';
 import { Antje } from './Antje.jsx';
+import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 
 const MINUTEN = [10, 20, 30, 45, 60];
 
-// Ersteinrichtung: Prüfungstag und Lernzeit, dann ein adaptiver Einstufungstest (12 bis 24
-// Fragen, je nachdem wie schnell sich dein Stand je Lernfeld zeigt). Gibt dem Lernmodell
-// Startwerte, damit die ersten Runden passen.
+// Ersteinrichtung: Prüfungstag, Lernzeit, Antje, Töne, Daten teilen, lokales Sprachmodell,
+// dann der Einstufungstest (keine Selbsteinschätzung mehr). Gibt dem Lernmodell Startwerte, damit die ersten Runden passen.
 export function Einstieg({ ctx, onDone }) {
   const { store, data, items, examDay } = ctx;
   const [schritt, setSchritt] = useState('start'); // start | test | fertig
@@ -24,6 +24,7 @@ export function Einstieg({ ctx, onDone }) {
   const [richtigN, setRichtigN] = useState(0);
   const [teilen, setTeilen] = useState(vorher.teilen ?? false);
   const [antje, setAntje] = useState(data.settings.antje ?? true);
+  const [toene, setToene] = useState(data.settings.toene !== false);
   const verlaufN = useMemo(() => Object.values(data.state).filter((s) => s && s.lastRating).length, []);
 
   const rest = m ? einstiegRest(items, m, gefragt.size + (gewaehlt !== null ? 1 : 0)).rest : 0;
@@ -75,6 +76,7 @@ export function Einstieg({ ctx, onDone }) {
       examDay: tag,
       minuten,
       antje,
+      toene,
       modell: { ...mod, teilen, einstieg: { zeit: new Date().toISOString(), fragen: gefragt.size + (gewaehlt !== null ? 1 : 0), ...extra } },
     });
     onDone();
@@ -134,6 +136,23 @@ export function Einstieg({ ctx, onDone }) {
                 </span>
               </label>
               {antje && <Antje anlass="einstieg" klein />}
+            </div>
+            <div className="card einstellungen einstieg-optionen">
+              <label className="schalter-zeile">
+                <span>Töne und Vibration beim Antworten</span>
+                <input type="checkbox" className="ios-schalter" role="switch" id="ein-toene" checked={toene} onChange={(e) => setToene(e.target.checked)} />
+              </label>
+              {store.mode === 'server' && (
+                <label className="schalter-zeile">
+                  <span>
+                    Anonym helfen, die Schwierigkeit der Aufgaben zu messen
+                    <small className="muted"> (nur Aufgaben-ID, richtig oder falsch, Zeit, ohne Namen oder Konto)</small>
+                  </span>
+                  <input type="checkbox" className="ios-schalter" role="switch" id="ein-teilen" checked={teilen} onChange={(e) => setTeilen(e.target.checked)} />
+                </label>
+              )}
+              <LokaleKiEinstellung ctx={ctx} />
+              <small className="muted">Alles lässt sich später unter Profil → Einstellungen ändern.</small>
             </div>
             <div className="actions">
               <button className="primary big" onClick={testStarten}>
@@ -208,21 +227,9 @@ export function Einstieg({ ctx, onDone }) {
                 );
               })}
             </div>
-            {store.mode === 'server' && (
-              <label className="check">
-                <input type="checkbox" checked={teilen} onChange={(e) => setTeilen(e.target.checked)} />
-                <span>
-                  Anonym helfen, die Schwierigkeit der Aufgaben zu messen: Die App schickt je Antwort nur Aufgaben-ID, richtig oder falsch, Zeit und
-                  ungefähren Stand, ohne Namen oder Konto. Jederzeit unter Heute → Einstellungen abschaltbar.
-                </span>
-              </label>
-            )}
             <div className="actions">
               <button className="primary big" onClick={() => speichern(m)}>
                 <Check size={18} /> Los geht’s
-              </button>
-              <button className="link" onClick={testStarten}>
-                <X size={16} /> Test noch einmal
               </button>
             </div>
           </>
