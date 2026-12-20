@@ -68,8 +68,16 @@ function grafik(g, warn) {
   if (g.svg) {
     const svg = safeSvg(g.svg);
     if (!svg) return warn('grafik.svg ist kein sauberes SVG (keine Skripte, Links oder Ereignisse erlaubt)'), {};
-    return { bild: svg };
+    const out = { bild: svg };
+    // Lösungsfassung: erscheint nach dem Aufdecken statt der Fragefassung
+    if (g.loesung) {
+      const l = safeSvg(g.loesung);
+      if (l) out.bildLoesung = l;
+      else warn('grafik.loesung ist kein sauberes SVG, ohne Lösungsgrafik übernommen');
+    }
+    return out;
   }
+  if (g.loesung) warn('grafik.loesung geht nur zusammen mit grafik.svg');
   const typ = str(g.typ).toLowerCase();
   if (!DIAGRAMME[typ]) return warn(`unbekannter Grafik-Typ "${typ}"`), {};
   const werte = {};
@@ -85,8 +93,9 @@ function einzeln(a, base, warn) {
   const typ = str(a.typ).toLowerCase();
   const frage = str(a.frage);
   const antwort = str(a.antwort);
-  if (!['auswahl', 'karte', 'offen', 'rechnung'].includes(typ)) throw new Error(`typ "${typ || '(leer)'}" gibt es nicht`);
+  if (!['auswahl', 'karte', 'offen', 'rechnung', 'beschriften'].includes(typ)) throw new Error(`typ "${typ || '(leer)'}" gibt es nicht`);
   if (!frage) throw new Error('frage fehlt');
+  if (typ === 'beschriften') return beschriften(a, base, frage, warn);
   if (!antwort) throw new Error('antwort fehlt');
   const it = {
     ...base,
@@ -125,10 +134,75 @@ function einzeln(a, base, warn) {
     else warn(`Formel "${a.formel}" gibt es nicht, ohne Formel übernommen`);
   }
   Object.assign(it, grafik(a.grafik, warn));
+  Object.assign(it, varianten(a, it, typ, warn));
+  if (a.niveau !== undefined) {
+    const n = Number(a.niveau);
+    if ([1, 2, 3, 4].includes(n)) it.niveau = n;
+    else warn('niveau muss 1, 2, 3 oder 4 sein');
+  }
   pruefePlatzhalter(it, dyn);
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');
   return it;
+}
+
+// Beschriften: Begriffe per Drag & Drop (oder Antippen) an Stellen der Grafik ziehen.
+// felder: [{ x, y, antwort }] mit x/y in Prozent der Grafikbreite und -höhe; falsch: Ablenker.
+function beschriften(a, base, frage, warn) {
+  const g = a.grafik ? grafik(a.grafik, warn) : { bild: base.bild, ...(base.bildLoesung ? { bildLoesung: base.bildLoesung } : {}) };
+  if (!g.bild) throw new Error('beschriften braucht grafik.svg');
+  const roh = Array.isArray(a.felder) ? a.felder : [];
+  if (roh.length < 2 || roh.length > 12) throw new Error('beschriften braucht 2 bis 12 "felder"');
+  const felder = roh.map((f, i) => {
+    const x = Number(f && f.x);
+    const y = Number(f && f.y);
+    const w = str(f && f.antwort, 60);
+    if (!(x >= 0 && x <= 100 && y >= 0 && y <= 100)) throw new Error(`felder[${i}]: x und y müssen zwischen 0 und 100 liegen (Prozent)`);
+    if (!w) throw new Error(`felder[${i}]: antwort fehlt`);
+    return { x, y, a: w };
+  });
+  const begriffe = [...new Set(felder.map((f) => f.a))];
+  const falsch = (Array.isArray(a.falsch) ? a.falsch : []).map((x) => str(x, 60)).filter((x) => x && !begriffe.includes(x));
+  const it = {
+    ...base,
+    ...g,
+    type: 'beschriften',
+    q: frage,
+    a: felder.map((f, i) => `${i + 1}: ${f.a}`).join(' · '),
+    erkl: str(a.erklaerung),
+    felder,
+    options: [...begriffe, ...falsch.slice(0, 6)],
+  };
+  if (a.quelle) it.quelle = str(a.quelle, 300);
+  if (a.variablen) warn('beschriften kann keine variablen, ohne übernommen');
+  delete it._dyn;
+  if (!it.erkl) warn('erklaerung fehlt');
+  if (!it.quelle) warn('quelle fehlt');
+  return it;
+}
+
+// Andere Formulierungen derselben Frage (gleicher Lernstand). Höchstens 6.
+function varianten(a, it, typ, warn) {
+  if (a.varianten === undefined) return {};
+  if (!Array.isArray(a.varianten)) return warn('varianten muss eine Liste sein'), {};
+  const out = [];
+  a.varianten.slice(0, 6).forEach((v, i) => {
+    const q = str(v && v.frage);
+    if (!q) return warn(`Variante ${i + 1}: frage fehlt`);
+    const x = { q };
+    const ant = str(v.antwort);
+    if (ant) x.a = ant;
+    const erkl = str(v.erklaerung);
+    if (erkl) x.erkl = erkl;
+    if (typ === 'auswahl' && Array.isArray(v.falsch)) {
+      const falsch = v.falsch.map((f) => str(f, 500)).filter((f) => f && f !== (ant || it.a));
+      if (falsch.length >= 2) x.options = [ant || it.a, ...falsch.slice(0, 5)];
+      else warn(`Variante ${i + 1}: falsch braucht mindestens 2 Antworten, sonst gelten die der Aufgabe`);
+    }
+    out.push(x);
+  });
+  if (a.varianten.length > 6) warn('höchstens 6 varianten, der Rest fehlt');
+  return out.length ? { varianten: out } : {};
 }
 
 // Platzhalter {{name}} müssen zu variablen/berechnet passen; ohne variablen gibt es keine.
@@ -216,22 +290,57 @@ export function herkunft(it) {
 // Eigene Karten aus Material und Claude-Seite haben keinen Autor und bleiben immer drin.
 export const autorKey = (it) => (it.autor ? 'autor:' + it.autor : it.src === 'basis' ? 'autor:Grundbestand' : null);
 export const agentKey = (it) => (it.agent ? 'agent:' + it.agent : it.src === 'basis' ? 'agent:Claude' : null);
+// Quellen einer Aufgabe, vereinfacht zum Filtern: „DIN VDE 0100-520 (Spannungsfall); ArbSchG §§ 4, 5“
+// → ['DIN VDE 0100-520', 'ArbSchG']. Links zählen mit ihrer Domain.
+export function quellenVon(it) {
+  const q = it.quelle || (it.src === 'basis' ? 'Grundbestand' : '');
+  if (!q) return [];
+  const teile = String(q)
+    .replace(/https?:\/\/[^\s;,)]+/g, (u) => {
+      try {
+        return new URL(u).hostname.replace(/^www\./, '');
+      } catch (e) {
+        return u;
+      }
+    })
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/[;,]/)
+    .map((t) =>
+      t
+        .split(/§|\bKap\.|\bS\.\s*\d|\bAbs\./)[0]
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/[\s:–-]+$/, '')
+        .slice(0, 80),
+    )
+    .filter((t) => /^\p{L}/u.test(t) && t.length > 1);
+  return [...new Set(teile)];
+}
+export const quelleKey = (name) => 'quelle:' + name;
+
+// Abgewählt ist eine Aufgabe, wenn ihr Autor oder Agent abgewählt ist oder alle ihre Quellen.
 export function filterItems(items, aus = []) {
   if (!aus.length) return items;
   const s = new Set(aus);
-  return items.filter((it) => !s.has(autorKey(it)) && !s.has(agentKey(it)));
+  return items.filter((it) => {
+    if (s.has(autorKey(it)) || s.has(agentKey(it))) return false;
+    const q = quellenVon(it);
+    return !q.length || q.some((n) => !s.has(quelleKey(n)));
+  });
 }
 
 // Anzahl Aufgaben je Autor und je Agent, für die Auswahl.
 export function gruppen(items) {
   const autoren = new Map();
   const agenten = new Map();
+  const quellen = new Map();
   for (const it of items) {
     const a = autorKey(it);
     const g = agentKey(it);
     if (a) autoren.set(a, (autoren.get(a) || 0) + 1);
     if (g) agenten.set(g, (agenten.get(g) || 0) + 1);
+    for (const n of quellenVon(it)) quellen.set(quelleKey(n), (quellen.get(quelleKey(n)) || 0) + 1);
   }
-  const liste = (m) => [...m].map(([key, n]) => ({ key, name: key.split(':').slice(1).join(':'), n })).sort((x, y) => y.n - x.n);
-  return { autoren: liste(autoren), agenten: liste(agenten) };
+  const liste = (m) => [...m].map(([key, n]) => ({ key, name: key.split(':').slice(1).join(':'), n })).sort((x, y) => y.n - x.n || x.name.localeCompare(y.name, 'de'));
+  return { autoren: liste(autoren), agenten: liste(agenten), quellen: liste(quellen) };
 }

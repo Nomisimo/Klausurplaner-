@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0]
+
+- Adaptiver Lernalgorithmus: Die App schätzt deine Kompetenz je Lernfeld und Thema (Elo) und die Schwierigkeit jeder Aufgabe. Neue Aufgaben kommen so, dass du sie mit etwa 70 % schaffst; wirst du besser, kommen schwerere.
+- Wiederholungen werden gewichtet gezogen statt fest sortiert. Ein Rückstau rotiert, statt jeden Tag dieselben Aufgaben oben zu lassen.
+- „Einfach lernen“ bringt jetzt auch fällige Wiederholungen, nur noch eine Zufalls-Rechenaufgabe je Block.
+- Abdeckungsplan: Neue Aufgaben pro Tag automatisch, sodass du alles drei Wochen vor der Prüfung einmal gesehen hast. Länge der Tagesrunde nach deiner Lernzeit.
+- Inhaltlich sortiert: neue Aufgaben in kleinen Themenblöcken von leicht nach schwer, Grundlagen vor Aufbauthemen.
+- Varianten: Aufgaben dürfen andere Formulierungen mitbringen (`varianten`), und Karten kommen beim ersten Mal als Auswahl, danach frei. Neues Feld `niveau` (1 bis 4).
+- Erster Start: Prüfungstag, Lernzeit, Selbsteinschätzung je Lernfeld und Kurztest mit 10 Fragen. Wiederholbar unter Heute → Einstellungen.
+- Startseite: Empfehlungen (Grundlagen festigen, Vergessenes wiederholen, Tempo üben) und dein Stand je Lernfeld.
+- Optional und anonym: Antworten helfen, die Schwierigkeit jeder Aufgabe für alle zu messen (braucht Planer-Server 0.5.0, ältere Server ignorieren es).
+
 ## [0.4.0]
 
 - Dynamische Aufgaben: Werte wechseln bei jedem Üben (`variablen`, `berechnet`, `bedingung`). Frage, Lösung, Ergebnisprüfung und Grafik nutzen dieselben Platzhalter `{{name}}`, Längen im SVG `{{name:zahl}}`. Damit wachsen z. B. Kraftpfeile mit der Last. Der Import prüft Formeln und Platzhalter.

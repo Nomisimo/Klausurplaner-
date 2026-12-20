@@ -1,9 +1,11 @@
 import React, { useState, useSyncExternalStore, useMemo, useEffect } from 'react';
-import { CalendarCheck, BookOpen, Dumbbell, ClipboardList, FolderUp, UserRound } from 'lucide-react';
+import { CalendarCheck, BookOpen, Dumbbell, ClipboardList, FolderUp, UserRound, Layers, BookMarked } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
 import { activeItems } from './srs.js';
 import { Today } from './views/Today.jsx';
+import { Themen } from './views/Themen.jsx';
+import { Nachschlagen } from './views/Nachschlagen.jsx';
 import { Fields } from './views/Fields.jsx';
 import { Practice } from './views/Practice.jsx';
 import { Exam } from './views/Exam.jsx';
@@ -13,13 +15,16 @@ import { Login } from './views/Login.jsx';
 import { Konto } from './views/Konto.jsx';
 import { filterItems } from './importformat.js';
 import { UpdateBanner } from './views/Update.jsx';
+import { Einstieg } from './views/Einstieg.jsx';
 
 const TABS = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck, View: Today },
+  { id: 'themen', label: 'Themen', icon: Layers, View: Themen },
   { id: 'lernfelder', label: 'Lernfelder', icon: BookOpen, View: Fields },
   { id: 'ueben', label: 'Üben', icon: Dumbbell, View: Practice },
   { id: 'klausur', label: 'Klausur', icon: ClipboardList, View: Exam },
   { id: 'material', label: 'Material', icon: FolderUp, View: Material },
+  { id: 'lexikon', label: 'Lexikon', icon: BookMarked, View: Nachschlagen },
 ];
 
 const KONTO = { id: 'konto', label: 'Konto', icon: UserRound, View: Konto };
@@ -37,6 +42,7 @@ export function App({ store }) {
   const data = store.data;
   const [tab, setTab] = useState(tabFromHash);
   const [session, setSession] = useState(null); // { title, items, more }
+  const [einstieg, setEinstieg] = useState(false);
 
   useEffect(() => {
     const on = () => setTab(tabFromHash());
@@ -56,7 +62,7 @@ export function App({ store }) {
     items,
     allItems,
     examDay: data.settings.examDay || EXAM_DEFAULT,
-    newPerDay: data.settings.newPerDay ?? 12,
+    zeigeEinstieg: () => setEinstieg(true),
     startSession: (title, list, more) => (list.length || more) && setSession({ title, items: list, more }),
     go: (t) => {
       location.hash = t;
@@ -77,6 +83,12 @@ export function App({ store }) {
   }
 
   if (session) return <Session ctx={ctx} {...session} onClose={() => setSession(null)} />;
+
+  // Beim ersten Start (oder auf Wunsch): Startwerte fürs Lernmodell. Auf der Claude-Seite erst,
+  // wenn die Einstellungen geladen sind, damit es nicht kurz aufblitzt.
+  const settingsDa = store.mode !== 'db' || store.loaded.has('settings');
+  const m = data.settings.modell;
+  if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg ctx={ctx} onDone={() => setEinstieg(false)} />;
 
   const Cur = (tab === 'konto' && store.mode === 'server' ? KONTO : TABS.find((t) => t.id === tab) || TABS[0]).View;
   return (

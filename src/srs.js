@@ -165,7 +165,7 @@ export function planRound(items, data, opts = {}, now = new Date()) {
   due.sort((a, b) => prio(b) * (1.1 - recall(data.state[b.id], now)) - prio(a) * (1.1 - recall(data.state[a.id], now)));
   // Neue: zuerst prüfungsstarke und schwache Lernfelder; je Lernfeld erst Multiple Choice
   // zum Einstieg, dann Karten, dann offene Fragen; innerhalb davon gut bewertete zuerst.
-  const order = { mc: 0, card: 1, open: 2 };
+  const order = { mc: 0, card: 1, beschriften: 1, open: 2 };
   fresh.sort((a, b) => prio(b) - prio(a) || order[a.type] - order[b.type] || quality(b) - quality(a));
   const pickNew = interleave(fresh).slice(0, newLeft);
   const pickDue = due.slice(0, Math.max(0, max - pickNew.length));

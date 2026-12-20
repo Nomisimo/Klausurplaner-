@@ -1,13 +1,18 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star } from 'lucide-react';
+import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
+import { Beschriften } from './Beschriften.jsx';
+import { MitLinks } from './ui.jsx';
+import { NachschlagLinks, NachschlagPanel } from './Nachschlagen.jsx';
+import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
-import { herkunft } from '../importformat.js';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
+import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
+import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -32,6 +37,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
   const [picked, setPicked] = useState(null);
   const [eingabe, setEingabe] = useState('');
   const [check, setCheck] = useState(null); // Ergebnis der Prüfung bei Rechenaufgaben
+  const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
+  const [nach, setNach] = useState(null); // offener Lexikon-Eintrag im Seitenfenster
   const [more, setMore] = useState('');
   const requeued = useRef(new Set());
   const [loading, setLoading] = useState(false);
@@ -41,12 +48,28 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     getSample().then((s) => setHasAi(!!s));
   }, []);
 
-  // Dynamische Aufgaben bekommen bei jedem Auftauchen neue Werte (roh = Vorlage mit Platzhaltern).
+  // Jedes Auftauchen kann anders aussehen: Autor-Variante, neue Werte bei dynamischen Aufgaben
+  // (roh = Vorlage mit Platzhaltern) und Form passend zum Lernstand (Auswahl oder frei).
   const roh = queue[idx];
-  const it = useMemo(() => (roh ? instanz(roh) : roh), [roh, idx]);
+  const it = useMemo(() => {
+    if (!roh) return roh;
+    const s0 = data.state[roh.stateId || roh.id];
+    return waehleForm(instanz(waehleVariante(roh, s0)), s0, ctx.items || queue);
+  }, [roh, idx]);
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
   const st = it ? data.state[sid] : null;
+
+  // Antwortzeit: vom Zeigen der Frage bis zur Antwort (oder zum Aufdecken).
+  const gezeigt = useRef(Date.now());
+  const beantwortet = useRef(null);
+  useEffect(() => {
+    gezeigt.current = Date.now();
+    beantwortet.current = null;
+  }, [it]);
+  useEffect(() => {
+    if (phase !== 'ask' && beantwortet.current === null) beantwortet.current = Date.now();
+  }, [phase]);
 
   // Endlos-Modus: rechtzeitig Nachschub holen.
   useEffect(() => {
@@ -69,6 +92,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     setEingabe('');
     setCheck(null);
     setMore('');
+    setBeschr(null);
   }
 
   // Antwortmöglichkeiten einmal je Aufgabe mischen.
@@ -91,9 +115,26 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     }
   }
 
+  // Lernmodell (Elo je Thema) nachziehen und, wenn gewünscht, anonym zur Kalibrierung melden.
+  function lernmodell(r) {
+    const sek = Math.min(900, ((beantwortet.current || Date.now()) - gezeigt.current) / 1000);
+    const richtig = picked ? picked === it.a : check ? !!check.ok : undefined;
+    const ziel = zielzeit(it, st);
+    const q = qualitaet({ rating: r, punkte: grade ? grade.punkte : undefined, richtig, sek, ziel });
+    const m = modellAus(store.data.settings);
+    if (zaehltFuerKompetenz(st)) {
+      const vorher = kompetenz(m, it.lf, it.topic);
+      const { modell } = aktualisiere(m, it, q, { tempo: sek / ziel });
+      store.putSettings({ modell });
+      if (m.teilen && it.server && !it.form && store.kalibrieren) store.kalibrieren({ aufgabe: it.id, q, sek: Math.round(sek), elo: Math.round(vorher), start: startSchwierigkeit(roh) });
+    }
+    const zeiten = q >= 0.6 && sek > 1 ? [...((st && st.zeiten) || []), Math.round(sek)].slice(-5) : (st && st.zeiten) || undefined;
+    return { zeiten, ...(it.variante !== undefined ? { variante: it.variante } : {}) };
+  }
+
   function rate(r) {
     const isNew = !st || !st.fsrs;
-    const extra = grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {};
+    const extra = { ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
     store.put('state', sid, review(st, r, examDay, extra));
     const k = localDay();
     const d = data.days[k] || {};
@@ -166,7 +207,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
     return () => removeEventListener('keydown', on);
   });
 
-  if (done) return <Summary title={title} results={results} onClose={onClose} />;
+  if (done) return <Summary title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} />;
   if (!it)
     return (
       <div className="session">
@@ -199,6 +240,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
 
   return (
     <div className="session">
+      <NachschlagPanel eintrag={nach} onClose={() => setNach(null)} />
       <header className="s-top">
         <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
           <X size={22} />
@@ -207,6 +249,16 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           <i style={{ width: moreItems ? '100%' : (idx / queue.length) * 100 + '%' }} />
         </div>
         <span className="muted">{moreItems ? `${results.length} geschafft` : `${idx + 1}/${queue.length}`}</span>
+        {it && it.src !== 'gen' && (
+          <button
+            className={'icon-btn merken' + (st && st.markiert ? ' on' : '')}
+            aria-label={st && st.markiert ? 'Markierung entfernen' : 'Aufgabe markieren'}
+            title={st && st.markiert ? 'Markiert. Tippen zum Entfernen' : 'Markieren: auf der Startseite wiederfinden'}
+            onClick={() => store.put('state', sid, { ...(st || {}), markiert: st && st.markiert ? undefined : new Date().toISOString() })}
+          >
+            <Bookmark size={20} fill={st && st.markiert ? 'currentColor' : 'none'} />
+          </button>
+        )}
       </header>
 
       <div className="s-body">
@@ -217,7 +269,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           <span className="ctx-topic">Thema: {it.topic}</span>
         </div>
         <div className="tags">
-          {it.type === 'mc' && <span className="tag ghost">Einstieg · Auswahl</span>}
+          {it.type === 'mc' && !it.form && <span className="tag ghost">Einstieg · Auswahl</span>}
+          {it.type === 'beschriften' && <span className="tag ghost">Beschriften</span>}
           {it.type === 'open' && <span className="tag ghost">offene Frage · 10 P</span>}
           {it.calc && (
             <span className="tag ghost">
@@ -225,6 +278,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
             </span>
           )}
           {istDynamisch(roh) && <span className="tag ghost">Werte wechseln</span>}
+          {it.form && <span className="tag ghost">{FORM_TEXT[it.form]}</span>}
+          {it.variante > 0 && <span className="tag ghost">anders gefragt</span>}
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
         </div>
         {it.kontext && (
@@ -233,8 +288,20 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
             <p className="pre">{it.kontext}</p>
           </div>
         )}
+        {antjeAn(ctx) && idx === 0 && phase === 'ask' && <Antje klein anlass="start" werte={{ name: store.konto ? store.konto.name : '', thema: it.topic }} />}
         <h1 className="q">{it.q}</h1>
-        <Grafik it={it} diagram={diagram} />
+        <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
+        {it.type === 'beschriften' && (
+          <Beschriften
+            key={idx}
+            it={it}
+            fertig={phase === 'shown'}
+            onPruefen={(r) => {
+              setBeschr(r);
+              setPhase('shown');
+            }}
+          />
+        )}
 
         {it.type === 'mc' && (
           <div className="mc">
@@ -288,7 +355,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
           </form>
         )}
 
-        {phase === 'ask' && it.type !== 'mc' && (
+        {phase === 'ask' && it.type !== 'mc' && it.type !== 'beschriften' && (
           <div className="actions">
             {it.type === 'open' && hasAi && (
               <button className="primary" onClick={askClaude} disabled={!answer.trim()}>
@@ -325,12 +392,18 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                 {grade.ursache && <p className="cause">Fehlerursache: {CAUSES[grade.ursache]}</p>}
               </div>
             )}
+            {beschr && (
+              <p className={beschr.richtig === beschr.gesamt ? 'okmsg' : 'error'}>
+                {beschr.richtig === beschr.gesamt ? 'Alles richtig beschriftet.' : `${beschr.richtig} von ${beschr.gesamt} richtig.`}
+              </p>
+            )}
             {picked && <p className={picked === it.a ? 'okmsg' : 'error'}>{picked === it.a ? 'Richtig.' : 'Leider falsch.'}</p>}
             {check && (
               <p className={check.ok ? 'okmsg' : 'error'}>
                 {check.ok ? 'Richtig gerechnet.' : `Leider falsch. Richtig ist ${zeigeErgebnis(erg)}.`} {check.hinweis}
               </p>
             )}
+            {antjeAn(ctx) && <Antje klein anlass={antjeAnlass({ it, picked, check, beschr, grade })} />}
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{it.a}</p>
@@ -351,6 +424,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                   <p>{it.erkl}</p>
                 </div>
               )}
+              <NachschlagLinks ctx={ctx} text={[it.q, it.a, it.erkl, it.kontext].join(' ')} onOpen={setNach} />
               {moreText && moreText !== '…' && (
                 <div className="erkl">
                   <h3>
@@ -369,17 +443,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems }) {
                   <Loader2 className="spin" size={16} /> Claude erklärt …
                 </p>
               )}
-              <p className="src">
-                {it.src === 'basis' && !it.autor && `Quelle: ${it.quelle || 'Grundbestand'}`}
-                {(it.src === 'import' || (it.src === 'basis' && it.autor)) && herkunft(it)}
-                {it.src === 'material' && `Quelle: dein Material${srcName ? ' „' + srcName + '“' : ''}${it.quelle ? ', ' + it.quelle : ''}`}
-                {it.src === 'ki' && `Von Claude erzeugt, bitte gegenprüfen${it.quelle ? ' · Quelle laut Claude: ' + it.quelle : ''}`}
-                {it.src === 'gen' && 'Zufallswerte, Lösung vom Code gerechnet'}
-                {formula && page && ` · Formelsammlung S. ${page}`}
-                {it.check && ' · Wert mit deinem Tabellenbuch abgleichen'}
-                {it.checkNote && ` · Bei der Prüfung korrigiert: ${it.checkNote}`}
-                {(it.server || it.src === 'basis' || it.src === 'import') && <span className="aufgaben-id"> · ID {it.id}</span>}
-              </p>
+              <Herkunft it={it} srcName={srcName} page={formula && page} />
             </div>
             {it.server && <Stars it={it} mine={store.meineSterne[it.id] || 0} onRate={(n) => store.bewerten(it.id, n).catch((e) => setErr(e.message))} />}
             <p className="rate-cap">Wie gut wusstest du es? Darunter steht, wann die Aufgabe wiederkommt.</p>
@@ -476,7 +540,7 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
   );
 }
 
-function Summary({ title, results, onClose }) {
+function Summary({ title, results, onClose, antje }) {
   const ok = results.filter((r) => r.r >= Rating.Good).length;
   const causes = {};
   for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
@@ -487,6 +551,7 @@ function Summary({ title, results, onClose }) {
         <p className="big-num">
           {ok} von {results.length} gewusst
         </p>
+        {antje && results.length > 0 && <Antje anlass={ok / results.length >= 0.8 ? 'endeGut' : ok / results.length >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: results.length }} />}
         {Object.keys(causes).length > 0 && (
           <div className="card">
             <h3>Fehlerursachen</h3>
@@ -506,4 +571,54 @@ function Summary({ title, results, onClose }) {
       </div>
     </div>
   );
+}
+
+// Herkunft einer Aufgabe: zugeklappt nur eine kurze Zeile, aufgeklappt Quelle mit Links, Autor, Seite und ID.
+function Herkunft({ it, srcName, page }) {
+  const zeilen = [];
+  if (it.src === 'basis' && !it.autor) zeilen.push(['Quelle', it.quelle || 'Grundbestand']);
+  if (it.src === 'import' || (it.src === 'basis' && it.autor)) {
+    if (it.quelle) zeilen.push(['Quelle', it.quelle]);
+    if (it.autor) zeilen.push(['Autor', it.autor + (it.agent ? ' (' + it.agent + ')' : '')]);
+  }
+  if (it.src === 'material') zeilen.push(['Quelle', `dein Material${srcName ? ' „' + srcName + '“' : ''}${it.quelle ? ', ' + it.quelle : ''}`]);
+  if (it.src === 'ki') zeilen.push(['Quelle', `Von Claude erzeugt, bitte gegenprüfen${it.quelle ? '. Quelle laut Claude: ' + it.quelle : ''}`]);
+  if (it.src === 'gen') {
+    zeilen.push(['Quelle', it.quelle || 'Formelkatalog der App']);
+    zeilen.push(['Werte', 'Zufallswerte, Lösung vom Code gerechnet']);
+  }
+  if (it.variablen && it.src !== 'gen') zeilen.push(['Werte', 'Zufallswerte, Ergebnis vom Code aus der Formel gerechnet']);
+  if (page) zeilen.push(['Formelsammlung', 'S. ' + page]);
+  if (it.check) zeilen.push(['Hinweis', 'Wert mit deinem Tabellenbuch abgleichen']);
+  if (it.checkNote) zeilen.push(['Korrigiert', it.checkNote]);
+  const id = it.server || it.src === 'basis' || it.src === 'import' ? it.id : null;
+  if (id) zeilen.push(['ID', id]);
+  if (!zeilen.length) return null;
+  const kurz = (zeilen.find((z) => z[0] === 'Quelle') || zeilen[0])[1];
+  return (
+    <details className="src herkunft">
+      <summary>
+        <span className="kurz">Quelle: {String(kurz).replace(/https?:\/\/\S+/g, (u) => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</span>
+      </summary>
+      <dl>
+        {zeilen.map(([k, v]) => (
+          <React.Fragment key={k}>
+            <dt>{k}</dt>
+            <dd className={k === 'ID' ? 'aufgaben-id' : ''}>
+              <MitLinks text={v} />
+            </dd>
+          </React.Fragment>
+        ))}
+      </dl>
+    </details>
+  );
+}
+
+// Wie Antje auf die Antwort reagiert
+function antjeAnlass({ it, picked, check, beschr, grade }) {
+  if (picked) return picked === it.a ? 'richtig' : 'falsch';
+  if (check) return check.ok ? 'richtig' : 'falsch';
+  if (beschr) return beschr.richtig === beschr.gesamt ? 'richtig' : 'falsch';
+  if (grade) return grade.punkte >= 7 ? 'richtig' : 'falsch';
+  return 'aufgedeckt';
 }

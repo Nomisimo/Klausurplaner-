@@ -1,16 +1,26 @@
 import React, { useState } from 'react';
-import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless } from 'lucide-react';
+import { Play, Settings, AlertTriangle, TrainFront, Infinity as Endless, Bookmark, X, Compass } from 'lucide-react';
+import { instanz } from '../dynamisch.js';
+import { Antje, antjeAn } from './Antje.jsx';
+import { serie, punkte } from '../antje/sprueche.js';
 import { makeEndless } from '../endless.js';
-import { planRound, fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
+import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
+import { planeRunde, neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
+import { modellAus } from '../lernmodell.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 
 export function Today({ ctx }) {
-  const { data, items, examDay, newPerDay } = ctx;
+  const { data, items, examDay } = ctx;
   const [showSettings, setShowSettings] = useState(false);
   const days = daysUntil(examDay);
   const onTheGo = !!data.settings.onTheGo;
-  const plan = planRound(items, data, { newPerDay, noCalc: onTheGo });
+  const max = Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2));
+  const plan = planeRunde(items, data, { examDay, max, noCalc: onTheGo });
+  const neu = neuProTag(items, data, examDay);
+  const tipps = empfehlungen(items, data).slice(0, 3);
+  const komp = kompetenzen(data);
+  const mod = modellAus(data.settings);
   const fstats = fieldStats(items, data);
   const areas = areaStats(fstats);
   const today = data.days[localDay()] || {};
@@ -66,7 +76,7 @@ export function Today({ ctx }) {
         <button className="icon-btn" aria-label="Einstellungen" onClick={() => setShowSettings((v) => !v)}>
           <Settings size={20} />
         </button>
-        {showSettings && <SettingsBox ctx={ctx} />}
+        {showSettings && <SettingsBox ctx={ctx} neu={neu} mod={mod} />}
         <div className="round">
           <div>
             <h2>Heutige Runde</h2>
@@ -82,6 +92,11 @@ export function Today({ ctx }) {
               </span>
             </label>
             {today.n ? <p className="muted">Heute schon {today.n} beantwortet, {today.ok || 0} richtig.</p> : null}
+            <p className="muted plan">
+              {neu.offen
+                ? `Noch ${neu.offen} Aufgaben nie gesehen. Mit ${neu.anzahl} neuen pro Tag ${neu.anzahl >= neu.auto ? 'hast du alle bis ' + neu.zielTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ' einmal gesehen' : 'reicht es nicht bis ' + neu.zielTag.toLocaleDateString('de-DE', { day: 'numeric', month: 'long' }) + ' (nötig: ' + neu.auto + ')'}, danach nur noch Wiederholung.`
+                : 'Alle Aufgaben hast du schon gesehen. Jetzt zählt Wiederholen.'}
+            </p>
           </div>
           <div className="round-btns">
             <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
@@ -93,6 +108,51 @@ export function Today({ ctx }) {
           </div>
         </div>
       </Card>
+
+      <AntjeKarte ctx={ctx} />
+      <Markiert ctx={ctx} />
+
+      {(tipps.length > 0 || Object.keys(mod.theta).length > 0) && (
+        <Card>
+          <h2>
+            <Compass size={18} /> Empfehlungen
+          </h2>
+          {tipps.length ? (
+            <ul className="plain empf">
+              {tipps.map((t) => (
+                <li key={t.art + t.lf + t.topic}>
+                  <div>
+                    <b>{t.text}</b>
+                    <small className="muted">{t.info}</small>
+                  </div>
+                  <button
+                    className="small"
+                    onClick={() => {
+                      const list = items.filter((it) => it.lf === t.lf && it.topic === t.topic);
+                      ctx.startSession(t.topic, naechsterBlock(list, data, { groesse: 10 }));
+                    }}
+                  >
+                    <Play size={16} /> Üben
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Gerade nichts Dringendes. Die Tagesrunde passt sich deinem Stand an.</p>
+          )}
+          <h3>Dein Stand je Lernfeld</h3>
+          <p className="muted">Chance auf eine mittelschwere Prüfungsaufgabe, aus deinen Antworten geschätzt.</p>
+          <div className="rows">
+            {komp.map((k) => (
+              <div className="row" key={k.id}>
+                <span className="lbl">{fieldLabel(FIELDS.find((f) => f.id === k.id))}</span>
+                <Bar value={k.niveau} />
+                <span className="num">{pct(k.niveau)}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
 
       <Card>
         <h2>Prüfungsreife</h2>
@@ -146,7 +206,7 @@ export function Today({ ctx }) {
   );
 }
 
-function SettingsBox({ ctx }) {
+function SettingsBox({ ctx, neu, mod }) {
   const s = ctx.data.settings;
   return (
     <div className="settings">
@@ -155,17 +215,145 @@ function SettingsBox({ ctx }) {
         <input type="date" id="set-exam" value={ctx.examDay} onChange={(e) => e.target.value && ctx.store.putSettings({ examDay: e.target.value })} />
       </label>
       <label>
-        Neue Aufgaben pro Tag
+        Lernzeit pro Tag in Minuten (bestimmt die Länge der Tagesrunde)
         <input
           type="number"
-          id="set-new"
-          min="0"
-          max="60"
-          value={s.newPerDay ?? 12}
-          onChange={(e) => ctx.store.putSettings({ newPerDay: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })}
+          id="set-min"
+          min="5"
+          max="120"
+          value={s.minuten || 20}
+          onChange={(e) => ctx.store.putSettings({ minuten: Math.max(5, Math.min(120, Number(e.target.value) || 20)) })}
         />
       </label>
+      <label className="check">
+        <input type="checkbox" id="set-antje" checked={!!s.antje} onChange={(e) => ctx.store.putSettings({ antje: e.target.checked })} />
+        <span>Antje-Modus: Walross Antje mit Sprüchen, Lerntagen am Stück und Punkten</span>
+      </label>
+      <label className="check">
+        <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
+        <span>Neue Aufgaben pro Tag automatisch ({neu.auto}), damit alles bis drei Wochen vor der Prüfung einmal dran war</span>
+      </label>
+      {Number.isFinite(s.newPerDay) && (
+        <label>
+          Neue Aufgaben pro Tag
+          <input
+            type="number"
+            id="set-new"
+            min="0"
+            max="60"
+            value={s.newPerDay}
+            onChange={(e) => ctx.store.putSettings({ newPerDay: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })}
+          />
+        </label>
+      )}
+      {ctx.store.mode === 'server' && (
+        <label className="check">
+          <input type="checkbox" id="set-teilen" checked={!!mod.teilen} onChange={(e) => ctx.store.putSettings({ modell: { ...mod, teilen: e.target.checked } })} />
+          <span>Anonym helfen, die Schwierigkeit der Aufgaben zu messen (Aufgaben-ID, richtig/falsch, Zeit, ohne Konto)</span>
+        </label>
+      )}
+      <button className="small" onClick={ctx.zeigeEinstieg}>
+        Einstufung wiederholen
+      </button>
       <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
     </div>
+  );
+}
+
+// Markierte Aufgaben, nach Thema sortiert
+function Markiert({ ctx }) {
+  const { data, items, store } = ctx;
+  const sid = (it) => it.stateId || it.id;
+  const marked = items.filter((it) => (data.state[sid(it)] || {}).markiert);
+  if (!marked.length) return null;
+  const themen = new Map();
+  for (const it of marked) {
+    const k = it.topic || 'Ohne Thema';
+    if (!themen.has(k)) themen.set(k, { lf: it.lf, items: [] });
+    themen.get(k).items.push(it);
+  }
+  const liste = [...themen].sort((a, b) => a[1].lf.localeCompare(b[1].lf, 'de', { numeric: true }) || a[0].localeCompare(b[0], 'de'));
+  const fragetext = (it) => {
+    const q = String(instanz(it).q || '');
+    return q.length > 110 ? q.slice(0, 108) + ' …' : q;
+  };
+  const weg = (it) => store.put('state', sid(it), { ...(data.state[sid(it)] || {}), markiert: undefined });
+  return (
+    <Card className="markiert">
+      <div className="markiert-kopf">
+        <h2>
+          <Bookmark size={18} /> Markiert <small className="muted">({marked.length})</small>
+        </h2>
+        <button className="primary" onClick={() => ctx.startSession('Markierte Aufgaben', [...marked].sort(() => Math.random() - 0.5))}>
+          <Play size={18} /> Markierte lernen
+        </button>
+      </div>
+      {liste.map(([topic, t]) => (
+        <details key={topic}>
+          <summary>
+            <b>{topic}</b> <span className="muted">· {fieldLabel(FIELDS.find((f) => f.id === t.lf) || { id: t.lf })} · {t.items.length}</span>
+            <button className="small" onClick={(e) => (e.preventDefault(), ctx.startSession(topic, t.items))}>
+              <Play size={14} /> Lernen
+            </button>
+          </summary>
+          <ul className="plain">
+            {t.items.map((it) => (
+              <li key={it.id} className="markiert-item">
+                <span>{fragetext(it)}</span>
+                <button className="icon-btn" aria-label="Markierung entfernen" title="Markierung entfernen" onClick={() => weg(it)}>
+                  <X size={16} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      ))}
+    </Card>
+  );
+}
+
+// Antje auf der Startseite: Begrüßung, Lerntage am Stück, Punkte. Wer die Einrichtung schon
+// vor dem Antje-Modus gemacht hat, wird hier einmal gefragt.
+function AntjeKarte({ ctx }) {
+  const { data, store } = ctx;
+  const gefragt = data.settings.antje !== undefined;
+  if (!gefragt)
+    return (
+      <Card className="antje-frage">
+        <Antje anlass="start" werte={{ name: store.konto ? store.konto.name : '', thema: 'die Prüfung' }} klein />
+        <p>Neu und freiwillig: Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Mitnehmen?</p>
+        <div className="actions">
+          <button className="primary" onClick={() => store.putSettings({ antje: true })}>
+            Ja, mit Antje
+          </button>
+          <button onClick={() => store.putSettings({ antje: false })}>Nein danke</button>
+        </div>
+      </Card>
+    );
+  if (!antjeAn(ctx)) return null;
+  const tage = serie(data.days);
+  const heute = data.days[localDay()] || {};
+  const woche = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    woche.push(punkte(data.days[localDay(d)]));
+  }
+  const anlass = !heute.n ? 'pause' : tage >= 2 ? 'streak' : 'start';
+  return (
+    <Card className="antje-karte">
+      <Antje anlass={anlass} werte={{ n: tage, name: store.konto ? store.konto.name : '', thema: 'die Prüfung' }} />
+      <div className="antje-stand">
+        <span>
+          <b>{tage}</b> Lerntage am Stück
+        </span>
+        <span>
+          <b>{punkte(heute)}</b> Punkte heute
+        </span>
+        <span>
+          <b>{woche.reduce((a, b) => a + b, 0)}</b> Punkte in 7 Tagen
+        </span>
+      </div>
+    </Card>
   );
 }

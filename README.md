@@ -11,7 +11,7 @@ Aufbau wie Netzwerkplaner und Stromplaner: React 18, esbuild, alles in einer HTM
 - **Klausur:** Prüfungsaufbau und Bestehensregeln. Testklausuren kommen in Phase 3.
 - **Material:** Lernzettel als Foto, PDF, Word oder Text importieren. Claude ordnet sie einem Lernfeld zu, schreibt Lektion und Aufgaben, prüft die Aufgaben ein zweites Mal, und du bestätigst vor dem Speichern.
 
-Wiederholungen laufen über [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT). Der längste Abstand endet immer vor dem Prüfungstag. Die Tagesrunde mischt Lernfelder und gibt der Energieversorgung doppeltes Gewicht, weil sie allein bestanden werden muss. Offene Fragen bewertet Claude mit 0 bis 10 Punkten und nennt die Fehlerursache. Mit „Stimmt nicht“ korrigierst du eine Aufgabe oder blendest sie aus.
+Was drankommt, entscheidet ein Lernmodell nach Elo (Kompetenz je Lernfeld und Thema, Schwierigkeit je Aufgabe, Antwortqualität aus Ergebnis, Zeit und Selbstbewertung); beim ersten Start gibt es eine Selbsteinschätzung und einen Kurztest. Wiederholungen laufen über [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT). Der längste Abstand endet immer vor dem Prüfungstag. Die Tagesrunde mischt Lernfelder und gibt der Energieversorgung doppeltes Gewicht, weil sie allein bestanden werden muss. Offene Fragen bewertet Claude mit 0 bis 10 Punkten und nennt die Fehlerursache. Mit „Stimmt nicht“ korrigierst du eine Aufgabe oder blendest sie aus.
 
 ## Drei Wege, die App zu nutzen
 
@@ -61,6 +61,9 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/data/curriculum.js` | Prüfungsbereiche, Gewichte, Lernfelder und Themen |
 | `src/data/basis.js` | Grundbestand an Lektionen, Karten, offenen Fragen; bekannte Fehler aus Lernzetteln |
 | `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
+| `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität, Einstufungstest |
+| `src/auswahl.js` | adaptive Auswahl: Tagesrunde, „Einfach lernen“, Abdeckungsplan, Empfehlungen |
+| `src/varianten.js` | Varianten und Formwechsel (Auswahl ↔ frei) |
 | `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
 | `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |
 | `src/importformat.js` | Aufgaben-Format einlesen und prüfen ([Beschreibung](docs/AUFGABEN-FORMAT.md), [Beispiel](docs/beispiel-aufgaben.json)) |
