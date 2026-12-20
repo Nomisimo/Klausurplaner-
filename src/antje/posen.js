@@ -1,4 +1,4 @@
-// Erzeugt von scripts/antje-import.mjs aus dem Paket antje-svg 3.0.0. Nicht von Hand ändern.
+// Erzeugt von scripts/antje-import.mjs aus dem Paket antje-svg 3.1.0. Nicht von Hand ändern.
 export default {
   "neutral": [
     "antje_001_moin_begruessung",
@@ -10,7 +10,9 @@ export default {
     "antje_004_konfetti_fisch_jubel",
     "antje_049_luftsprung_levelup",
     "antje_066_triumph_jubel_sterne",
-    "antje_064_beidhaendiges_winken"
+    "antje_064_beidhaendiges_winken",
+    "antje_132_erfolg_siegestanz_fisch",
+    "antje_137_motivation_pom_poms"
   ],
   "skeptisch": [
     "antje_006_skeptisch_geraten",
@@ -20,7 +22,9 @@ export default {
   "trost": [
     "antje_007_sanftes_laecheln_trost",
     "antje_043_friesennerz_regen_trost",
-    "antje_048_decke_eingekuschelt"
+    "antje_048_decke_eingekuschelt",
+    "antje_142_trost_schulterklopfen",
+    "antje_136_fehler_pflaster_herz"
   ],
   "nachdenklich": [
     "antje_008_nachdenklich_gluehbirne",
@@ -44,7 +48,8 @@ export default {
   ],
   "rakete": [
     "antje_055_schneller_sprint",
-    "antje_049_luftsprung_levelup"
+    "antje_049_luftsprung_levelup",
+    "antje_139_erfolg_rakete_boost"
   ],
   "doktorhut": [
     "antje_020_doktorhut_abschluss",
@@ -61,7 +66,8 @@ export default {
     "antje_027_doppelter_daumen_hoch",
     "antje_003_sonnenbrille_daumen_hoch",
     "antje_080_teamwork_daumen_fisch",
-    "antje_014_high_five_fisch"
+    "antje_014_high_five_fisch",
+    "antje_130_erfolg_goldener_stern"
   ],
   "richtigSchnell": [
     "antje_016_stoppuhr_speed",
@@ -74,7 +80,9 @@ export default {
   "falsch": [
     "antje_079_kopfschuetteln_fehler",
     "antje_028_sanfter_facepalm",
-    "antje_127_ui_traurig_abbruch_dialog"
+    "antje_127_ui_traurig_abbruch_dialog",
+    "antje_133_fehler_schwindelig_sterne",
+    "antje_134_fehler_zerbrochener_bleistift"
   ],
   "aufgedeckt": [
     "antje_015_zeigefinger_aha",
@@ -84,7 +92,9 @@ export default {
   "endeGut": [
     "antje_066_triumph_jubel_sterne",
     "antje_011_goldener_pokal",
-    "antje_053_siegertreppchen_platz1"
+    "antje_053_siegertreppchen_platz1",
+    "antje_143_erfolg_diamant",
+    "antje_144_erfolg_prost_mit_fisch"
   ],
   "endeMittel": [
     "antje_027_doppelter_daumen_hoch",
@@ -107,16 +117,20 @@ export default {
   ],
   "comboWeg": [
     "antje_127_ui_traurig_abbruch_dialog",
-    "antje_028_sanfter_facepalm"
+    "antje_028_sanfter_facepalm",
+    "antje_141_fehler_kabel_knaeuel"
   ],
   "meilenstein": [
     "antje_053_siegertreppchen_platz1",
     "antje_071_goldener_schluessel",
-    "antje_111_vt_ihk_zertifikat"
+    "antje_111_vt_ihk_zertifikat",
+    "antje_140_erfolg_berggipfel_flagge",
+    "antje_129_erfolg_krone_umhang"
   ],
   "wieder": [
     "antje_040_rettungsring_fehlerrunde",
-    "antje_045_hinter_rettungsring"
+    "antje_045_hinter_rettungsring",
+    "antje_138_motivation_du_packst_das"
   ],
   "pause": [
     "antje_005_anker_kaffeebecher",
@@ -148,7 +162,8 @@ export default {
   "pruefungNah": [
     "antje_021_nervoes_zeitdruck",
     "antje_105_vt_ihk_pruefungsboegen",
-    "antje_111_vt_ihk_zertifikat"
+    "antje_111_vt_ihk_zertifikat",
+    "antje_135_knapp_schweiss_abwischen"
   ],
   "laden": [
     "antje_126_ui_sync_pfeile",

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ANTJE_CSS, MOTIVE } from '../antje/motive.js';
-import { motivFuer } from '../antje/figur.js';
+import { motivFuer, ladeMotiv } from '../antje/figur.js';
 
 // Gemeinsames CSS der Antje-SVGs einmal in den Kopf der Seite hängen
 function stilEinbauen() {
@@ -26,9 +26,17 @@ export function AntjeFigur({ pose, id, zustand, sprechen = 0, abwechseln = true,
     const t = setTimeout(() => setSpricht(false), sprechen);
     return () => clearTimeout(t);
   }, [motiv, sprechen, rest['data-text']]);
+  const [roh, setRoh] = useState('');
+  useEffect(() => {
+    let aktiv = true;
+    ladeMotiv(motiv, MOTIVE).then((s) => aktiv && setRoh(s));
+    return () => {
+      aktiv = false;
+    };
+  }, [motiv]);
   const svg = useMemo(() => {
     const klassen = ['antje-svg', zustand && ZUSTAENDE.includes(zustand) ? zustand : '', spricht ? 'ist-sprechend' : ''].filter(Boolean).join(' ');
-    return (MOTIVE[motiv] || '').replace('class="antje-svg"', `class="${klassen}"`);
-  }, [motiv, zustand, spricht]);
+    return roh.replace('class="antje-svg"', `class="${klassen}"`);
+  }, [roh, zustand, spricht]);
   return <span className={'antje-figur ' + className} data-motiv={motiv} aria-hidden="true" {...rest} dangerouslySetInnerHTML={{ __html: svg }} />;
 }

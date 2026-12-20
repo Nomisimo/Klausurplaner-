@@ -2,10 +2,11 @@
 
 ## [0.6.1]
 
-- Antje neu gezeichnet: 144 Motive (Paket antje-svg 3.0) als eingebettete, animierte SVGs statt der Vorschaubilder. Antje atmet, blinzelt, schnuppert und bewegt beim Sprechen den Mund; bei richtig freut sie sich, bei falsch lässt sie die Flossen hängen. Mit „Bewegung reduzieren“ steht sie still.
+- Antje nachgezeichnet nach den Vorlagen: Paket antje-svg 3.1 mit 176 Motiven (Antje, Antje mit Fisch, Fisch allein). Die 106 Motive, die die App für ihre Anlässe nutzt, sind eingebaut, gepackt und werden erst beim Zeigen entpackt.
+- Antje blinzelt, schnuppert und bewegt beim Sprechen den Mund; je nach Anlass freut sie sich, ist traurig oder staunt. Dampf, Regen, Licht und Uhrzeiger bewegen sich. Mit „Bewegung reduzieren“ steht alles still.
 - Hell und dunkel: im Dunkelmodus bekommt die Figur einen hellen Rand.
-- Mehr Abwechslung: je Anlass mehrere passende Motive (posen.js).
-- Neues Skript `scripts/antje-import.mjs` übernimmt künftige Pakete.
+- Mehr Abwechslung: je Anlass mehrere passende Motive.
+- Neues Skript `scripts/antje-import.mjs` übernimmt künftige Pakete (`--alle` nimmt alle Motive auf).
 
 ## [0.6.0]
 

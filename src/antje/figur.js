@@ -22,3 +22,18 @@ export function motivFuer(schluessel, { abwechseln = true, zufall = Math.random 
   const r = zufall();
   return r < 0.5 ? l[0] : l[1 + Math.floor(((r - 0.5) / 0.5) * (l.length - 1))] || l[0];
 }
+
+// Motive liegen gepackt (deflate + base64) in motive.js und werden beim ersten Zeigen entpackt.
+const entpackt = new Map();
+export function ladeMotiv(id, motive) {
+  if (!entpackt.has(id)) {
+    const b64 = motive[id];
+    if (!b64) return Promise.resolve('');
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    const p = new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate')))
+      .text()
+      .catch(() => '');
+    entpackt.set(id, p);
+  }
+  return entpackt.get(id);
+}

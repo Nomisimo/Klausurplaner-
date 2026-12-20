@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { motivFuer, motivListe } from '../src/antje/figur.js';
+import { motivFuer, motivListe, ladeMotiv } from '../src/antje/figur.js';
 import { MOTIVE, ANTJE_CSS } from '../src/antje/motive.js';
 import POSEN from '../src/antje/posen.js';
 
@@ -19,8 +19,9 @@ test('Anlass, Pose und Fallback', () => {
   for (const r of [0, 0.49, 0.5, 0.75, 0.999]) assert.ok(motivListe('falsch').includes(motivFuer('falsch', { zufall: () => r })));
 });
 
-test('SVGs sind sicher und nutzen die eigene Wurzelklasse', () => {
-  for (const [id, s] of Object.entries(MOTIVE)) {
+test('SVGs sind sicher und nutzen die eigene Wurzelklasse', async () => {
+  for (const id of Object.keys(MOTIVE)) {
+    const s = await ladeMotiv(id, MOTIVE);
     assert.match(s, /^<svg[^>]*class="antje-svg"/, id);
     assert.doesNotMatch(s, /<script|<foreignObject|<image|\son[a-z]+=|<style/i, id);
   }

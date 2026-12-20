@@ -1,10 +1,13 @@
 // Übernimmt das Antje-SVG-Paket (Ordner antje-svg-v3 aus der ZIP) in die App.
-// Aufruf: node scripts/antje-import.mjs <pfad/zu/antje-svg-v3>
+// Aufruf: node scripts/antje-import.mjs <pfad/zu/antje-svg-v3> [--alle]
+// Ohne --alle kommen nur die Motive in die App, die posen.json nennt. Jedes Motiv ist mit deflate gepackt (base64).
 // Schreibt src/antje/motive.js (SVGs ohne Stil, gemeinsames CSS einmal) und src/antje/posen.js.
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 
 const quelle = process.argv[2];
+const alle = process.argv.includes('--alle');
 if (!quelle) {
   console.error('Aufruf: node scripts/antje-import.mjs <ordner antje-svg-v3>');
   process.exit(1);
@@ -60,11 +63,15 @@ const pruefe = (v) => (Array.isArray(v) ? v.forEach((id) => motive[id] || fehlt.
 pruefe(posen);
 if (fehlt.length) throw new Error('posen.json nennt unbekannte Motive: ' + fehlt.join(', '));
 
+const genutzt = new Set();
+const sammle = (v) => (Array.isArray(v) ? v.forEach((id) => genutzt.add(id)) : v && typeof v === 'object' && Object.values(v).forEach(sammle));
+sammle(posen);
+const auswahl = Object.keys(motive).filter((id) => alle || genutzt.has(id));
 const css = [...regeln.values()].join('');
 const kopf = `// Erzeugt von scripts/antje-import.mjs aus dem Paket ${manifest.paket} ${manifest.version}. Nicht von Hand ändern.\n`;
 fs.writeFileSync(
   'src/antje/motive.js',
-  kopf + `export const ANTJE_CSS = ${JSON.stringify(css)};\nexport const INFO = ${JSON.stringify(info)};\nexport const MOTIVE = {\n` + Object.entries(motive).map(([id, s]) => `  ${JSON.stringify(id)}: ${JSON.stringify(s)},`).join('\n') + '\n};\n',
+  kopf + `export const ANTJE_CSS = ${JSON.stringify(css)};\nexport const INFO = ${JSON.stringify(Object.fromEntries(auswahl.map((id) => [id, info[id]])))};\n// Motive als deflate + base64, entpackt von src/antje/figur.js\nexport const MOTIVE = {\n` + auswahl.map((id) => `  ${JSON.stringify(id)}: ${JSON.stringify(zlib.deflateSync(Buffer.from(motive[id]), { level: 9 }).toString('base64'))},`).join('\n') + '\n};\n',
 );
 fs.writeFileSync('src/antje/posen.js', kopf + 'export default ' + JSON.stringify(posen, null, 2) + ';\n');
-console.log(`${Object.keys(motive).length} Motive, CSS ${css.length} Zeichen, motive.js ${fs.statSync('src/antje/motive.js').size} Bytes`);
+console.log(`${auswahl.length} von ${Object.keys(motive).length} Motiven, CSS ${css.length} Zeichen, motive.js ${fs.statSync('src/antje/motive.js').size} Bytes`);
