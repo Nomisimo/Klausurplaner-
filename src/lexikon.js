@@ -74,15 +74,17 @@ export function themenEintraege(items, max = 10) {
 const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Aufgaben, in denen ein Eintrag vorkommt
 export function aufgabenZu(e, items, max = 50) {
+  const verlinkt = items.filter((it) => it.lexikon && it.lexikon.includes(e.id));
   if (e.aufgaben && e.aufgaben.length) {
     const ids = new Set(e.aufgaben);
     const direkt = items.filter((it) => ids.has(it.id));
     if (direkt.length) return direkt.slice(0, max);
   }
   const woerter = [e.titel, ...(e.stichworte || [])].filter((w) => w && w.length >= 3);
-  if (!woerter.length) return [];
+  if (!woerter.length) return verlinkt.slice(0, max);
   const re = new RegExp(`(^|[^\\p{L}])(${woerter.map(esc).join('|')})($|[^\\p{L}])`, 'iu');
-  return items.filter((it) => re.test(it.q + ' ' + (it.a || ''))).slice(0, max);
+  const dazu = items.filter((it) => !verlinkt.includes(it) && re.test(it.q + ' ' + (it.a || '')));
+  return [...verlinkt, ...dazu].slice(0, max);
 }
 
 // Alle Einträge zusammen: eingebaute und Server-Einträge gehen vor gleichnamigen aus Aufgaben
@@ -91,3 +93,58 @@ export function lexikonGesamt(kuratiert, items) {
   const auto = lexikonAusAufgaben(items).filter((e) => !titel.has(schluessel(e.titel)));
   return [...kuratiert, ...auto].sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
 }
+
+// Stichwort als ganzes Wort (Groß-/Kleinschreibung egal). Die Ausdrücke werden zwischengespeichert,
+// weil bei jeder Aufgabe alle Einträge geprüft werden.
+const reCache = new Map();
+function wortRe(w) {
+  let re = reCache.get(w);
+  if (!re) {
+    re = new RegExp(`(^|[^\\p{L}0-9])${esc(w)}($|[^\\p{L}0-9])`, 'iu');
+    reCache.set(w, re);
+  }
+  return re;
+}
+const woerterVon = (e) => [e.titel, ...(e.stichworte || [])].filter((w) => w && String(w).trim().length >= 2);
+
+// Einträge, deren Titel oder Stichworte im Text vorkommen
+export function passendeEintraege(eintraege, text) {
+  const t = String(text || '');
+  if (!t) return [];
+  return eintraege.filter((e) => woerterVon(e).some((w) => wortRe(w).test(t)));
+}
+
+// Lexikon-Einträge zu einer Aufgabe, bester zuerst:
+// 1. ausdrücklich verlinkt (Feld „lexikon“ der Aufgabe, Liste von ids),
+// 2. Stichwort kommt vor (in der Frage zählt es mehr als in Antwort, Erklärung oder Ausgangslage),
+// 3. wenn sonst kaum etwas passt: Einträge zum Thema der Aufgabe.
+export function eintraegeFuerAufgabe(eintraege, it, max = 4) {
+  if (!it) return [];
+  const byId = new Map(eintraege.map((e) => [e.id, e]));
+  const out = [];
+  const add = (e) => e && !out.includes(e) && out.push(e);
+  for (const id of it.lexikon || []) add(byId.get(id));
+  const felder = [
+    [it.q, 3],
+    [it.a, 2],
+    [it.erkl, 2],
+    [it.kontext, 1],
+    [(it.options || []).join(' '), 1],
+  ].filter(([t]) => t);
+  const treffer = [];
+  for (const e of eintraege) {
+    if (out.includes(e)) continue;
+    let best = 0;
+    for (const w of woerterVon(e)) {
+      const re = wortRe(w);
+      for (const [t, g] of felder) if (g > best && re.test(t)) best = g + Math.min(String(w).length, 30) / 60;
+    }
+    if (best) treffer.push([e, best + (e.themen && e.themen.includes(it.topic) ? 0.5 : 0)]);
+  }
+  treffer.sort((a, b) => b[1] - a[1]).forEach(([e]) => add(e));
+  if (out.length < 2 && it.topic) for (const e of eintraege) if (out.length < 2 && e.themen && e.themen.includes(it.topic)) add(e);
+  return out.slice(0, max);
+}
+
+// Einträge eines Themas (für Übersichten)
+export const eintraegeZumThema = (eintraege, thema) => eintraege.filter((e) => e.themen && e.themen.includes(thema));

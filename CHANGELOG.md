@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Lexikon ausgebaut: 77 feste Einträge statt 12, jedes Thema der Lernfelder hat mindestens einen. 46 davon mit Schaubild, z. B. Ohm- und Leistungsdreieck, Leistungsdreieck S/P/Q, Drehstrom, TN-S, RCD, Körperstrom, DMX-Kette, Entfernungsgesetz, Phasenanschnitt, OSI-Modell, Subnetz, Richtcharakteristik, Kompressor, Hebel, Bridle, Flaschenzug, STOP-Prinzip, Gantt, Kalkulation, Konjunktur, Sozialversicherung, Kommunikationsquadrat.
+- Aufgaben verlinken ins Lexikon: neues Feld `lexikon` im Aufgaben-Format, unter der Erklärung kommen verlinkte Einträge zuerst, dann passende Stichworte, sonst Einträge zum Thema. Skript `scripts/lexikon-verlinken.mjs` trägt die Verweise in eine Aufgaben-Datei ein.
+- Im Eintrag: „Siehe auch“ blättert im Seitenfenster weiter, Themen stehen unter dem Titel, „Kommt in … Aufgaben vor“ zählt die verlinkten Aufgaben mit.
+- Lexikon vom Server kann jetzt auch Schaubilder, Themen und Siehe-auch.
+
 ## [0.6.0]
 
 - Antje-Modus 2.0: Lernpfad als Startseite (je Lernfeld Grundlagen je Thema, Praxis-Check, Meilenstein-Truhe und Boss-Level), Antje statt Logo oben, am PC eine Antje-Spalte rechts und beim Lernen links.

@@ -2,8 +2,11 @@
 // über den Server (Konto → Nachschlagewerk, gleiche Felder). Format je Eintrag:
 // { id, titel, fach, stichworte: [...], text, tabelle?: { kopf: [...], zeilen: [[...]] }, quelle }
 // text: Absätze mit Leerzeile, Zeilen mit „- “ werden Aufzählung.
+// Dazu optional: themen (Themen der Lernfelder), grafik (SVG-Schaubild), bildtext, siehe (ids verwandter Einträge).
 
-export const NACHSCHLAGEWERK = [
+import { ERGAENZUNG, ZU_BESTEHENDEN } from './lexikon-ergaenzung.js';
+
+const GRUNDEINTRAEGE = [
   {
     id: 'brandklassen',
     titel: 'Brandklassen',
@@ -158,3 +161,5 @@ export const NACHSCHLAGEWERK = [
     quelle: 'DGUV Regel 109-005; DGUV Regel 100-500 Kap. 2.8',
   },
 ];
+
+export const NACHSCHLAGEWERK = [...GRUNDEINTRAEGE.map((e) => ({ ...e, ...(ZU_BESTEHENDEN[e.id] || {}) })), ...ERGAENZUNG];

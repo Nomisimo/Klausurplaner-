@@ -655,3 +655,6 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .eintrag-aufgaben { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
 .field.lex-thema .ti { font-style: italic; }
 .lokale-ki { display: grid; gap: 6px; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.lex-bild { margin: 8px 0 12px; }
+.lex-bild img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border-radius: 6px; }
+.lex-bild figcaption { font-size: 13px; color: var(--mute); text-align: center; margin-top: 6px; }

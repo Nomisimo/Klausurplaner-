@@ -36,3 +36,30 @@ test('Moodle zählt als eigene Quelle', () => {
   assert.deepEqual(quellenVon({ quelle: 'Moodle: LS03 Beleuchtungstechnik' }), ['Moodle']);
   assert.deepEqual(quellenVon({ quelle: 'https://lms.lernen.hamburg/mod/page.php?id=5; DIN VDE 0100' }), ['Moodle', 'DIN VDE 0100']);
 });
+
+test('Einträge zu einer Aufgabe: verlinkt, Stichwort, sonst Thema', async () => {
+  const { eintraegeFuerAufgabe, passendeEintraege } = await import('../src/lexikon.js');
+  const E = [
+    { id: 'ohm', titel: 'Ohmsches Gesetz', stichworte: ['Widerstand'], themen: ['Elektrische Grundgrößen'] },
+    { id: 'rcd', titel: 'RCD', stichworte: ['Fehlerstrom'], themen: ['Fehlerstromschutz (RCD)'] },
+    { id: 'dmx', titel: 'DMX', stichworte: [], themen: ['DMX und Steuerung'] },
+  ];
+  // ausdrücklich verlinkt kommt zuerst, Stichwort in der Frage zählt
+  assert.deepEqual(eintraegeFuerAufgabe(E, { q: 'Wann löst ein RCD aus?', lexikon: ['dmx'] }).map((e) => e.id), ['dmx', 'rcd']);
+  // nichts passt: Einträge zum Thema
+  assert.deepEqual(eintraegeFuerAufgabe(E, { q: 'Wie heißt das?', topic: 'DMX und Steuerung' }).map((e) => e.id), ['dmx']);
+  // ganzes Wort, nicht Teilwort
+  assert.equal(passendeEintraege(E, 'Widerstandsmessung').length, 0);
+  assert.equal(passendeEintraege(E, 'der Widerstand').length, 1);
+});
+
+test('Lexikon-Verweise im Aufgaben-Format', async () => {
+  const { parseImport } = await import('../src/importformat.js');
+  const r = parseImport({ autor: 'T', agent: 'Mensch', aufgaben: [
+    { lf: 'lf2', thema: 'Schutzmaßnahmen', typ: 'karte', frage: 'F?', antwort: 'A', erklaerung: 'E', quelle: 'Q', lexikon: ['rcd', 'Falsch Id'] },
+    { lf: 'lf2', thema: 'Schutzmaßnahmen', typ: 'szenario', ausgangslage: 'L', lexikon: 'schutzklassen', teilaufgaben: [{ typ: 'karte', frage: 'F?', antwort: 'A', erklaerung: 'E', quelle: 'Q' }] },
+  ] });
+  assert.deepEqual(r.items[0].lexikon, ['rcd']);
+  assert.ok(r.hinweise.some((h) => /lexikon/.test(h)));
+  assert.deepEqual(r.items[1].lexikon, ['schutzklassen']);
+});

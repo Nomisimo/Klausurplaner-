@@ -2,6 +2,7 @@
 // Die Schul-Links stehen absichtlich nicht im Repo, sondern nur auf dem Server.
 import { useEffect, useState } from 'react';
 import { api } from './server-api.js';
+import { safeSvg } from './importformat.js';
 
 const cache = new Map(); // name → { inhalt, geaendert } oder Promise
 const hoerer = new Set();
@@ -60,7 +61,7 @@ export function pruefeMoodle(x) {
   return out;
 }
 
-// Nachschlagewerk vom Server prüfen: { eintraege: [{ id, titel, fach?, stichworte?, text?, tabelle?, quelle? }] }
+// Nachschlagewerk vom Server prüfen: { eintraege: [{ id, titel, fach?, themen?, stichworte?, text?, tabelle?, grafik?, bildtext?, siehe?, quelle? }] }
 export function pruefeNachschlag(x) {
   const liste = x && Array.isArray(x.eintraege) ? x.eintraege : Array.isArray(x) ? x : null;
   if (!liste) throw new Error('Erwartet { "eintraege": [ … ] }.');
@@ -72,6 +73,15 @@ export function pruefeNachschlag(x) {
     const out = { id, titel, fach: s(e.fach, 20), stichworte: (Array.isArray(e.stichworte) ? e.stichworte : []).map((w) => s(w, 60)).filter(Boolean).slice(0, 20), text: s(e.text, 8000), quelle: s(e.quelle, 300) };
     if (e.tabelle && Array.isArray(e.tabelle.kopf) && Array.isArray(e.tabelle.zeilen)) {
       out.tabelle = { kopf: e.tabelle.kopf.map((k) => s(String(k), 80)), zeilen: e.tabelle.zeilen.slice(0, 50).map((z) => (Array.isArray(z) ? z : []).map((k) => s(String(k), 300))) };
+    }
+    const liste = (v, n) => (Array.isArray(v) ? v : []).map((w) => s(w, n)).filter(Boolean).slice(0, 12);
+    if (liste(e.themen, 120).length) out.themen = liste(e.themen, 120);
+    if (liste(e.siehe, 60).length) out.siehe = liste(e.siehe, 60);
+    if (e.grafik) {
+      const svg = safeSvg(e.grafik);
+      if (!svg) throw new Error(`Eintrag ${i + 1}: grafik ist kein sauberes SVG.`);
+      out.grafik = svg;
+      if (e.bildtext) out.bildtext = s(e.bildtext, 300);
     }
     if (e.aus) out.aus = true; // eingebauten Eintrag ausblenden
     return out;

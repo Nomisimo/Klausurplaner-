@@ -6,7 +6,7 @@ import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Beschriften } from './Beschriften.jsx';
 import { MitLinks } from './ui.jsx';
-import { NachschlagLinks, NachschlagPanel } from './Nachschlagen.jsx';
+import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
@@ -44,6 +44,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const [check, setCheck] = useState(null); // Ergebnis der Prüfung bei Rechenaufgaben
   const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
   const [nach, setNach] = useState(null); // offener Lexikon-Eintrag im Seitenfenster
+  const lexikon = useNachschlagewerk(ctx.store);
   const [more, setMore] = useState('');
   const requeued = useRef(new Map()); // Aufgabe → wie oft in dieser Runde wiederholt
   const [spiel, setSpiel] = useState({ xp: 0, bestCombo: 0, combo: 0, funke: null }); // XP und Combo dieser Runde
@@ -293,7 +294,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           </div>
         </aside>
       )}
-      <NachschlagPanel eintrag={nach} onClose={() => setNach(null)} />
+      <NachschlagPanel eintrag={nach} ctx={ctx} eintraege={lexikon} onClose={() => setNach(null)} />
       <header className="s-top">
         <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
           <X size={22} />
@@ -484,7 +485,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <p>{it.erkl}</p>
                 </div>
               )}
-              <NachschlagLinks ctx={ctx} text={[it.q, it.a, it.erkl, it.kontext].join(' ')} onOpen={setNach} />
+              <NachschlagLinks ctx={ctx} it={it} onOpen={setNach} />
               {moreText && moreText !== '…' && (
                 <div className="erkl">
                   <h3>
