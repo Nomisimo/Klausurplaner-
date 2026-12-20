@@ -1,23 +1,22 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowRight, Check, X, Sparkles } from 'lucide-react';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
-import { SELBST, START, modellAus, selbstStart, ausVerlauf, einstiegFrage, einstiegAntwort, niveau } from '../lernmodell.js';
+import { START, modellAus, ausVerlauf, einstiegFrage, einstiegAntwort, einstiegRest, niveau } from '../lernmodell.js';
 import { review, Rating } from '../srs.js';
 import { Bar, pct } from './ui.jsx';
 import { Antje } from './Antje.jsx';
 
-const FRAGEN = 10;
 const MINUTEN = [10, 20, 30, 45, 60];
 
-// Ersteinrichtung: Prüfungstag und Lernzeit, Selbsteinschätzung je Lernfeld, kurzer
-// Einstufungstest. Gibt dem Lernmodell Startwerte, damit die ersten Runden passen.
+// Ersteinrichtung: Prüfungstag und Lernzeit, dann ein adaptiver Einstufungstest (12 bis 24
+// Fragen, je nachdem wie schnell sich dein Stand je Lernfeld zeigt). Gibt dem Lernmodell
+// Startwerte, damit die ersten Runden passen.
 export function Einstieg({ ctx, onDone }) {
   const { store, data, items, examDay } = ctx;
-  const [schritt, setSchritt] = useState('start'); // start | selbst | test | fertig
+  const [schritt, setSchritt] = useState('start'); // start | test | fertig
   const [minuten, setMinuten] = useState(data.settings.minuten || 20);
   const [tag, setTag] = useState(examDay);
   const vorher = modellAus(data.settings);
-  const [selbst, setSelbst] = useState(vorher.selbst || {});
   const [m, setM] = useState(null); // Modell während des Tests
   const [gefragt, setGefragt] = useState(() => new Set());
   const [frage, setFrage] = useState(null);
@@ -27,18 +26,21 @@ export function Einstieg({ ctx, onDone }) {
   const [antje, setAntje] = useState(data.settings.antje ?? true);
   const verlaufN = useMemo(() => Object.values(data.state).filter((s) => s && s.lastRating).length, []);
 
+  const rest = m ? einstiegRest(items, m, gefragt.size + (gewaehlt !== null ? 1 : 0)).rest : 0;
   const optionen = useMemo(() => (frage ? [...frage.options].sort(() => Math.random() - 0.5) : []), [frage]);
 
-  // Startmodell aus Selbsteinschätzung, darauf die bisherigen Antworten.
+  // Startmodell: bisherige Antworten, falls es welche gibt. Unsicherheit je Lernfeld neu.
   function startModell() {
-    const theta = { ...selbstStart(selbst) };
-    const base = { ...vorher, theta: { ...vorher.theta, ...theta }, n: { ...vorher.n }, selbst };
+    const base = { ...vorher, theta: { ...vorher.theta }, n: { ...vorher.n }, sigma: {} };
     return verlaufN ? ausVerlauf(items, data.state, base).modell : base;
   }
 
   function testStarten() {
     const sm = startModell();
     setM(sm);
+    setGefragt(new Set());
+    setRichtigN(0);
+    setGewaehlt(null);
     const f = einstiegFrage(items, sm, new Set());
     if (!f) return fertig(sm);
     setFrage(f);
@@ -58,7 +60,7 @@ export function Einstieg({ ctx, onDone }) {
     const g = new Set(gefragt).add(frage.id);
     setGefragt(g);
     setGewaehlt(null);
-    const f = g.size < FRAGEN ? einstiegFrage(items, m, g) : null;
+    const f = einstiegRest(items, m, g.size).fertig ? null : einstiegFrage(items, m, g);
     if (!f) return fertig(m);
     setFrage(f);
   }
@@ -86,7 +88,7 @@ export function Einstieg({ ctx, onDone }) {
       <header className="s-top">
         <b>Einrichten</b>
         <div className="s-prog">
-          <i style={{ width: { start: 10, selbst: 35, test: 40 + (gefragt.size / FRAGEN) * 50, fertig: 100 }[schritt] + '%' }} />
+          <i style={{ width: { start: 10, test: 15 + (gefragt.size / Math.max(1, gefragt.size + rest)) * 80, fertig: 100 }[schritt] + '%' }} />
         </div>
         {schritt !== 'fertig' && (
           <>
@@ -105,7 +107,7 @@ export function Einstieg({ ctx, onDone }) {
             <h1>Willkommen</h1>
             <p>
               Die App schlägt dir Aufgaben vor, die zu deinem Stand passen: nicht zu leicht, nicht zu schwer, und so verteilt, dass du bis zur Prüfung alles
-              einmal gesehen und oft genug wiederholt hast. Dafür braucht sie ein paar Startwerte. Das dauert etwa drei Minuten.
+              einmal gesehen und oft genug wiederholt hast. Dafür macht sie mit dir einen kurzen Test, der sich deinen Antworten anpasst: 12 bis 24 Fragen, etwa fünf Minuten.
             </p>
             <div className="form">
               <label>
@@ -134,48 +136,9 @@ export function Einstieg({ ctx, onDone }) {
               {antje && <Antje anlass="einstieg" klein />}
             </div>
             <div className="actions">
-              <button className="primary big" onClick={() => setSchritt('selbst')}>
-                Weiter <ArrowRight size={18} />
-              </button>
-            </div>
-          </>
-        )}
-
-        {schritt === 'selbst' && (
-          <>
-            <h1>Wie schätzt du dich ein?</h1>
-            <p className="muted">
-              Ein Tipp je Lernfeld reicht. Was du nicht einschätzen kannst, lässt du leer.
-              {verlaufN > 0 && ` Deine bisherigen ${verlaufN} Antworten rechnet die App zusätzlich ein.`}
-            </p>
-            <div className="selbst">
-              {FIELDS.map((f) => (
-                <div className="selbst-row" key={f.id}>
-                  <span className="lbl">
-                    <b>{fieldLabel(f)}</b> {f.title}
-                  </span>
-                  <div className="skala" role="radiogroup" aria-label={`${fieldLabel(f)} ${f.title}`}>
-                    {SELBST.map((s) => (
-                      <button
-                        key={s.wert}
-                        role="radio"
-                        aria-checked={selbst[f.id] === s.wert}
-                        className={selbst[f.id] === s.wert ? 'on' : ''}
-                        title={s.text}
-                        onClick={() => setSelbst((x) => ({ ...x, [f.id]: x[f.id] === s.wert ? undefined : s.wert }))}
-                      >
-                        {s.text}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-            <div className="actions">
               <button className="primary big" onClick={testStarten}>
-                Kurztest mit {FRAGEN} Fragen <ArrowRight size={18} />
+                Einstufungstest starten <ArrowRight size={18} />
               </button>
-              <button onClick={() => fertig(startModell())}>Ohne Test weiter</button>
             </div>
           </>
         )}
@@ -184,7 +147,8 @@ export function Einstieg({ ctx, onDone }) {
           <>
             <div className="ctx">
               <span className="ctx-lf">
-                Frage {gefragt.size + 1} von {FRAGEN} · {fieldLabel(FIELDS.find((f) => f.id === frage.lf))}
+                Frage {gefragt.size + 1}
+                {rest > 0 ? ` · noch etwa ${rest}` : ''} · {fieldLabel(FIELDS.find((f) => f.id === frage.lf))}
               </span>
               <span className="ctx-topic">Thema: {frage.topic}</span>
             </div>
@@ -210,6 +174,11 @@ export function Einstieg({ ctx, onDone }) {
                   <button className="primary" autoFocus onClick={weiter}>
                     Weiter <ArrowRight size={18} />
                   </button>
+                  {gefragt.size >= 7 && (
+                    <button className="link" onClick={() => fertig(m)}>
+                      Reicht für jetzt
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -252,8 +221,8 @@ export function Einstieg({ ctx, onDone }) {
               <button className="primary big" onClick={() => speichern(m)}>
                 <Check size={18} /> Los geht’s
               </button>
-              <button className="link" onClick={() => setSchritt('selbst')}>
-                <X size={16} /> Einschätzung ändern
+              <button className="link" onClick={testStarten}>
+                <X size={16} /> Test noch einmal
               </button>
             </div>
           </>

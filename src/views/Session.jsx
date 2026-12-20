@@ -21,7 +21,7 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { klang } from '../klang.js';
 import { vielleichtUmformulieren } from '../umformulieren.js';
-import { modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
+import { autoBewertung, modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -254,7 +254,15 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         setPhase('shown');
-      } else if (phase === 'shown' && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key));
+      } else if (phase === 'shown' && store.data.settings.bewertung4 && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key));
+      else if (phase === 'shown' && !store.data.settings.bewertung4) {
+        const u = urteilVon({ it, picked, check, beschr, grade });
+        if (u === 'offen' && (e.key === '1' || e.key === '2')) rate(autoBewertung({ urteil: e.key === '2' ? 'richtig' : 'falsch', sek: ((beantwortet.current || Date.now()) - gezeigt.current) / 1000, ziel: zielzeit(it, st) }));
+        else if (u !== 'offen' && e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
+          e.preventDefault();
+          rate(autoBewertung({ urteil: u, punkte: grade ? grade.punkte : undefined, sek: ((beantwortet.current || Date.now()) - gezeigt.current) / 1000, ziel: zielzeit(it, st) }));
+        }
+      }
     };
     addEventListener('keydown', on);
     return () => removeEventListener('keydown', on);
@@ -280,6 +288,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const page = formula && (ctx.data.settings.formulaPages || {})[formula.key];
   const iv = phase === 'shown' ? preview(st, examDay) : null;
   const erg = it.type === 'card' ? ergebnisAus(it) : null;
+  // Bewertung ohne Selbsteinschätzung: aus richtig/falsch bzw. Punkten und der Antwortzeit.
+  const auto = (u) =>
+    autoBewertung({ urteil: u, punkte: grade ? grade.punkte : undefined, sek: ((beantwortet.current || Date.now()) - gezeigt.current) / 1000, ziel: zielzeit(it, st) });
   const suggested = grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : check ? (check.ok ? Rating.Good : Rating.Again) : null;
   function pruefen(e) {
     e.preventDefault();
@@ -510,14 +521,39 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
       {phase === 'shown' ? (
         <Feedback key={'f' + idx} fussRef={fussRef} urteil={urteil} it={it} picked={picked} check={check} beschr={beschr} grade={grade} antje={antje} settings={store.data.settings}>
-          <div className="rate">
-            {RATINGS.map((x) => (
-              <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>
-                <b>{x.label}</b>
-                <small>{fmtInterval(iv[x.r])}</small>
+          {store.data.settings.bewertung4 ? (
+            <div className="rate">
+              {RATINGS.map((x) => (
+                <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>
+                  <b>{x.label}</b>
+                  <small>{fmtInterval(iv[x.r])}</small>
+                </button>
+              ))}
+            </div>
+          ) : urteil === 'offen' ? (
+            <div className="rate rate2">
+              <button className="r1" id="nicht-gewusst" onClick={() => rate(auto('falsch'))}>
+                <b>Nicht gewusst</b>
+                <small>{fmtInterval(iv[auto('falsch')])}</small>
               </button>
-            ))}
-          </div>
+              <button className="r3" id="gewusst" onClick={() => rate(auto('richtig'))}>
+                <b>Gewusst</b>
+                <small>{fmtInterval(iv[auto('richtig')])}</small>
+              </button>
+            </div>
+          ) : (
+            <div className="rate rate1">
+              <button className="primary big" id="weiter" autoFocus onClick={() => rate(auto(urteil))}>
+                <b>Weiter</b>
+                <small>kommt wieder {fmtInterval(iv[auto(urteil)])}</small>
+              </button>
+              {urteil === 'richtig' && (
+                <button className="link" id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">
+                  Nur geraten
+                </button>
+              )}
+            </div>
+          )}
         </Feedback>
       ) : (
         it.type !== 'mc' &&

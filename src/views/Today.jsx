@@ -267,6 +267,10 @@ function SettingsBox({ ctx, neu, mod }) {
         <span>Töne und Vibration beim Antworten</span>
         <input type="checkbox" className="ios-schalter" role="switch" id="set-toene" checked={s.toene !== false} onChange={(e) => ctx.store.putSettings({ toene: e.target.checked })} />
       </label>
+      <label className="schalter-zeile">
+        <span>Nach jeder Aufgabe selbst einstufen (Nochmal, Schwer, Gut, Leicht) statt automatisch</span>
+        <input type="checkbox" className="ios-schalter" role="switch" id="set-bewertung4" checked={!!s.bewertung4} onChange={(e) => ctx.store.putSettings({ bewertung4: e.target.checked })} />
+      </label>
       <label className="check">
         <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
         <span>Neue Aufgaben pro Tag automatisch ({neu.auto}), damit alles bis drei Wochen vor der Prüfung einmal dran war</span>
@@ -422,7 +426,7 @@ export function EinstufungErinnerung({ ctx }) {
       <div className="row-flex">
         <Compass size={20} />
         <span className="grow">
-          <b>Einstufungstest steht noch aus.</b> Drei Minuten, dann passen die Aufgaben besser zu dir.
+          <b>Einstufungstest steht noch aus.</b> Etwa fünf Minuten, dann passen die Aufgaben besser zu dir.
         </span>
       </div>
       <div className="actions">
