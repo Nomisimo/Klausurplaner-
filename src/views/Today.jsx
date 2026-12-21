@@ -132,7 +132,7 @@ export function KorrekturHinweis({ ctx }) {
             </li>
           ))}
         </ul>
-        <button className="primary" autoFocus onClick={() => ctx.store.putSettings({ korrigiert: [] })}>
+        <button className="primary blatt-knopf" autoFocus onClick={() => ctx.store.putSettings({ korrigiert: [] })}>
           Verstanden
         </button>
       </div>

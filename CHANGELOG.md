@@ -7,6 +7,7 @@
 - Material und Import: Aufgaben-Datei importieren, Welche Aufgaben nutzen, Lernzettel mit Claude, Moodle und Arbeitsblätter, Formelsammlung.
 - Konto: Name und Abmelden oben, darunter Passwort ändern, Lernstand mitnehmen, Meldungen, Aufgabenkatalog, Grafik-Katalog. Ohne Server steht hier „Mit Server verbinden“.
 - Neu für Admins: Server-Einstellungen, getrennt von den eigenen Einstellungen, weil alles darin für alle Konten gilt. Gruppen: Benutzer (Benutzer verwalten), Inhalte für alle (Grundbestand, Moodle-Links, Lexikon ergänzen), Server (Web-App, Daten übertragen).
+- Handy: Dialoge (z. B. „Aufgaben wurden korrigiert“) liegen jetzt über der Menüleiste statt dahinter, und der Knopf darin bleibt auch bei langen Listen sichtbar. Oben unter der iOS-Statusleiste ist mehr Abstand.
 
 ## [0.8.4]
 
