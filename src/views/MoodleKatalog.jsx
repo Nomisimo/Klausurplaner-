@@ -1,20 +1,34 @@
 import React, { useMemo, useState } from 'react';
-import { ExternalLink, Play, Search } from 'lucide-react';
+import { ExternalLink, FileText, Play, Search } from 'lucide-react';
 import { FAECHER, fachById } from '../data/faecher.js';
 import { mitStandard } from '../dynamisch.js';
 import { moodleBlaetter, sucheBlaetter } from '../moodle.js';
+import { istDatei } from '../moodle-konto.js';
 import { useMoodle } from './Moodle.jsx';
+import { MoodleDatei, MoodleKontoZeile } from './MoodlePdf.jsx';
 import { Card } from './ui.jsx';
 
 // Lernen → Moodle: Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe finden, öffnen und die Aufgaben dazu üben.
 // Nur für freigeschaltete Konten (Server-Einstellungen → Benutzer verwalten), ohne Server für alle, sobald eine Aufgabe auf Moodle verlinkt.
 export const darfMoodle = (store) => store.mode !== 'server' || !!(store.konto && (store.konto.rolle === 'admin' || store.konto.moodle));
 
-// Öffnet ein Dokument bei Moodle. blatt: { url, titel, kurs, bereich }
-export function BlattOeffnen({ blatt }) {
+// Öffnet ein Dokument in der App (über das verbundene Moodle-Konto), alles andere und ohne Server direkt bei Moodle.
+// blatt: { url, titel, kurs, bereich }
+export function BlattOeffnen({ ctx, blatt }) {
+  const [auf, setAuf] = useState(false);
+  if (ctx.store.mode === 'server' && istDatei(blatt.url)) {
+    return (
+      <>
+        <button className="small" onClick={() => setAuf(true)}>
+          <FileText size={15} /> Öffnen
+        </button>
+        {auf && <MoodleDatei url={blatt.url} titel={blatt.titel} onClose={() => setAuf(false)} />}
+      </>
+    );
+  }
   return (
     <a className="knopf-link" href={blatt.url} target="_blank" rel="noopener noreferrer">
-      <ExternalLink size={15} /> Öffnen
+      <ExternalLink size={15} /> In Moodle öffnen
     </a>
   );
 }
@@ -38,7 +52,8 @@ export function MoodleKatalog({ ctx }) {
   return (
     <div className="stack-v">
       <h1 className="page">Moodle</h1>
-      <p className="muted klein">Arbeitsblätter und Infos aus Moodle mit den Aufgaben dazu. Zum Öffnen musst du bei Moodle angemeldet sein.</p>
+      <p className="muted klein">Arbeitsblätter und Infos aus Moodle mit den Aufgaben dazu.</p>
+      {ctx.store.mode === 'server' && <MoodleKontoZeile />}
       <label className="suche">
         <Search size={18} />
         <input type="search" id="moodle-suche" placeholder="Suchen: Titel, Thema, Frage oder Aufgaben-ID" value={such} onChange={(e) => setze(setSuch)(e.target.value)} />

@@ -1194,3 +1194,30 @@ input.falsch { border-color: var(--rot); }
   .edit-grid.zeigt-vorschau > .edit-form { display: none; }
 }
 .kopf-zeile + p { margin-top: 12px; }
+
+/* Dateien aus Moodle ansehen */
+.moodle-konto { align-items: center; }
+.moodle-anmeldung { display: grid; gap: 12px; }
+.moodle-anmeldung h2, .moodle-anmeldung p { margin: 0; }
+.moodle-anmeldung .primary { justify-content: center; }
+@media (max-width: 480px) { .mp-wort { display: none; } .mp-kopf > .row { gap: 5px; } }
+.moodle-anmeldung label { display: grid; gap: 4px; }
+.moodle-pdf { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: #525252; }
+.mp-kopf { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 8px) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left)); background: var(--panel); border-bottom: 1px solid var(--line); }
+.mp-kopf > b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mp-kopf > .row, .mp-kopf > p { grid-column: 1 / -1; margin: 0; }
+.mp-inhalt { flex: 1; overflow: auto; overscroll-behavior: contain; padding: 12px 12px calc(env(safe-area-inset-bottom, 0px) + 24px); }
+.mp-inhalt > .card { max-width: 520px; margin: 12px auto; }
+.mp-info { color: #fff; text-align: center; margin-top: 30vh; }
+.mp-seiten { display: grid; gap: 12px; justify-content: safe center; }
+.mp-seite { background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
+.mp-flaeche, .mp-flaeche canvas { display: block; width: 100%; height: 100%; }
+.mp-bild { display: block; margin: 0 auto; background: #fff; }
+.druck-seiten { display: none; }
+@media print {
+  body.moodle-druck { margin: 0; padding: 0; background: #fff; }
+  body.moodle-druck > *:not(.druck-seiten) { display: none !important; }
+  body.moodle-druck > .druck-seiten { display: block; }
+  .druck-seiten img { display: block; width: 100vw; height: 100vh; object-fit: contain; break-after: page; break-inside: avoid; }
+  .druck-seiten img:last-of-type { break-after: auto; }
+}

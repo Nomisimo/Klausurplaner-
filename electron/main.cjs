@@ -37,10 +37,11 @@ function createWindow() {
   setupAutoUpdater(mainWin);
 }
 
-ipcMain.handle('server-fetch', async (_e, { url, method, headers, body }) => {
+ipcMain.handle('server-fetch', async (_e, { url, method, headers, body, binaer }) => {
   if (!/^https?:\/\//.test(url || '')) return { status: 0, fehler: 'Ungültige Adresse' };
   try {
     const r = await net.fetch(url, { method: method || 'GET', headers: headers || {}, body: body ?? undefined, redirect: 'follow' });
+    if (binaer) return { status: r.status, typ: r.headers.get('content-type') || '', bytes: await r.arrayBuffer() };
     return { status: r.status, text: await r.text() };
   } catch (e) {
     return { status: 0, fehler: String((e && e.message) || e) };

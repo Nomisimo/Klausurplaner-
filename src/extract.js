@@ -25,11 +25,15 @@ export function fileKind(file) {
   return 'text';
 }
 
-async function pdfText(file, onProgress) {
+export async function ladePdfjs() {
   // Worker zuerst laden: pdf.js nutzt ihn dann im Hauptthread (Web Worker von fremden Hosts sind gesperrt).
   await loadScript(PDF_WORKER);
   await loadScript(PDF_LIB);
-  const lib = window.pdfjsLib;
+  return window.pdfjsLib;
+}
+
+async function pdfText(file, onProgress) {
+  const lib = await ladePdfjs();
   const doc = await lib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   const pages = [];
   for (let i = 1; i <= doc.numPages; i++) {
