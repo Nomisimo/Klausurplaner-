@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - Android-App: APK am Release (Capacitor, Ordner `android/`). Wie die PC-App mit Server-Adresse und Name/Passwort, dazu Anmeldung über Zitadel, wenn der Server sie anbietet; startet ohne Netz und meldet neue Versionen. Braucht einmal einen Signatur-Schlüssel in den Repo-Secrets (README, Android-App).
+- Auswahlfragen, die sich auf die Vorschläge beziehen („Welche Aussage …?“, „Was stimmt?“, „Was gehört nicht …?“, „Welche Reihenfolge … richtig?“), kommen nicht mehr als „frei erinnern, ohne Vorschläge“, auch wenn sie schon gut sitzen. Ohne Vorschläge waren sie nicht zu beantworten.
 
 ## [0.8.7]
 

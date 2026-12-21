@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autoBewertung, einstiegRest, EINSTIEG, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, einstiegFrage, einstiegAntwort, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
 import { planeRunde, naechsterBlock, neuProTag, empfehlungen } from '../src/auswahl.js';
-import { waehleVariante, waehleForm, ablenker } from '../src/varianten.js';
+import { waehleVariante, waehleForm, ablenker, brauchtVorschlaege } from '../src/varianten.js';
 import { review, Rating } from '../src/srs.js';
 import { parseImport } from '../src/importformat.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
@@ -171,6 +171,25 @@ test('Formwechsel: Karte zuerst als Auswahl, danach frei', () => {
   assert.equal(neu.options[0], karte.a);
   const st = review(undefined, Rating.Good, '2027-05-11', {}, new Date(2027, 0, 1));
   assert.equal(waehleForm(karte, st, BASIS_ITEMS, rng(9)).type, 'card');
+});
+
+test('Auswahlfragen, die sich auf die Vorschläge beziehen, kommen nie ohne Vorschläge', () => {
+  for (const q of [
+    'Welche Aussage zu AGB ist richtig?',
+    'Ein Tontechniker sagt: „+6 dB, jetzt ist es doppelt so laut.“ Was stimmt?',
+    'Laptops bekommen Adressen mit Subnetzmaske 255.255.0.0. Welche Aussage stimmt?',
+    'Welche Angabe beschreibt die Lichtstärke?',
+    'Welche Messung gehört nicht zur Errichtungsprüfung?',
+    'Was gehört NICHT zur Erstprüfung?',
+    'Welche Reihenfolge der Schutzmaßnahmen ist richtig (wirksamste zuerst)?',
+  ]) assert.ok(brauchtVorschlaege({ q }), q);
+  for (const q of ['Wer ist für die Ladungssicherung verantwortlich?', 'In welcher Reihenfolge wird ein Lkw beladen?', 'Was bestimmt die Attack-Zeit beim Kompressor?'])
+    assert.ok(!brauchtVorschlaege({ q }), q);
+  const st = { fsrs: { reps: 5, stability: 30 } };
+  const mc = { type: 'mc', lf: 'lf1', topic: 'x', q: 'Welche Aussage ist richtig?', a: 'A', options: ['A', 'B', 'C', 'D'] };
+  for (let i = 1; i < 30; i++) assert.equal(waehleForm(mc, st, [], rng(i)).type, 'mc');
+  const frei = { ...mc, q: 'Was bestimmt der Q-Faktor?' };
+  assert.ok([...Array(30)].some((_, i) => waehleForm(frei, st, [], rng(i + 1)).form === 'frei'));
 });
 
 test('Import: varianten und niveau', () => {

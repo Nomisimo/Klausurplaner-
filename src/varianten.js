@@ -1,7 +1,8 @@
 // Ein Thema, eine Frage, unterschiedlich gestellt.
 //   1. Varianten vom Autor (Feld varianten): andere Formulierung derselben Frage, gleicher Lernstand.
 //   2. Formwechsel: Eine Karte kommt beim ersten Mal als Auswahl (wiedererkennen), danach frei.
-//      Eine Auswahlfrage, die lange sitzt, kommt ohne Antwortvorschläge (frei erinnern).
+//      Eine Auswahlfrage, die lange sitzt, kommt ohne Antwortvorschläge (frei erinnern),
+//      außer die Frage bezieht sich auf die Vorschläge (brauchtVorschlaege).
 //   3. Dynamische Aufgaben ziehen jedes Mal neue Werte (dynamisch.js).
 import { istDynamisch } from './dynamisch.js';
 
@@ -26,6 +27,11 @@ export function waehleVariante(it, st, rnd = Math.random) {
 }
 
 const kurz = (s) => String(s || '').length <= 90;
+
+// Fragen, die sich auf die Vorschläge beziehen („Welche Aussage …?“, „Was stimmt?“, „Was gehört nicht …?“),
+// lassen sich ohne Vorschläge nicht beantworten. Sie bleiben immer Auswahl.
+const BRAUCHT_VORSCHLAEGE = /\b(welche[rs]?|was f(ü|ue)r eine)\s+(aussage|angabe|antwort|aussagen|angaben)\b|\bstimmt\s*\?|\btrifft\b|\bzutreffend|\bgeh(ö|oe)rt\s+nicht\b|\bfolgende|\bdavon\b|\bwelche[rs]?\s+reihenfolge\b[^?]*\brichtig\b/i;
+export const brauchtVorschlaege = (it) => BRAUCHT_VORSCHLAEGE.test(String((it && it.q) || ''));
 
 // Falsche Antworten aus anderen Aufgaben desselben Themas (Antworten ähnlicher Länge).
 export function ablenker(it, items, n = 3, rnd = Math.random) {
@@ -63,7 +69,7 @@ export function waehleForm(it, st, items, rnd = Math.random) {
     const falsch = ablenker(it, items, 3, rnd);
     if (falsch) return { ...it, type: 'mc', options: [it.a, ...falsch], form: 'auswahl', schwierigkeit: undefined };
   }
-  if (it.type === 'mc' && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6) {
+  if (it.type === 'mc' && !brauchtVorschlaege(it) && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6) {
     return { ...it, type: 'card', options: undefined, form: 'frei', schwierigkeit: undefined };
   }
   return it;
