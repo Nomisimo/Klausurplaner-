@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.4]
+
+- Umzug von einem älteren Server ohne Update: Läuft dort ein Planer-Server vor 0.8.0, holt „Sicherung herunterladen“ eine Teil-Sicherung über die alten Schnittstellen: Konten ohne Passwörter, alle Aufgaben mit Version und Autor, Korrektur-Log, Meldungen, Moodle-Links, Lexikon und der eigene Lernstand. Es reicht, diese Web-App auf den alten Server hochzuladen.
+- Beim Einspielen einer Teil-Sicherung bekommt jedes Konto, das neu angelegt wird, ein Start-Passwort. Zusammenführen mit vorhandenen Konten geht wie bisher. Braucht auf dem Ziel Planer-Server 0.8.2.
+- Neu für alle unter Profil, Konto: „Lernstand mitnehmen“. Jede Person bringt ihren Lernstand und ihre Sterne zu ihrem Konto auf dem neuen Server. Was dort schon geübt ist, bleibt; je Aufgabe gilt der zuletzt geübte Stand.
+
 ## [0.8.3]
 
 - Admins: neuer Bereich „Daten übertragen“ unter Profil, Verwaltung. Sicherung herunterladen (Konten mit Passwörtern, Aufgaben, Lernstände, Sterne, Meldungen, Moodle-Links, Lexikon) und auf einem anderen Server zusammenführen, als Datei oder direkt mit der Admin-Anmeldung des Zielservers. Vor dem Einspielen zeigt ein Check jedes Konto der Sicherung: gleiche Namen sind schon zugeordnet, jedes Konto lässt sich von Hand einem Konto auf dem Ziel zuordnen, neu anlegen oder auslassen. Braucht Planer-Server 0.8.0.

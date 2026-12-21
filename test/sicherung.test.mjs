@@ -51,3 +51,66 @@ test('Zuordnung: zählt und warnt bei vergebenen Namen und doppelten Zielen', ()
   const c3 = zuordnungCheck(konten, hier, { q1: 'h1', q2: 'h1', q3: 'h2' });
   assert.match(c3.doppelt[0], /Lea und Tom landen beide bei lea/);
 });
+
+import { teilSicherung, sicherungHolen, zuordnungSenden, lernstandAenderungen, lernstandMitnehmen } from '../src/sicherung.js';
+
+const alt = {
+  '/api/lernen/ich': { konto: { id: 'k1', name: 'Momo', rolle: 'admin' } },
+  '/api/lernen/konten': [{ id: 'k1', name: 'Momo', rolle: 'admin' }, { id: 'k2', name: 'Lea', rolle: 'lernen' }],
+  '/api/lernen/aufgaben': { stand: 5, aufgaben: [{ id: 'a1', type: 'card', q: 'F', a: 'A', version: 2, vonId: 'k2' }], korrekturen: [{ id: 'a1' }], meineSterne: { a1: 5 } },
+  '/api/lernen/meldungen': [{ id: 'm1', aufgabe: 'a1' }],
+  '/api/lernen/fortschritt': { rev: 3, settings: { x: 1 }, lists: { state: { a1: { box: 2 } } } },
+};
+const altGet = async (p) => {
+  if (p in alt) return alt[p];
+  throw Object.assign(new Error('Not found'), { status: 404 });
+};
+
+test('Alter Server: Teil-Sicherung aus den alten Schnittstellen', async () => {
+  const s = await sicherungHolen(altGet);
+  assert.equal(s.teilweise, true);
+  assert.equal(zusammenfassung(s).konten, 2);
+  assert.equal(s.konten[0].hash, undefined);
+  assert.equal(s.aufgaben.aufgaben.a1.vonId, 'k2');
+  assert.deepEqual(s.bewertungen, { a1: { k1: 5 } });
+  assert.deepEqual(Object.keys(s.fortschritt), ['k1']);
+  assert.deepEqual(s.inhalte, {});
+  // Neuer Server: volle Sicherung
+  const voll = await sicherungHolen(async () => ({ format: FORMAT, konten: [] }));
+  assert.equal(voll.teilweise, undefined);
+  await assert.rejects(sicherungHolen(async () => { throw Object.assign(new Error('weg'), { status: 0 }); }), /weg/);
+});
+
+test('Zuordnung senden: Konten ohne Passwort bekommen ihr Start-Passwort', async () => {
+  const s = await teilSicherung(altGet);
+  assert.deepEqual(zuordnungSenden(s, { k1: 'neu', k2: 'h5' }, { k1: 'start-123' }), { k1: { passwort: 'start-123' }, k2: 'h5' });
+  assert.deepEqual(zuordnungSenden(s, { k1: 'neu', k2: 'aus' }), { k1: { passwort: '' }, k2: 'aus' });
+  const voll = { konten: [{ id: 'q', hash: 'x' }] };
+  assert.deepEqual(zuordnungSenden(voll, { q: 'neu' }), { q: 'neu' });
+});
+
+test('Lernstand mitnehmen: Neueres auf dem Ziel bleibt, Fehlendes kommt dazu', async () => {
+  const ziel = { lists: { state: { a1: { box: 5, last: '2026-12-21' }, a2: { box: 1, last: '2026-12-01' } }, days: { d1: { n: 3, ok: 9 } } } };
+  const quelle = { lists: { state: { a1: { box: 2, last: '2026-12-10' }, a2: { box: 4, last: '2026-12-15' }, a3: { box: 1, id: 'a3' } }, days: { d1: { n: 7, ok: 2 } }, cards: { c1: { q: 'x' } } } };
+  const a = lernstandAenderungen(ziel, quelle);
+  const m = Object.fromEntries(a.map((x) => [`${x.liste}/${x.id}`, x.wert]));
+  assert.deepEqual(Object.keys(m).sort(), ['cards/c1', 'days/d1', 'state/a2', 'state/a3']);
+  assert.deepEqual(m['days/d1'], { n: 7, ok: 9 });
+  assert.equal(m['state/a3'].id, undefined);
+  assert.deepEqual(lernstandAenderungen(ziel, ziel), []);
+
+  const aufrufe = [];
+  const req = async (base, tok, method, path, body) => {
+    aufrufe.push([method, path, body]);
+    if (path === '/api/lernen/anmelden') return { token: 'T', konto: { rolle: 'lernen' } };
+    if (path === '/api/lernen/fortschritt' && method === 'GET') return { rev: 1, settings: {}, lists: {} };
+    if (path === '/api/lernen/aufgaben') return { aufgaben: [{ id: 'a1' }], meineSterne: {} };
+    return { ok: true };
+  };
+  const r = await lernstandMitnehmen(altGet, { url: 'neu.example.de', name: 'Lea', passwort: 'x' }, req);
+  assert.deepEqual([r.eintraege, r.sterne], [1, 1]);
+  const post = aufrufe.find((x) => x[0] === 'POST' && x[1] === '/api/lernen/fortschritt');
+  assert.deepEqual(post[2].settings, { x: 1 });
+  assert.ok(aufrufe.some((x) => x[1] === '/api/lernen/aufgaben/a1/bewertung'));
+  assert.equal(aufrufe.at(-1)[1], '/api/lernen/abmelden');
+});
