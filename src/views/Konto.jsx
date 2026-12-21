@@ -6,37 +6,64 @@ import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
 import { Beschriften } from './Beschriften.jsx';
 import { api, logout, serverUrl, token } from '../server-api.js';
-import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, SICHERUNG_TIMEOUT } from '../sicherung.js';
+import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, sicherungHolen, ohnePasswort, zuordnungSenden, lernstandMitnehmen } from '../sicherung.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
-import { VersionCard } from './Update.jsx';
 import { mitStandard, istDynamisch, standardWerte, instanz, ziehe, leseDynamik, fremdePlatzhalter, rechneNeu } from '../dynamisch.js';
 import { useInhalt, speichereInhalt, pruefeNachschlag } from '../inhalte.js';
 import { MoodleUpload } from './Moodle.jsx';
 import { STERNE_FILTER, passtSterne, nachSternen, feedbackExport } from '../feedback.js';
 
-// Konto und Verwaltung (nur im Server-Modus).
-export function Konto({ ctx }) {
-  const { store } = ctx;
-  const admin = store.konto && store.konto.rolle === 'admin';
+// Konto und Verwaltung (nur im Server-Modus). Jeder Teil ist eine eigene Unterseite im Profil
+// (siehe Profil.jsx), damit nichts mehr lang gescrollt werden muss.
+export const istAdmin = (store) => !!(store.konto && store.konto.rolle === 'admin');
+
+// Aufgaben bearbeiten: Der Editor erscheint über der Liste, aus der man ihn geöffnet hat.
+function MitEditor({ store, children }) {
   const [edit, setEdit] = useState(null);
   return (
-    <div className="stack-v">
-      <h1>Konto</h1>
-      <Eigenes store={store} />
+    <>
       {edit && <Editor store={store} task={edit} onClose={() => setEdit(null)} />}
-      <Meldungen store={store} onEdit={setEdit} admin={admin} />
-      <Katalog store={store} onEdit={setEdit} admin={admin} />
-      <GrafikKatalog store={store} onEdit={setEdit} />
-      {admin && <Konten store={store} />}
-      {admin && <Grundbestand store={store} />}
-      {admin && <MoodleVerwaltung ctx={ctx} />}
-      {admin && <NachschlagVerwaltung store={store} />}
-      {admin && <WebApp />}
-      {admin && <Umzug store={store} />}
-      <VersionCard />
-    </div>
+      {children(setEdit)}
+    </>
+  );
+}
+
+export const KontoMeldungen = ({ ctx }) => (
+  <MitEditor store={ctx.store}>{(onEdit) => <Meldungen store={ctx.store} onEdit={onEdit} admin={istAdmin(ctx.store)} immer />}</MitEditor>
+);
+export const KontoKatalog = ({ ctx }) => <MitEditor store={ctx.store}>{(onEdit) => <Katalog store={ctx.store} onEdit={onEdit} admin={istAdmin(ctx.store)} />}</MitEditor>;
+export const KontoGrafiken = ({ ctx }) => <MitEditor store={ctx.store}>{(onEdit) => <GrafikKatalog store={ctx.store} onEdit={onEdit} />}</MitEditor>;
+export const KontoPasswort = ({ ctx }) => <Passwort store={ctx.store} />;
+export const KontoMitnehmen = () => <LernstandMitnehmen />;
+export const VerwaltungKonten = ({ ctx }) => <Konten store={ctx.store} />;
+export const VerwaltungGrundbestand = ({ ctx }) => <Grundbestand store={ctx.store} />;
+export const VerwaltungMoodle = ({ ctx }) => <MoodleVerwaltung ctx={ctx} />;
+export const VerwaltungLexikon = ({ ctx }) => <NachschlagVerwaltung store={ctx.store} />;
+export const VerwaltungWebApp = () => <WebApp />;
+export const VerwaltungUmzug = ({ ctx }) => <Umzug store={ctx.store} />;
+
+// Kopf der Konto-Seite: wer angemeldet ist, und Abmelden.
+export function KontoKopf({ store }) {
+  return (
+    <Card className="konto-kopf">
+      <div className="grow">
+        <h2>{store.konto.name}</h2>
+        <p className="muted">
+          {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}. Dein Lernstand liegt auf dem Server, alle deine Geräte sehen denselben Stand.
+        </p>
+      </div>
+      <button
+        onClick={async () => {
+          await logout();
+          store.clearCache();
+          location.reload();
+        }}
+      >
+        <LogOut size={16} /> Abmelden
+      </button>
+    </Card>
   );
 }
 
@@ -70,18 +97,18 @@ function Status({ a }) {
   );
 }
 
-function Eigenes({ store }) {
+function Passwort({ store }) {
   const [alt, setAlt] = useState('');
   const [neu, setNeu] = useState('');
   const a = useAsync();
   return (
     <Card>
-      <h2>{store.konto.name}</h2>
-      <p className="muted">
-        {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}. Dein Lernstand liegt auf dem Server, alle deine Geräte sehen denselben Stand.
-      </p>
+      <h2>
+        <KeyRound size={18} /> Passwort ändern
+      </h2>
+      <p className="muted">Für das Konto {store.konto.name}.</p>
       <form
-        className="row"
+        className="form"
         onSubmit={(e) => {
           e.preventDefault();
           a.run(() => api('POST', '/api/lernen/passwort', { alt, neu }), 'Passwort geändert.').then(() => {
@@ -92,22 +119,13 @@ function Eigenes({ store }) {
       >
         <input type="password" placeholder="altes Passwort" value={alt} onChange={(e) => setAlt(e.target.value)} autoComplete="current-password" required />
         <input type="password" placeholder="neues Passwort (mind. 8 Zeichen)" minLength={8} value={neu} onChange={(e) => setNeu(e.target.value)} autoComplete="new-password" required />
-        <button disabled={a.busy}>
-          <KeyRound size={16} /> Passwort ändern
-        </button>
+        <div className="actions">
+          <button className="primary" disabled={a.busy}>
+            <KeyRound size={16} /> Passwort ändern
+          </button>
+        </div>
       </form>
       <Status a={a} />
-      <p>
-        <button
-          onClick={async () => {
-            await logout();
-            store.clearCache();
-            location.reload();
-          }}
-        >
-          <LogOut size={16} /> Abmelden
-        </button>
-      </p>
     </Card>
   );
 }
@@ -750,7 +768,7 @@ export function Vorschau({ it: vorlage }) {
 
 // Meldungen „Stimmt nicht“. Admins sehen alle, wer Aufgaben hochgeladen hat, die zu den eigenen.
 // Ein Korrekturvorschlag lässt sich mit einem Klick übernehmen: Lernstand bei allen auf 0 und Hinweis.
-function Meldungen({ store, onEdit, admin }) {
+function Meldungen({ store, onEdit, admin, immer }) {
   const [list, setList] = useState(null);
   const a = useAsync();
   const load = () => api('GET', '/api/lernen/meldungen').then(setList, () => setList([]));
@@ -758,7 +776,7 @@ function Meldungen({ store, onEdit, admin }) {
     load();
   }, []);
   const offen = (list || []).filter((m) => !m.erledigt).reverse();
-  if (!admin && !offen.length) return null;
+  if (!admin && !immer && !offen.length) return null;
   const erledigt = (m) => api('PUT', '/api/lernen/meldungen/' + m.id, { erledigt: true });
   const uebernehmen = (m, t) =>
     a.run(async () => {
@@ -846,7 +864,7 @@ function Konten({ store }) {
   }, []);
   return (
     <Card>
-      <h2>Konten</h2>
+      <h2>Benutzer verwalten</h2>
       <p className="muted">Nur du als Admin legst Konten an. Gib Name und Passwort persönlich weiter; die Person kann das Passwort danach selbst ändern.</p>
       <form
         className="row"
@@ -1028,6 +1046,43 @@ function WebApp() {
   );
 }
 
+const TEIL_HINWEIS =
+  'Dieser Server ist älter als Planer-Server 0.8.0, deshalb ist das eine Teil-Sicherung: Konten ohne Passwörter, alle Aufgaben, Meldungen, Moodle-Links, Lexikon und nur dein eigener Lernstand. Neue Konten bekommen beim Einspielen ein Start-Passwort. Ihren Lernstand und ihre Sterne nehmen alle selbst mit: unter Profil → Konto → Lernstand mitnehmen.';
+
+// Jede Person: eigenen Lernstand und eigene Sterne zum eigenen Konto auf einem anderen Server bringen.
+function LernstandMitnehmen() {
+  const a = useAsync();
+  const [ziel, setZiel] = useState({ url: '', name: '', passwort: '' });
+  return (
+    <Card>
+      <h2>
+        <ArrowRightLeft size={18} /> Lernstand mitnehmen
+      </h2>
+      <p className="muted">
+        Zieht der Prüfungsplaner auf einen anderen Server um, bringst du hier deinen Lernstand und deine Sterne zu deinem Konto dort. Was du dort schon geübt hast, bleibt; je Aufgabe gilt der zuletzt geübte
+        Stand.
+      </p>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          a.run(() => lernstandMitnehmen((p) => api('GET', p), { ...ziel, eigeneUrl: serverUrl() }), (r) => `Übertragen nach ${r.ziel}: ${r.eintraege} Einträge, ${r.sterne} Sterne.`).then((r) => {
+            if (r) setZiel({ ...ziel, passwort: '' });
+          });
+        }}
+      >
+        <input placeholder="Adresse des neuen Servers" value={ziel.url} onChange={(e) => setZiel({ ...ziel, url: e.target.value })} required autoComplete="off" />
+        <input placeholder="Dein Name dort" value={ziel.name} onChange={(e) => setZiel({ ...ziel, name: e.target.value })} required autoComplete="off" />
+        <input type="password" placeholder="Dein Passwort dort" value={ziel.passwort} onChange={(e) => setZiel({ ...ziel, passwort: e.target.value })} required autoComplete="off" />
+        <button className="primary" disabled={a.busy}>
+          {a.busy ? <Loader2 size={16} className="spin" /> : <Upload size={16} />} Mitnehmen
+        </button>
+      </form>
+      <Status a={a} />
+    </Card>
+  );
+}
+
 // Daten von einem Server auf einen anderen bringen, als Datei oder direkt. Nur für Admins.
 // Vor dem Einspielen ordnet der Admin jedes Konto der Sicherung zu: einem Konto auf dem Ziel, neu oder auslassen.
 function Umzug({ store }) {
@@ -1036,7 +1091,7 @@ function Umzug({ store }) {
   const [ziel, setZiel] = useState({ url: '', name: '', passwort: '' });
   const [check, setCheck] = useState(null); // { sicherung, ziel, z, konten, hier, bericht, zuordnung, inhalte }
   const [fertig, setFertig] = useState(null);
-  const holen = () => api('GET', '/api/lernen/sicherung', undefined, { timeoutMs: SICHERUNG_TIMEOUT });
+  const holen = () => sicherungHolen((p, o) => api('GET', p, undefined, o));
 
   function herunterladen() {
     raus.run(async () => {
@@ -1049,15 +1104,15 @@ function Umzug({ store }) {
       el.click();
       el.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      return zusammenfassung(s);
-    }, (z) => `Heruntergeladen: ${zusammenfassungText(z)}.`);
+      return { z: zusammenfassung(s), teilweise: s.teilweise };
+    }, (r) => `Heruntergeladen: ${zusammenfassungText(r.z)}.${r.teilweise ? ' ' + TEIL_HINWEIS : ''}`);
   }
 
   async function starten(sicherung, zielServer) {
     const z = zusammenfassung(sicherung);
     const c = await pruefen(zielServer, sicherung);
     setFertig(null);
-    setCheck({ sicherung, ziel: zielServer, z, konten: c.konten, hier: c.hier, bericht: c.bericht, zuordnung: startZuordnung(c.konten), inhalte: false });
+    setCheck({ sicherung, ziel: zielServer, z, konten: c.konten, hier: c.hier, bericht: c.bericht, zuordnung: startZuordnung(c.konten), startPw: {}, inhalte: false });
   }
 
   function zumAnderenServer(e) {
@@ -1096,7 +1151,7 @@ function Umzug({ store }) {
 
   function zusammenfuehren() {
     lauf
-      .run(() => einspielen(check.ziel, check.sicherung, check.zuordnung, check.inhalte))
+      .run(() => einspielen(check.ziel, check.sicherung, zuordnungSenden(check.sicherung, check.zuordnung, check.startPw), check.inhalte))
       .then((r) => {
         if (!r) return;
         if (check.ziel.abmelden) check.ziel.abmelden();
@@ -1106,6 +1161,9 @@ function Umzug({ store }) {
   }
 
   const pruef = check && zuordnungCheck(check.konten, check.hier, check.zuordnung);
+  // Konten ohne Passwort (Teil-Sicherung von einem älteren Server) brauchen zum Neuanlegen ein Start-Passwort
+  const brauchtPw = (k) => check.zuordnung[k.id] === 'neu' && ohnePasswort(check.sicherung, k.id);
+  if (check) for (const k of check.konten) if (brauchtPw(k) && (check.startPw[k.id] || '').length < 8) pruef.fehler.push(`Start-Passwort für „${k.name}“ fehlt (mindestens 8 Zeichen).`);
   const b = check && check.bericht;
 
   return (
@@ -1151,6 +1209,7 @@ function Umzug({ store }) {
             <br />
             <b>Ziel:</b> {check.ziel.fremd ? check.ziel.base : 'dieser Server'} mit {check.hier.length} Konten.
           </p>
+          {check.sicherung.teilweise && <p className="muted">{TEIL_HINWEIS}</p>}
           <p className="muted">Gleiche Namen sind schon zugeordnet. Prüfe jede Zeile: zu einem vorhandenen Konto (Lernstand wird zusammengeführt, Passwort dort bleibt), neu anlegen (altes Passwort gilt) oder nicht übernehmen.</p>
           <ul className="admin-list">
             {check.konten.map((k) => (
@@ -1170,6 +1229,15 @@ function Umzug({ store }) {
                     ))}
                   </optgroup>
                 </select>
+                {brauchtPw(k) && (
+                  <input
+                    placeholder="Start-Passwort (mind. 8 Zeichen)"
+                    minLength={8}
+                    value={check.startPw[k.id] || ''}
+                    onChange={(e) => setCheck({ ...check, startPw: { ...check.startPw, [k.id]: e.target.value } })}
+                    autoComplete="new-password"
+                  />
+                )}
               </li>
             ))}
           </ul>

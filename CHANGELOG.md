@@ -4,6 +4,29 @@
 
 - Android-App: APK am Release (Capacitor, Ordner `android/`). Wie die PC-App mit Server-Adresse und Name/Passwort, dazu Anmeldung über Zitadel, wenn der Server sie anbietet; startet ohne Netz und meldet neue Versionen. Braucht einmal einen Signatur-Schlüssel in den Repo-Secrets (README, Android-App).
 
+## [0.8.7]
+
+- Profil neu geordnet, ohne langes Scrollen: Unter Statistik und Markierten Aufgaben stehen vier kurze Bereiche, jeder Punkt darin ist eine eigene Seite mit Zurück-Knopf.
+- Meine Einstellungen (gelten für das eigene Konto auf allen Geräten): Lernplan (Prüfungstag, Lernzeit, neue Aufgaben), Antje und Töne, Lernmodell (Selbst einstufen, Einstufungstest), Antworten lokal prüfen, App-Version. Die Liste zeigt die wichtigsten Werte schon an.
+- Material und Import: Aufgaben-Datei importieren, Welche Aufgaben nutzen, Lernzettel mit Claude, Moodle und Arbeitsblätter, Formelsammlung.
+- Konto: Name und Abmelden oben, darunter Passwort ändern, Lernstand mitnehmen, Meldungen, Aufgabenkatalog, Grafik-Katalog. Ohne Server steht hier „Mit Server verbinden“.
+- Neu für Admins: Server-Einstellungen, getrennt von den eigenen Einstellungen, weil alles darin für alle Konten gilt. Gruppen: Benutzer (Benutzer verwalten), Inhalte für alle (Grundbestand, Moodle-Links, Lexikon ergänzen), Server (Web-App, Daten übertragen).
+- Handy: Dialoge (z. B. „Aufgaben wurden korrigiert“) liegen jetzt über der Menüleiste statt dahinter, und der Knopf darin bleibt auch bei langen Listen sichtbar. Oben unter der iOS-Statusleiste ist mehr Abstand.
+
+## [0.8.6]
+
+- Lokal prüfen mit Sprachmodell: Die Bedeutung entscheidet jetzt über die Punkte. Die Musterlösung wird in Aussagen zerlegt, und jede zählt so viel, wie die Antwort sie inhaltlich trifft. Fehlende Stichwörter ziehen nicht mehr runter, der Deckel bei 6 Punkten und die Liste „Begriff fehlt“ fallen weg. Stattdessen steht unter „Fehlt noch“ die Aussage, die nicht getroffen wurde, und fehlende Fachbegriffe kommen als Tipp. Ohne Sprachmodell bleibt der Stichwort-Abgleich wie bisher.
+
+## [0.8.5]
+
+- „Lernstand mitnehmen“: XP und Flamme (Lerntage am Stück) gingen verloren, wenn das Konto auf dem neuen Server schon benutzt war, weil dessen Einstellungen die alten komplett verdrängt haben. Jetzt werden XP zusammengerechnet, eine Serie, die auf dem neuen Server direkt an die alte anschließt, läuft weiter, Combo-Rekord und Meilensteine bleiben. Andere Einstellungen: was auf dem neuen Server gesetzt ist, bleibt, Fehlendes kommt vom alten. Einfach noch einmal „Lernstand mitnehmen“ ausführen, doppelt zählt nichts.
+
+## [0.8.4]
+
+- Umzug von einem älteren Server ohne Update: Läuft dort ein Planer-Server vor 0.8.0, holt „Sicherung herunterladen“ eine Teil-Sicherung über die alten Schnittstellen: Konten ohne Passwörter, alle Aufgaben mit Version und Autor, Korrektur-Log, Meldungen, Moodle-Links, Lexikon und der eigene Lernstand. Es reicht, diese Web-App auf den alten Server hochzuladen.
+- Beim Einspielen einer Teil-Sicherung bekommt jedes Konto, das neu angelegt wird, ein Start-Passwort. Zusammenführen mit vorhandenen Konten geht wie bisher. Braucht auf dem Ziel Planer-Server 0.8.2.
+- Neu für alle unter Profil, Konto: „Lernstand mitnehmen“. Jede Person bringt ihren Lernstand und ihre Sterne zu ihrem Konto auf dem neuen Server. Was dort schon geübt ist, bleibt; je Aufgabe gilt der zuletzt geübte Stand.
+
 ## [0.8.3]
 
 - Admins: neuer Bereich „Daten übertragen“ unter Profil, Verwaltung. Sicherung herunterladen (Konten mit Passwörtern, Aufgaben, Lernstände, Sterne, Meldungen, Moodle-Links, Lexikon) und auf einem anderen Server zusammenführen, als Datei oder direkt mit der Admin-Anmeldung des Zielservers. Vor dem Einspielen zeigt ein Check jedes Konto der Sicherung: gleiche Namen sind schon zugeordnet, jedes Konto lässt sich von Hand einem Konto auf dem Ziel zuordnen, neu anlegen oder auslassen. Braucht Planer-Server 0.8.0.

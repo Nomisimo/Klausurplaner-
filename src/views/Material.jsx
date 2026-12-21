@@ -5,10 +5,7 @@ import { getSample, analyzeMaterial, applyCheck, aiError } from '../ai.js';
 import { extract, chunkText, fileKind } from '../extract.js';
 import { newId } from '../store.js';
 import { Card } from './ui.jsx';
-import { FormulaBook } from './FormulaBook.jsx';
-import { ImportCard, TaskChoice } from './Aufgaben.jsx';
 import { setLocal } from '../server-api.js';
-import { VersionCard } from './Update.jsx';
 import { mitStandard } from '../dynamisch.js';
 import { MoodleUpload, useMoodle } from './Moodle.jsx';
 import { BlattEinlesen, Auswertung } from './Arbeitsblatt.jsx';
@@ -17,11 +14,59 @@ const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
 const MAX_FILES = 25;
 
-export function Material({ ctx }) {
-  const { data, store } = ctx;
-  const [hasAi, setHasAi] = useState(null);
+// Material und Import ist im Profil in Unterseiten geteilt (siehe Profil.jsx). Hier stehen die Teile,
+// die nicht schon eine eigene Karte in Aufgaben.jsx, FormulaBook.jsx oder Moodle.jsx haben.
+
+// Moodle-Links laden und ein Arbeitsblatt einlesen
+export function MoodleBlaetter({ ctx }) {
   const moodle = useMoodle(ctx);
   const [eingelesen, setEingelesen] = useState(null);
+  return (
+    <>
+      <Card>
+        <h2>Moodle und Arbeitsblätter</h2>
+        <details className="moodle-laden">
+          <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
+          <MoodleUpload ctx={ctx} knapp />
+        </details>
+        <div className="actions">
+          <BlattEinlesen ctx={ctx} onGelesen={(zeilen, titel) => setEingelesen({ zeilen, titel })} />
+        </div>
+      </Card>
+      {eingelesen && (
+        <div className="arbeitsblatt-bg">
+          <Auswertung ctx={ctx} titel={eingelesen.titel} zeilen={eingelesen.zeilen} onClose={() => setEingelesen(null)} />
+        </div>
+      )}
+    </>
+  );
+}
+
+// Ohne Server: hier anmelden, damit alle Geräte denselben Stand haben
+export function MitServerVerbinden({ ctx }) {
+  const { store } = ctx;
+  return (
+    <Card>
+      <h2>Mit Server verbinden</h2>
+      <p className="muted">Mit einem Konto auf dem Planer-Server hast du am Handy, im Browser und am PC denselben Stand und die gemeinsamen Aufgaben.</p>
+      <button
+        className="primary"
+        onClick={() => {
+          setLocal(false);
+          store.mode = 'login';
+          store.emit();
+        }}
+      >
+        Anmelden
+      </button>
+    </Card>
+  );
+}
+
+// Lernzettel mit Claude auswerten, prüfen, speichern, und die Liste des eigenen Materials
+export function Lernzettel({ ctx }) {
+  const { data, store } = ctx;
+  const [hasAi, setHasAi] = useState(null);
   const [files, setFiles] = useState([]);
   const [paste, setPaste] = useState('');
   const [name, setName] = useState('');
@@ -158,40 +203,6 @@ export function Material({ ctx }) {
 
   return (
     <div className="stack-v">
-      <h1 className="page">Material und Import</h1>
-      <ImportCard ctx={ctx} />
-      <Card>
-        <h2>Moodle und Arbeitsblätter</h2>
-        <details className="moodle-laden">
-          <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
-          <MoodleUpload ctx={ctx} knapp />
-        </details>
-        <div className="actions">
-          <BlattEinlesen ctx={ctx} onGelesen={(zeilen, titel) => setEingelesen({ zeilen, titel })} />
-        </div>
-      </Card>
-      {eingelesen && (
-        <div className="arbeitsblatt-bg">
-          <Auswertung ctx={ctx} titel={eingelesen.titel} zeilen={eingelesen.zeilen} onClose={() => setEingelesen(null)} />
-        </div>
-      )}
-      <TaskChoice ctx={ctx} />
-      {store.mode === 'local' && (
-        <Card>
-          <h2>Mit Server verbinden</h2>
-          <p className="muted">Mit einem Konto auf dem Planer-Server hast du am Handy, im Browser und am PC denselben Stand und die gemeinsamen Aufgaben.</p>
-          <button
-            onClick={() => {
-              setLocal(false);
-              store.mode = 'login';
-              store.emit();
-            }}
-          >
-            Anmelden
-          </button>
-        </Card>
-      )}
-      {store.mode === 'local' && <VersionCard />}
       <Card>
         <h2>Lernzettel mit Claude auswerten</h2>
         <p className="muted">
@@ -199,7 +210,7 @@ export function Material({ ctx }) {
         </p>
         {hasAi === false && (
           <p className="error">
-            Das geht nur, wenn die App als Claude-Seite geöffnet ist. Sonst: Gib deine Lernzettel mit dem Prompt oben deinem eigenen Agenten und lade die Datei bei „Aufgaben-Datei importieren“ hoch.
+            Das geht nur, wenn die App als Claude-Seite geöffnet ist. Sonst: Gib deine Lernzettel mit dem Prompt unter „Aufgaben-Datei importieren“ deinem eigenen Agenten und lade die Datei dort hoch.
           </p>
         )}
         <div className="form">
@@ -239,8 +250,6 @@ export function Material({ ctx }) {
         )}
         {err && <p className="error">{err}</p>}
       </Card>
-
-      <FormulaBook ctx={ctx} />
 
       {drafts && <Review drafts={drafts} sources={sources} setDrafts={setDrafts} onSave={save} onCancel={() => setDrafts(null)} busy={busy} />}
 

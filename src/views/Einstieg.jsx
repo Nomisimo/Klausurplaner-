@@ -152,7 +152,7 @@ export function Einstieg({ ctx, onDone }) {
                 </label>
               )}
               <LokaleKiEinstellung ctx={ctx} />
-              <small className="muted">Alles lässt sich später unter Profil → Einstellungen ändern.</small>
+              <small className="muted">Alles lässt sich später unter Profil → Meine Einstellungen ändern.</small>
             </div>
             <div className="actions">
               <button className="primary big" onClick={testStarten}>
