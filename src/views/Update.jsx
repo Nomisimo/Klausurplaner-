@@ -82,8 +82,17 @@ function Banner() {
   );
 }
 
+// Version der Web-App, beim Bauen aus package.json eingesetzt.
+export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+
 export function VersionCard() {
-  if (!desktop || !desktop.version) return null;
+  if (!desktop || !desktop.version)
+    return (
+      <Card>
+        <h2>App-Version</h2>
+        <p className="muted">Prüfungsplaner {APP_VERSION}</p>
+      </Card>
+    );
   return <VersionInner />;
 }
 

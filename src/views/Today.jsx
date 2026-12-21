@@ -6,6 +6,7 @@ import { makeEndless } from '../endless.js';
 import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { planeRunde, neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
+import { heuteDran, rechenwegAufgaben, einstreuen } from '../rechenwege.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
@@ -19,6 +20,10 @@ export function Today({ ctx }) {
   const onTheGo = !!data.settings.onTheGo;
   const max = Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2));
   const plan = planeRunde(items, data, { examDay, max, noCalc: onTheGo });
+  // Fällige Rechenwege kommen dazu, auch unterwegs (dann höchstens zwei)
+  const rwMax = onTheGo ? 2 : 3;
+  const rwAnzahl = Math.min(rwMax, heuteDran(data.settings).length);
+  const tagesrunde = () => einstreuen(plan.round, rechenwegAufgaben(items, data.settings, rwMax));
   const tipps = empfehlungen(items, data).slice(0, 2);
   const today = data.days[localDay()] || {};
   const examDate = parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
@@ -38,14 +43,14 @@ export function Today({ ctx }) {
           <div>
             <h2>Heutige Runde</h2>
             <p>
-              {plan.round.length
-                ? `${plan.round.length} Aufgaben: ${Math.min(plan.dueCount, plan.round.length - plan.newCount)} Wiederholungen, ${plan.newCount} neue`
+              {plan.round.length || rwAnzahl
+                ? `${plan.round.length + rwAnzahl} Aufgaben: ${Math.min(plan.dueCount, plan.round.length - plan.newCount)} Wiederholungen, ${plan.newCount} neue${rwAnzahl ? `, ${rwAnzahl} Rechenweg${rwAnzahl > 1 ? 'e' : ''}` : ''}`
                 : 'Für heute ist alles erledigt. Mit „Einfach lernen“ geht es trotzdem weiter.'}
             </p>
             {today.n ? <p className="muted">Heute schon {today.n} beantwortet, {today.ok || 0} richtig.</p> : null}
           </div>
           <div className="round-btns">
-            <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
+            <button className="primary big" disabled={!plan.round.length && !rwAnzahl} onClick={() => ctx.startSession('Tagesrunde', tagesrunde())}>
               <Play size={20} /> Tagesrunde
             </button>
             <button className="ghost-btn" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>

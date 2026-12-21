@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.8.2]
+
+- Die Version steht jetzt in der Web-App: unter Profil („App-Version“) und in der HTML-Datei selbst. Am Release hängt sie zusätzlich als pruefungsplaner-0.8.2.html.
+- Rechenwege für alle Themen: 72 statt 16. Neu sind 56 Rechenwege aus LF 1 bis LF 11 und WiSo, z. B. Ohmsches Gesetz, Leistung, Reihe und Parallel, Drehstrom, Lastverteilung, Spannungsfall, Strombelastbarkeit, Schleifenimpedanz, Körperstrom, Beleuchtungsstärke, Lichtkegel, DMX, Datenrate, Speicher, Hosts, Projektion, Wellenlänge, Delay, Pegel, Kompressor, Lärmdosis, IM3, Rettungswege, Besucherzahl, Personenstunden, Ruhezeit, Fahrzeit, Umsatzsteuer, Prozent, Kalkulation, Sozialversicherung, Inflation. Jeder mit Lektion, geführten Schritten und freien Aufgaben.
+- 425 vorhandene Rechenaufgaben sind einem Rechenweg zugeordnet (vorher 83). Ohne Rechenweg bleiben nur Tabellen- und Regelfragen.
+- Fällige Rechenwege kommen in die Tagesrunde (bis zu drei), unterwegs (bis zu zwei) und in „Einfach lernen“: frei geübte, die heute noch nicht ohne Hilfe richtig waren, und sichere, die wieder dran sind.
+- Geführt und Gemischt: Die Eingabe für das Ergebnis steht fest unten über der Tab-Leiste und geht mit der Tastatur hoch.
+- Neu unter Lernen: „Rechnen“ mit 16 Rechenwegen der Montagetechnik (Gewichtskraft, Hebel, Auflager, Kippen, zwei Stränge, Bridle, Umlenkrolle, Resultierende, Flaschenzug, Hubleistung, Konterzug, Weg und Zeit, Drehbühne und Seiltrommel, Flächenlast, Anschlagart, Ladungssicherung).
+- Jeder Rechenweg in vier Stufen: Mini-Lektion (Idee, Formel, Vorgehen, Beispiel, typische Fehler), geführt in Schritten mit Prüfung jedes Zwischenergebnisses, frei mit neuen Zahlen und Aufgaben aus den Arbeitsblättern, gemischt (erst erkennen, welcher Rechenweg passt, dann rechnen). Sicher ist ein Rechenweg nach drei Tagen mit richtiger Lösung ohne Formel-Hilfe, danach kommt er in wachsenden Abständen wieder.
+- Formel bei Rechnungen schon vor dem Antworten: Bei Rechenwegen steht sie zuerst da, nach zwei richtigen Lösungen nur noch die Seite in der Formelsammlung, wenn der Rechenweg sitzt nur noch „Formel zeigen“. Bei anderen Rechnungen mit Formel gibt es „Formel zeigen“.
+- Formelsammlung: Seitenzahlen auch für die Rechenwege, auch per Foto des Inhaltsverzeichnisses.
+- Aufgaben-Format: neues Feld `rechenweg`. Die vorhandenen Montagetechnik-Rechnungen sind zugeordnet, auch ohne neuen Upload.
+- Tagesrunde wächst nicht mehr so schnell: Eine neue Aufgabe, die du richtig gelöst hast, kommt erst in zwei Tagen wieder statt nach zehn Minuten. Bisher stand sie am nächsten Tag noch einmal in der Runde, sodass die Runde schon am dritten Tag auf 40 Aufgaben kam. Falsche Antworten wiederholt die Runde weiter selbst.
+- Pfad: Unter „Tagesrunde“ steht, wie viele davon neu und wie viele Wiederholungen sind.
+- Lokales Sprachmodell am Handy: Nach einem Neustart der App (iOS beendet Homescreen-Apps oft im Hintergrund) war das Modell nicht mehr im Speicher, und „Lokal prüfen“ nahm dann sofort nur die Schlüsselwörter. Jetzt lädt die App das Modell beim Start aus dem Cache, und die Bewertung wartet darauf („Sprachmodell wird gestartet …“). Klappt es nicht, steht der Grund in der Begründung.
+
 ## [0.8.1]
 
 - Pfad: Der Ring um einen Knoten zeigt jetzt, wie weit er bis „geschafft“ ist. Geschaffte Knoten haben immer einen vollen, goldenen Ring, vorher wird er nie ganz voll. Bisher zeigte er die Prüfungsreife, die nach dem Abschluss wieder sinken kann. Ist ein geschaffter Knoten verblasst, zeigt ein kleines ↻ „Auffrischen“ an. Das Blatt zum Knoten erklärt den Ring.

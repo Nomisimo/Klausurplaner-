@@ -126,6 +126,8 @@ jobs:
           PKG="v$(node -p "require('./package.json').version")"
           if [ "${{ github.ref_type }}" = "tag" ]; then TAG="${{ github.ref_name }}"; else TAG="$PKG"; fi
           V="${TAG#v}"
+          # Zusätzlich mit Versionsnummer im Namen; pruefungsplaner.html bleibt für den Server gleich benannt.
+          cp dist/pruefungsplaner.html "artefakte/pruefungsplaner-$V.html"
           node -e '
             const v = process.argv[1];
             const src = require("fs").readFileSync("CHANGELOG.md", "utf8");

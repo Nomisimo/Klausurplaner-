@@ -16,15 +16,17 @@ import { filterItems } from './importformat.js';
 import { UpdateBanner } from './views/Update.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
 import { PfadView } from './views/PfadView.jsx';
+import { Rechenwege } from './views/Rechenwege.jsx';
 import { Haftung, haftungOffen } from './views/Haftung.jsx';
 import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.jsx';
 
-// Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon), Üben, Klausur, Profil.
+// Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur, Profil.
 // Material, Einstellungen und Konto liegen im Profil.
 const LERNEN = [
   { id: 'themen', label: 'Themen', View: Themen },
   { id: 'lernfelder', label: 'Lernfelder', View: Fields },
   { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
+  { id: 'rechenwege', label: 'Rechnen', View: Rechenwege },
 ];
 const NAV = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck },
@@ -63,6 +65,13 @@ export function App({ store }) {
   const [einstieg, setEinstieg] = useState(false);
   const richtung = useRef('');
   const vorher = useRef(tab);
+
+  // Lokales Sprachmodell gleich beim Start laden (aus dem Browser-Cache), wenn es eingeschaltet ist.
+  // Sonst ist es nach jedem Neustart der Homescreen-App (iOS beendet sie oft) erst mal weg.
+  const lokaleKi = !!data.settings.lokaleKi;
+  useEffect(() => {
+    if (lokaleKi) import('./local-ai.js').then((m) => m.ladeSatzModell()).catch(() => {});
+  }, [lokaleKi]);
 
   useEffect(() => {
     const on = () => {

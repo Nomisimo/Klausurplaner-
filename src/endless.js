@@ -9,6 +9,7 @@ import { naechsterBlock } from './auswahl.js';
 import { modellAus, kompetenz, niveau } from './lernmodell.js';
 import { getSample, freshQuestions, applyCheck } from './ai.js';
 import { newId } from './store.js';
+import { rechenwegAufgaben, einstreuen } from './rechenwege.js';
 
 export function genTask(f) {
   const g = f.gen();
@@ -82,6 +83,8 @@ export function makeEndless(ctx, { noCalc }) {
     // wenn nichts Neues mehr da ist. Die gehen nie aus.
     const nochNeu = items.some((it) => !cur.state[it.stateId || it.id] && (!noCalc || !it.calc));
     if (!noCalc) for (let i = 0; i < (nochNeu ? 1 : 3); i++) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, genTask(pickFormula(cur)));
+    // Rechenwege, die heute dran sind: einer je Block, auch unterwegs
+    out = einstreuen(out, rechenwegAufgaben(items, cur.settings || {}, 1));
     const plan = { freshTotal: items.filter((it) => !cur.state[it.stateId || it.id]).length };
     // Alle drei Runden (oder wenn der Bestand knapp wird) neue Fragen bei Claude holen.
     const hasAi = !!(await getSample());

@@ -11,6 +11,8 @@ import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschl
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
+import { useTastatur } from '../tastatur.js';
+import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet, seiteVon } from '../rechenwege.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
@@ -46,6 +48,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const [picked, setPicked] = useState(null);
   const [eingabe, setEingabe] = useState('');
   const [check, setCheck] = useState(null); // Ergebnis der Prüfung bei Rechenaufgaben
+  const [formelHilfe, setFormelHilfe] = useState(false); // „Formel zeigen“ vor dem Antworten gedrückt
   const [beschr, setBeschr] = useState(null); // Ergebnis beim Beschriften
   const [nach, setNach] = useState(null); // offener Lexikon-Eintrag im Seitenfenster
   const lexikon = useNachschlagewerk(ctx.store);
@@ -53,11 +56,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const requeued = useRef(new Map()); // Aufgabe → wie oft in dieser Runde wiederholt
   const [spiel, setSpiel] = useState({ xp: 0, bestCombo: 0, combo: 0, funke: null }); // XP und Combo dieser Runde
   const [loading, setLoading] = useState(false);
+  const [wartetModell, setWartetModell] = useState(false); // Bewertung wartet aufs lokale Sprachmodell
   const [stopped, setStopped] = useState(false);
 
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
   }, []);
+  useTastatur();
 
   // Jedes Auftauchen kann anders aussehen: Autor-Variante, neue Werte bei dynamischen Aufgaben
   // (roh = Vorlage mit Platzhaltern) und Form passend zum Lernstand (Auswahl oder frei).
@@ -114,6 +119,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     setPicked(null);
     setEingabe('');
     setCheck(null);
+    setFormelHilfe(false);
     setMore('');
     setBeschr(null);
   }
@@ -185,6 +191,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     try {
       const { bewerteLokal, feedbackLokal } = await import('../local-ai.js');
       const s = store.data.settings;
+      setWartetModell(!!s.lokaleKi && (await import('../local-ai.js')).lokalStatus.modell !== 'bereit');
       const g = await bewerteLokal(answer, it, { modell: !!s.lokaleKi });
       if (s.lokalesLlm) {
         try {
@@ -198,6 +205,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     } catch (e) {
       setErr('Lokaler Abgleich ging nicht: ' + (e.message || e));
     }
+    setWartetModell(false);
     setPhase('shown');
   }
 
@@ -287,6 +295,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const formula = it.formula ? formulaByKey[it.formula] : null;
   const diagram = it.diagram || (formula && formula.diagram);
   const page = formula && (ctx.data.settings.formulaPages || {})[formula.key];
+  // Formel vor dem Rechnen: bei Rechenwegen verblasst sie mit der Übung (zeigen → nur Seite → nur auf Knopfdruck)
+  const rw = it && it.calc ? rechenwegVon(it) : null;
+  const rwStufe = rw ? formelStufe(rwFortschritt(ctx.data.settings, rw.key)) : null;
+  const rwSeite = rw ? seiteVon(ctx.data.settings, rw) : '';
   const iv = phase === 'shown' ? preview(st, examDay) : null;
   const erg = it.type === 'card' ? ergebnisAus(it) : null;
   // Bewertung ohne Selbsteinschätzung: aus richtig/falsch bzw. Punkten und der Antwortzeit.
@@ -298,6 +310,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     const r = pruefe(eingabe, erg);
     if (r.leer) return;
     setCheck(r);
+    // Tastatur zu, Aufgabe und Lösung von oben zeigen
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    // Rechenweg: zählt fürs Sicher-Werden nur ohne „Formel zeigen“
+    if (rw) freiGerechnet(store, rw.key, r.ok, formelHilfe);
     setPhase('shown');
   }
   const moreText = more || (st && st.more) || '';
@@ -417,29 +434,38 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           />
         )}
 
-        {erg && (
-          <form className="ergebnis" id="erg-form" onSubmit={pruefen}>
-            <label htmlFor="erg-in">
-              Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
-              {erg.einheit ? ` in ${erg.einheit}` : ''}
-            </label>
-            <div className="row">
-              <input
-                id="erg-in"
-                inputMode="decimal"
-                autoComplete="off"
-                placeholder={erg.einheit ? `z. B. 12,5 ${erg.einheit}` : 'z. B. 12,5'}
-                value={eingabe}
-                disabled={phase !== 'ask'}
-                onChange={(e) => setEingabe(e.target.value)}
-              />
+        {erg && phase === 'ask' && (rw || formula) && (
+          rw && (rwStufe === 'zeigen' || formelHilfe) ? (
+            <div className="formula rw-formel">
+              <code>{fz(rw.formel)}</code>
+              <small>{rw.name}</small>
+              <span className="page">{rwSeite ? `Formelsammlung S. ${rwSeite}` : 'Formelsammlung'}</span>
             </div>
-          </form>
+          ) : !rw && formelHilfe ? (
+            <div className="formula">
+              <code>{fz(formula.f)}</code>
+              <small>{formula.vars}</small>
+              {page && <span className="page">Formelsammlung S. {page}</span>}
+            </div>
+          ) : (
+            <div className="formula rw-formel-zu">
+              {rw && rwStufe === 'seite' && <span className="page">{rwSeite ? `Formel: Formelsammlung S. ${rwSeite}` : `Formel: ${rw.name}, schlag sie in deiner Formelsammlung nach`}</span>}
+              <button type="button" className="small" id="formel-zeigen" onClick={() => setFormelHilfe(true)}>
+                Formel zeigen
+              </button>
+              {rw && <small className="muted">Ohne Hilfe zählt es für „sicher“.</small>}
+            </div>
+          )
+        )}
+        {erg && phase !== 'ask' && eingabe.trim() && (
+          <p className="ergebnis-eingabe">
+            Dein Ergebnis: <b>{eingabe}</b>
+          </p>
         )}
 
         {phase === 'grading' && (
           <p className="muted">
-            <Loader2 className="spin" size={18} /> Deine Antwort wird bewertet …
+            <Loader2 className="spin" size={18} /> {wartetModell ? 'Sprachmodell wird gestartet, gleich geht es los …' : 'Deine Antwort wird bewertet …'}
           </p>
         )}
 
@@ -470,6 +496,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{fz(it.a)}</p>
+              {rw && !formula && (
+                <div className="formula">
+                  <code>{fz(rw.formel)}</code>
+                  <small>Rechenweg: {rw.name}</small>
+                  {rwSeite && <span className="page">Formelsammlung S. {rwSeite}</span>}
+                </div>
+              )}
               {formula && (
                 <div className="formula">
                   <code>{fz(formula.f)}</code>
@@ -561,6 +594,24 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         it.type !== 'beschriften' &&
         phase === 'ask' && (
           <div className="s-fuss" ref={fussRef}>
+            {erg && (
+              // Eingabe unten über „Prüfen“: hängt mit der Tastatur, die Aufgabe bleibt oben sichtbar
+              <form className="ergebnis fuss-ergebnis" id="erg-form" onSubmit={pruefen}>
+                <label htmlFor="erg-in">
+                  Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
+                  {erg.einheit ? ` in ${erg.einheit}` : ''}
+                </label>
+                <input
+                  id="erg-in"
+                  inputMode="decimal"
+                  enterKeyHint="done"
+                  autoComplete="off"
+                  placeholder={erg.einheit ? `z. B. 12,5 ${erg.einheit}` : 'z. B. 12,5'}
+                  value={eingabe}
+                  onChange={(e) => setEingabe(e.target.value)}
+                />
+              </form>
+            )}
             <div className="s-fuss-innen">
               {erg && (
                 <button className="primary big" form="erg-form" disabled={!eingabe.trim()}>

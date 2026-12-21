@@ -1038,6 +1038,75 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .lex-bild img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border-radius: 6px; }
 .lex-bild figcaption { font-size: 13px; color: var(--mute); text-align: center; margin-top: 6px; }
 
+/* Rechenwege */
+.rechenwege h2.rw-gruppe { font-size: 15px; color: var(--mute); font-weight: 600; margin: 18px 4px 8px; }
+.rw-kopf { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.rw-kopf > div { flex: 1 1 200px; }
+.rw-kopf small { flex-basis: 100%; }
+.rw-liste { padding: 4px 0; }
+.rw-zeile { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 12px 16px; text-align: left; color: var(--ink); cursor: pointer; }
+.rw-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
+.rw-name code { font-family: inherit; color: var(--mute); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rw-rechts { display: flex; align-items: center; gap: 6px; color: var(--mute); flex-shrink: 0; }
+.rw-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--panel2); color: var(--mute); white-space: nowrap; }
+.rw-chip.rw-gefuehrt, .rw-chip.rw-frei { color: var(--acc2); background: color-mix(in srgb, var(--acc) 14%, var(--panel2)); }
+.rw-chip.rw-sicher { color: var(--ok); background: color-mix(in srgb, var(--ok) 16%, var(--panel2)); }
+.rw-chip.rw-faellig { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, var(--panel2)); }
+.rechenweg .zurueck { align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; padding: 0; }
+.rw-stufen { display: flex; flex-wrap: wrap; gap: 6px; }
+.rw-stufe { font-size: 13px; padding: 4px 10px; border-radius: 99px; background: var(--panel2); color: var(--mute); }
+.rw-stufe.jetzt { background: var(--acc); color: #fff; font-weight: 600; }
+.rw-stufe.fertig { color: var(--ok); }
+.lektion h2, .lektion h3 { display: flex; align-items: center; gap: 6px; }
+.lektion h3 { font-size: 15px; margin: 18px 0 8px; }
+.lektion p { line-height: 1.5; }
+.rw-formel code { font-size: 17px; }
+.rw-formel-zu { align-items: center; }
+.rw-vorgehen, .rw-fehler { padding-left: 22px; line-height: 1.5; }
+.rw-beispiel { background: var(--panel2); border-radius: 8px; padding: 10px 14px; }
+.rw-beispiel ol { padding-left: 20px; line-height: 1.6; }
+.rw-merke { display: flex; gap: 8px; align-items: flex-start; background: color-mix(in srgb, var(--warn) 12%, var(--panel)); border-radius: 8px; padding: 10px 12px; }
+.lektion > button.primary { margin-top: 18px; }
+.rw-aktionen { display: flex; flex-direction: column; gap: 10px; align-items: stretch; }
+.rw-aktionen .link { align-self: flex-start; }
+.rw-blaetter { list-style: none; padding: 0; margin: 0; }
+.rw-blaetter li { display: flex; flex-direction: column; gap: 2px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.rw-blaetter li small { font-size: 12px; overflow-wrap: anywhere; }
+.q-klein { font-size: 18px; line-height: 1.45; margin-top: 0; }
+.rw-gegeben { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 12px 0; }
+.rw-gegeben > div { display: flex; flex-direction: column; gap: 2px; }
+.rw-gegeben b { font-size: 13px; color: var(--mute); }
+.rw-schritte { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.rw-schritte li { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; flex-direction: column; gap: 4px; }
+.rw-schritte li.ok { border-left: 4px solid var(--ok); }
+.rw-schritte li.falsch { border-left: 4px solid #b3261e; }
+.rw-schritte li.aktiv { border-color: var(--acc); }
+.rw-schritt-titel { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mute); font-weight: 600; }
+.rw-schritte .mc p, .gemischt .mc p { margin: 4px 0; }
+.rw-ende.gut { border-color: var(--ok); }
+.ok-text { color: var(--ok); font-weight: 600; }
+
+/* Ergebnis-Eingabe unten über „Prüfen“, über der Bildschirmtastatur */
+.s-fuss { bottom: var(--tastatur, 0px); }
+.tastatur-offen .s-fuss { padding-bottom: 10px; }
+.fuss-ergebnis { box-sizing: border-box; max-width: 760px; margin: 0 auto 10px; display: grid; gap: 4px; }
+.fuss-ergebnis label { font-size: 13px; color: var(--mute); }
+.fuss-ergebnis input { box-sizing: border-box; width: 100%; font-size: 18px; min-height: 48px; }
+.ergebnis-eingabe { margin: 4px 0; color: var(--mute); }
+.ergebnis-eingabe b { color: var(--ink); }
+/* „Weiter“ und „Nur geraten“ nebeneinander, ohne Abschneiden */
+.rate.rate1 { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.rate.rate1 .link { white-space: nowrap; min-height: 44px; padding: 8px 6px; flex-direction: row; }
+/* Rechenwege: Eingabe mit „Prüfen“ klebt unten, über Tab-Leiste bzw. Tastatur */
+/* Ergebnis-Eingabe in Rechenwegen: fest unten über der Tab-Leiste bzw. über der Tastatur */
+.rechenweg form.rw-fuss { position: fixed; z-index: 19; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: calc(var(--leiste-h, 64px) + env(safe-area-inset-bottom, 0px) + 18px); max-width: 736px; margin: 0 auto; padding: 10px 12px; border-radius: 20px; border: 1px solid var(--glas-rand); background: var(--glas, var(--panel)); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); box-shadow: 0 8px 26px rgba(0, 0, 0, 0.3); box-sizing: border-box; }
+.rechenweg form.rw-fuss .row { flex-wrap: nowrap; }
+.rechenweg form.rw-fuss input { min-width: 0; font-size: 18px; }
+.tastatur-offen .rechenweg form.rw-fuss { bottom: calc(var(--tastatur, 0px) + 8px); }
+.rechenweg.mit-fuss { padding-bottom: 150px; }
+.tastatur-offen .tabs { visibility: hidden; }
+.session { overflow-x: clip; }
+
 /* Pfad: kein seitliches Scrollen am Handy (Schlangenlinie und Antje am Knoten ragen sonst über den Rand) */
 .pfad { overflow-x: clip; }
 @supports not (overflow: clip) { .pfad { overflow-x: hidden; } }

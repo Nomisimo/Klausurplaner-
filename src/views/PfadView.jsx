@@ -87,6 +87,11 @@ function Pfad({ ctx }) {
           <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
             <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})` : 'Tagesrunde erledigt'}
           </button>
+          {plan.round.length > 0 && (
+            <small className="muted runde-teile">
+              {plan.newCount} neue, {plan.round.length - plan.newCount} Wiederholungen
+            </small>
+          )}
           {naechster && (
             <button className="big weiter-btn" onClick={() => starten(naechster)}>
               Weiter: {naechster.titel}
