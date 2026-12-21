@@ -29,6 +29,8 @@ import {
   Link,
   BookMarked,
   Globe,
+  Inbox,
+  History,
 } from 'lucide-react';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { Ring, Kalender } from '../components/Fortschritt.jsx';
@@ -46,8 +48,12 @@ import {
   KontoPasswort,
   KontoMitnehmen,
   KontoMeldungen,
-  KontoKatalog,
-  KontoGrafiken,
+  AufgabenAnsehen,
+  VerwaltungMeldungen,
+  VerwaltungAufgaben,
+  VerwaltungGrafiken,
+  VerwaltungImport,
+  VerwaltungVerlauf,
   VerwaltungKonten,
   VerwaltungGrundbestand,
   VerwaltungMoodle,
@@ -60,6 +66,31 @@ import { WochenStreifen } from '../components/AntjeOverlay.jsx';
 const server = (ctx) => ctx.store.mode === 'server';
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
 
+// Diese Seiten stehen ohne Server unter „Material und Import“, mit Server-Konto bei den Einstellungen,
+// beim Konto oder (Lernzettel) in der Inhaltsverwaltung.
+const AUSWAHL = {
+  id: 'auswahl',
+  titel: 'Welche Aufgaben nutzen?',
+  icon: Filter,
+  farbe: '#3fa7d6',
+  info: (ctx) => (ctx.items.length === ctx.allItems.length ? `alle ${ctx.allItems.length} Aufgaben` : `${ctx.items.length} von ${ctx.allItems.length} Aufgaben`),
+  View: TaskChoice,
+  titelImInhalt: true,
+};
+const LERNZETTEL = {
+  id: 'lernzettel',
+  titel: 'Lernzettel mit Claude',
+  icon: Sparkles,
+  farbe: '#a77de8',
+  info: (ctx) => {
+    const n = Object.keys(ctx.data.materials || {}).length;
+    return (n ? `${n} importiert` : 'Foto, PDF, Word oder Text') + (ctx.store.mode === 'db' ? '' : ' · nur auf der Claude-Seite');
+  },
+  View: Lernzettel,
+  titelImInhalt: true,
+};
+const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', info: () => 'Seitenzahlen im Tabellenbuch', View: FormulaBook, titelImInhalt: true };
+
 // Bereiche des Profils. Jeder Bereich ist eine kurze Liste, jeder Punkt darin eine eigene Seite,
 // damit man nicht lang scrollen muss. Adressen: #einstellungen, #einstellungen/lernplan …
 // titelImInhalt: Die Karte bringt ihre Überschrift selbst mit.
@@ -69,7 +100,7 @@ const BEREICHE = [
     titel: 'Meine Einstellungen',
     icon: Settings,
     farbe: '#8e8e93',
-    info: () => 'Lernplan, Antje und Töne, Lernmodell',
+    info: () => 'Lernplan, Antje und Töne, Aufgaben-Auswahl',
     hinweis: (ctx) => (server(ctx) ? 'Gelten nur für dein Konto, auf allen deinen Geräten. Was für alle gilt, stellt ein Admin unter Server-Einstellungen ein.' : 'Gelten für diesen Browser auf diesem Gerät.'),
     kinder: [
       {
@@ -97,40 +128,24 @@ const BEREICHE = [
         info: (ctx) => (ctx.data.settings.lokaleKi ? 'Sprachmodell an' : 'Sprachmodell aus'),
         View: EinstellungenSprachmodell,
       },
+      { ...AUSWAHL, wenn: server },
+      { ...FORMELN, wenn: server },
       { id: 'version', titel: 'App-Version', icon: Info, farbe: '#8e8e93', info: () => APP_VERSION, View: VersionCard, titelImInhalt: true },
     ],
   },
   {
     id: 'material',
     titel: 'Material und Import',
+    wenn: (ctx) => !server(ctx),
     icon: FolderUp,
     farbe: '#59a14f',
     info: () => 'Aufgaben-Dateien, Lernzettel, Moodle, Formelsammlung',
     kinder: [
       { id: 'import', titel: 'Aufgaben-Datei importieren', icon: FileJson, farbe: '#ff6a2b', info: () => 'Prompt für deinen Agenten, Datei hochladen', View: ImportCard, titelImInhalt: true },
-      {
-        id: 'auswahl',
-        titel: 'Welche Aufgaben nutzen?',
-        icon: Filter,
-        farbe: '#3fa7d6',
-        info: (ctx) => (ctx.items.length === ctx.allItems.length ? `alle ${ctx.allItems.length} Aufgaben` : `${ctx.items.length} von ${ctx.allItems.length} Aufgaben`),
-        View: TaskChoice,
-        titelImInhalt: true,
-      },
-      {
-        id: 'lernzettel',
-        titel: 'Lernzettel mit Claude',
-        icon: Sparkles,
-        farbe: '#a77de8',
-        info: (ctx) => {
-          const n = Object.keys(ctx.data.materials || {}).length;
-          return (n ? `${n} importiert` : 'Foto, PDF, Word oder Text') + (ctx.store.mode === 'db' ? '' : ' · nur auf der Claude-Seite');
-        },
-        View: Lernzettel,
-        titelImInhalt: true,
-      },
-      { id: 'moodle', titel: 'Moodle und Arbeitsblätter', icon: School, farbe: '#f2b632', info: () => 'Links laden, Arbeitsblatt einlesen', View: MoodleBlaetter, titelImInhalt: true },
-      { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', info: () => 'Seitenzahlen im Tabellenbuch', View: FormulaBook, titelImInhalt: true },
+      AUSWAHL,
+      LERNZETTEL,
+      { id: 'moodle', titel: 'Moodle und Arbeitsblätter', icon: School, farbe: '#f2b632', info: () => 'Moodle-Links laden, Arbeitsblatt einlesen', View: MoodleBlaetter, titelImInhalt: true },
+      FORMELN,
     ],
   },
   {
@@ -144,18 +159,9 @@ const BEREICHE = [
     kinder: [
       { id: 'passwort', titel: 'Passwort ändern', icon: KeyRound, farbe: '#8e8e93', wenn: server, View: KontoPasswort, titelImInhalt: true },
       { id: 'mitnehmen', titel: 'Lernstand mitnehmen', icon: ArrowRightLeft, farbe: '#59a14f', info: () => 'Zu deinem Konto auf einem anderen Server', wenn: server, View: KontoMitnehmen, titelImInhalt: true },
-      {
-        id: 'meldungen',
-        titel: 'Meldungen',
-        icon: Flag,
-        farbe: '#e5484d',
-        info: (ctx) => (istAdmin(ctx.store) ? 'Meldungen und Vorschläge zu Aufgaben' : 'Meldungen zu deinen Aufgaben'),
-        wenn: server,
-        View: KontoMeldungen,
-        titelImInhalt: true,
-      },
-      { id: 'katalog', titel: 'Aufgabenkatalog', icon: ListChecks, farbe: '#ff6a2b', info: () => 'Aufgaben ansehen und bearbeiten', wenn: server, View: KontoKatalog, titelImInhalt: true },
-      { id: 'grafiken', titel: 'Grafik-Katalog', icon: Image, farbe: '#a77de8', info: () => 'Aufgaben mit Schaubild', wenn: server, View: KontoGrafiken, titelImInhalt: true },
+      { id: 'meldungen', titel: 'Meine Meldungen', icon: Flag, farbe: '#e5484d', info: () => 'Was aus deinen Hinweisen wurde', wenn: server, View: KontoMeldungen, titelImInhalt: true },
+      { id: 'katalog', titel: 'Alle Aufgaben', icon: ListChecks, farbe: '#ff6a2b', info: () => 'Suchen, ansehen, Fehler melden', wenn: (ctx) => server(ctx) && !istAdmin(ctx.store), View: AufgabenAnsehen, titelImInhalt: true },
+      { id: 'blatt', titel: 'Arbeitsblatt einlesen', icon: School, farbe: '#f2b632', info: () => 'Ausgefülltes Blatt fotografieren und auswerten', wenn: server, View: MoodleBlaetter, titelImInhalt: true },
     ],
   },
   {
@@ -164,13 +170,30 @@ const BEREICHE = [
     icon: ShieldCheck,
     farbe: '#e5484d',
     wenn: (ctx) => server(ctx) && istAdmin(ctx.store),
-    info: () => 'Nur Admins, gilt für alle: Benutzer, Inhalte, Server',
+    info: () => 'Nur Admins: Meldungen, Aufgaben, Lexikon, Moodle, Benutzer',
+    zahl: (ctx) => ctx.store.offen,
     hinweis: () => 'Alles hier gilt für alle Konten auf diesem Server.',
     kinder: [
-      { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', info: () => 'Konten anlegen, Passwörter, Rollen', View: VerwaltungKonten, titelImInhalt: true },
-      { id: 'grundbestand', gruppe: 'Inhalte für alle', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', info: () => 'Eingebaute Aufgaben einspielen', View: VerwaltungGrundbestand, titelImInhalt: true },
-      { id: 'moodle', gruppe: 'Inhalte für alle', titel: 'Moodle-Links', icon: Link, farbe: '#f2b632', info: () => 'Für alle Konten hinterlegen', View: VerwaltungMoodle, titelImInhalt: true },
-      { id: 'lexikon', gruppe: 'Inhalte für alle', titel: 'Lexikon ergänzen', icon: BookMarked, farbe: '#59a14f', info: () => 'Eigene Einträge für alle Konten', View: VerwaltungLexikon, titelImInhalt: true },
+      {
+        id: 'meldungen',
+        gruppe: 'Inhaltsverwaltung',
+        titel: 'Meldungen und Freigaben',
+        icon: Inbox,
+        farbe: '#e5484d',
+        info: () => 'Hinweise und Änderungen prüfen',
+        zahl: (ctx) => ctx.store.offen,
+        View: VerwaltungMeldungen,
+        titelImInhalt: true,
+      },
+      { id: 'aufgaben', gruppe: 'Inhaltsverwaltung', titel: 'Aufgaben', icon: ListChecks, farbe: '#ff6a2b', info: () => 'Suchen, bearbeiten, neu anlegen', View: VerwaltungAufgaben, titelImInhalt: true },
+      { id: 'grafiken', gruppe: 'Inhaltsverwaltung', titel: 'Grafiken', icon: Image, farbe: '#a77de8', info: () => 'Alle Aufgaben mit Schaubild', View: VerwaltungGrafiken, titelImInhalt: true },
+      { id: 'lexikon', gruppe: 'Inhaltsverwaltung', titel: 'Lexikon', icon: BookMarked, farbe: '#59a14f', info: () => 'Einträge bearbeiten, neu anlegen', View: VerwaltungLexikon, titelImInhalt: true },
+      { id: 'import', gruppe: 'Inhaltsverwaltung', titel: 'Aufgaben-Datei hochladen', icon: FileJson, farbe: '#3fa7d6', info: () => 'Prompt für deinen Agenten, Datei einreichen', View: VerwaltungImport, titelImInhalt: true },
+      { ...LERNZETTEL, gruppe: 'Inhaltsverwaltung' },
+      { id: 'verlauf', gruppe: 'Inhaltsverwaltung', titel: 'Verlauf', icon: History, farbe: '#8e8e93', info: () => 'Alle freigegebenen Änderungen', View: VerwaltungVerlauf, titelImInhalt: true },
+      { id: 'moodle', gruppe: 'Inhaltsverwaltung', titel: 'Moodle-Katalog', icon: Link, farbe: '#f2b632', info: () => 'Kurs-Links, wer Moodle sieht', View: VerwaltungMoodle, titelImInhalt: true },
+      { id: 'grundbestand', gruppe: 'Inhaltsverwaltung', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', info: () => 'Eingebaute Aufgaben einspielen', View: VerwaltungGrundbestand, titelImInhalt: true },
+      { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', info: () => 'Konten anlegen, Passwörter, Rollen, Moodle', View: VerwaltungKonten, titelImInhalt: true },
       { id: 'webapp', gruppe: 'Server', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', info: () => 'Neue Version hochladen', View: VerwaltungWebApp, titelImInhalt: true },
       { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', info: () => 'Sicherung, Umzug auf einen anderen Server', View: VerwaltungUmzug, titelImInhalt: true },
     ],
@@ -188,6 +211,7 @@ function Liste({ ctx, zeilen }) {
     <ul className="ios-liste">
       {zeilen.map((z) => {
         const info = z.info ? z.info(ctx) : '';
+        const zahl = z.zahl ? z.zahl(ctx) : 0;
         return (
           <li key={z.ziel}>
             <button onClick={() => ctx.go(z.ziel)}>
@@ -198,6 +222,7 @@ function Liste({ ctx, zeilen }) {
                 <b>{z.titel}</b>
                 {info && <small className="muted">{info}</small>}
               </span>
+              {zahl > 0 && <span className="zahl-marke" aria-label={`${zahl} offen`}>{zahl}</span>}
               <ChevronRight size={18} className="muted" />
             </button>
           </li>

@@ -6,11 +6,13 @@
 // - login: Server bekannt, aber noch nicht angemeldet.
 import { api, serverUrl, token, wantsLocal, desktop, forgetToken } from './server-api.js';
 import { mitStandard } from './dynamisch.js';
+import { inhalteNeuLaden } from './inhalte.js';
 
 export const LISTS = ['state', 'cards', 'lessons', 'materials', 'days'];
 const LS_KEY = 'pruefungsplaner:v1';
 const CACHE_KEY = 'pruefungsplaner:server-cache:';
 const POLL_MS = 30000;
+export const SERVER_ALT = 'Dafür braucht dein Planer-Server Version 0.9.0. Aktualisiere ihn und lade die App dann neu.';
 
 function emptyData() {
   return { settings: {}, ...Object.fromEntries(LISTS.map((l) => [l, {}])) };
@@ -24,6 +26,8 @@ export class Store {
     this.korrekturen = [];
     this.meineSterne = {};
     this.konto = null;
+    this.freigabe = false; // kann der Server Meldungen-Pool, Freigabe und Verlauf (ab 0.9.0)?
+    this.offen = 0; // offene Einträge im Pool (nur für Admins)
     this.pending = new Map();
     this.pendingSettings = false;
     this.note = '';
@@ -182,6 +186,7 @@ export class Store {
     try {
       const [ich, f, a] = await Promise.all([api('GET', '/api/lernen/ich'), api('GET', '/api/lernen/fortschritt'), api('GET', '/api/lernen/aufgaben')]);
       this.konto = ich.konto;
+      this.freigabe = !!ich.freigabe;
       this.applyFortschritt(f);
       this.setTasks(a);
       this.note = '';
@@ -198,13 +203,14 @@ export class Store {
         this.loginNote = e.message;
         return this.emit();
       }
-      Object.assign(this, { konto: c.konto, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
+      Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
       for (const p of c.pending || []) this.pending.set(`${p.liste}/${p.id}`, p);
       this.pendingSettings = !!c.pendingSettings;
       this.note = 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
       this.schedule(5000);
     }
     this.timer = setInterval(() => this.sync(), POLL_MS);
+    this.sync(); // Zahl der offenen Meldungen und Stand von Lexikon und Moodle-Links
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.sync());
     this.emit();
   }
@@ -300,6 +306,19 @@ export class Store {
     try {
       const st = await api('GET', '/api/lernen/stand');
       let changed = false;
+      if ((st.offen || 0) !== this.offen) {
+        this.offen = st.offen || 0;
+        changed = true;
+      }
+      if (st.moodle !== undefined && this.konto && st.moodle !== !!this.konto.moodle) {
+        this.konto = { ...this.konto, moodle: st.moodle }; // Admin hat den Moodle-Bereich frei- oder abgeschaltet
+        await inhalteNeuLaden();
+        changed = true;
+      }
+      if (st.inhalte !== undefined && st.inhalte !== this.inhaltStand) {
+        if (this.inhaltStand !== undefined) await inhalteNeuLaden();
+        this.inhaltStand = st.inhalte;
+      }
       if (st.aufgaben !== this.taskStand) {
         this.setTasks(await api('GET', '/api/lernen/aufgaben'));
         changed = true;
@@ -350,7 +369,7 @@ export class Store {
         for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY) && k !== CACHE_KEY + this.konto.id) localStorage.removeItem(k);
         localStorage.setItem(
           CACHE_KEY + this.konto.id,
-          JSON.stringify({ konto: this.konto, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
+          JSON.stringify({ konto: this.konto, freigabe: this.freigabe, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
         );
       } catch (e) {
         /* Speicher voll: Server hat ohnehin alles */
@@ -366,11 +385,40 @@ export class Store {
     }
   }
 
-  // Aufgabe auf dem Server ändern (Admin oder wer sie hochgeladen hat).
-  async korrigiere(id, aufgabe, { notiz = '', zuruecksetzen = true } = {}) {
-    const t = await api('PUT', '/api/lernen/aufgaben/' + encodeURIComponent(id), { aufgabe, notiz, zuruecksetzen });
+  // Änderungen an Aufgaben, Lexikon und Moodle-Links (nur Admins) landen im Meldungen-Pool
+  // und gelten für alle, sobald ein Admin sie freigibt. Zurück kommt der Eintrag im Pool.
+  // meldung: id eines offenen Eintrags, der damit überarbeitet wird.
+  async einreichen(method, pfad, body) {
+    if (!this.freigabe) throw new Error(SERVER_ALT);
+    const r = await api(method, '/api/lernen/' + pfad, body);
+    while (this.syncing) await new Promise((ok) => setTimeout(ok, 50)); // ein laufender Abgleich kennt die Änderung noch nicht
     await this.sync();
-    return t;
+    return r;
+  }
+
+  korrigiere(id, aufgabe, { notiz = '', zuruecksetzen = true, meldung } = {}) {
+    return this.einreichen('PUT', 'aufgaben/' + encodeURIComponent(id), { aufgabe, notiz, zuruecksetzen, meldung });
+  }
+
+  neueAufgabe(aufgabe, { notiz = '', meldung } = {}) {
+    return this.einreichen('POST', 'aufgaben', { aufgabe, notiz, meldung });
+  }
+
+  verbergen(t) {
+    const pfad = 'aufgaben/' + encodeURIComponent(t.id);
+    return t.verborgen ? this.einreichen('POST', pfad + '/wiederherstellen', {}) : this.einreichen('DELETE', pfad, {});
+  }
+
+  lexikonAendern(eintrag, { notiz = '', meldung } = {}) {
+    return this.einreichen('POST', 'lexikon', { eintrag, notiz, meldung });
+  }
+
+  freigeben(id, opts = {}) {
+    return this.einreichen('POST', `meldungen/${id}/freigeben`, opts);
+  }
+
+  ablehnen(id, grund = '') {
+    return this.einreichen('POST', `meldungen/${id}/ablehnen`, { grund });
   }
 
   // Fehlermeldung zu einer Server-Aufgabe, optional mit Korrekturvorschlag {q, a, options, erkl, quelle}.
@@ -417,14 +465,12 @@ export class Store {
     }
   }
 
-  async importieren(items) {
-    const r = await api('POST', '/api/lernen/aufgaben/import', { aufgaben: items });
-    await this.sync();
-    return r;
+  importieren(items, notiz = '') {
+    return this.einreichen('POST', 'aufgaben/import', { aufgaben: items, notiz });
   }
 
   darfAendern(t) {
-    return !!(this.konto && t && t.server && (this.konto.rolle === 'admin' || t.vonId === this.konto.id));
+    return !!(this.konto && t && t.server && this.konto.rolle === 'admin');
   }
 }
 

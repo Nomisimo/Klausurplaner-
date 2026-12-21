@@ -53,13 +53,13 @@ export function ImportCard({ ctx }) {
         setMsg(
           [
             `${r.neu} neu`,
-            r.aktualisiert ? `${r.aktualisiert} aktualisiert (gelten als korrigiert)` : '',
+            r.aktualisiert ? `${r.aktualisiert} geändert (gelten als korrigiert)` : '',
+            r.grafik ? `${r.grafik} mit neuer Grafik, Quelle oder Verweisen (Lernstand bleibt)` : '',
             r.unveraendert ? `${r.unveraendert} unverändert` : '',
-            r.fremd.length ? `${r.fremd.length} gehören jemand anderem und wurden nicht geändert` : '',
             r.fehlerhaft.length ? `${r.fehlerhaft.length} fehlerhaft` : '',
           ]
             .filter(Boolean)
-            .join(', ') + '. Alle mit Konto können sie jetzt nutzen.',
+            .join(', ') + (r.meldung ? '. Die Datei liegt in den Meldungen und gilt, sobald sie freigegeben ist.' : '. Nichts einzureichen.'),
         );
       } else {
         for (const it of items) await store.put('cards', it.id, it);
@@ -80,7 +80,7 @@ export function ImportCard({ ctx }) {
       </h2>
       <p className="muted">
         Neue Aufgaben schreibst du mit deinem eigenen Agenten (Claude, ChatGPT, Gemini …) oder von Hand im festen Format. Gib dem Agenten die Anleitung und dein Material, und lade die fertige .json-Datei hier hoch.
-        {server ? ' Die Aufgaben landen auf dem Server, mit dir als Autor.' : ''}
+        {server ? ' Die Datei kommt als ein Paket in die Meldungen, dort gibst du sie frei.' : ''}
       </p>
       <div className="row">
         <button className="small" onClick={async () => setCopied((await copy(PROMPT)) ? 'prompt' : 'fail')}>
@@ -140,7 +140,7 @@ export function ImportCard({ ctx }) {
         ))}
       {items.length > 0 && (
         <button className="primary" disabled={busy} onClick={take}>
-          <Upload size={16} /> {items.length} Aufgaben {server ? 'hochladen' : 'übernehmen'}
+          <Upload size={16} /> {items.length} Aufgaben {server ? 'einreichen' : 'übernehmen'}
         </button>
       )}
       {msg && <p className="okmsg">{msg}</p>}
