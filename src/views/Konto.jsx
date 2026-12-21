@@ -6,7 +6,7 @@ import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
 import { Beschriften } from './Beschriften.jsx';
 import { api, logout, serverUrl, token } from '../server-api.js';
-import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, SICHERUNG_TIMEOUT } from '../sicherung.js';
+import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, sicherungHolen, ohnePasswort, zuordnungSenden, lernstandMitnehmen } from '../sicherung.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
@@ -25,6 +25,7 @@ export function Konto({ ctx }) {
     <div className="stack-v">
       <h1>Konto</h1>
       <Eigenes store={store} />
+      <LernstandMitnehmen />
       {edit && <Editor store={store} task={edit} onClose={() => setEdit(null)} />}
       <Meldungen store={store} onEdit={setEdit} admin={admin} />
       <Katalog store={store} onEdit={setEdit} admin={admin} />
@@ -1028,6 +1029,43 @@ function WebApp() {
   );
 }
 
+const TEIL_HINWEIS =
+  'Dieser Server ist älter als Planer-Server 0.8.0, deshalb ist das eine Teil-Sicherung: Konten ohne Passwörter, alle Aufgaben, Meldungen, Moodle-Links, Lexikon und nur dein eigener Lernstand. Neue Konten bekommen beim Einspielen ein Start-Passwort. Ihren Lernstand und ihre Sterne nehmen alle selbst mit: unter Profil, „Lernstand mitnehmen“.';
+
+// Jede Person: eigenen Lernstand und eigene Sterne zum eigenen Konto auf einem anderen Server bringen.
+function LernstandMitnehmen() {
+  const a = useAsync();
+  const [ziel, setZiel] = useState({ url: '', name: '', passwort: '' });
+  return (
+    <Card>
+      <h2>
+        <ArrowRightLeft size={18} /> Lernstand mitnehmen
+      </h2>
+      <p className="muted">
+        Zieht der Prüfungsplaner auf einen anderen Server um, bringst du hier deinen Lernstand und deine Sterne zu deinem Konto dort. Was du dort schon geübt hast, bleibt; je Aufgabe gilt der zuletzt geübte
+        Stand.
+      </p>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          a.run(() => lernstandMitnehmen((p) => api('GET', p), { ...ziel, eigeneUrl: serverUrl() }), (r) => `Übertragen nach ${r.ziel}: ${r.eintraege} Einträge, ${r.sterne} Sterne.`).then((r) => {
+            if (r) setZiel({ ...ziel, passwort: '' });
+          });
+        }}
+      >
+        <input placeholder="Adresse des neuen Servers" value={ziel.url} onChange={(e) => setZiel({ ...ziel, url: e.target.value })} required autoComplete="off" />
+        <input placeholder="Dein Name dort" value={ziel.name} onChange={(e) => setZiel({ ...ziel, name: e.target.value })} required autoComplete="off" />
+        <input type="password" placeholder="Dein Passwort dort" value={ziel.passwort} onChange={(e) => setZiel({ ...ziel, passwort: e.target.value })} required autoComplete="off" />
+        <button className="primary" disabled={a.busy}>
+          {a.busy ? <Loader2 size={16} className="spin" /> : <Upload size={16} />} Mitnehmen
+        </button>
+      </form>
+      <Status a={a} />
+    </Card>
+  );
+}
+
 // Daten von einem Server auf einen anderen bringen, als Datei oder direkt. Nur für Admins.
 // Vor dem Einspielen ordnet der Admin jedes Konto der Sicherung zu: einem Konto auf dem Ziel, neu oder auslassen.
 function Umzug({ store }) {
@@ -1036,7 +1074,7 @@ function Umzug({ store }) {
   const [ziel, setZiel] = useState({ url: '', name: '', passwort: '' });
   const [check, setCheck] = useState(null); // { sicherung, ziel, z, konten, hier, bericht, zuordnung, inhalte }
   const [fertig, setFertig] = useState(null);
-  const holen = () => api('GET', '/api/lernen/sicherung', undefined, { timeoutMs: SICHERUNG_TIMEOUT });
+  const holen = () => sicherungHolen((p, o) => api('GET', p, undefined, o));
 
   function herunterladen() {
     raus.run(async () => {
@@ -1049,15 +1087,15 @@ function Umzug({ store }) {
       el.click();
       el.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      return zusammenfassung(s);
-    }, (z) => `Heruntergeladen: ${zusammenfassungText(z)}.`);
+      return { z: zusammenfassung(s), teilweise: s.teilweise };
+    }, (r) => `Heruntergeladen: ${zusammenfassungText(r.z)}.${r.teilweise ? ' ' + TEIL_HINWEIS : ''}`);
   }
 
   async function starten(sicherung, zielServer) {
     const z = zusammenfassung(sicherung);
     const c = await pruefen(zielServer, sicherung);
     setFertig(null);
-    setCheck({ sicherung, ziel: zielServer, z, konten: c.konten, hier: c.hier, bericht: c.bericht, zuordnung: startZuordnung(c.konten), inhalte: false });
+    setCheck({ sicherung, ziel: zielServer, z, konten: c.konten, hier: c.hier, bericht: c.bericht, zuordnung: startZuordnung(c.konten), startPw: {}, inhalte: false });
   }
 
   function zumAnderenServer(e) {
@@ -1096,7 +1134,7 @@ function Umzug({ store }) {
 
   function zusammenfuehren() {
     lauf
-      .run(() => einspielen(check.ziel, check.sicherung, check.zuordnung, check.inhalte))
+      .run(() => einspielen(check.ziel, check.sicherung, zuordnungSenden(check.sicherung, check.zuordnung, check.startPw), check.inhalte))
       .then((r) => {
         if (!r) return;
         if (check.ziel.abmelden) check.ziel.abmelden();
@@ -1106,6 +1144,9 @@ function Umzug({ store }) {
   }
 
   const pruef = check && zuordnungCheck(check.konten, check.hier, check.zuordnung);
+  // Konten ohne Passwort (Teil-Sicherung von einem älteren Server) brauchen zum Neuanlegen ein Start-Passwort
+  const brauchtPw = (k) => check.zuordnung[k.id] === 'neu' && ohnePasswort(check.sicherung, k.id);
+  if (check) for (const k of check.konten) if (brauchtPw(k) && (check.startPw[k.id] || '').length < 8) pruef.fehler.push(`Start-Passwort für „${k.name}“ fehlt (mindestens 8 Zeichen).`);
   const b = check && check.bericht;
 
   return (
@@ -1151,6 +1192,7 @@ function Umzug({ store }) {
             <br />
             <b>Ziel:</b> {check.ziel.fremd ? check.ziel.base : 'dieser Server'} mit {check.hier.length} Konten.
           </p>
+          {check.sicherung.teilweise && <p className="muted">{TEIL_HINWEIS}</p>}
           <p className="muted">Gleiche Namen sind schon zugeordnet. Prüfe jede Zeile: zu einem vorhandenen Konto (Lernstand wird zusammengeführt, Passwort dort bleibt), neu anlegen (altes Passwort gilt) oder nicht übernehmen.</p>
           <ul className="admin-list">
             {check.konten.map((k) => (
@@ -1170,6 +1212,15 @@ function Umzug({ store }) {
                     ))}
                   </optgroup>
                 </select>
+                {brauchtPw(k) && (
+                  <input
+                    placeholder="Start-Passwort (mind. 8 Zeichen)"
+                    minLength={8}
+                    value={check.startPw[k.id] || ''}
+                    onChange={(e) => setCheck({ ...check, startPw: { ...check.startPw, [k.id]: e.target.value } })}
+                    autoComplete="new-password"
+                  />
+                )}
               </li>
             ))}
           </ul>
