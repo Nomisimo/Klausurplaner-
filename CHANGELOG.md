@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Admins: neuer Bereich „Daten übertragen“ unter Profil, Verwaltung. Sicherung herunterladen (Konten mit Passwörtern, Aufgaben, Lernstände, Sterne, Meldungen, Moodle-Links, Lexikon) und auf einem anderen Server zusammenführen, als Datei oder direkt mit der Admin-Anmeldung des Zielservers. Vor dem Einspielen zeigt ein Check jedes Konto der Sicherung: gleiche Namen sind schon zugeordnet, jedes Konto lässt sich von Hand einem Konto auf dem Ziel zuordnen, neu anlegen oder auslassen. Braucht Planer-Server 0.8.0.
+
 ## [0.8.2]
 
 - Die Version steht jetzt in der Web-App: unter Profil („App-Version“) und in der HTML-Datei selbst. Am Release hängt sie zusätzlich als pruefungsplaner-0.8.2.html.
