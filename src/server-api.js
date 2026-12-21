@@ -50,13 +50,18 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(method, path, body) {
+export async function api(method, path, body, opts = {}) {
   const base = serverUrl();
   if (!base) throw new ApiError(0, 'Keine Server-Adresse eingetragen.');
+  return anfrage(base, token(), method, path, body, opts);
+}
+
+// Anfrage an einen beliebigen Server (auch einen anderen als den eigenen, z. B. beim Umzug der Daten).
+export async function anfrage(base, tok, method, path, body, { timeoutMs } = {}) {
   const init = {
     method,
-    headers: { 'Content-Type': 'application/json', ...(token() ? { Authorization: 'Bearer ' + token() } : {}) },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
+    body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
   };
   let status, text;
   try {
@@ -68,7 +73,7 @@ export async function api(method, path, body) {
       // Offline sofort abbrechen, bei schlechtem Netz nach 12 s, damit die App mit dem gespeicherten Stand startet
       if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('offline');
       const ab = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      const t = ab ? setTimeout(() => ab.abort(), method === 'GET' ? 12000 : 30000) : null;
+      const t = ab ? setTimeout(() => ab.abort(), timeoutMs || (method === 'GET' ? 12000 : 30000)) : null;
       try {
         const r = await fetch(base + path, ab ? { ...init, signal: ab.signal } : init);
         status = r.status;
@@ -86,6 +91,7 @@ export async function api(method, path, body) {
   } catch (e) {
     /* kein JSON */
   }
+  if (status === 413) throw new ApiError(413, (data && data.error) || 'Zu groß für den Server (bei einem Reverse-Proxy davor das Upload-Limit erhöhen, nginx: client_max_body_size)');
   if (status >= 400 || status === 0) throw new ApiError(status, (data && data.error) || `Fehler ${status}`);
   return data;
 }

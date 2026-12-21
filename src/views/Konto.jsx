@@ -1,11 +1,12 @@
 import { fz } from '../formelzeichen.js';
 import React, { useState, useEffect } from 'react';
-import { Download, LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow, Shuffle } from 'lucide-react';
+import { Download, LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow, Shuffle, ArrowRightLeft } from 'lucide-react';
 import { parseZahl, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
 import { Beschriften } from './Beschriften.jsx';
-import { api, logout } from '../server-api.js';
+import { api, logout, serverUrl, token } from '../server-api.js';
+import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, SICHERUNG_TIMEOUT } from '../sicherung.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
@@ -33,6 +34,7 @@ export function Konto({ ctx }) {
       {admin && <MoodleVerwaltung ctx={ctx} />}
       {admin && <NachschlagVerwaltung store={store} />}
       {admin && <WebApp />}
+      {admin && <Umzug store={store} />}
       <VersionCard />
     </div>
   );
@@ -1022,6 +1024,206 @@ function WebApp() {
         }}
       />
       <Status a={a} />
+    </Card>
+  );
+}
+
+// Daten von einem Server auf einen anderen bringen, als Datei oder direkt. Nur für Admins.
+// Vor dem Einspielen ordnet der Admin jedes Konto der Sicherung zu: einem Konto auf dem Ziel, neu oder auslassen.
+function Umzug({ store }) {
+  const raus = useAsync();
+  const lauf = useAsync();
+  const [ziel, setZiel] = useState({ url: '', name: '', passwort: '' });
+  const [check, setCheck] = useState(null); // { sicherung, ziel, z, konten, hier, bericht, zuordnung, inhalte }
+  const [fertig, setFertig] = useState(null);
+  const holen = () => api('GET', '/api/lernen/sicherung', undefined, { timeoutMs: SICHERUNG_TIMEOUT });
+
+  function herunterladen() {
+    raus.run(async () => {
+      const s = await holen();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
+      const el = document.createElement('a');
+      el.href = url;
+      el.download = dateiname();
+      document.body.appendChild(el);
+      el.click();
+      el.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      return zusammenfassung(s);
+    }, (z) => `Heruntergeladen: ${zusammenfassungText(z)}.`);
+  }
+
+  async function starten(sicherung, zielServer) {
+    const z = zusammenfassung(sicherung);
+    const c = await pruefen(zielServer, sicherung);
+    setFertig(null);
+    setCheck({ sicherung, ziel: zielServer, z, konten: c.konten, hier: c.hier, bericht: c.bericht, zuordnung: startZuordnung(c.konten), inhalte: false });
+  }
+
+  function zumAnderenServer(e) {
+    e.preventDefault();
+    lauf.run(async () => {
+      const zs = await zielAnmelden({ ...ziel, eigeneUrl: serverUrl() });
+      try {
+        await starten(await holen(), zs);
+      } catch (err) {
+        zs.abmelden();
+        throw err;
+      }
+      setZiel({ ...ziel, passwort: '' });
+    });
+  }
+
+  function dateiWaehlen(e) {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (!f) return;
+    lauf.run(async () => {
+      let s;
+      try {
+        s = JSON.parse(await f.text());
+      } catch (err) {
+        throw new Error('Die Datei ist kein JSON.');
+      }
+      await starten(s, { base: serverUrl(), tok: token(), fremd: false });
+    });
+  }
+
+  function abbrechen() {
+    if (check && check.ziel.abmelden) check.ziel.abmelden();
+    setCheck(null);
+  }
+
+  function zusammenfuehren() {
+    lauf
+      .run(() => einspielen(check.ziel, check.sicherung, check.zuordnung, check.inhalte))
+      .then((r) => {
+        if (!r) return;
+        if (check.ziel.abmelden) check.ziel.abmelden();
+        setFertig({ ...r, ziel: check.ziel.fremd ? check.ziel.base : '' });
+        setCheck(null);
+      });
+  }
+
+  const pruef = check && zuordnungCheck(check.konten, check.hier, check.zuordnung);
+  const b = check && check.bericht;
+
+  return (
+    <Card>
+      <h2>
+        <ArrowRightLeft size={18} /> Daten übertragen
+      </h2>
+      <p className="muted">
+        Konten mit ihren Passwörtern, Aufgaben, Lernstände, Sterne, Meldungen, Moodle-Links und Lexikon von einem Server auf einen anderen. Vor dem Einspielen ordnest du jedes Konto zu, der Server
+        legt vorher eine Kopie seines Stands an. Die Datei enthält die Passwort-Hashes aller Konten, gib sie nicht weiter.
+      </p>
+      <p>
+        <button disabled={raus.busy} onClick={herunterladen}>
+          {raus.busy ? <Loader2 size={16} className="spin" /> : <Download size={16} />} Sicherung herunterladen
+        </button>
+      </p>
+      <Status a={raus} />
+
+      {!check && (
+        <>
+          <h3>Direkt an einen anderen Server senden</h3>
+          <p className="muted">Mit einem Admin-Konto des Zielservers anmelden. Danach siehst du erst den Check, eingespielt wird noch nichts.</p>
+          <form className="row" onSubmit={zumAnderenServer}>
+            <input placeholder="Adresse, z. B. planer.example.de" value={ziel.url} onChange={(e) => setZiel({ ...ziel, url: e.target.value })} required autoComplete="off" />
+            <input placeholder="Admin-Name dort" value={ziel.name} onChange={(e) => setZiel({ ...ziel, name: e.target.value })} required autoComplete="off" />
+            <input type="password" placeholder="Passwort dort" value={ziel.passwort} onChange={(e) => setZiel({ ...ziel, passwort: e.target.value })} required autoComplete="off" />
+            <button className="primary" disabled={lauf.busy}>
+              {lauf.busy ? <Loader2 size={16} className="spin" /> : <ArrowRightLeft size={16} />} Weiter zum Check
+            </button>
+          </form>
+
+          <h3>Sicherung hier einspielen</h3>
+          <p className="muted">Eine heruntergeladene Sicherung von einem anderen Server mit diesem zusammenführen.</p>
+          <input type="file" accept=".json,application/json" onChange={dateiWaehlen} disabled={lauf.busy} />
+        </>
+      )}
+
+      {check && (
+        <div className="umzug-check">
+          <h3>Check vor dem Zusammenführen</h3>
+          <p>
+            <b>Sicherung:</b> {zusammenfassungText(check.z)}.
+            <br />
+            <b>Ziel:</b> {check.ziel.fremd ? check.ziel.base : 'dieser Server'} mit {check.hier.length} Konten.
+          </p>
+          <p className="muted">Gleiche Namen sind schon zugeordnet. Prüfe jede Zeile: zu einem vorhandenen Konto (Lernstand wird zusammengeführt, Passwort dort bleibt), neu anlegen (altes Passwort gilt) oder nicht übernehmen.</p>
+          <ul className="admin-list">
+            {check.konten.map((k) => (
+              <li key={k.id}>
+                <span className="grow">
+                  <b>{k.name}</b> <small className="muted">{k.rolle === 'admin' ? 'Admin' : 'Lernkonto'}{k.lernstand ? ', mit Lernstand' : ''}</small>
+                </span>
+                <select value={check.zuordnung[k.id]} onChange={(e) => setCheck({ ...check, zuordnung: { ...check.zuordnung, [k.id]: e.target.value } })}>
+                  <option value="neu">Neu anlegen</option>
+                  <option value="aus">Nicht übernehmen</option>
+                  <optgroup label="Zusammenführen mit">
+                    {check.hier.map((h) => (
+                      <option key={h.id} value={h.id}>
+                        Mit {h.name}
+                        {h.rolle === 'admin' ? ' (Admin)' : ''} zusammenführen
+                      </option>
+                    ))}
+                  </optgroup>
+                </select>
+              </li>
+            ))}
+          </ul>
+          <p>
+            {pruef.zusammen} zusammenführen, {pruef.neu} neu, {pruef.aus} nicht übernehmen. Aufgaben: {b.aufgaben.neu} neu, {b.aufgaben.aktualisiert} mit neuerer Fassung, {b.aufgaben.vorhanden} schon da
+            {b.fehlerhaft.length ? `, ${b.fehlerhaft.length} fehlerhaft (werden übersprungen)` : ''}. {b.meldungen} neue Meldungen.
+          </p>
+          {pruef.fehler.map((f) => (
+            <p key={f} className="error">
+              {f}
+            </p>
+          ))}
+          {pruef.doppelt.map((f) => (
+            <p key={f} className="muted">
+              Hinweis: {f}
+            </p>
+          ))}
+          <label className="check">
+            <input type="checkbox" checked={check.inhalte} onChange={(e) => setCheck({ ...check, inhalte: e.target.checked })} />
+            <span>Moodle-Links und Lexikon aus der Sicherung übernehmen (ersetzt die auf dem Ziel; ohne Haken nur, wenn dort noch keine sind)</span>
+          </label>
+          <p className="row">
+            <button className="primary" disabled={lauf.busy || pruef.fehler.length > 0} onClick={zusammenfuehren}>
+              {lauf.busy ? <Loader2 size={16} className="spin" /> : <Upload size={16} />} Zusammenführen
+            </button>
+            <button className="link" disabled={lauf.busy} onClick={abbrechen}>
+              Abbrechen
+            </button>
+          </p>
+        </div>
+      )}
+      <Status a={lauf} />
+
+      {fertig && (
+        <>
+          <p className="okmsg">
+            Fertig{fertig.ziel ? ` auf ${fertig.ziel}` : ''}: {fertig.konten.zusammengefuehrt} Konten zusammengeführt, {fertig.konten.neu} neu, {fertig.aufgaben.neu + fertig.aufgaben.aktualisiert} Aufgaben
+            übernommen, {fertig.lernstaende} Lernstände{fertig.inhalte.length ? `, ${fertig.inhalte.join(' und ')}` : ''}. Der alte Stand liegt dort in {fertig.alterStand}.
+          </p>
+          {!fertig.ziel && (
+            <p>
+              <button
+                className="primary"
+                onClick={() => {
+                  store.clearCache();
+                  location.reload();
+                }}
+              >
+                App neu laden
+              </button>
+            </p>
+          )}
+        </>
+      )}
     </Card>
   );
 }
