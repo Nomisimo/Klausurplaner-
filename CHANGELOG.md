@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Android-App: APK am Release (Capacitor, Ordner `android/`). Wie die PC-App mit Server-Adresse, Name und Passwort, startet ohne Netz und meldet neue Versionen. Braucht einmal einen Signatur-Schlüssel in den Repo-Secrets (README, Android-App).
+
 ## [0.8.3]
 
 - Admins: neuer Bereich „Daten übertragen“ unter Profil, Verwaltung. Sicherung herunterladen (Konten mit Passwörtern, Aufgaben, Lernstände, Sterne, Meldungen, Moodle-Links, Lexikon) und auf einem anderen Server zusammenführen, als Datei oder direkt mit der Admin-Anmeldung des Zielservers. Vor dem Einspielen zeigt ein Check jedes Konto der Sicherung: gleiche Namen sind schon zugeordnet, jedes Konto lässt sich von Hand einem Konto auf dem Ziel zuordnen, neu anlegen oder auslassen. Braucht Planer-Server 0.8.0.

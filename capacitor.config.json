@@ -1,0 +1,20 @@
+{
+  "appId": "dev.pruefungsplaner",
+  "appName": "Prüfungsplaner",
+  "webDir": "dist/android",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "backgroundColor": "#121212"
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native",
+      "initialViewportFitValueHint": "cover",
+      "style": "DARK"
+    }
+  }
+}
