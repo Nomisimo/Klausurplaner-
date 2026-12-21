@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.4]
+
+- Lokales Sprachmodell am Handy: Nach einem Neustart der App (iOS beendet Homescreen-Apps oft im Hintergrund) war das Modell nicht mehr im Speicher, und „Lokal prüfen“ nahm dann sofort nur die Schlüsselwörter. Jetzt lädt die App das Modell beim Start aus dem Cache, und die Bewertung wartet darauf („Sprachmodell wird gestartet …“). Klappt es nicht, steht der Grund in der Begründung.
+
 ## [0.8.3]
 
 - Rechenwege für alle Themen: 72 statt 16. Neu sind 56 Rechenwege aus LF 1 bis LF 11 und WiSo, z. B. Ohmsches Gesetz, Leistung, Reihe und Parallel, Drehstrom, Lastverteilung, Spannungsfall, Strombelastbarkeit, Schleifenimpedanz, Körperstrom, Beleuchtungsstärke, Lichtkegel, DMX, Datenrate, Speicher, Hosts, Projektion, Wellenlänge, Delay, Pegel, Kompressor, Lärmdosis, IM3, Rettungswege, Besucherzahl, Personenstunden, Ruhezeit, Fahrzeit, Umsatzsteuer, Prozent, Kalkulation, Sozialversicherung, Inflation. Jeder mit Lektion, geführten Schritten und freien Aufgaben.

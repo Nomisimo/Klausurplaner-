@@ -66,6 +66,13 @@ export function App({ store }) {
   const richtung = useRef('');
   const vorher = useRef(tab);
 
+  // Lokales Sprachmodell gleich beim Start laden (aus dem Browser-Cache), wenn es eingeschaltet ist.
+  // Sonst ist es nach jedem Neustart der Homescreen-App (iOS beendet sie oft) erst mal weg.
+  const lokaleKi = !!data.settings.lokaleKi;
+  useEffect(() => {
+    if (lokaleKi) import('./local-ai.js').then((m) => m.ladeSatzModell()).catch(() => {});
+  }, [lokaleKi]);
+
   useEffect(() => {
     const on = () => {
       const t = tabFromHash();

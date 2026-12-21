@@ -95,33 +95,43 @@ export function ladeSatzModell() {
   return embedderLaden;
 }
 
-async function aehnlichkeit(a, b) {
-  const p = await ladeSatzModell();
-  const out = await p([a, b], { pooling: 'mean', normalize: true });
-  const [x, y] = out.tolist();
-  return cosinus(x, y);
-}
+// Wie lange die Bewertung auf ein Modell wartet, das gerade (meist aus dem Cache) geladen wird.
+// Am Handy braucht das Starten nach jedem App-Start einige Sekunden.
+export const MODELL_WARTEN_MS = 60000;
+
+const mitFrist = (p, ms) =>
+  new Promise((ok, nein) => {
+    const t = setTimeout(() => nein(new Error('Zeitüberschreitung')), ms);
+    p.then(
+      (r) => (clearTimeout(t), ok(r)),
+      (e) => (clearTimeout(t), nein(e)),
+    );
+  });
 
 // Antwort bewerten. modell: Satz-Modell nutzen (wenn eingeschaltet). Ergebnis im Format von gradeOpen.
-export async function bewerteLokal(antwort, it, { modell = false } = {}) {
+// Ist das Modell noch nicht im Speicher (z. B. nach einem Neustart der Homescreen-App), wird es geladen
+// und darauf gewartet. Nur wenn das nicht klappt, bleibt es beim Schlüsselwort-Abgleich, mit Grund.
+export async function bewerteLokal(antwort, it, { modell = false, wartenMs = MODELL_WARTEN_MS, laden = ladeSatzModell } = {}) {
   const kw = stichwortCheck(antwort, it.a, it.stichworte);
   let aehnlich = null;
   let quelle = 'stichworte';
-  // Modell nur nutzen, wenn es schon geladen ist; sonst im Hintergrund laden und jetzt mit Stichwörtern prüfen
-  if (modell && lokalStatus.modell !== 'bereit') {
-    ladeSatzModell().catch(() => {});
-    modell = false;
-  }
+  let grund = '';
   if (modell) {
     try {
-      aehnlich = await aehnlichkeit(String(antwort), String(it.a));
+      const p = await mitFrist(Promise.resolve().then(() => laden()), wartenMs);
+      const out = await p([String(antwort), String(it.a)], { pooling: 'mean', normalize: true });
+      const [x, y] = out.tolist();
+      aehnlich = cosinus(x, y);
       quelle = 'modell';
     } catch (e) {
-      /* zurück auf Stichwörter */
+      const m = (e && e.message) || String(e);
+      grund = m === 'Zeitüberschreitung' ? 'Sprachmodell lädt noch, darum nur Schlüsselwörter. ' : `Sprachmodell ging nicht (${m}), darum nur Schlüsselwörter. `;
+      if (typeof console !== 'undefined') console.warn('Lokales Sprachmodell:', e);
     }
   }
   const punkte = punkteAus({ aehnlich, anteil: kw.anteil });
   const begruendung =
+    grund +
     (quelle === 'modell' ? `Bedeutung ${Math.round(Math.max(0, aehnlich) * 100)} % ähnlich zur Musterlösung, ` : '') +
     `${kw.gesamt - kw.fehlend.length} von ${kw.gesamt} Schlüsselbegriffen gefunden. Lokaler Abgleich: bitte mit der Musterlösung vergleichen und selbst entscheiden.`;
   return { punkte, begruendung, fehlt: kw.fehlend.slice(0, 5).map((w) => `Begriff „${w}“ fehlt`), ursache: null, lokal: quelle };
