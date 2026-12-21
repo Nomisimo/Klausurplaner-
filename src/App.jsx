@@ -86,7 +86,9 @@ export function App({ store }) {
     const a = navIndex(vorher.current);
     const b = navIndex(t);
     // Rutschrichtung: nach rechts in der Leiste kommt die Seite von rechts, Unterseiten im Profil auch
-    richtung.current = b > a ? 'von-rechts' : b < a ? 'von-links' : t === 'profil' && vorher.current !== 'profil' ? 'von-links' : 'von-rechts';
+    // Zurück zu einer übergeordneten Seite (Profil, Einstellungen …) kommt von links
+    const zurueck = t === 'profil' ? vorher.current !== 'profil' : vorher.current.startsWith(t + '/');
+    richtung.current = b > a ? 'von-rechts' : b < a ? 'von-links' : zurueck ? 'von-links' : 'von-rechts';
     vorher.current = t;
     if (LERNEN.some((l) => l.id === t)) {
       try {

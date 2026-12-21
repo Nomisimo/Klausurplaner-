@@ -28,7 +28,7 @@ export function Login({ store }) {
 
   function local() {
     setLocal(true);
-    store.startLocal('Ohne Server: Dein Stand liegt nur auf diesem Gerät. Unter Material kannst du dich später mit einem Server verbinden.');
+    store.startLocal('Ohne Server: Dein Stand liegt nur auf diesem Gerät. Unter Profil → Konto kannst du dich später mit einem Server verbinden.');
   }
 
   return (

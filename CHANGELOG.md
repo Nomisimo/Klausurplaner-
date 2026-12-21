@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.7]
+
+- Profil neu geordnet, ohne langes Scrollen: Unter Statistik und Markierten Aufgaben stehen vier kurze Bereiche, jeder Punkt darin ist eine eigene Seite mit Zurück-Knopf.
+- Einstellungen: Lernplan (Prüfungstag, Lernzeit, neue Aufgaben), Antje und Töne, Lernmodell (Selbst einstufen, Einstufungstest), Antworten lokal prüfen, App-Version. Die Liste zeigt die wichtigsten Werte schon an.
+- Material und Import: Aufgaben-Datei importieren, Welche Aufgaben nutzen, Lernzettel mit Claude, Moodle und Arbeitsblätter, Formelsammlung.
+- Konto: Name und Abmelden oben, darunter Passwort ändern, Lernstand mitnehmen, Meldungen, Aufgabenkatalog, Grafik-Katalog. Ohne Server steht hier „Mit Server verbinden“.
+- Neu für Admins: eigener Bereich Verwaltung mit Benutzer verwalten, Grundbestand, Moodle-Links, Lexikon, Web-App und Daten übertragen.
+
 ## [0.8.4]
 
 - Umzug von einem älteren Server ohne Update: Läuft dort ein Planer-Server vor 0.8.0, holt „Sicherung herunterladen“ eine Teil-Sicherung über die alten Schnittstellen: Konten ohne Passwörter, alle Aufgaben mit Version und Autor, Korrektur-Log, Meldungen, Moodle-Links, Lexikon und der eigene Lernstand. Es reicht, diese Web-App auf den alten Server hochzuladen.

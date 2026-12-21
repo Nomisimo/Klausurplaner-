@@ -10,34 +10,60 @@ import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen,
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
-import { VersionCard } from './Update.jsx';
 import { mitStandard, istDynamisch, standardWerte, instanz, ziehe, leseDynamik, fremdePlatzhalter, rechneNeu } from '../dynamisch.js';
 import { useInhalt, speichereInhalt, pruefeNachschlag } from '../inhalte.js';
 import { MoodleUpload } from './Moodle.jsx';
 import { STERNE_FILTER, passtSterne, nachSternen, feedbackExport } from '../feedback.js';
 
-// Konto und Verwaltung (nur im Server-Modus).
-export function Konto({ ctx }) {
-  const { store } = ctx;
-  const admin = store.konto && store.konto.rolle === 'admin';
+// Konto und Verwaltung (nur im Server-Modus). Jeder Teil ist eine eigene Unterseite im Profil
+// (siehe Profil.jsx), damit nichts mehr lang gescrollt werden muss.
+export const istAdmin = (store) => !!(store.konto && store.konto.rolle === 'admin');
+
+// Aufgaben bearbeiten: Der Editor erscheint über der Liste, aus der man ihn geöffnet hat.
+function MitEditor({ store, children }) {
   const [edit, setEdit] = useState(null);
   return (
-    <div className="stack-v">
-      <h1>Konto</h1>
-      <Eigenes store={store} />
-      <LernstandMitnehmen />
+    <>
       {edit && <Editor store={store} task={edit} onClose={() => setEdit(null)} />}
-      <Meldungen store={store} onEdit={setEdit} admin={admin} />
-      <Katalog store={store} onEdit={setEdit} admin={admin} />
-      <GrafikKatalog store={store} onEdit={setEdit} />
-      {admin && <Konten store={store} />}
-      {admin && <Grundbestand store={store} />}
-      {admin && <MoodleVerwaltung ctx={ctx} />}
-      {admin && <NachschlagVerwaltung store={store} />}
-      {admin && <WebApp />}
-      {admin && <Umzug store={store} />}
-      <VersionCard />
-    </div>
+      {children(setEdit)}
+    </>
+  );
+}
+
+export const KontoMeldungen = ({ ctx }) => (
+  <MitEditor store={ctx.store}>{(onEdit) => <Meldungen store={ctx.store} onEdit={onEdit} admin={istAdmin(ctx.store)} immer />}</MitEditor>
+);
+export const KontoKatalog = ({ ctx }) => <MitEditor store={ctx.store}>{(onEdit) => <Katalog store={ctx.store} onEdit={onEdit} admin={istAdmin(ctx.store)} />}</MitEditor>;
+export const KontoGrafiken = ({ ctx }) => <MitEditor store={ctx.store}>{(onEdit) => <GrafikKatalog store={ctx.store} onEdit={onEdit} />}</MitEditor>;
+export const KontoPasswort = ({ ctx }) => <Passwort store={ctx.store} />;
+export const KontoMitnehmen = () => <LernstandMitnehmen />;
+export const VerwaltungKonten = ({ ctx }) => <Konten store={ctx.store} />;
+export const VerwaltungGrundbestand = ({ ctx }) => <Grundbestand store={ctx.store} />;
+export const VerwaltungMoodle = ({ ctx }) => <MoodleVerwaltung ctx={ctx} />;
+export const VerwaltungLexikon = ({ ctx }) => <NachschlagVerwaltung store={ctx.store} />;
+export const VerwaltungWebApp = () => <WebApp />;
+export const VerwaltungUmzug = ({ ctx }) => <Umzug store={ctx.store} />;
+
+// Kopf der Konto-Seite: wer angemeldet ist, und Abmelden.
+export function KontoKopf({ store }) {
+  return (
+    <Card className="konto-kopf">
+      <div className="grow">
+        <h2>{store.konto.name}</h2>
+        <p className="muted">
+          {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}. Dein Lernstand liegt auf dem Server, alle deine Geräte sehen denselben Stand.
+        </p>
+      </div>
+      <button
+        onClick={async () => {
+          await logout();
+          store.clearCache();
+          location.reload();
+        }}
+      >
+        <LogOut size={16} /> Abmelden
+      </button>
+    </Card>
   );
 }
 
@@ -71,18 +97,18 @@ function Status({ a }) {
   );
 }
 
-function Eigenes({ store }) {
+function Passwort({ store }) {
   const [alt, setAlt] = useState('');
   const [neu, setNeu] = useState('');
   const a = useAsync();
   return (
     <Card>
-      <h2>{store.konto.name}</h2>
-      <p className="muted">
-        {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}. Dein Lernstand liegt auf dem Server, alle deine Geräte sehen denselben Stand.
-      </p>
+      <h2>
+        <KeyRound size={18} /> Passwort ändern
+      </h2>
+      <p className="muted">Für das Konto {store.konto.name}.</p>
       <form
-        className="row"
+        className="form"
         onSubmit={(e) => {
           e.preventDefault();
           a.run(() => api('POST', '/api/lernen/passwort', { alt, neu }), 'Passwort geändert.').then(() => {
@@ -93,22 +119,13 @@ function Eigenes({ store }) {
       >
         <input type="password" placeholder="altes Passwort" value={alt} onChange={(e) => setAlt(e.target.value)} autoComplete="current-password" required />
         <input type="password" placeholder="neues Passwort (mind. 8 Zeichen)" minLength={8} value={neu} onChange={(e) => setNeu(e.target.value)} autoComplete="new-password" required />
-        <button disabled={a.busy}>
-          <KeyRound size={16} /> Passwort ändern
-        </button>
+        <div className="actions">
+          <button className="primary" disabled={a.busy}>
+            <KeyRound size={16} /> Passwort ändern
+          </button>
+        </div>
       </form>
       <Status a={a} />
-      <p>
-        <button
-          onClick={async () => {
-            await logout();
-            store.clearCache();
-            location.reload();
-          }}
-        >
-          <LogOut size={16} /> Abmelden
-        </button>
-      </p>
     </Card>
   );
 }
@@ -751,7 +768,7 @@ export function Vorschau({ it: vorlage }) {
 
 // Meldungen „Stimmt nicht“. Admins sehen alle, wer Aufgaben hochgeladen hat, die zu den eigenen.
 // Ein Korrekturvorschlag lässt sich mit einem Klick übernehmen: Lernstand bei allen auf 0 und Hinweis.
-function Meldungen({ store, onEdit, admin }) {
+function Meldungen({ store, onEdit, admin, immer }) {
   const [list, setList] = useState(null);
   const a = useAsync();
   const load = () => api('GET', '/api/lernen/meldungen').then(setList, () => setList([]));
@@ -759,7 +776,7 @@ function Meldungen({ store, onEdit, admin }) {
     load();
   }, []);
   const offen = (list || []).filter((m) => !m.erledigt).reverse();
-  if (!admin && !offen.length) return null;
+  if (!admin && !immer && !offen.length) return null;
   const erledigt = (m) => api('PUT', '/api/lernen/meldungen/' + m.id, { erledigt: true });
   const uebernehmen = (m, t) =>
     a.run(async () => {
@@ -847,7 +864,7 @@ function Konten({ store }) {
   }, []);
   return (
     <Card>
-      <h2>Konten</h2>
+      <h2>Benutzer verwalten</h2>
       <p className="muted">Nur du als Admin legst Konten an. Gib Name und Passwort persönlich weiter; die Person kann das Passwort danach selbst ändern.</p>
       <form
         className="row"
@@ -1030,7 +1047,7 @@ function WebApp() {
 }
 
 const TEIL_HINWEIS =
-  'Dieser Server ist älter als Planer-Server 0.8.0, deshalb ist das eine Teil-Sicherung: Konten ohne Passwörter, alle Aufgaben, Meldungen, Moodle-Links, Lexikon und nur dein eigener Lernstand. Neue Konten bekommen beim Einspielen ein Start-Passwort. Ihren Lernstand und ihre Sterne nehmen alle selbst mit: unter Profil, „Lernstand mitnehmen“.';
+  'Dieser Server ist älter als Planer-Server 0.8.0, deshalb ist das eine Teil-Sicherung: Konten ohne Passwörter, alle Aufgaben, Meldungen, Moodle-Links, Lexikon und nur dein eigener Lernstand. Neue Konten bekommen beim Einspielen ein Start-Passwort. Ihren Lernstand und ihre Sterne nehmen alle selbst mit: unter Profil → Konto → Lernstand mitnehmen.';
 
 // Jede Person: eigenen Lernstand und eigene Sterne zum eigenen Konto auf einem anderen Server bringen.
 function LernstandMitnehmen() {

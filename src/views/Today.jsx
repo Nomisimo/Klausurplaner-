@@ -242,15 +242,12 @@ export function Statistik({ ctx }) {
   );
 }
 
-// Einstellungen im Profil
-export function Einstellungen({ ctx }) {
-  const neu = neuProTag(ctx.items, ctx.data, ctx.examDay);
-  const mod = modellAus(ctx.data.settings);
-  return <SettingsBox ctx={ctx} neu={neu} mod={mod} />;
-}
+// Einstellungen im Profil, in drei Unterseiten geteilt (siehe Profil.jsx)
 
-function SettingsBox({ ctx, neu, mod }) {
+// Lernplan: Prüfungstag, Lernzeit, neue Aufgaben pro Tag
+export function EinstellungenLernplan({ ctx }) {
   const s = ctx.data.settings;
+  const neu = neuProTag(ctx.items, ctx.data, ctx.examDay);
   return (
     <div className="card einstellungen">
       <label>
@@ -267,16 +264,6 @@ function SettingsBox({ ctx, neu, mod }) {
           value={s.minuten || 20}
           onChange={(e) => ctx.store.putSettings({ minuten: Math.max(5, Math.min(120, Number(e.target.value) || 20)) })}
         />
-      </label>
-      <AntjeSchalter ctx={ctx} />
-      <UnterwegsSchalter ctx={ctx} />
-      <label className="schalter-zeile">
-        <span>Töne und Vibration beim Antworten</span>
-        <input type="checkbox" className="ios-schalter" role="switch" id="set-toene" checked={s.toene !== false} onChange={(e) => ctx.store.putSettings({ toene: e.target.checked })} />
-      </label>
-      <label className="schalter-zeile">
-        <span>Nach jeder Aufgabe selbst einstufen (Nochmal, Schwer, Gut, Leicht) statt automatisch</span>
-        <input type="checkbox" className="ios-schalter" role="switch" id="set-bewertung4" checked={!!s.bewertung4} onChange={(e) => ctx.store.putSettings({ bewertung4: e.target.checked })} />
       </label>
       <label className="check">
         <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
@@ -295,6 +282,36 @@ function SettingsBox({ ctx, neu, mod }) {
           />
         </label>
       )}
+      <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
+    </div>
+  );
+}
+
+// Antje, Unterwegs-Modus, Töne
+export function EinstellungenAntje({ ctx }) {
+  const s = ctx.data.settings;
+  return (
+    <div className="card einstellungen">
+      <AntjeSchalter ctx={ctx} />
+      <UnterwegsSchalter ctx={ctx} />
+      <label className="schalter-zeile">
+        <span>Töne und Vibration beim Antworten</span>
+        <input type="checkbox" className="ios-schalter" role="switch" id="set-toene" checked={s.toene !== false} onChange={(e) => ctx.store.putSettings({ toene: e.target.checked })} />
+      </label>
+    </div>
+  );
+}
+
+// Lernmodell: Selbsteinstufung, Einstufungstest, anonyme Schwierigkeit
+export function EinstellungenLernmodell({ ctx }) {
+  const s = ctx.data.settings;
+  const mod = modellAus(s);
+  return (
+    <div className="card einstellungen">
+      <label className="schalter-zeile">
+        <span>Nach jeder Aufgabe selbst einstufen (Nochmal, Schwer, Gut, Leicht) statt automatisch</span>
+        <input type="checkbox" className="ios-schalter" role="switch" id="set-bewertung4" checked={!!s.bewertung4} onChange={(e) => ctx.store.putSettings({ bewertung4: e.target.checked })} />
+      </label>
       {ctx.store.mode === 'server' && (
         <label className="check">
           <input type="checkbox" id="set-teilen" checked={!!mod.teilen} onChange={(e) => ctx.store.putSettings({ modell: { ...mod, teilen: e.target.checked } })} />
@@ -302,8 +319,15 @@ function SettingsBox({ ctx, neu, mod }) {
         </label>
       )}
       <EinstufungKarte ctx={ctx} mod={mod} />
+    </div>
+  );
+}
+
+// Antworten auf dem Gerät prüfen
+export function EinstellungenSprachmodell({ ctx }) {
+  return (
+    <div className="card einstellungen">
       <LokaleKiEinstellung ctx={ctx} />
-      <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
     </div>
   );
 }
