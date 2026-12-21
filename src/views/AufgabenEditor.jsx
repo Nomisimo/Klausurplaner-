@@ -27,7 +27,7 @@ export function AufgabenEditor({ ctx, task, meldung, onClose }) {
   const [reset, setReset] = useState(!meldung || meldung.zuruecksetzen !== false);
   const [zeigVorschau, setZeigVorschau] = useState(false);
   const a = useAsync();
-  useEffect(() => scrollTo(0, 0), []);
+  useEffect(() => void scrollTo(0, 0), []);
 
   const set = (k) => (e) => setF({ ...f, [k]: e && e.target ? e.target.value : e });
   const { aufgabe, fehler } = useMemo(() => aufgabeAus(f, basis), [f, basis]);

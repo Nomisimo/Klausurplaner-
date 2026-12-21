@@ -1179,10 +1179,8 @@ input.falsch { border-color: var(--rot); }
 .stellen .b-feld { cursor: pointer; }
 .edit-fuss { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 14px; }
 .edit-fuss ul.error { margin: 0; padding-left: 20px; }
-@media (max-width: 600px) {
-  .quelle-zeile { flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
-  .quelle-zeile input:first-child { flex: 1 1 100%; }
-}
+.quelle-zeile { flex-wrap: wrap; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.quelle-zeile input:first-child { flex: 1 1 100%; }
 @media (min-width: 1150px) { .nur-schmal { display: none; } }
 .blatt-liste { list-style: none; margin: 0; padding: 0; }
 .blatt-liste > li { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
@@ -1195,6 +1193,7 @@ input.falsch { border-color: var(--rot); }
   .edit-grid.zeigt-vorschau > .vorschau { display: grid; }
   .edit-grid.zeigt-vorschau > .edit-form { display: none; }
 }
+.kopf-zeile + p { margin-top: 12px; }
 
 /* Dateien aus Moodle ansehen */
 .moodle-konto { align-items: center; }

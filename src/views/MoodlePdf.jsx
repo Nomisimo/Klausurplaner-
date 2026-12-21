@@ -268,7 +268,7 @@ export function MoodleDatei({ url, titel, onClose }) {
     })().catch((e) => {
       if (weg) return;
       if (e.grund === 'moodle-verbinden') setStand({ art: 'verbinden', text: e.message });
-      else setStand({ art: 'fehler', text: e.status === 404 && !e.grund && e.message === 'Not found' ? 'Dein Planer-Server kann das noch nicht. Er braucht Version 0.9.0.' : e.message || String(e) });
+      else setStand({ art: 'fehler', text: e.status === 404 && !e.grund && e.message === 'Not found' ? 'Dein Planer-Server kann das noch nicht. Er braucht Version 0.10.0.' : e.message || String(e) });
     });
     return () => {
       weg = true;

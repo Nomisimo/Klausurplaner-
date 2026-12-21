@@ -6,6 +6,7 @@ import { activeItems } from './srs.js';
 import { Today } from './views/Today.jsx';
 import { Themen } from './views/Themen.jsx';
 import { Nachschlagen } from './views/Nachschlagen.jsx';
+import { moodleBlaetter } from './moodle.js';
 import { MoodleKatalog, darfMoodle } from './views/MoodleKatalog.jsx';
 import { Fields } from './views/Fields.jsx';
 import { Practice } from './views/Practice.jsx';
@@ -28,7 +29,7 @@ const LERNEN = [
   { id: 'lernfelder', label: 'Lernfelder', View: Fields },
   { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
   { id: 'rechenwege', label: 'Rechnen', View: Rechenwege },
-  { id: 'moodle', label: 'Moodle', View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) },
+  { id: 'moodle', label: 'Moodle', View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) && (ctx.store.mode === 'server' || moodleBlaetter(ctx.allItems).length > 0) },
 ];
 const NAV = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck },

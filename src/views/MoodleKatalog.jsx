@@ -9,7 +9,7 @@ import { MoodleDatei, MoodleKontoZeile } from './MoodlePdf.jsx';
 import { Card } from './ui.jsx';
 
 // Lernen → Moodle: Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe finden, öffnen und die Aufgaben dazu üben.
-// Nur für freigeschaltete Konten (Server-Einstellungen → Benutzer verwalten), ohne Server für alle.
+// Nur für freigeschaltete Konten (Server-Einstellungen → Benutzer verwalten), ohne Server für alle, sobald eine Aufgabe auf Moodle verlinkt.
 export const darfMoodle = (store) => store.mode !== 'server' || !!(store.konto && (store.konto.rolle === 'admin' || store.konto.moodle));
 
 // Öffnet ein Dokument in der App (über das verbundene Moodle-Konto), alles andere und ohne Server direkt bei Moodle.
@@ -59,11 +59,14 @@ export function MoodleKatalog({ ctx }) {
         <input type="search" id="moodle-suche" placeholder="Suchen: Titel, Thema, Frage oder Aufgaben-ID" value={such} onChange={(e) => setze(setSuch)(e.target.value)} />
       </label>
       <div className="ab-chips" role="radiogroup" aria-label="Fach">
-        {[{ id: '', name: 'Alle Fächer' }, ...faecher].map((f) => (
-          <button key={f.id} role="radio" aria-checked={fach === f.id} className={'chip' + (fach === f.id ? ' an' : '')} onClick={() => setze(setFach)(f.id)}>
-            {f.name} <small>{sucheBlaetter(blaetter, { such, fach: f.id, kurs }).length}</small>
-          </button>
-        ))}
+        {[{ id: '', name: 'Alle Fächer' }, ...faecher]
+          .map((f) => ({ ...f, zahl: sucheBlaetter(blaetter, { such, fach: f.id, kurs }).length }))
+          .filter((f) => f.zahl || f.id === fach || !such)
+          .map((f) => (
+            <button key={f.id} role="radio" aria-checked={fach === f.id} className={'chip' + (fach === f.id ? ' an' : '')} onClick={() => setze(setFach)(f.id)}>
+              {f.name} <small>{f.zahl}</small>
+            </button>
+          ))}
       </div>
       {kursListe.length > 1 && (
         <select value={kurs} onChange={(e) => setze(setKurs)(e.target.value)} aria-label="Kurs">

@@ -65,6 +65,7 @@ test('Vergleich zeigt weggefallene und neue Wörter, Verlauf lässt sich zurück
 test('Moodle-Katalog entsteht aus den Quellen und findet Blätter über ihre Aufgaben', () => {
   assert.deepEqual(zerlegeTitel('Moodle VT4a LS02, PlanOrg, Arbeitsschutz: DGUV-215-310'), { kurs: 'LS02', bereich: 'PlanOrg, Arbeitsschutz', titel: 'DGUV-215-310' });
   assert.deepEqual(zerlegeTitel('Moodle: VT_LS06.pdf'), { kurs: '', bereich: '', titel: 'VT_LS06.pdf' });
+  assert.deepEqual(zerlegeTitel('Lösungen: Moodle VT4a Wirtschaft und Gesellschaft, LS 7 Kaufvertrag: 02a LSG'), { kurs: 'Wirtschaft und Gesellschaft', bereich: 'LS 7 Kaufvertrag', titel: '02a LSG' });
   assert.equal(zerlegeTitel('', LMS + 'AB%204.pdf').titel, 'AB 4');
   const kaputt = `Moodle: A – ${LMS}ok.pdf; Moodle: B – ${LMS}`.padEnd(300, 'x');
   const items = [

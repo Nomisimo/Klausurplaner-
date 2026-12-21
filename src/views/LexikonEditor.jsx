@@ -75,7 +75,7 @@ export function LexikonEditor({ ctx, eintrag, meldung, onClose }) {
   const [notiz, setNotiz] = useState((meldung && meldung.notiz) || '');
   const [zeigVorschau, setZeigVorschau] = useState(false);
   const a = useAsync();
-  useEffect(() => scrollTo(0, 0), []);
+  useEffect(() => void scrollTo(0, 0), []);
   const set = (k) => (e) => setF({ ...f, [k]: e && e.target ? e.target.value : e });
 
   const id = neu ? (vorschlag ? vorschlag.id : slug(f.titel).slice(0, 60)) : eintrag.id;
