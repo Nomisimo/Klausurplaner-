@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0]
+
+Braucht Planer-Server 0.9.0. Bitte zuerst den Server aktualisieren, dann diese Web-App hochladen.
+
+- Aufgaben, Lexikon und Moodle-Links verwaltet nur noch der Server-Bereich: Profil, Server-Einstellungen, Inhaltsverwaltung. „Material und Import“ gibt es im eigenen Konto nur noch ohne Server. „Welche Aufgaben nutzen?“ und Formelsammlung stehen unter Meine Einstellungen.
+- Nur Admins laden Aufgaben hoch und bearbeiten sie. Alle anderen melden Fehler, gern mit Korrekturvorschlag, und sehen unter Konto, Meine Meldungen, was daraus wurde.
+- Meldungen und Freigaben: Jede Änderung, auch von Admins, liegt erst im Pool, mit Vergleich alt gegen neu. Freigeben, vorher bearbeiten oder mit Grund ablehnen. Bei Aufgaben-Dateien lassen sich einzelne Aufgaben auswählen. Wurde der Inhalt inzwischen geändert, warnt der Pool.
+- Verlauf: Zu jeder Aufgabe und jedem Lexikon-Eintrag steht, wer was wann geändert und freigegeben hat. Im Editor lässt sich ein alter Stand zurückholen.
+- Neuer Editor für Aufgaben: Reiter für Inhalt, Grafik, wechselnde Werte, Quellen und Verlauf, Vorschau daneben, neue Aufgaben direkt anlegen, Stellen zum Beschriften ins Bild tippen, Quellen als Titel und Link.
+- Neuer Editor für das Lexikon, auch für die eingebauten Einträge.
+- Neu unter Lernen: „Moodle“ für freigeschaltete Konten. Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe suchen, öffnen und die Aufgaben dazu üben. Admins setzen den Haken unter Benutzer verwalten.
+- Behoben: Der Import schnitt Quellen nach 300 Zeichen ab, der letzte Link war dann kaputt. Aufgaben-Dateien mit langen Quellen bitte noch einmal hochladen, der Lernstand bleibt dabei.
+
 ## [0.8.7]
 
 - Profil neu geordnet, ohne langes Scrollen: Unter Statistik und Markierten Aufgaben stehen vier kurze Bereiche, jeder Punkt darin ist eine eigene Seite mit Zurück-Knopf.

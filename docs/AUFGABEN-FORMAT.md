@@ -1,6 +1,6 @@
 # Aufgaben-Format für den Prüfungsplaner
 
-Mit diesem Format kann jede Person neue Aufgaben für den Prüfungsplaner erstellen, zum Beispiel mit dem eigenen KI-Agenten (Claude, ChatGPT, Gemini …) oder von Hand. Die fertige Datei lädst du in der App unter **Material → Aufgaben-Datei importieren** hoch. Mit Server-Konto landen die Aufgaben auf dem Server und alle können sie nutzen; ohne Server bleiben sie bei dir.
+Mit diesem Format kann jede Person neue Aufgaben für den Prüfungsplaner erstellen, zum Beispiel mit dem eigenen KI-Agenten (Claude, ChatGPT, Gemini …) oder von Hand. Die fertige Datei lädst du in der App hoch: ohne Server unter **Profil → Material und Import → Aufgaben-Datei importieren**, dann bleiben sie bei dir. Mit Server kann das nur ein Admin (**Profil → Server-Einstellungen → Aufgaben-Datei hochladen**); alle bekommen die Aufgaben, sobald ein Admin die Datei unter Meldungen und Freigaben freigibt. Ohne Admin-Rechte gibst du die Datei einem Admin.
 
 Kurz:
 
@@ -9,7 +9,7 @@ Kurz:
 - Oben stehen **autor** (dein Name) und **agent** (womit die Aufgaben erstellt wurden). Beides erscheint bei jeder Aufgabe in der Quellenzeile, z. B. „Quelle: DGUV V 17 · Autor: Lea (ChatGPT)“.
 - Jede Aufgabe hat einen **typ**, ein Lernfeld **lf**, ein **thema**, eine **frage**, eine **antwort**, eine **erklaerung** und eine **quelle**.
 - Es gibt fünf Typen: **auswahl**, **karte**, **offen**, **rechnung** und **szenario**. Jede Aufgabe kann eine **grafik** haben.
-- In der App wählt jede Person unter **Material → Welche Aufgaben nutzen?**, wessen Aufgaben (Autor) und welche Agenten sie sehen will.
+- In der App wählt jede Person unter **Profil → Meine Einstellungen → Welche Aufgaben nutzen?** (ohne Server: Material und Import), wessen Aufgaben (Autor) und welche Agenten sie sehen will.
 
 Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.json).
 
@@ -268,7 +268,7 @@ node scripts/lexikon-verlinken.mjs aufgaben.json            # nur Bericht
 node scripts/lexikon-verlinken.mjs aufgaben.json neu.json   # mit Verweisen speichern
 ```
 
-Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexikon ergänzen hoch. Felder: `id`, `titel`, `fach`, `themen` (Liste), `stichworte`, `text`, `tabelle`, `grafik` (sauberes SVG, ohne Skripte und Links), `bildtext`, `siehe` (ids), `quelle`. Gleiche id ersetzt einen eingebauten Eintrag, `"aus": true` blendet ihn aus.
+Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexikon hoch oder legt sie dort im Editor an. Felder: `id`, `titel`, `fach`, `themen` (Liste), `stichworte`, `text`, `tabelle`, `grafik` (sauberes SVG, ohne Skripte und Links), `bildtext`, `siehe` (ids), `quelle`. Gleiche id ersetzt einen eingebauten Eintrag, `"aus": true` blendet ihn aus.
 
 ## Lernfelder und Themen
 
@@ -321,7 +321,7 @@ Die Seitenzahlen trägt jede Person in der App für ihre Formelsammlung ein (Gro
 
 ## Prompt für deinen Agenten
 
-Kopiere diesen Text in Claude, ChatGPT oder einen anderen Agenten, hänge dein Material an (Lernzettel, Arbeitsblatt, Foto) und ersetze die Angaben in eckigen Klammern. Den Text gibt es in der App auch mit einem Klick zum Kopieren (Material → Aufgaben-Datei importieren → Prompt kopieren). Die Liste der Lernfelder, Themen, Formeln und Grafiken oben gehört dazu: Gib dem Agenten am besten diese ganze Datei mit.
+Kopiere diesen Text in Claude, ChatGPT oder einen anderen Agenten, hänge dein Material an (Lernzettel, Arbeitsblatt, Foto) und ersetze die Angaben in eckigen Klammern. Den Text gibt es in der App auch mit einem Klick zum Kopieren (bei „Aufgaben-Datei importieren“ → Prompt kopieren). Die Liste der Lernfelder, Themen, Formeln und Grafiken oben gehört dazu: Gib dem Agenten am besten diese ganze Datei mit.
 
 ```text
 Du erstellst Übungsaufgaben für die IHK-Abschlussprüfung „Fachkraft für Veranstaltungstechnik“.

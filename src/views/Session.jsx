@@ -513,7 +513,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <code>{fz(formula.f)}</code>
                   <small>{fz(formula.vars)}</small>
                   <span className="page">
-                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Material → Formelsammlung)'}
+                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Profil → Meine Einstellungen → Formelsammlung)'}
                   </span>
                 </div>
               )}

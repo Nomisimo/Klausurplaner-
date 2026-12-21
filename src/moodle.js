@@ -15,12 +15,13 @@ const dateiname = (url) => {
   }
 };
 
-// „Moodle VT4a LS02, Elektrotechnik: AB 4 Gefahren“ → { kurs: 'LS02', bereich: 'Elektrotechnik', titel: 'AB 4 Gefahren' }
+// „Moodle VT4a LS02, Elektrotechnik: AB 4“ → { kurs: 'LS02', bereich: 'Elektrotechnik', titel: 'AB 4' }
+// „Moodle VT4a Wirtschaft und Gesellschaft, LS 7 Kaufvertrag: 02a“ → Kurs „Wirtschaft und Gesellschaft“
 export function zerlegeTitel(t, url = '') {
-  const m = String(t || '').match(/^Moodle(?:\s+VT\w*)?\s*:?\s*(LS\s?\d+(?!\w)|[A-Z]\w{1,3}(?![\w.]))?\s*(?:,\s*([^:]+))?\s*:?\s*(.*)$/s);
-  const titel = (m ? m[3] : t || '').trim() || dateiname(url) || 'Dokument';
-  const kurs = ((m && m[1]) || (String(t || '').match(/\bLS\s?\d{2}\b/) || [])[0] || '').replace(/\s/g, '');
-  return { kurs, bereich: ((m && m[2]) || '').trim(), titel };
+  const m = String(t || '').match(/^(?:[^:]{1,20}:\s*)?Moodle(?:\s+VT\w*)?(?:\s+([^:]+))?\s*:\s*(.*)$/s);
+  const titel = (m ? m[2] : t || '').trim() || dateiname(url) || 'Dokument';
+  const [kurs = '', ...bereich] = ((m && m[1]) || '').split(',').map((x) => x.trim());
+  return { kurs, bereich: bereich.join(', '), titel };
 }
 
 // [{ url, titel, kurs, bereich, fach, themen: [...], aufgaben: [...] }], nach Kurs und Titel sortiert

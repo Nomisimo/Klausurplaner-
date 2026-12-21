@@ -152,7 +152,7 @@ function PoolEintrag({ m, store, lexikon, onEdit, onLexikon, load }) {
 
       {konflikt && (
         <p className="konflikt">
-          <AlertTriangle size={16} /> Der Inhalt wurde seit dem Einreichen geändert. Unten siehst du den Unterschied zum jetzigen Stand.
+          <AlertTriangle size={16} /> Der Inhalt wurde seit dem Einreichen geändert. Verglichen wird mit dem jetzigen Stand.
         </p>
       )}
       {aenderung && <Unterschiede felder={felderVon(aenderung, t)} />}
@@ -383,9 +383,11 @@ export function VerlaufSeite() {
               <code className="task-id">{z.ziel.split(':').slice(1).join(':') || z.ziel}</code> <b>{z.titel}</b>
             </p>
             <VerlaufKopf z={z} />
-            <button className="link small" aria-expanded={auf === z.id} onClick={() => setAuf(auf === z.id ? null : z.id)}>
-              {auf === z.id ? 'Schließen' : 'Ganzen Verlauf dieses Inhalts zeigen'}
-            </button>
+            <div>
+              <button className="link small" aria-expanded={auf === z.id} onClick={() => setAuf(auf === z.id ? null : z.id)}>
+                {auf === z.id ? 'Schließen' : 'Ganzen Verlauf dieses Inhalts zeigen'}
+              </button>
+            </div>
             {auf === z.id && <VerlaufListe ziel={z.ziel} />}
           </li>
         ))}
