@@ -154,7 +154,7 @@ function Pfad({ ctx }) {
             </section>
           );
         })}
-        {!abschnitte.length && <p className="muted">Noch keine Aufgaben da. Importiere Aufgaben unter Material.</p>}
+        {!abschnitte.length && <p className="muted">Noch keine Aufgaben da. Importiere Aufgaben unter Profil → Material und Import.</p>}
       </div>
 
       <button className="link" onClick={() => ctx.store.putSettings({ antje: false })}>

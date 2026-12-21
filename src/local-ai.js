@@ -46,13 +46,49 @@ export function stichwortCheck(antwort, loesung, stichworte) {
   return { anteil: da.length / ws.length, fehlend: ws.filter((w) => !da.includes(w)), gesamt: ws.length };
 }
 
-// Punkte 0 bis 10 aus Ähnlichkeit (0 bis 1, optional) und Stichwort-Anteil.
+// Punkte 0 bis 10 nur aus Schlüsselwörtern (ohne Sprachmodell).
 // Fehlt mehr als ein Drittel der Stichwörter, gibt es höchstens 6 Punkte.
-export function punkteAus({ aehnlich, anteil }) {
-  const sim = aehnlich === undefined || aehnlich === null ? null : Math.max(0, Math.min(1, (aehnlich - 0.3) / (0.85 - 0.3)));
-  let p = sim === null ? anteil * 10 : (0.6 * sim + 0.4 * anteil) * 10;
+export function punkteAus({ anteil }) {
+  let p = anteil * 10;
   if (anteil < 0.67) p = Math.min(p, 6);
   return Math.max(0, Math.min(10, Math.round(p)));
+}
+
+// Text in Aussagen zerlegen: Sätze, Aufzählungen und mit „und“, „sowie“, Komma verbundene Teile.
+// Abkürzungen wie „bzw.“ oder „z. B.“ beenden keinen Satz. Zu kurze Stücke hängen am vorigen.
+export function teile(text, max = 10) {
+  const saetze = String(text || '')
+    .split(/\n+|\s*[•·]\s*|(?<=(?<!\b(?:bzw|ca|usw|evtl|ggf|inkl|vgl|etc|Nr|max|min|[A-Za-zÄÖÜäöü]))[.!?;:])\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const out = [];
+  for (const satz of saetze) {
+    for (const stueck of satz.split(/,\s+|;\s+|(?<!-)\s+(?:und|sowie|oder|außerdem)\s+/i)) {
+      const t = stueck.replace(/[.!?;:,\s]+$/, '').trim();
+      if (!t) continue;
+      const woerter = t.split(/\s+/).filter((w) => /[A-Za-zÄÖÜäöüß0-9]{2}/.test(w)).length;
+      if (out.length && (woerter < 2 || t.length < 8)) out[out.length - 1] += ' ' + t;
+      else out.push(t);
+    }
+  }
+  return out.slice(0, max);
+}
+
+// Ab welcher Ähnlichkeit (Kosinus, Satz-Modell) eine Aussage als getroffen zählt: darunter 0, darüber voll.
+export const TEIL_VON = 0.35;
+export const TEIL_BIS = 0.65;
+export const GANZ_VON = 0.3;
+export const GANZ_BIS = 0.75;
+const skala = (x, von, bis) => Math.max(0, Math.min(1, (x - von) / (bis - von)));
+
+// Punkte mit Sprachmodell: Die Bedeutung führt. Jede Aussage der Musterlösung zählt so viel, wie die
+// Antwort sie trifft (Modell), oder so viel, wie ihre Fachbegriffe vorkommen, je nachdem was höher ist.
+// Fehlende Stichwörter ziehen nie runter. teilAehnlich: je Aussage die beste Ähnlichkeit zur Antwort.
+export function modellPunkte({ ganz, teilAehnlich = [], teilStichworte = [] }) {
+  const werte = teilAehnlich.map((x, i) => Math.max(skala(x, TEIL_VON, TEIL_BIS), teilStichworte[i] || 0));
+  const abdeckung = werte.length ? werte.reduce((s, x) => s + x, 0) / werte.length : 0;
+  const gesamt = Math.max(abdeckung, skala(ganz, GANZ_VON, GANZ_BIS));
+  return { punkte: Math.round(gesamt * 10), werte, abdeckung };
 }
 
 // ---- Stufe 1: Satz-Modell ----
@@ -113,28 +149,51 @@ const mitFrist = (p, ms) =>
 // und darauf gewartet. Nur wenn das nicht klappt, bleibt es beim Schlüsselwort-Abgleich, mit Grund.
 export async function bewerteLokal(antwort, it, { modell = false, wartenMs = MODELL_WARTEN_MS, laden = ladeSatzModell } = {}) {
   const kw = stichwortCheck(antwort, it.a, it.stichworte);
-  let aehnlich = null;
-  let quelle = 'stichworte';
   let grund = '';
   if (modell) {
     try {
       const p = await mitFrist(Promise.resolve().then(() => laden()), wartenMs);
-      const out = await p([String(antwort), String(it.a)], { pooling: 'mean', normalize: true });
-      const [x, y] = out.tolist();
-      aehnlich = cosinus(x, y);
-      quelle = 'modell';
+      return await mitModell(p, String(antwort), it, kw);
     } catch (e) {
       const m = (e && e.message) || String(e);
       grund = m === 'Zeitüberschreitung' ? 'Sprachmodell lädt noch, darum nur Schlüsselwörter. ' : `Sprachmodell ging nicht (${m}), darum nur Schlüsselwörter. `;
       if (typeof console !== 'undefined') console.warn('Lokales Sprachmodell:', e);
     }
   }
-  const punkte = punkteAus({ aehnlich, anteil: kw.anteil });
+  const punkte = punkteAus({ anteil: kw.anteil });
   const begruendung =
-    grund +
-    (quelle === 'modell' ? `Bedeutung ${Math.round(Math.max(0, aehnlich) * 100)} % ähnlich zur Musterlösung, ` : '') +
-    `${kw.gesamt - kw.fehlend.length} von ${kw.gesamt} Schlüsselbegriffen gefunden. Lokaler Abgleich: bitte mit der Musterlösung vergleichen und selbst entscheiden.`;
-  return { punkte, begruendung, fehlt: kw.fehlend.slice(0, 5).map((w) => `Begriff „${w}“ fehlt`), ursache: null, lokal: quelle };
+    grund + `${kw.gesamt - kw.fehlend.length} von ${kw.gesamt} Schlüsselbegriffen gefunden. Lokaler Abgleich: bitte mit der Musterlösung vergleichen und selbst entscheiden.`;
+  return { punkte, begruendung, fehlt: kw.fehlend.slice(0, 5).map((w) => `Begriff „${w}“ fehlt`), ursache: null, lokal: 'stichworte' };
+}
+
+// Bewertung mit Satz-Modell: Antwort und Musterlösung werden in Aussagen zerlegt, und jede Aussage der
+// Lösung bekommt die beste Ähnlichkeit zur Antwort (ganz oder zu einem ihrer Teile).
+async function mitModell(p, antwort, it, kw) {
+  const loesung = String(it.a);
+  const lt = teile(loesung);
+  const at = teile(antwort).filter((x) => x !== antwort);
+  const texte = [antwort, loesung, ...at, ...lt];
+  const out = await p(texte, { pooling: 'mean', normalize: true });
+  const v = out.tolist();
+  const ant = [v[0], ...v.slice(2, 2 + at.length)];
+  const lv = v.slice(2 + at.length);
+  const ganz = cosinus(v[0], v[1]);
+  const teilAehnlich = lv.map((x) => Math.max(...ant.map((y) => cosinus(x, y))));
+  // Fachbegriffe je Aussage, die in der Antwort vorkommen, zählen als Treffer (z. B. bei sehr knappen Antworten)
+  const teilStichworte = lt.map((t) => {
+    const ws = schluesselwoerter(t, 4);
+    return ws.length ? stichwortCheck(antwort, t, ws).anteil : 0;
+  });
+  const { punkte, werte, abdeckung } = modellPunkte({ ganz, teilAehnlich, teilStichworte });
+  const getroffen = werte.filter((x) => x >= 0.5).length;
+  const begruendung =
+    (lt.length > 1 ? `${getroffen} von ${lt.length} Aussagen der Musterlösung getroffen` : `Bedeutung ${Math.round(abdeckung * 100)} % getroffen`) +
+    ` (Sprachmodell, Gesamtähnlichkeit ${Math.round(Math.max(0, ganz) * 100)} %). Lokaler Abgleich: bitte mit der Musterlösung vergleichen und selbst entscheiden.`;
+  const kurz = (t) => (t.length > 90 ? t.slice(0, 87).trimEnd() + ' …' : t);
+  const fehlt = lt.length > 1 ? lt.filter((_, i) => werte[i] < 0.5).slice(0, 4).map((t) => `Fehlt noch: „${kurz(t)}“`) : [];
+  // Fehlende Fachbegriffe nur als Empfehlung, sie kosten keine Punkte
+  const tipp = kw.fehlend.length ? `Tipp: In der Prüfung lohnt es sich, Fachbegriffe wie ${kw.fehlend.slice(0, 4).map((w) => `„${w}“`).join(', ')} zu nennen.` : '';
+  return { punkte, begruendung, fehlt, tipp, ursache: null, lokal: 'modell' };
 }
 
 // ---- Stufe 2: Mini-LLM (nur PC mit WebGPU) ----

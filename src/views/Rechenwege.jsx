@@ -115,7 +115,7 @@ function FormelBox({ r, settings, mitZeichen = true }) {
     <div className="formula rw-formel">
       <code>{fz(r.formel)}</code>
       {mitZeichen && <small>{r.zeichen}</small>}
-      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Seite in der Formelsammlung: Profil → Material → Formelsammlung'}</span>
+      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Seite in der Formelsammlung: Profil → Material und Import → Formelsammlung'}</span>
     </div>
   );
 }
