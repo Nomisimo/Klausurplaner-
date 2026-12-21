@@ -3,6 +3,7 @@
 // Aufgaben, Lernstände, Sterne, Meldungen, Kalibrierung, Moodle-Links und Lexikon.
 // POST /api/lernen/sicherung auf dem Ziel ersetzt dort alle Daten (der alte Stand bleibt als Kopie auf dem Ziel).
 import { anfrage, normUrl } from './server-api.js';
+import { einstellungenMischen } from './einstellungen-mischen.js';
 
 export const FORMAT = 'pruefungsplaner-sicherung';
 // Große Sicherungen brauchen beim Hoch- und Herunterladen länger als normale Anfragen
@@ -183,7 +184,9 @@ export async function lernstandMitnehmen(get, { url, name, passwort, eigeneUrl =
   try {
     const ziel = await r('GET', '/api/lernen/fortschritt');
     const aenderungen = lernstandAenderungen(ziel, quelle);
-    const settings = ziel && ziel.settings && Object.keys(ziel.settings).length ? undefined : quelle.settings;
+    // Einstellungen zusammenführen: XP und Flamme werden zusammengerechnet, Gesetztes auf dem Ziel bleibt
+    const gemischt = einstellungenMischen(ziel && ziel.settings, quelle.settings);
+    const settings = JSON.stringify(gemischt) === JSON.stringify((ziel && ziel.settings) || {}) ? undefined : gemischt;
     for (let i = 0; i < aenderungen.length || (i === 0 && settings); i += 500) {
       await r('POST', '/api/lernen/fortschritt', { aenderungen: aenderungen.slice(i, i + 500), ...(i === 0 && settings ? { settings } : {}) });
     }
