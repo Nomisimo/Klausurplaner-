@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.9.0]
+
+- Arbeitsblätter aus Moodle direkt in der App: Unter Lernen, Moodle einmal das eigene Moodle-Konto verbinden, dann öffnen sich PDFs und Bilder mit Vorschau, Speichern und Drucken. Andere Dateien (Word, Excel …) lassen sich speichern. Jede Person sieht nur, was sie in Moodle auch sehen darf. Das Moodle-Passwort wird nicht gespeichert. Braucht Planer-Server 0.9.0.
+
 ## [0.8.7]
 
 - Profil neu geordnet, ohne langes Scrollen: Unter Statistik und Markierten Aufgaben stehen vier kurze Bereiche, jeder Punkt darin ist eine eigene Seite mit Zurück-Knopf.

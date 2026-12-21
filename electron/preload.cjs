@@ -3,7 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('ppDesktop', {
   desktop: true,
-  fetch: (url, init = {}) => ipcRenderer.invoke('server-fetch', { url, method: init.method, headers: init.headers, body: init.body }),
+  fetch: (url, init = {}) => ipcRenderer.invoke('server-fetch', { url, method: init.method, headers: init.headers, body: init.body, binaer: init.binaer }),
   version: () => ipcRenderer.invoke('app-version'),
   fetchReleases: () => ipcRenderer.invoke('fetch-releases'),
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
