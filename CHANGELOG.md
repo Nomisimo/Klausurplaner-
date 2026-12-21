@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.8.6]
+
+- Lokal prüfen mit Sprachmodell: Die Bedeutung entscheidet jetzt über die Punkte. Die Musterlösung wird in Aussagen zerlegt, und jede zählt so viel, wie die Antwort sie inhaltlich trifft. Fehlende Stichwörter ziehen nicht mehr runter, der Deckel bei 6 Punkten und die Liste „Begriff fehlt“ fallen weg. Stattdessen steht unter „Fehlt noch“ die Aussage, die nicht getroffen wurde, und fehlende Fachbegriffe kommen als Tipp. Ohne Sprachmodell bleibt der Stichwort-Abgleich wie bisher.
+
 ## [0.8.4]
 
 - Umzug von einem älteren Server ohne Update: Läuft dort ein Planer-Server vor 0.8.0, holt „Sicherung herunterladen“ eine Teil-Sicherung über die alten Schnittstellen: Konten ohne Passwörter, alle Aufgaben mit Version und Autor, Korrektur-Log, Meldungen, Moodle-Links, Lexikon und der eigene Lernstand. Es reicht, diese Web-App auf den alten Server hochzuladen.

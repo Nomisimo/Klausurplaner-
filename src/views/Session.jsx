@@ -485,6 +485,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                     ))}
                   </ul>
                 )}
+                {grade.tipp && (
+                  <p className="muted">
+                    <Lightbulb size={15} /> {grade.tipp}
+                  </p>
+                )}
                 {grade.ursache && <p className="cause">Fehlerursache: {CAUSES[grade.ursache]}</p>}
               </div>
             )}
