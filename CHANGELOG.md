@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-- Android-App: APK am Release (Capacitor, Ordner `android/`). Wie die PC-App mit Server-Adresse, Name und Passwort, startet ohne Netz und meldet neue Versionen. Braucht einmal einen Signatur-Schlüssel in den Repo-Secrets (README, Android-App).
+- Android-App: APK am Release (Capacitor, Ordner `android/`). Wie die PC-App mit Server-Adresse und Name/Passwort, dazu Anmeldung über Zitadel, wenn der Server sie anbietet; startet ohne Netz und meldet neue Versionen. Braucht einmal einen Signatur-Schlüssel in den Repo-Secrets (README, Android-App).
 
 ## [0.8.3]
 
