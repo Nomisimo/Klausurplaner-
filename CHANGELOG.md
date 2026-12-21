@@ -2,6 +2,7 @@
 
 ## [0.8.2]
 
+- Die Version steht jetzt in der Web-App: unter Profil („App-Version“) und in der HTML-Datei selbst. Am Release hängt sie zusätzlich als pruefungsplaner-0.8.2.html.
 - Rechenwege für alle Themen: 72 statt 16. Neu sind 56 Rechenwege aus LF 1 bis LF 11 und WiSo, z. B. Ohmsches Gesetz, Leistung, Reihe und Parallel, Drehstrom, Lastverteilung, Spannungsfall, Strombelastbarkeit, Schleifenimpedanz, Körperstrom, Beleuchtungsstärke, Lichtkegel, DMX, Datenrate, Speicher, Hosts, Projektion, Wellenlänge, Delay, Pegel, Kompressor, Lärmdosis, IM3, Rettungswege, Besucherzahl, Personenstunden, Ruhezeit, Fahrzeit, Umsatzsteuer, Prozent, Kalkulation, Sozialversicherung, Inflation. Jeder mit Lektion, geführten Schritten und freien Aufgaben.
 - 425 vorhandene Rechenaufgaben sind einem Rechenweg zugeordnet (vorher 83). Ohne Rechenweg bleiben nur Tabellen- und Regelfragen.
 - Fällige Rechenwege kommen in die Tagesrunde (bis zu drei), unterwegs (bis zu zwei) und in „Einfach lernen“: frei geübte, die heute noch nicht ohne Hilfe richtig waren, und sichere, die wieder dran sind.

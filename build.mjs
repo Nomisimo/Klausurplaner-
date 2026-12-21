@@ -3,6 +3,8 @@ import * as esbuild from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const watch = process.argv.includes('--watch');
+// Versionsnummer aus package.json: steht in der HTML-Datei (Kommentar und meta) und in der App.
+const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 
 async function assemble(result) {
   const js = result.outputFiles.find((f) => f.path.endsWith('.js')).text;
@@ -17,10 +19,12 @@ async function assemble(result) {
     .replace('/*FAVICON*/', await bild('favicon.png'))
     .replace('/*TOUCHICON*/', await bild('apple-touch-icon.png'))
     .replace('/*STYLES*/', () => css)
-    .replace('/*SCRIPT*/', () => safeJs);
+    .replace('/*SCRIPT*/', () => safeJs)
+    .replace('<!DOCTYPE html>', `<!DOCTYPE html>\n<!-- Prüfungsplaner ${version} -->`)
+    .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="version" content="${version}">`);
   await mkdir('dist', { recursive: true });
   await writeFile('dist/pruefungsplaner.html', html);
-  console.log(`dist/pruefungsplaner.html ${(html.length / 1024).toFixed(0)} KB`);
+  console.log(`dist/pruefungsplaner.html (${version}) ${(html.length / 1024).toFixed(0)} KB`);
 }
 
 const options = {
@@ -33,7 +37,7 @@ const options = {
   loader: { '.md': 'text' },
   write: false,
   outdir: 'dist',
-  define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"' },
+  define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"', __APP_VERSION__: JSON.stringify(version) },
   plugins: [{ name: 'assemble', setup(b) { b.onEnd((r) => r.errors.length || assemble(r)); } }],
 };
 
