@@ -1,5 +1,10 @@
-import React, { useState } from 'react';
-import { ExternalLink, Upload } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { ExternalLink, Plus, Upload, X } from 'lucide-react';
+import { FAECHER } from '../data/faecher.js';
+import { FIELDS } from '../data/curriculum.js';
+import { linkOk } from '../quellen.js';
+import { Card, useAsync, Status } from './ui.jsx';
+import { SERVER_ALT } from '../store.js';
 import { useInhalt, speichereInhalt, pruefeMoodle } from '../inhalte.js';
 
 // Moodle-Links: vom Server (für alle, Admin pflegt sie) oder, falls der Server sie nicht kennt,
@@ -29,9 +34,8 @@ export function MoodleLinks({ ctx, fach, thema, kompakt }) {
   );
 }
 
-// Datei mit Moodle-Links speichern. Admins im Server-Modus speichern für alle;
-// kennt der Server die Schnittstelle noch nicht (vor 0.5.0) oder läuft die App lokal,
-// landen die Links in den eigenen Einstellungen.
+// Datei mit Moodle-Links speichern. Admins reichen sie für alle ein (Freigabe unter Meldungen).
+// Ohne Server landen die Links in den eigenen Einstellungen.
 export async function moodleSpeichern(ctx, text) {
   let roh;
   try {
@@ -44,15 +48,11 @@ export async function moodleSpeichern(ctx, text) {
   const { store } = ctx;
   const admin = store.mode === 'server' && store.konto && store.konto.rolle === 'admin';
   if (admin) {
-    try {
-      await speichereInhalt('moodle', links);
-      if (ctx.data.settings.moodleLinks) await store.putSettings({ moodleLinks: null });
-      return `${n} Moodle-Links auf dem Server gespeichert, alle Konten sehen sie.`;
-    } catch (e) {
-      if (e.status !== 404 && e.status !== 405) throw e;
-      await store.putSettings({ moodleLinks: links });
-      return `Dein Server kennt Moodle-Links noch nicht (ältere Version als 0.5.0). Die ${n} Links sind deshalb erst einmal nur für dein Konto gespeichert. Nach dem Server-Update bitte noch einmal hochladen, dann sehen sie alle.`;
-    }
+    if (!store.freigabe) throw new Error(SERVER_ALT);
+    await speichereInhalt('moodle', links);
+    if (ctx.data.settings.moodleLinks) await store.putSettings({ moodleLinks: null });
+    await store.sync();
+    return `${n} Moodle-Links liegen in den Meldungen. Nach der Freigabe sehen sie alle Konten.`;
   }
   await store.putSettings({ moodleLinks: links });
   return `${n} Moodle-Links für dein Konto gespeichert.`;
@@ -103,5 +103,78 @@ export function MoodleUpload({ ctx, knapp }) {
       {err && <p className="error">{err}</p>}
       {msg && <p className="okmsg">{msg}</p>}
     </div>
+  );
+}
+
+const THEMEN = [...new Set(FIELDS.flatMap((f) => f.topics))].sort((a, b) => a.localeCompare(b, 'de'));
+const alsZeilen = (m) => ['faecher', 'themen'].flatMap((teil) => Object.entries((m && m[teil]) || {}).flatMap(([k, l]) => l.map((x) => ({ ziel: `${teil}:${k}`, titel: x.titel, url: x.url }))));
+function ausZeilen(zeilen) {
+  const out = { faecher: {}, themen: {} };
+  for (const z of zeilen) {
+    if (!z.url.trim()) continue;
+    const [teil, ...k] = z.ziel.split(':');
+    (out[teil][k.join(':')] ||= []).push({ titel: z.titel.trim() || z.url.trim(), url: z.url.trim() });
+  }
+  return out;
+}
+
+// Links zu ganzen Kursen, je Fach oder Thema. Gespeichert wird in den Meldungen-Pool.
+export function KursLinks({ ctx }) {
+  const m = useMoodle(ctx);
+  const start = useMemo(() => alsZeilen(m), [m]);
+  const [eigene, setEigene] = useState(null); // null: nichts geändert
+  const zeilen = eigene || start;
+  const a = useAsync();
+  const setze = (i, patch) => setEigene(zeilen.map((z, j) => (j === i ? { ...z, ...patch } : z)));
+  const themen = [...new Set([...THEMEN, ...zeilen.filter((z) => z.ziel.startsWith('themen:')).map((z) => z.ziel.slice(7))])];
+  const kaputt = zeilen.some((z) => !linkOk(z.url) || (z.titel.trim() && !z.url.trim()));
+  return (
+    <Card>
+      <h2>Links zu ganzen Kursen</h2>
+      <p className="muted">Sie stehen im Moodle-Katalog beim Fach, außerdem bei Themen, im Lexikon und auf Arbeitsblättern.</p>
+      {zeilen.map((z, i) => (
+        <div key={i} className="kurs-zeile">
+          <select value={z.ziel} aria-label={`Fach oder Thema ${i + 1}`} onChange={(e) => setze(i, { ziel: e.target.value })}>
+            <optgroup label="Fächer">
+              {FAECHER.map((f) => (
+                <option key={f.id} value={'faecher:' + f.id}>
+                  {f.name}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Themen">
+              {themen.map((t) => (
+                <option key={t} value={'themen:' + t}>
+                  {t}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          <input value={z.titel} aria-label={`Titel ${i + 1}`} placeholder="Titel" onChange={(e) => setze(i, { titel: e.target.value })} />
+          <input type="url" className={linkOk(z.url) ? '' : 'falsch'} value={z.url} aria-label={`Link ${i + 1}`} placeholder="https://…" onChange={(e) => setze(i, { url: e.target.value })} />
+          <button className="icon-btn" aria-label={`Link ${i + 1} entfernen`} onClick={() => setEigene(zeilen.filter((_, j) => j !== i))}>
+            <X size={16} />
+          </button>
+        </div>
+      ))}
+      <div className="actions">
+        <button className="small" onClick={() => setEigene([...zeilen, { ziel: 'faecher:' + FAECHER[0].id, titel: '', url: '' }])}>
+          <Plus size={15} /> Kurs-Link
+        </button>
+        <button className="primary small" disabled={!eigene || a.busy || kaputt || !zeilen.some((z) => z.url.trim())} onClick={() => a.run(() => moodleSpeichern(ctx, JSON.stringify(ausZeilen(zeilen))), (t) => t).then((r) => r && setEigene(null))}>
+          Zur Freigabe schicken
+        </button>
+        {eigene && (
+          <button className="link small" onClick={() => setEigene(null)}>
+            Verwerfen
+          </button>
+        )}
+      </div>
+      <Status a={a} />
+      <details>
+        <summary>Als Datei hochladen</summary>
+        <MoodleUpload ctx={ctx} />
+      </details>
+    </Card>
   );
 }

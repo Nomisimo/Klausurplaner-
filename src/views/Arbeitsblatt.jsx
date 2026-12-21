@@ -7,6 +7,7 @@ import { instanz } from '../dynamisch.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
 import { MoodleLinks } from './Moodle.jsx';
+import { Quellen } from './ui.jsx';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
 import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
 
@@ -292,7 +293,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                   <li key={it.id + k}>
                     <p className="pre">{fz(it.a)}</p>
                     {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(it.bildLoesung)} alt="" />}
-                    {it.quelle && <small>Quelle: {it.quelle}</small>}
+                    {it.quelle && <small>Quelle: <Quellen text={it.quelle} /></small>}
                   </li>
                 ))}
             </ol>

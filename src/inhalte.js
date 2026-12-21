@@ -21,10 +21,12 @@ export function ladeInhalt(name, neu = false) {
 }
 
 export async function speichereInhalt(name, inhalt) {
-  const r = await api('PUT', '/api/lernen/inhalte/' + name, { inhalt });
-  await ladeInhalt(name, true);
-  return r;
+  // Landet im Meldungen-Pool und gilt erst nach der Freigabe
+  return api('PUT', '/api/lernen/inhalte/' + name, { inhalt });
 }
+
+// Der Server meldet neue Fassungen (stand): alles schon Geladene neu holen
+export const inhalteNeuLaden = () => Promise.all([...cache.keys()].map((n) => ladeInhalt(n, true)));
 
 // Inhalt als React-Hook. Ohne Server (lokaler Modus) bleibt er leer.
 export function useInhalt(store, name) {
@@ -70,7 +72,7 @@ export function pruefeNachschlag(x) {
     const id = s(e && e.id, 60);
     const titel = s(e && e.titel, 120);
     if (!id || !titel) throw new Error(`Eintrag ${i + 1}: id und titel sind Pflicht.`);
-    const out = { id, titel, fach: s(e.fach, 20), stichworte: (Array.isArray(e.stichworte) ? e.stichworte : []).map((w) => s(w, 60)).filter(Boolean).slice(0, 20), text: s(e.text, 8000), quelle: s(e.quelle, 300) };
+    const out = { id, titel, fach: s(e.fach, 20), stichworte: (Array.isArray(e.stichworte) ? e.stichworte : []).map((w) => s(w, 60)).filter(Boolean).slice(0, 20), text: s(e.text, 8000), quelle: s(e.quelle, 2000) };
     if (e.tabelle && Array.isArray(e.tabelle.kopf) && Array.isArray(e.tabelle.zeilen)) {
       out.tabelle = { kopf: e.tabelle.kopf.map((k) => s(String(k), 80)), zeilen: e.tabelle.zeilen.slice(0, 50).map((z) => (Array.isArray(z) ? z : []).map((k) => s(String(k), 300))) };
     }

@@ -6,7 +6,7 @@ import { MoodleLinks } from './Moodle.jsx';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
 import { useInhalt } from '../inhalte.js';
-import { MitLinks } from './ui.jsx';
+import { MitLinks, Quellen } from './ui.jsx';
 
 // Eingebaute Einträge plus die vom Server. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
@@ -96,7 +96,7 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
       )}
       {e.quelle && (
         <p className="src">
-          Quelle: <MitLinks text={e.quelle} />
+          Quelle: <Quellen text={e.quelle} />
         </p>
       )}
       {verwandt.length > 0 && (

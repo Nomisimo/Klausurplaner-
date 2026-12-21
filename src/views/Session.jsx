@@ -6,7 +6,7 @@ import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Beschriften } from './Beschriften.jsx';
-import { MitLinks } from './ui.jsx';
+import { MitLinks, Quellen, quellenKurz } from './ui.jsx';
 import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
@@ -230,7 +230,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     const patch = { q, a };
     if (roh.type === 'mc') patch.options = [a, ...roh.options.filter((o) => o !== roh.a)];
     if (it.server && store.darfAendern(it)) {
-      // zentral korrigieren: alle bekommen die neue Fassung
+      // Admin: Die Änderung kommt in den Pool, nach der Freigabe bekommen alle die neue Fassung
       const auto = [roh.q !== q ? 'Frage geändert' : '', roh.a !== a ? `Lösung: „${roh.a}“ → „${a}“` : ''].filter(Boolean).join('; ');
       try {
         await store.korrigiere(it.id, patch, { notiz: [notiz, auto].filter(Boolean).join(' · '), zuruecksetzen });
@@ -239,7 +239,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         return;
       }
     } else if (it.server) {
-      // Meldung an Admin und Autor, bis dahin nur für mich korrigiert
+      // Meldung an die Admins, bis dahin nur für mich korrigiert
       try {
         const vorschlag = roh.q !== q || roh.a !== a ? patch : undefined;
         const werte = it.werte ? `\n(Werte dabei: ${Object.entries(it.werte).map(([k, v]) => `${k} = ${Math.round(v * 1000) / 1000}`).join(', ')})` : '';
@@ -513,7 +513,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <code>{fz(formula.f)}</code>
                   <small>{fz(formula.vars)}</small>
                   <span className="page">
-                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Material → Formelsammlung)'}
+                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Profil → Meine Einstellungen → Formelsammlung)'}
                   </span>
                 </div>
               )}
@@ -721,9 +721,9 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
     <div className="flagbox">
       <p>
         {mode === 'central'
-          ? 'Deine Korrektur gilt für alle. Bei einer inhaltlichen Korrektur fängt der Lernstand zu dieser Aufgabe bei allen wieder bei 0 an, und sie sehen einen kurzen Hinweis.'
+          ? 'Deine Korrektur kommt in den Meldungen-Pool und gilt für alle, sobald sie dort freigegeben ist.'
           : mode === 'report'
-            ? 'Was stimmt nicht? Deine Meldung geht mit deiner Korrektur als Vorschlag an den Admin und an die Person, die die Aufgabe hochgeladen hat. Für dich gilt die Korrektur sofort.'
+            ? 'Was stimmt nicht? Deine Meldung geht mit deiner Korrektur als Vorschlag an die Admins. Für dich gilt die Korrektur sofort.'
             : 'Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.'}
       </p>
       <label>
@@ -752,7 +752,7 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
           onClick={() => onSave(q.trim(), a.trim(), { notiz: notiz.trim(), zuruecksetzen: reset, melden: notiz.trim() })}
           disabled={!q.trim() || !a.trim() || (mode === 'report' ? !changed && !notiz.trim() : mode === 'central' && !changed)}
         >
-          <Check size={18} /> {mode === 'report' ? 'Melden' : 'Korrektur speichern'}
+          <Check size={18} /> {mode === 'report' ? 'Melden' : mode === 'central' ? 'Zur Freigabe schicken' : 'Korrektur speichern'}
         </button>
         <button onClick={onHide}>Für mich ausblenden</button>
         <button className="link" onClick={onCancel}>
@@ -908,14 +908,14 @@ function Herkunft({ it, srcName, page }) {
   return (
     <details className="src herkunft">
       <summary>
-        <span className="kurz">Quelle: {String(kurz).replace(/https?:\/\/\S+/g, (u) => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0])}</span>
+        <span className="kurz">Quelle: {quellenKurz(kurz)}</span>
       </summary>
       <dl>
         {zeilen.map(([k, v]) => (
           <React.Fragment key={k}>
             <dt>{k}</dt>
             <dd className={k === 'ID' ? 'aufgaben-id' : ''}>
-              <MitLinks text={v} />
+              {k === 'Quelle' ? <Quellen text={v} /> : <MitLinks text={v} />}
             </dd>
           </React.Fragment>
         ))}

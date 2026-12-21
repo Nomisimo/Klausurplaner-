@@ -19,16 +19,19 @@ const MAX_FILES = 25;
 
 // Moodle-Links laden und ein Arbeitsblatt einlesen
 export function MoodleBlaetter({ ctx }) {
+  const { store } = ctx;
   const moodle = useMoodle(ctx);
   const [eingelesen, setEingelesen] = useState(null);
   return (
     <>
       <Card>
-        <h2>Moodle und Arbeitsblätter</h2>
-        <details className="moodle-laden">
-          <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
-          <MoodleUpload ctx={ctx} knapp />
-        </details>
+        <h2>{store.mode === 'server' ? 'Arbeitsblatt einlesen' : 'Moodle und Arbeitsblätter'}</h2>
+        {store.mode !== 'server' && (
+          <details className="moodle-laden">
+            <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
+            <MoodleUpload ctx={ctx} knapp />
+          </details>
+        )}
         <div className="actions">
           <BlattEinlesen ctx={ctx} onGelesen={(zeilen, titel) => setEingelesen({ zeilen, titel })} />
         </div>

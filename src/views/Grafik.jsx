@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Diagram } from './Diagram.jsx';
-import { formulaByKey } from '../data/formulas.js';
+import { schaubildVon } from '../schaubild.js';
 
-// Schaubild der Aufgabe: eigenes oder das der Formel.
-export const schaubildVon = (it) => it.diagram || (it.formula && formulaByKey[it.formula] ? formulaByKey[it.formula].diagram : null) || null;
+export { schaubildVon };
 
 export const svgUrl = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
 

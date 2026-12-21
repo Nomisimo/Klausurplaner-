@@ -7,6 +7,8 @@ import { leseDynamik, fremdePlatzhalter, instanz, standardWerte, PLATZHALTER } f
 
 export const FORMAT = 'pruefungsplaner-aufgaben';
 export const FORMAT_VERSION = 1;
+// Mehrere Quellen mit langen Links (Moodle) brauchen Platz. Bis 0.8.7 waren es 300 Zeichen, das hat Links abgeschnitten.
+const MAX_QUELLE = 2000;
 export const TYPEN = ['auswahl', 'karte', 'offen', 'rechnung', 'szenario'];
 export const DIAGRAMME = {
   kreis: ['U', 'I', 'P', 'R'],
@@ -115,7 +117,7 @@ function einzeln(a, base, warn) {
     erkl: str(a.erklaerung),
     calc: typ === 'rechnung' || !!a.rechnen,
   };
-  if (a.quelle) it.quelle = str(a.quelle, 300);
+  if (a.quelle) it.quelle = str(a.quelle, MAX_QUELLE);
   const lex = lexikonIds(a.lexikon, warn);
   if (lex.length) it.lexikon = lex;
   if (typ === 'auswahl') {
@@ -189,7 +191,7 @@ function beschriften(a, base, frage, warn) {
     felder,
     options: [...begriffe, ...falsch.slice(0, 6)],
   };
-  if (a.quelle) it.quelle = str(a.quelle, 300);
+  if (a.quelle) it.quelle = str(a.quelle, MAX_QUELLE);
   const lex = lexikonIds(a.lexikon, warn);
   if (lex.length) it.lexikon = lex;
   if (a.variablen) warn('beschriften kann keine variablen, ohne übernommen');
@@ -275,7 +277,7 @@ export function parseImport(input) {
       const id = `x.${slug(aAutor)}.${slug(eigeneId)}`.slice(0, 80);
       if (ids.has(id)) throw new Error('id kommt doppelt vor');
       ids.add(id);
-      const base = { lf, topic: thema, src: 'import', autor: aAutor, agent: aAgent, quelle: str(a.quelle, 300) };
+      const base = { lf, topic: thema, src: 'import', autor: aAutor, agent: aAgent, quelle: str(a.quelle, MAX_QUELLE) };
       const warn = (t) => hinweise.push(`${wo}: ${t}`);
       if (str(a.typ).toLowerCase() === 'szenario') {
         const lage = str(a.ausgangslage, 8000);
