@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.8.2]
+
+- Tagesrunde wächst nicht mehr so schnell: Eine neue Aufgabe, die du richtig gelöst hast, kommt erst in zwei Tagen wieder statt nach zehn Minuten. Bisher stand sie am nächsten Tag noch einmal in der Runde, sodass die Runde schon am dritten Tag auf 40 Aufgaben kam. Falsche Antworten wiederholt die Runde weiter selbst.
+- Pfad: Unter „Tagesrunde“ steht, wie viele davon neu und wie viele Wiederholungen sind.
+
 ## [0.8.4]
 
 - Lokales Sprachmodell am Handy: Nach einem Neustart der App (iOS beendet Homescreen-Apps oft im Hintergrund) war das Modell nicht mehr im Speicher, und „Lokal prüfen“ nahm dann sofort nur die Schlüsselwörter. Jetzt lädt die App das Modell beim Start aus dem Cache, und die Bewertung wartet darauf („Sprachmodell wird gestartet …“). Klappt es nicht, steht der Grund in der Begründung.
