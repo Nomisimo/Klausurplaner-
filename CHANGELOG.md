@@ -3,10 +3,10 @@
 ## [0.8.7]
 
 - Profil neu geordnet, ohne langes Scrollen: Unter Statistik und Markierten Aufgaben stehen vier kurze Bereiche, jeder Punkt darin ist eine eigene Seite mit Zurück-Knopf.
-- Einstellungen: Lernplan (Prüfungstag, Lernzeit, neue Aufgaben), Antje und Töne, Lernmodell (Selbst einstufen, Einstufungstest), Antworten lokal prüfen, App-Version. Die Liste zeigt die wichtigsten Werte schon an.
+- Meine Einstellungen (gelten für das eigene Konto auf allen Geräten): Lernplan (Prüfungstag, Lernzeit, neue Aufgaben), Antje und Töne, Lernmodell (Selbst einstufen, Einstufungstest), Antworten lokal prüfen, App-Version. Die Liste zeigt die wichtigsten Werte schon an.
 - Material und Import: Aufgaben-Datei importieren, Welche Aufgaben nutzen, Lernzettel mit Claude, Moodle und Arbeitsblätter, Formelsammlung.
 - Konto: Name und Abmelden oben, darunter Passwort ändern, Lernstand mitnehmen, Meldungen, Aufgabenkatalog, Grafik-Katalog. Ohne Server steht hier „Mit Server verbinden“.
-- Neu für Admins: eigener Bereich Verwaltung mit Benutzer verwalten, Grundbestand, Moodle-Links, Lexikon, Web-App und Daten übertragen.
+- Neu für Admins: Server-Einstellungen, getrennt von den eigenen Einstellungen, weil alles darin für alle Konten gilt. Gruppen: Benutzer (Benutzer verwalten), Inhalte für alle (Grundbestand, Moodle-Links, Lexikon ergänzen), Server (Web-App, Daten übertragen).
 
 ## [0.8.4]
 

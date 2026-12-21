@@ -66,10 +66,11 @@ const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { da
 const BEREICHE = [
   {
     id: 'einstellungen',
-    titel: 'Einstellungen',
+    titel: 'Meine Einstellungen',
     icon: Settings,
     farbe: '#8e8e93',
     info: () => 'Lernplan, Antje und Töne, Lernmodell',
+    hinweis: (ctx) => (server(ctx) ? 'Gelten nur für dein Konto, auf allen deinen Geräten. Was für alle gilt, stellt ein Admin unter Server-Einstellungen ein.' : 'Gelten für diesen Browser auf diesem Gerät.'),
     kinder: [
       {
         id: 'lernplan',
@@ -159,18 +160,19 @@ const BEREICHE = [
   },
   {
     id: 'verwaltung',
-    titel: 'Verwaltung',
+    titel: 'Server-Einstellungen',
     icon: ShieldCheck,
     farbe: '#e5484d',
     wenn: (ctx) => server(ctx) && istAdmin(ctx.store),
-    info: () => 'Benutzer, Grundbestand, Moodle, Lexikon, Server',
+    info: () => 'Nur Admins, gilt für alle: Benutzer, Inhalte, Server',
+    hinweis: () => 'Alles hier gilt für alle Konten auf diesem Server.',
     kinder: [
-      { id: 'konten', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', info: () => 'Konten anlegen, Passwörter, Rollen', View: VerwaltungKonten, titelImInhalt: true },
-      { id: 'grundbestand', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', info: () => 'Eingebaute Aufgaben einspielen', View: VerwaltungGrundbestand, titelImInhalt: true },
-      { id: 'moodle', titel: 'Moodle-Links', icon: Link, farbe: '#f2b632', info: () => 'Für alle Konten hinterlegen', View: VerwaltungMoodle, titelImInhalt: true },
-      { id: 'lexikon', titel: 'Lexikon ergänzen', icon: BookMarked, farbe: '#59a14f', View: VerwaltungLexikon, titelImInhalt: true },
-      { id: 'webapp', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', info: () => 'Neue Version hochladen', View: VerwaltungWebApp, titelImInhalt: true },
-      { id: 'umzug', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', info: () => 'Sicherung, Umzug auf einen anderen Server', View: VerwaltungUmzug, titelImInhalt: true },
+      { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', info: () => 'Konten anlegen, Passwörter, Rollen', View: VerwaltungKonten, titelImInhalt: true },
+      { id: 'grundbestand', gruppe: 'Inhalte für alle', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', info: () => 'Eingebaute Aufgaben einspielen', View: VerwaltungGrundbestand, titelImInhalt: true },
+      { id: 'moodle', gruppe: 'Inhalte für alle', titel: 'Moodle-Links', icon: Link, farbe: '#f2b632', info: () => 'Für alle Konten hinterlegen', View: VerwaltungMoodle, titelImInhalt: true },
+      { id: 'lexikon', gruppe: 'Inhalte für alle', titel: 'Lexikon ergänzen', icon: BookMarked, farbe: '#59a14f', info: () => 'Eigene Einträge für alle Konten', View: VerwaltungLexikon, titelImInhalt: true },
+      { id: 'webapp', gruppe: 'Server', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', info: () => 'Neue Version hochladen', View: VerwaltungWebApp, titelImInhalt: true },
+      { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', info: () => 'Sicherung, Umzug auf einen anderen Server', View: VerwaltungUmzug, titelImInhalt: true },
     ],
   },
 ];
@@ -239,7 +241,13 @@ function Unterseite({ ctx, seite }) {
         <Zurueck ctx={ctx} ziel="profil" titel="Profil" />
         <h1 className="page">{b.titel}</h1>
         {b.Kopf && <b.Kopf ctx={ctx} />}
-        {zeilen.length > 0 && <Liste ctx={ctx} zeilen={zeilen} />}
+        {b.hinweis && <p className="muted">{b.hinweis(ctx)}</p>}
+        {[...new Set(zeilen.map((z) => z.gruppe || ''))].map((g) => (
+          <React.Fragment key={g}>
+            {g && <h2 className="liste-gruppe">{g}</h2>}
+            <Liste ctx={ctx} zeilen={zeilen.filter((z) => (z.gruppe || '') === g)} />
+          </React.Fragment>
+        ))}
       </div>
     );
   }
