@@ -55,7 +55,7 @@ export const EXPLAIN = {
   b045: 'Ein VLAN ist ein virtuelles, getrenntes Netz auf demselben Switch. So stört der Datenverkehr von Video nicht das Dante-Audio, obwohl alles über dieselben Kabel läuft.',
   b046: 'D8 ist der Standard-Kettenzug: nach dem Hochziehen kommt ein Sicherungsseil dazu. D8+ hat doppelte Bremse und darf ohne Seil hängen bleiben. C1 ist für Bühnenbewegungen während der Show gedacht.',
   b047: 'Kraft mal Hebelarm ist auf beiden Seiten gleich. Beispiel Wippe: ein Kind (30 kg) 2 m vom Drehpunkt hält einen Erwachsenen (60 kg) bei 1 m.',
-  b048: 'Rechenweg: Die Last „gehört“ mehr zum nahen Auflager. F_A = Last · Abstand zum anderen Auflager / Länge = 200 · 6 / 8 = 150 kg. Kontrolle: A + B = 200 kg.',
+  b048: 'Rechenweg: Die Last „gehört“ mehr zum nahen Auflager. F_A = Last · Abstand / Länge = 200 · 6 / 8 = 150 kg. Der Abstand zählt zum anderen Auflager. Kontrolle: A + B = 200 kg.',
   b049: 'Jeder tragende Strang trägt einen Teil der Last. Man zieht mit weniger Kraft, aber auf längerem Weg: für 1 m Hub 4 m Seil ziehen.',
   b050: 'Der Zug muss immer im Gleichgewicht bleiben. Würde man zuerst Gegengewicht aufladen, rast die leere Stange nach oben. Merkhilfe: „Last zuerst dran, Last zuletzt ab“.',
   b051: 'Die Stränge ziehen auch zur Seite, diese Kräfte heben sich auf, tragen aber nicht. Je flacher, desto mehr Seitenkraft. Faustregel: Öffnungswinkel unter 90° halten.',

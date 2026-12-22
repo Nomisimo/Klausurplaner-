@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Shuffle } from 'lucide-react';
-import { fz } from '../formelzeichen.js';
+import { fx, groesse } from './Formel.jsx';
 import { ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { istDynamisch, standardWerte, instanz, ziehe, rechneNeu } from '../dynamisch.js';
@@ -43,7 +43,7 @@ export function Vorschau({ it: vorlage }) {
       {it.kontext && (
         <div className="kontext">
           <b>Ausgangslage</b>
-          <p className="pre">{fz(it.kontext)}</p>
+          <p className="pre">{fx(it.kontext)}</p>
         </div>
       )}
       <h1 className="q">{it.q || '…'}</h1>
@@ -53,7 +53,7 @@ export function Vorschau({ it: vorlage }) {
         <div className="mc">
           {(it.options || []).map((o, i) => (
             <button key={i} disabled className={o === it.a ? 'right' : 'dim'}>
-              <span className="key">{i + 1}</span> {fz(o)}
+              <span className="key">{i + 1}</span> <span>{fx(o)}</span>
             </button>
           ))}
         </div>
@@ -61,7 +61,7 @@ export function Vorschau({ it: vorlage }) {
       {erg && (
         <div className="ergebnis">
           <label>
-            Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
+            Dein Ergebnis{erg.groesse && <> für {groesse(erg.groesse)}</>}
             {erg.einheit ? ` in ${erg.einheit}` : ''}
           </label>
           <p className="muted">
@@ -73,7 +73,7 @@ export function Vorschau({ it: vorlage }) {
         <b>{it.type === 'open' ? 'Musterlösung' : 'Lösung'}</b>
         <p className="pre">{it.a || '…'}</p>
         {it.bildLoesung && <Grafik it={it} loesung />}
-        {it.erkl && <p className="pre muted">{fz(it.erkl)}</p>}
+        {it.erkl && <p className="pre muted">{fx(it.erkl)}</p>}
         {it.quelle && (
           <p className="src">
             Quelle: <Quellen text={it.quelle} />

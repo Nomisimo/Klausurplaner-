@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Inbox } from 'lucide-react';
-import { fz } from '../formelzeichen.js';
+import { fx } from './Formel.jsx';
 import { leseQuellen } from '../quellen.js';
 
 export function Bar({ value, tone }) {
@@ -29,7 +29,7 @@ export function MitLinks({ text }) {
         {t.replace(/^https?:\/\/(www\.)?/, '').replace(/[.,;:)]+$/, '')}
       </a>
     ) : (
-      fz(t)
+      fx(t)
     ),
   );
 }

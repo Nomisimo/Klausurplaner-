@@ -8,6 +8,7 @@ import { newId } from '../store.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { FORMULAS } from '../data/formulas.js';
 import { mitStandard } from '../dynamisch.js';
+import { fx } from './Formel.jsx';
 
 export function Fields({ ctx }) {
   const [open, setOpen] = useState(null);
@@ -186,7 +187,7 @@ function Lesson({ ctx, lesson, onBack }) {
       <Card>
         <ul className="points">
           {(lesson.points || []).map((p, i) => (
-            <li key={i}>{p}</li>
+            <li key={i}>{fx(p)}</li>
           ))}
         </ul>
         {lesson.sources && lesson.sources.length > 0 && <p className="src">Quellen: {lesson.sources.join(', ')}</p>}
@@ -218,8 +219,8 @@ function Lesson({ ctx, lesson, onBack }) {
         <ul className="list">
           {cards.map((c) => (
             <li key={c.id} className="qa">
-              <b>{mitStandard(c).q}</b>
-              <span className="muted">{c.a}</span>
+              <b>{fx(mitStandard(c).q)}</b>
+              <span className="muted">{fx(mitStandard(c).a)}</span>
               <small>{Math.round(recall(data.state[c.id]) * 100)} % abrufbar</small>
             </li>
           ))}

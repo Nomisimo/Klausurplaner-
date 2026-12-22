@@ -1,4 +1,4 @@
-import { fz } from '../formelzeichen.js';
+import { fx } from './Formel.jsx';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck, SlidersHorizontal, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
@@ -6,6 +6,7 @@ import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
+import { standbild } from '../standbild.js';
 import { MoodleLinks } from './Moodle.jsx';
 import { Quellen } from './ui.jsx';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
@@ -61,16 +62,20 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
   async function pdfSpeichern() {
     setPdfBusy(true);
     setMsg('');
+    let setzer;
     try {
       const { erzeugePdf } = await import('../pdfblatt.js');
+      const { formelSetzer } = await import('../formelbild.js');
+      setzer = formelSetzer();
       const blatt = blattDaten({ titel: blattTitel, liste, optionen });
       const bilder = await grafikenAlsPng(artikel.current, liste);
-      const bytes = await erzeugePdf(blatt, { bilder, loesungen: loes });
+      const bytes = await erzeugePdf(blatt, { bilder, loesungen: loes, setzer });
       laden(bytes, `Arbeitsblatt ${blattTitel}.pdf`.replace(/[\\/:*?"<>|]/g, '-'));
       setMsg('PDF gespeichert. Ausfüllen, speichern und hier mit „Ausgefülltes PDF einlesen“ zurückholen.');
     } catch (e) {
       setMsg('PDF ging nicht: ' + (e.message || e));
     } finally {
+      if (setzer) setzer.ende();
       setPdfBusy(false);
     }
   }
@@ -210,12 +215,12 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                     <div className="ab-kopf">
                       {fieldById[it.lf] ? fieldLabel(fieldById[it.lf]) : it.lf} · {it.topic}
                     </div>
-                    {it.kontext && <p className="pre ab-kontext">{fz(it.kontext)}</p>}
-                    <p className="ab-frage pre">{fz(it.q)}</p>
+                    {it.kontext && <p className="pre ab-kontext">{fx(it.kontext)}</p>}
+                    <p className="ab-frage pre">{fx(it.q)}</p>
                     {it.type === 'beschriften' ? (
                       <div className="ab-beschriften">
                         <div className="b-bild ab-grafik">
-                          <img src={svgUrl(it.bild)} alt="" />
+                          <img src={svgUrl(standbild(it.bild))} alt="" />
                           {it.felder.map((f, k) => (
                             <span key={k} className="b-feld" style={{ left: f.x + '%', top: f.y + '%' }}>
                               <b>{k + 1}</b>
@@ -243,7 +248,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                       </div>
                     ) : (
                       <div className="ab-grafik">
-                        <Grafik it={it} />
+                        <Grafik it={it} still />
                       </div>
                     )}
                     {it.type === 'mc' &&
@@ -252,14 +257,14 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                           {optionen[it.id].map((o) => (
                             <label key={o} className="check">
                               <input type="radio" name={'ab' + i} checked={antworten[i] === o} onChange={() => setze(i, o)} />
-                              <span>{fz(o)}</span>
+                              <span>{fx(o)}</span>
                             </label>
                           ))}
                         </div>
                       ) : (
                         <ul className="ab-optionen">
                           {optionen[it.id].map((o) => (
-                            <li key={o}>☐ {fz(o)}</li>
+                            <li key={o}>☐ {fx(o)}</li>
                           ))}
                         </ul>
                       ))}
@@ -291,8 +296,9 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                 .flatMap((s) => s.items)
                 .map((it, k) => (
                   <li key={it.id + k}>
-                    <p className="pre">{fz(it.a)}</p>
-                    {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(it.bildLoesung)} alt="" />}
+                    <h3>Aufgabe {k + 1}</h3>
+                    <p className="pre">{fx(it.a, { schritte: true })}</p>
+                    {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(standbild(it.bildLoesung))} alt="" />}
                     {it.quelle && <small>Quelle: <Quellen text={it.quelle} /></small>}
                   </li>
                 ))}
@@ -362,14 +368,14 @@ export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
       <ol className="ab-auswertung-liste">
         {zeilen.map((z, i) => (
           <li key={i} className={'ae-' + (wahl[i] || 'offen')}>
-            <p className="ab-frage">{fz(z.it.q)}</p>
+            <p className="ab-frage">{fx(z.it.q)}</p>
             {z.ant !== undefined && z.ant !== '' && (
               <p>
                 <small>Deine Antwort:</small> {Array.isArray(z.ant) ? z.ant.map((x, k) => `${k + 1}: ${x || '–'}`).join(', ') : z.ant}
               </p>
             )}
             <p className="pre">
-              <small>Lösung:</small> {fz(z.loesung || z.it.a)}
+              <small>Lösung:</small> {fx(z.loesung || z.it.a, { schritte: true })}
             </p>
             {z.hinweis && <p className="muted">{z.hinweis}</p>}
             {z.abgleich && z.abgleich.fehlend.length > 0 && <p className="muted">Schnell-Abgleich: es fehlt vielleicht {z.abgleich.fehlend.slice(0, 4).join(', ')}.</p>}
@@ -537,10 +543,10 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
         {it.kontext && (
           <div className="kontext">
             <b>Ausgangslage</b>
-            <p className="pre">{fz(it.kontext)}</p>
+            <p className="pre">{fx(it.kontext)}</p>
           </div>
         )}
-        <h1 className="q pre">{fz(it.q)}</h1>
+        <h1 className="q pre">{fx(it.q)}</h1>
         {it.type === 'beschriften' ? (
           <div className="beschriften">
             <div className="b-bild">
@@ -572,7 +578,7 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
           <div className="mc" role="radiogroup">
             {optionen[it.id].map((o, k) => (
               <button key={o} role="radio" aria-checked={ant === o} className={ant === o ? 'gewaehlt' : ''} onClick={() => setze(i, ant === o ? undefined : o)}>
-                <span className="key">{k + 1}</span> {fz(o)}
+                <span className="key">{k + 1}</span> <span>{fx(o)}</span>
               </button>
             ))}
           </div>

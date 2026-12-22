@@ -1,5 +1,15 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Formeln sind jetzt überall richtig gesetzt: echte Brüche, tiefgestellte Indizes (R₁, I_Z, R_ges), Wurzeln und Potenzen. Das gilt für Fragen, Antworten, Erklärungen, Auswahlfragen, Rechenwege, Formelsammlung, Lexikon und Arbeitsblätter, auch offline.
+- Auch das ausfüllbare PDF der Arbeitsblätter zeigt echte Brüche, Indizes, Wurzeln und Zeichen wie Ω. Ausfüllen und Einlesen funktionieren wie bisher, auch mit älteren PDFs.
+- Arbeitsblatt-Lösungen (PDF und Druck): „Aufgabe 1“ als Überschrift auf einer Linie, darunter der Rechenweg.
+- Animierte Grafiken stehen auf Arbeitsblättern still, die wandernden Punkte werden nicht mehr mitgedruckt.
+- Formelkarte: jede Formel in eigener Zeile mit Bezeichnung („Zwei Widerstände“), darunter die Bedeutung aller Formelzeichen.
+- Lösungen mit mehreren Schritten stehen Zeile für Zeile untereinander.
+- „ / “ zwischen Wörtern („Spot / Flood“) wird nicht mehr als Geteilt-Zeichen angezeigt.
+
 ## [0.10.0]
 
 - Arbeitsblätter aus Moodle direkt in der App: Unter Lernen, Moodle einmal das eigene Moodle-Konto verbinden, dann öffnen sich PDFs und Bilder mit Vorschau, Speichern und Drucken. Andere Dateien (Word, Excel …) lassen sich speichern. Jede Person sieht nur, was sie in Moodle auch sehen darf. Das Moodle-Passwort wird nicht gespeichert. Braucht Planer-Server 0.10.0.
