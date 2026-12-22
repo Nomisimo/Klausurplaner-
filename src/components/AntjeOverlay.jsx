@@ -53,7 +53,7 @@ export function wochenTage(g, heute = new Date()) {
       const diff = Math.round((new Date(y, m - 1, t) - d) / 86400000);
       drin = diff >= 0 && diff < serie;
     }
-    tage.push({ k, kurz: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i], drin, heute: k === localDay(heute), zukunft: d > heute });
+    tage.push({ schutz: !!(g.geschuetzt || {})[k], k, kurz: ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'][i], drin, heute: k === localDay(heute), zukunft: d > heute });
   }
   return tage;
 }
@@ -65,7 +65,7 @@ export function WochenStreifen({ ctx, g: g0 }) {
       {wochenTage(g).map((t, i) => (
         <li key={t.k} className={(t.drin ? 'drin' : '') + (t.heute ? ' heute' : '') + (t.zukunft ? ' zukunft' : '')} style={{ '--v': i * 70 + 'ms' }}>
           <small>{t.kurz}</small>
-          <span>{t.drin ? '🔥' : ''}</span>
+          <span>{t.drin ? (t.schutz ? '🧊' : '🔥') : ''}</span>
         </li>
       ))}
     </ol>

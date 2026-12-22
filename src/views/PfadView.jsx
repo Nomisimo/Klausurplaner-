@@ -9,7 +9,7 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { TruheBild } from '../components/TruheBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
-import { truheOeffnen, geoeffnet, truhenInhalt, belohnungText } from '../truhen.js';
+import { truheOeffnen, geoeffnet, oeffnen, bereiteTruhen, bisSerientruhe, einloesen, vorratVon, outfitMotiv, TRUHEN } from '../truhen.js';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
@@ -31,7 +31,7 @@ function Pfad({ ctx }) {
   const abschnitte = useMemo(() => pfadAbschnitte(items, data, { weg, progress: g.pathProgress }), [items, weg, ctx.store.version]);
   const naechster = naechsterKnoten(abschnitte);
   const [wahl, setWahl] = useState(null);
-  const [truhe, setTruhe] = useState(null); // { label, eintrag, neu }
+  const [truhe, setTruhe] = useState(null); // { titel, eintrag, neu }
   const plan = planeRunde(items, data, { examDay, max: Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2)), noCalc: !!data.settings.onTheGo });
   const heute = data.days[localDay()] || {};
   const ziel = Math.max(1, (heute.n || 0) + plan.round.length);
@@ -60,18 +60,26 @@ function Pfad({ ctx }) {
       const auf = alt ? null : truheOeffnen(k, ctx.store.data.settings, ctx.store.data.days);
       setWahl(null);
       if (auf) ctx.store.putSettings(auf.patch);
-      if (alt || auf) setTruhe({ label, eintrag: alt || auf.eintrag, neu: !alt });
+      if (alt || auf) setTruhe({ titel: `Truhe ${label}`, eintrag: alt || auf.eintrag, neu: !alt });
       return;
     }
     const titel = k.art === 'boss' ? `Boss-Level ${k.lf.toUpperCase()}` : k.art === 'praxis' ? `Praxis-Check ${k.lf.toUpperCase()}` : k.titel;
     ctx.startSession(titel, knotenRunde(k, data), undefined, { knoten: k.id, art: k.art });
   }
 
+  const outfit = outfitMotiv(data.settings);
+  function bereiteOeffnen(t) {
+    const auf = oeffnen(t, ctx.store.data.settings, ctx.store.data.days);
+    if (!auf) return;
+    ctx.store.putSettings(auf.patch);
+    setTruhe({ titel: t.tage ? `Truhe für ${t.tage} Tage Serie` : 'Tagestruhe', eintrag: auf.eintrag, neu: true });
+  }
+
   return (
     <div className="stack-v pfad-seite">
       <KorrekturHinweis ctx={ctx} />
       <div className="antje-kopf-karte">
-        <AntjeFigur className="antje-kopf-bild" pose={heute.n ? 'richtig' : 'pause'} sprechen={1600} />
+        <AntjeFigur className="antje-kopf-bild" id={outfit} pose={heute.n ? 'richtig' : 'pause'} sprechen={1600} />
         <div className="antje-kopf-text">
           <p className="antje-blase gross">{gruss}</p>
           <div className="tagesziel-balken" title="Tagesziel für die Serie">
@@ -104,6 +112,7 @@ function Pfad({ ctx }) {
         </div>
       </div>
       <SerieKarte ctx={ctx} />
+      <TruhenLeiste ctx={ctx} g={g} serie={serie} onOeffnen={bereiteOeffnen} />
       <EinstufungErinnerung ctx={ctx} />
 
       <div className="pfad">
@@ -150,7 +159,7 @@ function Pfad({ ctx }) {
                         )}
                       </button>
                       <span className="knoten-titel">{k.titel}</span>
-                      {hier && <AntjeFigur className={'antje-am-knoten' + (VERSATZ[i % VERSATZ.length] > 0 ? ' links' : '')} pose="neutral" abwechseln={false} />}
+                      {hier && <AntjeFigur className={'antje-am-knoten' + (VERSATZ[i % VERSATZ.length] > 0 ? ' links' : '')} id={outfit} pose="neutral" abwechseln={false} />}
                     </li>
                   );
                 })}
@@ -167,6 +176,39 @@ function Pfad({ ctx }) {
 
       {wahl && <KnotenBlatt k={wahl} davor={abschnitte.find((a) => a.lf === wahl.lf).knoten} onStart={() => starten(wahl)} onClose={() => setWahl(null)} />}
       {truhe && <TruheDialog {...truhe} settings={data.settings} onClose={() => setTruhe(null)} />}
+    </div>
+  );
+}
+
+// Tages- und Serientruhe: bereit zum Öffnen oder wie weit es noch ist. Dazu Serienschutz und doppelte Punkte.
+function TruhenLeiste({ ctx, g, serie, onOeffnen }) {
+  const { settings, days } = ctx.data;
+  const bereit = bereiteTruhen(settings, days);
+  const xp = heuteXp(g);
+  const heuteAuf = (settings.truhen || {})[`d:${localDay()}`];
+  const gestern = localDay(new Date(Date.now() - 86400000));
+  const doppel = vorratVon(settings, 'doppel');
+  const plaetze = [
+    { groesse: 'klein', t: bereit.find((x) => x.groesse === 'klein'), n: bereit.filter((x) => x.groesse === 'klein').length, sonst: heuteAuf ? 'Morgen gibt es die nächste' : `Noch ${Math.max(0, TAGES_XP - xp)} XP` },
+    { groesse: 'mittel', t: bereit.find((x) => x.groesse === 'mittel'), n: 1, sonst: `Noch ${bisSerientruhe(serie)} ${bisSerientruhe(serie) === 1 ? 'Tag' : 'Tage'} Serie` },
+  ];
+  return (
+    <div className="truhen-leiste">
+      {(g.geschuetzt || {})[gestern] && <p className="truhen-hinweis">🧊 Dein Serienschutz hat gestern deine Serie gerettet.</p>}
+      {plaetze.map((p) => (
+        <button key={p.groesse} className={p.t ? 'bereit' : ''} disabled={!p.t} onClick={() => onOeffnen(p.t)}>
+          <TruheBild zustand={p.t ? 'bereit' : p.groesse === 'klein' && heuteAuf ? 'offen' : 'zu'} />
+          <span>
+            <b>{TRUHEN[p.groesse].name}</b>
+            <small>{p.t ? (p.n > 1 ? `${p.n} zum Öffnen bereit` : 'Tippen zum Öffnen') : p.sonst}</small>
+          </span>
+        </button>
+      ))}
+      {(doppel > 0 || settings.doppelAktiv) && (
+        <button className={'truhen-doppel' + (settings.doppelAktiv ? ' an' : '')} disabled={!!settings.doppelAktiv} onClick={() => ctx.store.putSettings({ ...einloesen(ctx.store.data.settings, 'doppel'), doppelAktiv: true })}>
+          ✨ {settings.doppelAktiv ? 'Nächste Runde zählt doppelt' : `Doppelte Punkte für die nächste Runde (${doppel})`}
+        </button>
+      )}
     </div>
   );
 }
@@ -197,7 +239,7 @@ function KnotenBlatt({ k, davor, onStart, onClose }) {
             ))}
           </ul>
         )}
-        {k.art === 'truhe' && <p className="muted klein">Drin: {truhenInhalt().map((b) => belohnungText(b).titel).join(', ')}</p>}
+        {k.art === 'truhe' && <p className="muted klein">Drin: {TRUHEN.gross.drin}</p>}
         {k.zustand === 'gesperrt' && <p className="muted">Noch nicht dran. Wenn du das schon kannst, spring einfach rein.</p>}
         {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg">Geschafft. Der Ring ist voll. Wiederholen schadet nie.</p>}
         {k.auffrischen && <p className="muted">Geschafft, aber schon eine Weile her. Eine kurze Runde frischt es auf, bevor es verblasst.</p>}

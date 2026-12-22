@@ -2,11 +2,11 @@ import React, { useMemo, useState } from 'react';
 import { lernweg } from '../auswahl.js';
 import { pfadAbschnitte } from '../pfad.js';
 import { spielstand } from '../gamification.js';
-import { alleTruhen, belohnungText } from '../truhen.js';
+import { alleTruhen, belohnungText, TRUHEN } from '../truhen.js';
 import { TruheBild } from '../components/TruheBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
 
-// Sammlung im Profil: je Lernfeld eine Truhe. Geöffnet wird im Lernpfad, hier sieht man nach, was drin war.
+// Teil des Sammelhefts: je Lernfeld eine Truhe. Geöffnet wird im Lernpfad, hier sieht man nach, was drin war.
 export function Truhen({ ctx }) {
   const { data, items } = ctx;
   const [wahl, setWahl] = useState(null);
@@ -18,7 +18,7 @@ export function Truhen({ ctx }) {
   return (
     <>
       <p className="muted">
-        {auf} von {truhen.length} geöffnet. In jedem Lernfeld wartet eine Truhe, sie geht auf, wenn alle Knoten davor geschafft sind.
+        {auf} von {truhen.length} geöffnet. In jedem Lernfeld wartet eine große Truhe: {TRUHEN.gross.drin}.
       </p>
       <ul className="truhen-raster">
         {truhen.map((t) => {
@@ -38,7 +38,7 @@ export function Truhen({ ctx }) {
           );
         })}
       </ul>
-      {wahl && <TruheDialog label={wahl.label} eintrag={wahl.eintrag} settings={data.settings} onClose={() => setWahl(null)} />}
+      {wahl && <TruheDialog titel={`Truhe ${wahl.label}`} eintrag={wahl.eintrag} settings={data.settings} onClose={() => setWahl(null)} />}
     </>
   );
 }

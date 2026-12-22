@@ -2,8 +2,13 @@
 
 ## [Unveröffentlicht]
 
-- Lernpfad: Die Meilenstein-Truhen sind jetzt richtige Schatztruhen. Antippen, sie wackelt, springt auf und zeigt die Belohnung. Ist sie noch zu, steht da, was fehlt.
-- Profil: Neue Seite „Truhen“ mit allen Truhen, ihrem Inhalt und dem Datum.
+- Truhen (Antje-Modus): eine kleine für jedes geschaffte Tagesziel, eine mittlere alle 7 Tage Serie und eine große je Lernfeld im Pfad. Antippen, sie wackelt, springt auf und zeigt die Belohnung.
+- XP gibt es immer. In der kleinen Truhe liegt etwa jedes zweite Mal noch etwas dazu, spätestens nach drei leeren. In der mittleren sind es zwei Sachen, in der großen drei, darunter eine Holo-Karte.
+- Drin sein können Sammelkarten, Outfits für Antje, Joker, doppelte Punkte für eine Runde und Serienschutz.
+- Sammelkarten mit Merkhilfen aus Foren und Fachseiten, jede mit Quelle. Seltene sind Holo-Karten. Karten lassen sich mit dem Finger oder durch Neigen des Handys kippen, die Spiegelung wandert mit.
+- Joker streichen bei Auswahlfragen zwei falsche Antworten. Richtig mit Joker zählt nicht als gekonnt, die Aufgabe kommt ohne Hilfe wieder. Im Boss-Level gibt es keinen Joker.
+- Serienschutz springt von selbst ein, wenn du einen Tag verpasst.
+- Profil: Neue Seite „Sammelheft“ mit Karten, Outfits zum Anziehen, Vorrat und allen großen Truhen.
 - Behoben: Beim Öffnen einer Truhe stand „+25 XP“, gutgeschrieben wurden aber 50. Der Lernstand und die Einschätzung deines Könnens ändern sich durch Truhen nicht.
 
 ## [0.11.0]

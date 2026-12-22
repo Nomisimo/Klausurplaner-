@@ -16,6 +16,7 @@ import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet,
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
+import { einloesen, vorratVon, jokerStreichen } from '../truhen.js';
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
 import { AntjeOverlay, Hochzaehlen } from '../components/AntjeOverlay.jsx';
@@ -58,6 +59,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const [loading, setLoading] = useState(false);
   const [wartetModell, setWartetModell] = useState(false); // Bewertung wartet aufs lokale Sprachmodell
   const [stopped, setStopped] = useState(false);
+  const [gestrichen, setGestrichen] = useState(null); // vom Joker gestrichene Antworten
+  const doppelt = useRef(null); // zählt diese Runde doppelt? Entscheidet sich bei der ersten Antwort
 
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
@@ -122,12 +125,23 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     setFormelHilfe(false);
     setMore('');
     setBeschr(null);
+    setGestrichen(null);
   }
 
   // Antwortmöglichkeiten einmal je Aufgabe mischen.
   const options = useMemo(() => (it && it.type === 'mc' ? [...it.options].sort(() => Math.random() - 0.5) : []), [it]);
 
+  // Joker: zwei falsche Antworten weg. Nicht im Boss-Level, das ist die Mini-Prüfung.
+  const joker = antjeAn(ctx) && it && it.type === 'mc' && it.options.length > 2 && !(pfad && pfad.art === 'boss') ? vorratVon(data.settings, 'joker') : 0;
+  function jokerSetzen() {
+    const patch = einloesen(store.data.settings, 'joker');
+    if (!patch) return;
+    store.putSettings(patch);
+    setGestrichen(jokerStreichen(options, it.a));
+  }
+
   function pick(o) {
+    if (gestrichen && gestrichen.includes(o)) return;
     setPicked(o);
     setPhase('shown');
   }
@@ -163,17 +177,26 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   function rate(r) {
     const isNew = !st || !st.fsrs;
-    const extra = { ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
-    store.put('state', sid, review(st, r, examDay, extra));
+    if (doppelt.current === null) {
+      doppelt.current = !!store.data.settings.doppelAktiv;
+      if (doppelt.current) store.putSettings({ doppelAktiv: false });
+    }
+    // Mit Joker richtig: zählt nicht als gekonnt. Lernstand und Lernmodell bleiben, die Aufgabe kommt wie geplant wieder.
+    const mitHilfe = !!gestrichen && picked === it.a;
+    if (mitHilfe) r = Rating.Hard;
+    const extra = mitHilfe ? null : { ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
+    if (!mitHilfe) store.put('state', sid, review(st, r, examDay, extra));
     const k = localDay();
     const d = data.days[k] || {};
-    store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) });
+    store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew && !mitHilfe ? 1 : 0) });
     setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
     // Spielstand zählt immer mit, angezeigt wird er nur im Antje-Modus
     const sp = antwort(spielstand(store.data.settings, store.data.days), { rating: r, punkte: grade ? grade.punkte : undefined });
-    store.putSettings({ gamification: sp.g });
+    // Doppelte Punkte zählen fürs Level, nicht fürs Tagesziel
+    const bonus = doppelt.current ? sp.xp : 0;
+    store.putSettings({ gamification: bonus ? { ...sp.g, xp: sp.g.xp + bonus } : sp.g });
     if ([3, 5, 10, 15, 20, 25].includes(sp.combo)) klang('combo', store.data.settings);
-    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
+    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp + bonus, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, xp: sp.xp + bonus, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
     // Falsch: im Antje-Modus kommt die Aufgabe wieder, bis sie sitzt (höchstens dreimal), sonst einmal
     const schon = requeued.current.get(it.id) || 0;
     const nochmal = antjeAn(ctx) ? sp.wertung === 'falsch' && schon < MAX_WIEDERHOLUNG : r === Rating.Again && !schon;
@@ -412,14 +435,20 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             {options.map((o, i) => (
               <button
                 key={o}
-                disabled={phase !== 'ask'}
-                className={phase === 'ask' ? '' : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
+                disabled={phase !== 'ask' || !!(gestrichen && gestrichen.includes(o))}
+                className={phase === 'ask' ? (gestrichen && gestrichen.includes(o) ? 'gestrichen' : '') : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
                 onClick={() => pick(o)}
               >
                 <span className="key">{i + 1}</span> <span>{fx(o)}</span>
               </button>
             ))}
           </div>
+        )}
+
+        {it.type === 'mc' && phase === 'ask' && (gestrichen || joker > 0) && (
+          <button className="joker-knopf" disabled={!!gestrichen} onClick={jokerSetzen}>
+            🃏 {gestrichen ? 'Joker gesetzt, zählt nicht als gekonnt' : `Joker (${joker})`}
+          </button>
         )}
 
         {it.type === 'open' && (
@@ -582,9 +611,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <div className="rate rate1">
               <button className="primary big" id="weiter" autoFocus onClick={() => rate(auto(urteil))}>
                 <b>Weiter</b>
-                <small>kommt wieder {fmtInterval(iv[auto(urteil)])}</small>
+                <small>{gestrichen && urteil === 'richtig' ? 'mit Joker, kommt bald ohne wieder' : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
-              {urteil === 'richtig' && (
+              {urteil === 'richtig' && !gestrichen && (
                 <button className="link" id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">
                   Nur geraten
                 </button>

@@ -3,6 +3,7 @@ import { Route, CalendarCheck, Dumbbell, ClipboardList, UserRound, Layers } from
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
 import { activeItems } from './srs.js';
+import { schutzAnwenden } from './truhen.js';
 import { Today } from './views/Today.jsx';
 import { Themen } from './views/Themen.jsx';
 import { Nachschlagen } from './views/Nachschlagen.jsx';
@@ -75,6 +76,13 @@ export function App({ store }) {
   useEffect(() => {
     if (lokaleKi) import('./local-ai.js').then((m) => m.ladeSatzModell()).catch(() => {});
   }, [lokaleKi]);
+
+  // Serienschutz einlösen, sobald der Lernstand da ist und Tage fehlen (nur im Antje-Modus, dort gibt es Truhen)
+  useEffect(() => {
+    if (!data.settings.antje || !['server', 'db', 'local'].includes(store.mode) || (store.mode === 'db' && !store.loaded.has('settings'))) return;
+    const patch = schutzAnwenden(data.settings);
+    if (patch) store.putSettings(patch);
+  }, [store.version]);
 
   useEffect(() => {
     const on = () => {

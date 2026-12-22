@@ -538,6 +538,59 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .belohnungen small { color: var(--mute); }
 .belohnung-symbol { font-size: 26px; line-height: 1; }
 .truhe-buehne.neu + .truhe-inhalt .belohnungen li { animation: belohnung-hoch 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v) both; }
+.truhe-buehne.auf + .truhe-inhalt { min-height: 0; }
+.belohnung-symbol { width: 40px; flex: none; text-align: center; }
+.belohnung-symbol .antje-figur, .belohnung-symbol img { display: block; width: 40px; height: 40px; object-fit: contain; }
+
+/* Tages- und Serientruhe über dem Pfad */
+.truhen-leiste { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.truhen-leiste > button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); opacity: 1; }
+.truhen-leiste > button .truhe-bild { width: 50px; flex: none; }
+.truhen-leiste > button span { display: grid; line-height: 1.25; }
+.truhen-leiste > button small { color: var(--mute); }
+.truhen-leiste > button.bereit { border-color: #f2b632; box-shadow: 0 0 0 1px #f2b63266; }
+.truhen-leiste > button.bereit .truhe-bild { animation: truhe-wackeln 1.4s ease-in-out infinite; }
+.truhen-leiste > .truhen-doppel, .truhen-hinweis { grid-column: 1 / -1; }
+.truhen-leiste > .truhen-doppel { justify-content: center; font-weight: 600; }
+.truhen-doppel.an { border-color: #a77de8; }
+.truhen-hinweis { margin: 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, #3fa7d6 18%, var(--panel)); }
+.joker-knopf { justify-self: start; align-self: flex-start; margin-top: 10px; border-radius: 999px; }
+.mc button.gestrichen { opacity: 0.35; text-decoration: line-through; }
+
+/* Sammelkarten: kippen, Folie und Glanz folgen --x und --y */
+.holo-szene { perspective: 900px; width: min(270px, 74vw); touch-action: none; cursor: grab; margin-top: 6px; }
+.holo-karte { --x: 0.5; --y: 0.5; position: relative; aspect-ratio: 5 / 7; display: grid; grid-template-rows: auto 1fr auto; gap: 8px; padding: 12px; border-radius: 18px; color: #10233c; background: linear-gradient(160deg, #e8f4fb, #a9d3ec); border: 5px solid #3fa7d6; box-shadow: calc((0.5 - var(--x)) * 30px) calc((0.5 - var(--y)) * 30px + 12px) 30px #0007; transform: rotateY(calc((var(--x) - 0.5) * 36deg)) rotateX(calc((0.5 - var(--y)) * 36deg)); transition: transform 0.45s ease-out, box-shadow 0.45s ease-out; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.holo-karte.bewegt { transition: transform 0.08s linear, box-shadow 0.08s linear; }
+.holo-karte.selten { background: linear-gradient(160deg, #fff3cf, #f0b84a 60%, #d98cd0); border-color: #f2b632; }
+.holo-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; text-align: left; line-height: 1.15; }
+.holo-kopf b { font-size: 17px; }
+.holo-kopf span { font-size: 11px; font-weight: 700; white-space: nowrap; }
+.holo-bild { min-height: 0; border-radius: 10px; background: radial-gradient(circle at 50% 40%, #ffffffd9, #ffffff59); display: grid; place-items: center; overflow: hidden; }
+.holo-bild .antje-figur { height: 100%; aspect-ratio: 1; padding: 6px; }
+.holo-spruch { margin: 0; min-height: 64px; display: grid; place-items: center; text-align: center; font-weight: 700; font-size: 17px; line-height: 1.2; background: #ffffffc4; border-radius: 10px; padding: 6px 8px; }
+.holo-spruch.kurz { font-size: 30px; letter-spacing: 0.06em; }
+.holo-spruch.lang { font-size: 14px; }
+.holo-folie, .holo-glanz { position: absolute; inset: 0; pointer-events: none; }
+.holo-folie { opacity: 0; }
+.selten .holo-folie { opacity: 0.5; mix-blend-mode: color-dodge; background: repeating-linear-gradient(115deg, #ff5a7a 0 6%, #ffd84d 9%, #6dff9c 14%, #4dd8ff 20%, #9a7dff 26%, #ff5a7a 32%); background-size: 260% 260%; background-position: calc(var(--x) * 100%) calc(var(--y) * 100%); -webkit-mask-image: linear-gradient(115deg, #000 20%, #0006 45%, #000 70%); mask-image: linear-gradient(115deg, #000 20%, #0006 45%, #000 70%); }
+.holo-glanz { background: radial-gradient(circle at calc(var(--x) * 100%) calc(var(--y) * 100%), #ffffffb8, #ffffff1f 38%, transparent 62%); mix-blend-mode: soft-light; }
+.holo-karte:not(.selten) .holo-glanz { mix-blend-mode: normal; opacity: 0.55; }
+.holo-heisst { margin: 6px 0 0; font-size: 15px; }
+.holo-quelle { font-size: 13px; }
+.holo-zu { position: absolute; right: 10px; top: 10px; z-index: 2; }
+.art-karte .antje-overlay-karte { padding-top: 34px; max-height: calc(100vh - 20px); overflow: auto; }
+
+/* Sammelheft */
+.heft-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; }
+.heft-raster button, .heft-raster .leer { width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 4px; padding: 10px 6px; border-radius: 14px; border: 2px solid #3fa7d6; background: var(--panel); text-align: center; font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
+.heft-raster .antje-figur, .heft-raster img, .heft-raster .frage { width: 72px; height: 72px; object-fit: contain; }
+.heft-raster .frage { display: grid; place-items: center; font-size: 30px; }
+.heft-raster .leer { border: 2px dashed var(--line); color: var(--mute); background: none; }
+.heft-raster .selten button { border-color: #f2b632; background: linear-gradient(160deg, color-mix(in srgb, #f2b632 22%, var(--panel)), color-mix(in srgb, #a77de8 22%, var(--panel))); }
+.heft-raster .an button { box-shadow: 0 0 0 2px #59cd90; border-color: #59cd90; }
+.heft-vorrat { display: grid; gap: 8px; }
+.heft-vorrat .belohnungen { max-width: none; }
+.heft-vorrat li b { font-size: 16px; }
 .truhe-bild.im-blatt { width: 120px; margin: 4px auto 0; }
 .truhe-fehlt { margin: 0; padding-left: 20px; }
 .truhen-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
@@ -564,7 +617,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 @keyframes konfetti-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(var(--dreh)); opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) {
   .konfetti, .xp-funke { display: none; }
-  .antje-overlay, .antje-overlay-karte, .antje-gross, .truhe, .combo-flamme, .truhe-buehne::before, .truhe-buehne *, .belohnungen li { animation: none !important; }
+  .antje-overlay, .antje-overlay-karte, .antje-gross, .truhe, .combo-flamme, .truhe-buehne::before, .truhe-buehne *, .truhen-leiste .truhe-bild, .belohnungen li { animation: none !important; }
 }
 .antje-schalter { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel2); }
 .antje-schalter.an { border-color: #f2b632; box-shadow: inset 0 0 0 1px #f2b63266; }
