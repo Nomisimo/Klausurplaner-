@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autoBewertung, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
 import { planeRunde, naechsterBlock, neuProTag, empfehlungen } from '../src/auswahl.js';
-import { waehleVariante, waehleForm, ablenker } from '../src/varianten.js';
+import { waehleVariante, waehleForm } from '../src/varianten.js';
 import { review, Rating } from '../src/srs.js';
 import { parseImport } from '../src/importformat.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
@@ -148,16 +148,12 @@ test('Varianten: anders gestellt, gleicher Lernstand', () => {
   assert.ok(q2.options.includes('Gase'));
 });
 
-test('Formwechsel: Karte zuerst als Auswahl, danach frei', () => {
-  const karte = BASIS_ITEMS.find((x) => x.type === 'card' && !x.calc && x.a.length < 60 && ablenker(x, BASIS_ITEMS, 3));
-  assert.ok(karte, 'passende Karte im Grundbestand');
-  const neu = waehleForm(karte, undefined, BASIS_ITEMS, rng(9));
-  assert.equal(neu.type, 'mc');
-  assert.equal(neu.form, 'auswahl');
-  assert.equal(neu.options.length, 4);
-  assert.equal(neu.options[0], karte.a);
-  const st = review(undefined, Rating.Good, '2027-05-11', {}, new Date(2027, 0, 1));
-  assert.equal(waehleForm(karte, st, BASIS_ITEMS, rng(9)).type, 'card');
+test('Formwechsel: Karten bleiben Karten, sitzende Auswahlfragen kommen auch frei', () => {
+  for (const it of BASIS_ITEMS.filter((x) => x.type === 'card')) assert.equal(waehleForm(it, undefined, () => 0), it);
+  const mc = BASIS_ITEMS.find((x) => x.type === 'mc');
+  assert.equal(waehleForm(mc, undefined, () => 0), mc);
+  assert.equal(waehleForm(mc, { fsrs: { stability: 10 } }, () => 0).form, 'frei');
+  assert.equal(waehleForm(mc, { fsrs: { stability: 2 } }, () => 0), mc);
 });
 
 test('Import: varianten und niveau', () => {

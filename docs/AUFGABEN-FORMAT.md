@@ -209,7 +209,7 @@ Dieselbe Frage, anders gestellt: So lernt man den Inhalt statt den Wortlaut. Die
 
 Jede Variante hat eine `frage`, optional `antwort`, `erklaerung` und bei `auswahl` eigene `falsch`. Was fehlt, kommt von der Aufgabe. Höchstens 6 Varianten. Bei dynamischen Aufgaben gelten die Platzhalter auch in den Varianten.
 
-Auch ohne Varianten wechselt die App die Form: Eine `karte` mit kurzer Antwort kommt beim ersten Mal als Auswahl (mit Antworten anderer Karten desselben Themas als falsche Antworten), danach frei. Eine `auswahl`, die seit Wochen sitzt, kommt manchmal ohne Antwortvorschläge.
+Auch ohne Varianten wechselt die App die Form: Eine `auswahl`, die seit Wochen sitzt, kommt manchmal ohne Antwortvorschläge. Eine `karte` bleibt immer eine Karte. Wer Antworten zum Ankreuzen möchte, schreibt eine `auswahl` mit passenden falschen Antworten.
 
 ## Dynamische Aufgaben
 

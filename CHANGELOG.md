@@ -2,6 +2,7 @@
 
 ## [Unveröffentlicht]
 
+- Lernen: Neue Karteikarten erscheinen nicht mehr als Auswahlfrage mit zufälligen Antworten aus anderen Karten, sondern gleich als Karte. Falsche Antworten sind damit überall in der App eigens zur Frage geschrieben.
 - Einstufungstest: Es kommen nur noch rund 300 ausgewählte Auswahlfragen mit passenden falschen Antworten. Vorher bestand der Test fast nur aus Karteikarten, deren falsche Antworten zufällig aus anderen Karten stammten.
 - Das Ergebnis klebt nicht mehr bei etwa 36 % (das war der Startwert). Auch wer alles richtig hatte, kam vorher höchstens auf etwa 45 %. Jede Frage hat jetzt eine Schwierigkeitsstufe, Raten wird eingerechnet, und jede Antwort verbessert auch die Schätzung der anderen Lernfelder.
 - 24 bis 30 Fragen. Das Ergebnis zeigt je Lernfeld, wie sicher die Schätzung ist, und mit „Genauer messen“ kommen 12 Fragen dazu. Kürzlich beantwortete Aufgaben kommen im Test nicht noch einmal, solange es andere gibt.

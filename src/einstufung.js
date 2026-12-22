@@ -34,9 +34,8 @@ export const testSchwierigkeit = (it) => STUFE[stufe(it)] ?? schwierigkeit(it) +
 
 export const pRichtig = (theta, d) => RATEN + (1 - RATEN - PATZER) * p(theta, d);
 
-// Echte Auswahlfrage? Karten mit falschen Antworten aus anderen Karten zählen nicht: Dort sticht
-// die richtige Antwort oft heraus, auch ohne Fachwissen.
-export const testbar = (it) => it.type === 'mc' && !it.form && !it.kontext && !istDynamisch(it) && it.options.length >= 4;
+// Nur Auswahlfragen mit eigenen falschen Antworten, verständlich ohne Ausgangslage.
+export const testbar = (it) => it.type === 'mc' && !it.kontext && !istDynamisch(it) && it.options.length >= 4;
 
 // Neuer Test. Vorwissen aus dem Lernmodell: Je mehr Antworten ein Lernfeld schon hat, desto
 // weniger darf der Test davon abweichen.

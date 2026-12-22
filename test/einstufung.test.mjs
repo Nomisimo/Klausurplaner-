@@ -42,7 +42,7 @@ test('Auswahl: jedes Lernfeld hat genug Fragen auf allen Stufen, Grundbestand st
 test('Keine Karten mit zufälligen Antworten, keine Aufgaben mit Ausgangslage', () => {
   const { fragen } = durchlauf(() => true, { items: BASIS_ITEMS });
   assert.ok(fragen.length > 0);
-  assert.ok(fragen.every((f) => f.type === 'mc' && !f.form));
+  assert.ok(fragen.every((f) => f.type === 'mc'));
   assert.ok(!testbar({ type: 'card', a: 'x' }));
   assert.ok(!testbar({ type: 'mc', kontext: 'Lage', options: ['1', '2', '3', '4'] }));
 });

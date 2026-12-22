@@ -70,7 +70,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const it = useMemo(() => {
     if (!roh) return roh;
     const s0 = data.state[roh.stateId || roh.id];
-    return waehleForm(instanz(vielleichtUmformulieren(waehleVariante(roh, s0), s0)), s0, ctx.items || queue);
+    return waehleForm(instanz(vielleichtUmformulieren(waehleVariante(roh, s0), s0)), s0);
   }, [roh, idx]);
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
