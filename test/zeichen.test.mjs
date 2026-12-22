@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { ZEICHEN, zeichenById, ZEICHEN_EINTRAEGE } from '../src/data/zeichen.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { FIELDS } from '../src/data/curriculum.js';
@@ -105,7 +106,7 @@ test('Aufgaben-Skript baut für jedes Zeichen eine Aufgabe, der Import nimmt all
   const ordner = mkdtempSync(join(tmpdir(), 'zeichen-'));
   try {
     const ziel = join(ordner, 'zs.json');
-    execFileSync(process.execPath, [new URL('../scripts/zeichen-aufgaben.mjs', import.meta.url).pathname, ziel, '--autor', 'Test']);
+    execFileSync(process.execPath, [fileURLToPath(new URL('../scripts/zeichen-aufgaben.mjs', import.meta.url)), ziel, '--autor', 'Test']);
     const { items, fehler, hinweise } = parseImport(readFileSync(ziel, 'utf8'));
     assert.deepEqual([fehler, hinweise], [[], []]);
     for (const z of ZEICHEN) {
