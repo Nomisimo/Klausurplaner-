@@ -4,7 +4,6 @@ import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie } from '../gamification.js';
 import { localDay } from '../srs.js';
 import { klang } from '../klang.js';
-import { TruheBild } from './TruheBild.jsx';
 
 // Großer Antje-Dialog für besondere Momente: Serie, Meilenstein, Fehler, Lob.
 // art: idle | happy | streak | fail | milestone
@@ -107,7 +106,6 @@ export function AntjeOverlay({ art = 'happy', text, meilensteine = [], serie, on
       {feiern && <Konfetti />}
       <div className="antje-overlay-karte" onClick={(e) => e.stopPropagation()}>
         <AntjeFigur className={'antje-gross pose-' + a.pose} pose={a.pose} zustand={a.zustand} sprechen={1800} />
-        {art === 'milestone' && <TruheBild zustand="offen" className="truhe" />}
         {art === 'streak' && (
           <>
             <div className="serie-gross">

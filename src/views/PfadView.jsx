@@ -9,7 +9,7 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { TruheBild } from '../components/TruheBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
-import { truheOeffnen, geoeffnet, oeffnen, bereiteTruhen, outfitMotiv, TRUHEN } from '../truhen.js';
+import { truheOeffnen, geoeffnet, outfitMotiv } from '../truhen.js';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
@@ -69,13 +69,6 @@ function Pfad({ ctx }) {
   }
 
   const outfit = outfitMotiv(data.settings);
-  function bereiteOeffnen(t) {
-    const auf = oeffnen(t, ctx.store.data.settings, ctx.store.data.days);
-    if (!auf) return;
-    ctx.store.putSettings(auf.patch);
-    setTruhe({ groesse: t.groesse, titel: t.tage ? `Truhe für ${t.tage} Tage Serie` : 'Tagestruhe', eintrag: auf.eintrag, neu: true });
-  }
-
   return (
     <div className="stack-v pfad-seite">
       <KorrekturHinweis ctx={ctx} />
@@ -100,15 +93,14 @@ function Pfad({ ctx }) {
           <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
             <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})${data.settings.doppelAktiv ? ' ✨ 2×' : ''}` : 'Tagesrunde erledigt'}
           </button>
-          {naechster && (
+          {naechster && naechster.art !== 'truhe' && (
             <button className="big weiter-btn" onClick={() => starten(naechster)}>
-              {naechster.art === 'truhe' ? 'Truhe öffnen' : `Weiter: ${naechster.titel}`}
+              Weiter: {naechster.titel}
             </button>
           )}
         </div>
       </div>
       <SerieKarte ctx={ctx} />
-      <TruhenLeiste ctx={ctx} onOeffnen={bereiteOeffnen} />
       <EinstufungErinnerung ctx={ctx} />
 
       <div className="pfad">
@@ -172,27 +164,6 @@ function Pfad({ ctx }) {
 
       {wahl && <KnotenBlatt k={wahl} davor={abschnitte.find((a) => a.lf === wahl.lf).knoten} onStart={() => starten(wahl)} onClose={() => setWahl(null)} />}
       {truhe && <TruheDialog {...truhe} settings={data.settings} onClose={() => setTruhe(null)} />}
-    </div>
-  );
-}
-
-// Tages- und Serientruhe, nur wenn eine zum Öffnen bereitliegt
-function TruhenLeiste({ ctx, onOeffnen }) {
-  const bereit = bereiteTruhen(ctx.data.settings, ctx.data.days);
-  if (!bereit.length) return null;
-  return (
-    <div className="truhen-leiste">
-      {['klein', 'mittel'].map((groesse) => {
-        const l = bereit.filter((x) => x.groesse === groesse);
-        return (
-          l.length > 0 && (
-            <button key={groesse} aria-label={`${TRUHEN[groesse].name} öffnen`} onClick={() => onOeffnen(l[0])}>
-              <TruheBild groesse={groesse} zustand="bereit" />
-              {l.length > 1 && <b>{l.length}</b>}
-            </button>
-          )
-        );
-      })}
     </div>
   );
 }

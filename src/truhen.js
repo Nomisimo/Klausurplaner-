@@ -12,8 +12,7 @@ import { STICKER } from './data/sticker.js';
 
 // ---- Hier drehen: Häufigkeit und Inhalt ----
 export const REGELN = {
-  serieAlle: 7, // so viele Tage Serie für eine mittlere Truhe
-  tageOffen: 7, // so lange bleibt eine nicht geöffnete Tagestruhe liegen
+  serieAlle: 7, // alle so viele Tage Serie kommt die mittlere Truhe statt der kleinen
   sicherNach: 3, // nach so vielen Tagestruhen nur mit XP ist in der nächsten sicher etwas drin
   maxVorrat: { joker: 5, doppel: 3, schutz: 2 },
 };
@@ -107,32 +106,21 @@ const zahl = (tag) => {
 };
 const plus = (tag, n) => new Date((zahl(tag) + n) * 86400000).toISOString().slice(0, 10);
 
-// Tagesziel an diesem Tag geschafft: genug XP oder Tagesrunde fertig (dann gehört der Tag zur Serie)
-export function tagGeschafft(g, tag) {
-  const xp = g.xpTage[tag] || 0;
-  if (xp >= TAGES_XP) return true;
-  if (!xp || !g.lastStreakDate || (g.geschuetzt || {})[tag]) return false;
-  const diff = zahl(g.lastStreakDate) - zahl(tag);
-  return diff >= 0 && diff < g.streak;
-}
-
-// Truhen aus Tagesziel und Serie, die gerade zum Öffnen bereitliegen (älteste zuerst)
-export function bereiteTruhen(settings = {}, days = {}, heute = new Date()) {
+// Die Truhe für heute, sobald das Tagesziel geschafft ist: höchstens eine am Tag.
+// Alle 7 Tage Serie ist es die mittlere statt der kleinen. Am 7. Tag verpasst? Dann kommt sie am nächsten Lerntag.
+export function tagesTruhe(settings = {}, days = {}, heute = new Date()) {
   const g = spielstand(settings, days, heute);
   const k = localDay(heute);
-  const zu = (id) => !(settings.truhen || {})[id];
-  const out = [];
-  for (let i = REGELN.tageOffen - 1; i >= 0; i--) {
-    const tag = plus(k, -i);
-    if (tagGeschafft(g, tag) && zu(`d:${tag}`)) out.push({ id: `d:${tag}`, groesse: 'klein' });
-  }
+  const truhen = settings.truhen || {};
+  const heuteSchon = truhen[`d:${k}`] || Object.entries(truhen).some(([id, t]) => id.startsWith('s:') && t.am === k);
+  // Geschafft heißt: genug XP oder Tagesrunde fertig, dann zählt der Tag zur Serie (auch ganz ohne richtige Antwort)
+  const geschafft = (g.xpTage[k] || 0) >= TAGES_XP || g.lastStreakDate === k;
+  if (heuteSchon || !geschafft) return null;
   const serie = aktuelleSerie(g, heute);
   const stufe = Math.floor(serie / REGELN.serieAlle) * REGELN.serieAlle;
-  if (stufe) {
-    const id = `s:${plus(g.lastStreakDate, 1 - serie)}:${stufe}`;
-    if (zu(id)) out.push({ id, groesse: 'mittel', tage: stufe });
-  }
-  return out;
+  const id = `s:${plus(g.lastStreakDate || k, 1 - serie)}:${stufe}`;
+  if (stufe && !truhen[id]) return { id, groesse: 'mittel', titel: `Truhe für ${stufe} Tage Serie` };
+  return { id: `d:${k}`, groesse: 'klein', titel: 'Tagestruhe' };
 }
 
 // Truhe öffnen: truhe = { id, groesse, lf }. Gibt die Änderung an den Einstellungen und den Eintrag zurück,

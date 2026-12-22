@@ -510,18 +510,12 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .antje-gross { width: 160px; height: 160px; object-fit: contain; }
 .antje-gross.pose-pokal, .antje-gross.pose-rakete, .antje-gross.pose-jubel { animation: antje-hopp 0.7s ease-out 0.2s 2; }
 .antje-overlay-text { font-size: 19px; font-weight: 600; margin: 0; }
-.truhe-bild.truhe { width: 84px; animation: truhe-auf 0.9s ease-out; }
 
 /* Schatztruhe (components/TruheBild.jsx) */
 .truhe-bild { --t-farbe: #f46e49; --t-rand: #8a9fb5; display: block; width: 100%; height: auto; overflow: visible; }
 .truhe-bild.g-mittel { --t-farbe: #61ace3; --t-rand: #cdd9e5; }
 .truhe-bild.g-gross { --t-farbe: #2f5288; --t-rand: #f8ca57; }
 .truhe-bild.t-zu { filter: grayscale(0.9) brightness(0.75); }
-/* Bereitliegende Truhen über dem Pfad */
-.truhen-leiste { display: flex; justify-content: center; gap: 22px; }
-.truhen-leiste button { position: relative; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; }
-.truhen-leiste .truhe-bild { width: 104px; animation: truhe-wackeln 1.4s ease-in-out infinite; }
-.truhen-leiste b { position: absolute; right: -4px; top: 6px; min-width: 26px; height: 26px; display: grid; place-items: center; border-radius: 999px; background: #f2b632; color: #10131c; font-size: 14px; }
 .powerups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .powerup { position: relative; display: grid; place-items: center; min-height: 72px; padding: 8px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); opacity: 1; }
 .powerup span { font-size: 34px; line-height: 1; }
@@ -640,13 +634,12 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .meilenstein-liste small { color: #f2b632; font-weight: 700; }
 @keyframes overlay-rein { from { opacity: 0; } to { opacity: 1; } }
 @keyframes karte-rein { from { opacity: 0; transform: translateY(30px) scale(0.9); } to { opacity: 1; transform: none; } }
-@keyframes truhe-auf { 0% { transform: scale(0.3) rotate(-20deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: none; } }
 .konfetti { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 1; }
 .konfetti i { position: absolute; top: -20px; height: 12px; border-radius: 2px; animation-name: konfetti-fall; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes konfetti-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(var(--dreh)); opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) {
   .konfetti, .xp-funke { display: none; }
-  .antje-overlay, .antje-overlay-karte, .antje-gross, .truhe, .combo-flamme, .truhen-leiste .truhe-bild { animation: none !important; }
+  .antje-overlay, .antje-overlay-karte, .antje-gross, .combo-flamme { animation: none !important; }
 }
 .antje-schalter { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel2); }
 .antje-schalter.an { border-color: #f2b632; box-shadow: inset 0 0 0 1px #f2b63266; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, bereiteTruhen, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, tagGeschafft, TRUHEN, REGELN } from '../src/truhen.js';
+import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, tagesTruhe, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, TRUHEN, REGELN } from '../src/truhen.js';
 import { KARTEN, OUTFITS } from '../src/data/sammelkarten.js';
 import { fieldById } from '../src/data/curriculum.js';
 import { pfadAbschnitte } from '../src/pfad.js';
@@ -39,25 +39,29 @@ test('Verschlossene Truhe bleibt zu', () => {
   assert.equal(truheOeffnen(truheVon(s), s, {}, { heute }), null);
 });
 
-test('Tagestruhe für das Tagesziel, Serientruhe alle 7 Tage, jede nur einmal', () => {
-  const xpTage = Object.fromEntries([15, 16, 17, 18, 19, 20, 21, 22].map((d) => ['2026-12-' + d, 60]));
-  let s = { gamification: { xp: 0, streak: 8, lastStreakDate: '2026-12-22', xpTage } };
-  const b = bereiteTruhen(s, {}, heute);
-  assert.equal(b.filter((t) => t.groesse === 'klein').length, REGELN.tageOffen);
-  assert.equal(b[b.length - 1].id, 's:2026-12-15:7');
-  for (const t of b) s = { ...s, ...oeffnen(t, s, {}, { heute }).patch };
-  assert.deepEqual(bereiteTruhen(s, {}, heute), []);
+test('Eine Truhe am Tag: klein fürs Tagesziel, alle 7 Tage Serie die mittlere statt der kleinen', () => {
+  const tag = (d) => new Date(2026, 11, d, 12);
+  const stand = (streak, d, rest = {}) => ({ ...rest, gamification: { xp: 0, streak, lastStreakDate: `2026-12-${d}`, xpTage: { [`2026-12-${d}`]: 60 } } });
+  const auf = (s, d) => ({ ...s, ...oeffnen(tagesTruhe(s, {}, tag(d)), s, {}, { heute: tag(d) }).patch });
+  assert.equal(tagesTruhe({ gamification: { xp: 0, xpTage: { '2026-12-20': 40 } } }, {}, tag(20)), null); // Ziel noch nicht geschafft
+  let s = stand(6, 20);
+  assert.equal(tagesTruhe(s, {}, tag(20)).id, 'd:2026-12-20');
+  s = auf(s, 20);
+  assert.equal(tagesTruhe(s, {}, tag(20)), null);
+  s = stand(7, 21, s);
+  assert.equal(tagesTruhe(s, {}, tag(21)).id, 's:2026-12-15:7');
+  const verpasst = stand(8, 22, s); // am 7. Tag nicht geöffnet
+  assert.equal(tagesTruhe(verpasst, {}, tag(22)).id, 's:2026-12-15:7');
+  s = auf(s, 21);
   assert.equal(s.vorrat.schutz, 1);
-  // die Serie wächst weiter: bis 14 keine neue, dann wieder eine
-  const g14 = { ...s.gamification, streak: 14, lastStreakDate: '2026-12-28' };
-  assert.deepEqual(bereiteTruhen({ ...s, gamification: g14 }, {}, new Date(2026, 11, 28, 12)).map((t) => t.id), ['s:2026-12-15:14']);
+  assert.equal(tagesTruhe(s, {}, tag(21)), null); // keine kleine dazu
+  assert.equal(tagesTruhe(stand(8, 22, s), {}, tag(22)).groesse, 'klein');
+  assert.equal(tagesTruhe(stand(14, 28, s), {}, tag(28)).id, 's:2026-12-15:14');
 });
 
-test('Tagesziel zählt auch mit fertiger Tagesrunde unter 50 XP, nicht an geschützten Tagen', () => {
-  const g = { streak: 2, lastStreakDate: '2026-12-22', xpTage: { '2026-12-22': 20, '2026-12-20': 20 }, geschuetzt: { '2026-12-21': true } };
-  assert.ok(tagGeschafft(g, '2026-12-22'));
-  assert.ok(!tagGeschafft(g, '2026-12-21'));
-  assert.ok(!tagGeschafft(g, '2026-12-20'));
+test('Fertige Tagesrunde bringt die Truhe auch ohne XP', () => {
+  assert.equal(tagesTruhe({ gamification: { xp: 0, streak: 1, lastStreakDate: '2026-12-22', xpTage: { '2026-12-22': 0 } } }, {}, heute).groesse, 'klein');
+  assert.equal(tagesTruhe({ gamification: { xp: 0, streak: 1, lastStreakDate: '2026-12-21', xpTage: {} } }, {}, heute), null);
 });
 
 test('Kleine Truhe hat keine Holo-Karten, nichts kommt doppelt, volle Sammlung gibt Ersatz', () => {

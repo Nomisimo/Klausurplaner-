@@ -17,7 +17,8 @@ import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet,
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
-import { einloesen, vorratVon, jokerStreichen } from '../truhen.js';
+import { einloesen, vorratVon, jokerStreichen, tagesTruhe, oeffnen } from '../truhen.js';
+import { TruheDialog } from '../components/Truhe.jsx';
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
 import { AntjeOverlay, Hochzaehlen } from '../components/AntjeOverlay.jsx';
@@ -809,6 +810,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
   const ok = results.filter((r) => r.r >= Rating.Good).length;
   const [feier, setFeier] = useState(null);
   const [pfadErgebnis, setPfadErgebnis] = useState(null);
+  const [truhe, setTruhe] = useState(null); // Tages- oder Serientruhe, kommt nach der Feier
   // Rundenende: Serie fürs Tagesziel zählen und Meilensteine prüfen
   useEffect(() => {
     if (!ctx || !results.length) return;
@@ -839,6 +841,13 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     const m = neueMeilensteine(g, { reife, labels });
     store.putSettings({ gamification: m.g });
     setPfadErgebnis(pfad && pfad.knoten ? { geschafft: !!pfadNeu, richtig: richtigErst, gesamt: erste.size, art: pfad.art } : null);
+    // Tagesziel mit dieser Runde geschafft: Truhe. Der Inhalt ist gleich gespeichert, Schließen verliert nichts.
+    const t = antje && tagesTruhe(store.data.settings, store.data.days);
+    const auf = t && oeffnen(t, store.data.settings, store.data.days);
+    if (auf) {
+      store.putSettings(auf.patch);
+      setTruhe({ groesse: t.groesse, titel: t.titel, eintrag: auf.eintrag, neu: true });
+    }
     const gefeiert = [...(pfadNeu && pfadNeu.art === 'boss' ? [{ id: 'boss', titel: `${title} besiegt`, xp: 100 }] : []), ...m.neu];
     if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak, g: m.g });
     else klang('fertig', store.data.settings);
@@ -880,6 +889,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
           </p>
         )}
         {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
+        {truhe && !feier && <TruheDialog {...truhe} settings={ctx.store.data.settings} onClose={() => setTruhe(null)} />}
         {Object.keys(causes).length > 0 && (
           <div className="card">
             <h3>Fehlerursachen</h3>
