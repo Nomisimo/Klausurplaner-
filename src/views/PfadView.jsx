@@ -60,7 +60,7 @@ function Pfad({ ctx }) {
       const auf = alt ? null : truheOeffnen(k, ctx.store.data.settings, ctx.store.data.days);
       setWahl(null);
       if (auf) ctx.store.putSettings(auf.patch);
-      if (alt || auf) setTruhe({ titel: `Truhe ${label}`, eintrag: alt || auf.eintrag, neu: !alt });
+      if (alt || auf) setTruhe({ groesse: 'gross', titel: `Truhe ${label}`, eintrag: alt || auf.eintrag, neu: !alt });
       return;
     }
     const titel = k.art === 'boss' ? `Boss-Level ${k.lf.toUpperCase()}` : k.art === 'praxis' ? `Praxis-Check ${k.lf.toUpperCase()}` : k.titel;
@@ -72,7 +72,7 @@ function Pfad({ ctx }) {
     const auf = oeffnen(t, ctx.store.data.settings, ctx.store.data.days);
     if (!auf) return;
     ctx.store.putSettings(auf.patch);
-    setTruhe({ titel: t.tage ? `Truhe für ${t.tage} Tage Serie` : 'Tagestruhe', eintrag: auf.eintrag, neu: true });
+    setTruhe({ groesse: t.groesse, titel: t.tage ? `Truhe für ${t.tage} Tage Serie` : 'Tagestruhe', eintrag: auf.eintrag, neu: true });
   }
 
   return (
@@ -197,7 +197,7 @@ function TruhenLeiste({ ctx, g, serie, onOeffnen }) {
       {(g.geschuetzt || {})[gestern] && <p className="truhen-hinweis">🧊 Dein Serienschutz hat gestern deine Serie gerettet.</p>}
       {plaetze.map((p) => (
         <button key={p.groesse} className={p.t ? 'bereit' : ''} disabled={!p.t} onClick={() => onOeffnen(p.t)}>
-          <TruheBild zustand={p.t ? 'bereit' : p.groesse === 'klein' && heuteAuf ? 'offen' : 'zu'} />
+          <TruheBild groesse={p.groesse} zustand={p.t ? 'bereit' : p.groesse === 'klein' && heuteAuf ? 'offen' : 'zu'} />
           <span>
             <b>{TRUHEN[p.groesse].name}</b>
             <small>{p.t ? (p.n > 1 ? `${p.n} zum Öffnen bereit` : 'Tippen zum Öffnen') : p.sonst}</small>

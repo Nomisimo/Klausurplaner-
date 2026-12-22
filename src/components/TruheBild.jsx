@@ -1,7 +1,11 @@
 import React from 'react';
+import { truheFoto } from '../truhe3d.js';
 
-// Gezeichnete Schatztruhe. zustand: zu (verschlossen, grau) | bereit (geschlossen, darf geöffnet werden) | offen
-export function TruheBild({ zustand = 'zu', className = '' }) {
+// Schatztruhe als Bild. zustand: zu (verschlossen, grau) | bereit (geschlossen, darf geöffnet werden) | offen
+// groesse: klein | mittel | gross, jede sieht anders aus. Ohne WebGL gibt es die gezeichnete Fassung.
+export function TruheBild({ zustand = 'zu', groesse = 'gross', className = '' }) {
+  const foto = truheFoto(groesse, zustand === 'offen');
+  if (foto) return <img className={`truhe-bild t-${zustand} ${className}`} src={foto} alt="" draggable="false" />;
   return (
     <svg className={`truhe-bild t-${zustand} ${className}`} viewBox="0 0 120 110" aria-hidden="true">
       <ellipse className="t-schatten" cx="60" cy="102" rx="46" ry="5" />

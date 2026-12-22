@@ -3,7 +3,7 @@ import { KARTEN, OUTFITS } from '../data/sammelkarten.js';
 import { STICKER } from '../data/sticker.js';
 import { VORRAT, REGELN, TRUHEN, vorratVon } from '../truhen.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
-import { KarteDialog } from '../components/HoloKarte.jsx';
+import { KarteDialog, KarteKlein } from '../components/HoloKarte.jsx';
 import { Truhen } from './Truhen.jsx';
 
 function Bereich({ titel, art, liste, hat, children, an, onWahl, hinweis }) {
@@ -16,7 +16,7 @@ function Bereich({ titel, art, liste, hat, children, an, onWahl, hinweis }) {
       <ul className="heft-raster">
         {liste.map((x) =>
           hat[`${art}:${x.id}`] ? (
-            <li key={x.id} className={(x.selten ? 'selten' : '') + (an === x.id ? ' an' : '')}>
+            <li key={x.id} className={an === x.id ? 'an' : ''}>
               <button aria-pressed={an === undefined ? undefined : an === x.id} onClick={onWahl && (() => onWahl(x))}>
                 {x.bild ? <img src={x.bild} alt="" /> : <AntjeFigur id={x.motiv} />}
                 {x.titel || x.name}
@@ -26,7 +26,7 @@ function Bereich({ titel, art, liste, hat, children, an, onWahl, hinweis }) {
             <li key={x.id}>
               <div className="leer">
                 <span className="frage">?</span>
-                {x.selten ? '★ Holo' : 'Fehlt noch'}
+                Fehlt noch
               </div>
             </li>
           ),
@@ -43,7 +43,26 @@ export function Sammelheft({ ctx }) {
   const [karte, setKarte] = useState(null);
   return (
     <>
-      <Bereich titel="Sammelkarten" art="karte" liste={KARTEN} hat={hat} onWahl={setKarte} hinweis="Merkhilfen für die Prüfung. Antippen und hin und her kippen." />
+      <section>
+        <h2>
+          Sammelkarten <small className="muted">{KARTEN.filter((k) => hat[`karte:${k.id}`]).length} von {KARTEN.length}</small>
+        </h2>
+        <p className="muted">Antippen, hin und her kippen und umdrehen. Hinten steht der Merkspruch.</p>
+        <ul className="karten-raster">
+          {KARTEN.map((k, i) => (
+            <li key={k.id}>
+              {hat[`karte:${k.id}`] ? (
+                <KarteKlein karte={k} n={i} onClick={() => setKarte(k)} />
+              ) : (
+                <div className="fehlt">
+                  <span>?</span>
+                  {k.selten ? '★ Holo' : 'Fehlt noch'}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
       <Bereich
         titel="Outfits"
         art="outfit"

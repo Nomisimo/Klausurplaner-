@@ -20,9 +20,9 @@ export const REGELN = {
 // xp: immer drin. fest: immer dazu. los: eine Ziehung, Zahlen sind Gewichte (nichts = keine Sache dazu).
 // klein: XP und in der Hälfte der Fälle eine Sache, mittel: XP und zwei, gross: XP und drei, dabei eine Holo-Karte.
 export const TRUHEN = {
-  klein: { name: 'Tagestruhe', xp: 10, fest: [], los: { nichts: 50, sticker: 17, karte: 17, joker: 10, doppel: 6 }, holo: false, drin: '10 XP und etwa jedes zweite Mal eine Karte, ein Joker oder doppelte Punkte' },
-  mittel: { name: 'Serientruhe', xp: 30, fest: ['schutz'], los: { karte: 55, outfit: 30, sticker: 15 }, holo: false, drin: '30 XP, ein Serienschutz und eine Karte oder ein Outfit' },
-  gross: { name: 'Meilenstein-Truhe', xp: 50, fest: ['karte', 'outfit'], los: { sticker: 40, joker: 35, doppel: 25 }, holo: true, drin: '50 XP, eine Holo-Karte, ein Outfit und eine Überraschung' },
+  klein: { name: 'Tagestruhe', rang: 'Gewöhnlich', xp: 10, fest: [], los: { nichts: 50, sticker: 17, karte: 17, joker: 10, doppel: 6 }, holo: false, drin: '10 XP und etwa jedes zweite Mal eine Karte, ein Joker oder doppelte Punkte' },
+  mittel: { name: 'Serientruhe', rang: 'Selten', xp: 30, fest: ['schutz'], los: { karte: 55, outfit: 30, sticker: 15 }, holo: false, drin: '30 XP, ein Serienschutz und eine Karte oder ein Outfit' },
+  gross: { name: 'Meilenstein-Truhe', rang: 'Legendär', xp: 50, fest: ['karte', 'outfit'], los: { sticker: 40, joker: 35, doppel: 25 }, holo: true, drin: '50 XP, eine Holo-Karte, ein Outfit und eine Überraschung' },
 };
 
 export const VORRAT = {
