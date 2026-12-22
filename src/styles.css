@@ -454,6 +454,10 @@ table.tabelle th { color: var(--mute); font-weight: 600; }
 
 /* Ersteinrichtung und Lernplan */
 .einstieg .s-top b { white-space: nowrap; }
+/* Ergebnis des Einstufungstests: heller Bereich = Spanne der Schätzung, Strich = Schätzung */
+.spanne { position: relative; height: 12px; border-radius: 6px; background: var(--panel2); }
+.spanne i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--ok); opacity: .4; }
+.spanne b { position: absolute; top: -3px; bottom: -3px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--ok); }
 .skala { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .skala button { min-height: 36px; padding: 6px 10px; font-size: 14px; }
 .skala button.on { background: var(--acc); border-color: var(--acc); color: #fff; }

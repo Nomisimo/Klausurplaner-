@@ -458,7 +458,7 @@ export function EinstufungErinnerung({ ctx }) {
       <div className="row-flex">
         <Compass size={20} />
         <span className="grow">
-          <b>Einstufungstest steht noch aus.</b> Etwa fünf Minuten, dann passen die Aufgaben besser zu dir.
+          <b>Einstufungstest steht noch aus.</b> Sechs bis zehn Minuten, dann passen die Aufgaben besser zu dir.
         </span>
       </div>
       <div className="actions">
