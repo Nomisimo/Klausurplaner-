@@ -1,6 +1,7 @@
 // Lexikon aus allen Inhalten: eingebaute Einträge, Server-Einträge und Begriffe aus den Aufgaben.
 // Läuft im Gerät, deine importierten Aufgaben bleiben also bei dir.
 import { fachVon } from './data/faecher.js';
+import { istBildfrage } from './zeichenbild.js';
 
 const MUSTER = [
   /^was (?:ist|sind|bezeichnet man als|versteht man unter|bedeutet|bedeuten|meint man mit|heißt|beschreibt)\s+(?:ein(?:e|en|er)?\s+|der\s+|die\s+|das\s+|den\s+|unter\s+)?(.{2,60}?)\s*\??$/i,
@@ -35,7 +36,7 @@ const schluessel = (s) => String(s).toLowerCase().replace(/[^a-zäöüß0-9]+/g,
 export function lexikonAusAufgaben(items) {
   const m = new Map();
   for (const it of items) {
-    if (it.type === 'beschriften' || it.src === 'gen') continue;
+    if (it.type === 'beschriften' || it.src === 'gen' || istBildfrage(it)) continue;
     const b = begriffAus(it.q);
     if (!b || !it.a) continue;
     const k = schluessel(b);
@@ -56,7 +57,7 @@ export function lexikonAusAufgaben(items) {
 export function themenEintraege(items, max = 10) {
   const m = new Map();
   for (const it of items) {
-    if (!it.topic || it.src === 'gen' || it.type === 'beschriften' || it.type === 'open') continue;
+    if (!it.topic || it.src === 'gen' || it.type === 'beschriften' || it.type === 'open' || istBildfrage(it)) continue;
     const a = String(it.a || '').trim();
     if (!a || a.length > 220 || String(it.q).length > 160) continue;
     const k = it.lf + '|' + it.topic;

@@ -10,12 +10,15 @@ import { MitLinks, Quellen, quellenKurz } from './ui.jsx';
 import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
+import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { useTastatur } from '../tastatur.js';
 import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet, seiteVon } from '../rechenwege.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
+import { einloesen, vorratVon, jokerStreichen, tagesTruhe, oeffnen } from '../truhen.js';
+import { TruheDialog } from '../components/Truhe.jsx';
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
 import { AntjeOverlay, Hochzaehlen } from '../components/AntjeOverlay.jsx';
@@ -58,6 +61,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const [loading, setLoading] = useState(false);
   const [wartetModell, setWartetModell] = useState(false); // Bewertung wartet aufs lokale Sprachmodell
   const [stopped, setStopped] = useState(false);
+  const [gestrichen, setGestrichen] = useState(null); // vom Joker gestrichene Antworten
+  const doppelt = useRef(null); // zählt diese Runde doppelt? Entscheidet sich bei der ersten Antwort
 
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
@@ -122,12 +127,23 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     setFormelHilfe(false);
     setMore('');
     setBeschr(null);
+    setGestrichen(null);
   }
 
   // Antwortmöglichkeiten einmal je Aufgabe mischen.
   const options = useMemo(() => (it && it.type === 'mc' ? [...it.options].sort(() => Math.random() - 0.5) : []), [it]);
 
+  // Joker: zwei falsche Antworten weg. Nicht im Boss-Level, das ist die Mini-Prüfung.
+  const joker = antjeAn(ctx) && it && it.type === 'mc' && it.options.length > 2 && !(pfad && pfad.art === 'boss') ? vorratVon(data.settings, 'joker') : 0;
+  function jokerSetzen() {
+    const patch = einloesen(store.data.settings, 'joker');
+    if (!patch) return;
+    store.putSettings(patch);
+    setGestrichen(jokerStreichen(options, it.a));
+  }
+
   function pick(o) {
+    if (gestrichen && gestrichen.includes(o)) return;
     setPicked(o);
     setPhase('shown');
   }
@@ -163,17 +179,26 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   function rate(r) {
     const isNew = !st || !st.fsrs;
-    const extra = { ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
-    store.put('state', sid, review(st, r, examDay, extra));
+    if (doppelt.current === null) {
+      doppelt.current = !!store.data.settings.doppelAktiv;
+      if (doppelt.current) store.putSettings({ doppelAktiv: false });
+    }
+    // Mit Joker richtig: zählt nicht als gekonnt. Lernstand und Lernmodell bleiben, die Aufgabe kommt wie geplant wieder.
+    const mitHilfe = !!gestrichen && picked === it.a;
+    if (mitHilfe) r = Rating.Hard;
+    const extra = mitHilfe ? null : { ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
+    if (!mitHilfe) store.put('state', sid, review(st, r, examDay, extra));
     const k = localDay();
     const d = data.days[k] || {};
-    store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) });
+    store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew && !mitHilfe ? 1 : 0) });
     setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
     // Spielstand zählt immer mit, angezeigt wird er nur im Antje-Modus
     const sp = antwort(spielstand(store.data.settings, store.data.days), { rating: r, punkte: grade ? grade.punkte : undefined });
-    store.putSettings({ gamification: sp.g });
+    // Doppelte Punkte zählen fürs Level, nicht fürs Tagesziel
+    const bonus = doppelt.current ? sp.xp : 0;
+    store.putSettings({ gamification: bonus ? { ...sp.g, xp: sp.g.xp + bonus } : sp.g });
     if ([3, 5, 10, 15, 20, 25].includes(sp.combo)) klang('combo', store.data.settings);
-    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
+    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp + bonus, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, xp: sp.xp + bonus, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
     // Falsch: im Antje-Modus kommt die Aufgabe wieder, bis sie sitzt (höchstens dreimal), sonst einmal
     const schon = requeued.current.get(it.id) || 0;
     const nochmal = antjeAn(ctx) ? sp.wertung === 'falsch' && schon < MAX_WIEDERHOLUNG : r === Rating.Again && !schon;
@@ -408,18 +433,24 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         )}
 
         {it.type === 'mc' && (
-          <div className="mc">
+          <div className={mcKlasse(it)}>
             {options.map((o, i) => (
               <button
                 key={o}
-                disabled={phase !== 'ask'}
-                className={phase === 'ask' ? '' : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
+                disabled={phase !== 'ask' || !!(gestrichen && gestrichen.includes(o))}
+                className={phase === 'ask' ? (gestrichen && gestrichen.includes(o) ? 'gestrichen' : '') : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
                 onClick={() => pick(o)}
               >
-                <span className="key">{i + 1}</span> <span>{fx(o)}</span>
+                <span className="key">{i + 1}</span> <OptionInhalt it={it} o={o} geloest={phase !== 'ask'} />
               </button>
             ))}
           </div>
+        )}
+
+        {it.type === 'mc' && phase === 'ask' && (gestrichen || joker > 0) && (
+          <button className="joker-knopf" aria-label={gestrichen ? 'Joker gesetzt' : `Joker einsetzen, noch ${joker}`} disabled={!!gestrichen} onClick={jokerSetzen}>
+            🃏 {gestrichen ? '✓' : joker}
+          </button>
         )}
 
         {it.type === 'open' && (
@@ -511,7 +542,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 <div className="formula">
                   <FormelBlock formel={formula.f} zeichen={formula.vars} />
                   <span className="page">
-                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Profil → Meine Einstellungen → Formelsammlung)'}
+                    {page ? `Formelsammlung S. ${page}` : 'Formelsammlung, Seite noch offen'}
                   </span>
                 </div>
               )}
@@ -582,9 +613,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <div className="rate rate1">
               <button className="primary big" id="weiter" autoFocus onClick={() => rate(auto(urteil))}>
                 <b>Weiter</b>
-                <small>kommt wieder {fmtInterval(iv[auto(urteil)])}</small>
+                <small>{gestrichen && urteil === 'richtig' ? '🃏 zählt nicht als gekonnt' : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
-              {urteil === 'richtig' && (
+              {urteil === 'richtig' && !gestrichen && (
                 <button className="link" id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">
                   Nur geraten
                 </button>
@@ -656,9 +687,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, f
       ? `${beschr.richtig} von ${beschr.gesamt} richtig beschriftet.`
       : grade
         ? `${grade.punkte} von 10 Punkten.`
-        : urteil === 'offen'
-          ? 'Darunter steht, wann die Aufgabe wiederkommt.'
-          : '';
+        : '';
   return (
     <div className={'s-feedback u-' + urteil} ref={fussRef} role="status">
       <div className="s-fuss-innen">
@@ -693,8 +722,7 @@ function urteilVon({ it, picked, check, beschr, grade }) {
 // Sterne für die Qualität der Frage, freiwillig. Gleicher Stern noch einmal nimmt die Bewertung zurück.
 function Stars({ it, mine, onRate }) {
   return (
-    <div className="stars">
-      <span className="muted">Wie gut ist die Frage?</span>
+    <div className="stars" role="group" aria-label="Wie gut ist die Frage?">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} className={'star' + (n <= mine ? ' on' : '')} aria-label={`${n} Sterne`} onClick={() => onRate(n === mine ? 0 : n)}>
           <Star size={20} />
@@ -702,7 +730,7 @@ function Stars({ it, mine, onRate }) {
       ))}
       {it.bewertungen ? (
         <small className="muted">
-          Ø {String(it.sterne).replace('.', ',')} aus {it.bewertungen} {it.bewertungen === 1 ? 'Bewertung' : 'Bewertungen'}
+          Ø {String(it.sterne).replace('.', ',')} ({it.bewertungen})
         </small>
       ) : null}
     </div>
@@ -719,10 +747,10 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
     <div className="flagbox">
       <p>
         {mode === 'central'
-          ? 'Deine Korrektur kommt in den Meldungen-Pool und gilt für alle, sobald sie dort freigegeben ist.'
+          ? 'Gilt für alle, sobald es freigegeben ist.'
           : mode === 'report'
-            ? 'Was stimmt nicht? Deine Meldung geht mit deiner Korrektur als Vorschlag an die Admins. Für dich gilt die Korrektur sofort.'
-            : 'Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.'}
+            ? 'Geht als Vorschlag an die Admins. Für dich gilt die Korrektur sofort.'
+            : 'Korrigieren oder ausblenden'}
       </p>
       <label>
         Frage
@@ -741,7 +769,7 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
       {mode === 'central' && (
         <label className="check">
           <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
-          <span>Inhaltliche Korrektur: Lernstand bei allen zurücksetzen (aus bei reinen Tippfehlern)</span>
+          <span>Lernstand bei allen zurücksetzen (aus bei Tippfehlern)</span>
         </label>
       )}
       <div className="actions">
@@ -782,6 +810,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
   const ok = results.filter((r) => r.r >= Rating.Good).length;
   const [feier, setFeier] = useState(null);
   const [pfadErgebnis, setPfadErgebnis] = useState(null);
+  const [truhe, setTruhe] = useState(null); // Tages- oder Serientruhe, kommt nach der Feier
   // Rundenende: Serie fürs Tagesziel zählen und Meilensteine prüfen
   useEffect(() => {
     if (!ctx || !results.length) return;
@@ -789,7 +818,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     let g = combo0(spielstand(store.data.settings, store.data.days));
     const s = serieAktualisieren(g, { rundeFertig: title === 'Tagesrunde' });
     g = s.g;
-    const fs = fieldStats(ctx.items || [], store.data);
+    const fs = fieldStats(ctx.lernItems || [], store.data);
     const reife = {};
     for (const [lf, o] of Object.entries(fs)) if (o.total >= 10) reife[lf] = o.ready;
     const labels = Object.fromEntries(Object.keys(reife).map((lf) => [lf, fieldById[lf] ? fieldLabel(fieldById[lf]) : lf]));
@@ -812,6 +841,13 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     const m = neueMeilensteine(g, { reife, labels });
     store.putSettings({ gamification: m.g });
     setPfadErgebnis(pfad && pfad.knoten ? { geschafft: !!pfadNeu, richtig: richtigErst, gesamt: erste.size, art: pfad.art } : null);
+    // Tagesziel mit dieser Runde geschafft: Truhe. Der Inhalt ist gleich gespeichert, Schließen verliert nichts.
+    const t = antje && tagesTruhe(store.data.settings, store.data.days);
+    const auf = t && oeffnen(t, store.data.settings, store.data.days);
+    if (auf) {
+      store.putSettings(auf.patch);
+      setTruhe({ groesse: t.groesse, titel: t.titel, eintrag: auf.eintrag, neu: true });
+    }
     const gefeiert = [...(pfadNeu && pfadNeu.art === 'boss' ? [{ id: 'boss', titel: `${title} besiegt`, xp: 100 }] : []), ...m.neu];
     if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak, g: m.g });
     else klang('fertig', store.data.settings);
@@ -836,7 +872,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
             <div className={'ende-kachel ' + (ok / results.length >= 0.8 ? 'gruen' : 'blau')} style={{ '--v': '0.3s' }}>
               <small>Gewusst</small>
               <b>
-                <Hochzaehlen bis={Math.round((ok / results.length) * 100)} /> %
+                <Hochzaehlen bis={ok} />/{results.length}
               </b>
             </div>
             <div className="ende-kachel rot" style={{ '--v': '0.45s' }}>
@@ -845,17 +881,15 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
             </div>
           </div>
         )}
-        <p className="muted">
-          {ok} von {results.length} gewusst.
-        </p>
         {pfadErgebnis && (
           <p className={pfadErgebnis.geschafft ? 'okmsg pfad-ergebnis' : 'error pfad-ergebnis'}>
             {pfadErgebnis.geschafft
-              ? `${pfadErgebnis.art === 'boss' ? 'Boss besiegt' : 'Knoten geschafft'}: ${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Weiter geht’s auf dem Pfad.`
-              : `${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Für den Knoten brauchst du ${pfadErgebnis.art === 'boss' ? '70' : '60'} %, versuch es gleich nochmal.`}
+              ? `${pfadErgebnis.art === 'boss' ? 'Boss besiegt' : 'Knoten geschafft'}: ${pfadErgebnis.richtig}/${pfadErgebnis.gesamt} beim ersten Versuch`
+              : `${pfadErgebnis.richtig}/${pfadErgebnis.gesamt} beim ersten Versuch, nötig sind ${pfadErgebnis.art === 'boss' ? '70' : '60'} %`}
           </p>
         )}
         {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
+        {truhe && !feier && <TruheDialog {...truhe} settings={ctx.store.data.settings} onClose={() => setTruhe(null)} />}
         {Object.keys(causes).length > 0 && (
           <div className="card">
             <h3>Fehlerursachen</h3>
@@ -868,7 +902,6 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
             </ul>
           </div>
         )}
-        <p className="muted">Was du nicht wusstest, kommt bald wieder. Alle Wiederholungen liegen vor dem Prüfungstag.</p>
         <div className="s-fuss fest">
           <div className="s-fuss-innen">
             <button className="primary big" onClick={onClose}>

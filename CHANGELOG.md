@@ -1,6 +1,25 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.12.0]
+
+Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fassungen zeigen die Bilder in den Fragen nicht. Bilder als Antworten direkt in einer Aufgabe brauchen Planer-Server 0.11.0 oder neuer.
+
+- Lexikon: Neuer Bereich „Symbole und Piktogramme“ mit 181 Zeichen in 12 Tafeln, die auch in den Moodle-Blättern abgebildet sind: Verbots-, Warn-, Gebots-, Rettungs- und Brandschutzzeichen, Symbole auf Geräten (Schutzklassen, RCD-Typen), Schaltzeichen, Installationsplan, Handzeichen, Fahrgerüst, Brandklassen und Richtcharakteristiken. Mit „Namen verdecken“ fragt man sich selbst ab, die Suche findet auch Nummern wie W012.
+- Kern und Zusatz: 64 wichtige Zeichen kommen in den Lernplan, die übrigen übt man freiwillig unter „Symbole“.
+- Auswahlfragen können Bilder als Antworten haben („Welches Symbol steht für Schutzklasse II?“), auch im Arbeitsblatt, im Druck und im ausfüllbaren PDF. Der Name steht erst nach dem Lösen unter dem Bild.
+- Üben: Neue Auswahl „Symbole“ für Fragen und Tafeln rund um Zeichen.
+- Aufgaben-Editor: Feld für Bilder statt Antworttext.
+- Beschriften: Lange Begriffe brechen um, und bei Fehlern steht die richtige Antwort lesbar unter der falschen.
+- Üben am PC: Die Auswahl war halb verdeckt und einige Knöpfe ließen sich nicht anklicken.
+- Truhen (Antje-Modus): Hast du das Tagesziel geschafft, kommt nach der Runde eine kleine. Alle 7 Tage Serie ist es stattdessen eine mittlere. Die große liegt am Ende jedes Lernfelds im Pfad, zum Öffnen tippst du sie an. Passend zu Antje sind das eine rote Werkzeugkiste, ein blaues Flightcase und ein Case mit Goldkanten und Stern. Sie fallen räumlich herein, und mit jedem Tippen fliegt eine Belohnung heraus.
+- XP gibt es immer. In der kleinen Truhe liegt etwa jedes zweite Mal noch etwas dazu, spätestens nach drei leeren. In der mittleren sind es zwei Sachen, in der großen drei, darunter eine Holo-Karte.
+- Drin sein können Sammelkarten, Outfits für Antje, Joker, doppelte Punkte für eine Runde und Serienschutz.
+- Sammelkarten mit Merkhilfen aus Foren und Fachseiten, jede mit Quelle. Vorne das Bild, hinten der Spruch. Seltene sind Holo-Karten: ganz aus schimmernder Folie, Antje nur als schwarze Linien darauf. Karten lassen sich mit dem Finger oder durch Neigen des Handys kippen, die Spiegelung wandert mit. Das Sammelheft zeigt sie genau so.
+- Joker streichen bei Auswahlfragen zwei falsche Antworten. Richtig mit Joker zählt nicht als gekonnt, die Aufgabe kommt ohne Hilfe wieder. Im Boss-Level gibt es keinen Joker.
+- Serienschutz springt von selbst ein, wenn du einen Tag verpasst.
+- Profil: Power-ups als Icons mit Anzahl. Doppelte Punkte dort antippen, dann zählt die nächste Runde. Neue Seite „Sammelheft“ mit Karten und Outfits zum Anziehen.
+- Behoben: Beim Öffnen einer Truhe stand „+25 XP“, gutgeschrieben wurden aber 50. Der Lernstand und die Einschätzung deines Könnens ändern sich durch Truhen nicht.
+- Weniger Text in der ganzen App: Erklärungen fallen weg oder sind kurz, wo Bild, Zahl oder Knopf für sich sprechen. Lernhinweise, Lösungen, Warnungen und Hinweise zum Datenschutz bleiben.
 
 ## [0.11.0]
 

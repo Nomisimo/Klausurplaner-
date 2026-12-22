@@ -8,6 +8,7 @@ const TYPEN = [
   ['mc', 'Auswahl'],
   ['card', 'Karten'],
   ['open', 'Offen'],
+  ['zeichen', 'Symbole'],
 ];
 const ARTEN = [
   ['', 'Beides'],
@@ -39,7 +40,6 @@ export function Practice({ ctx }) {
   return (
     <div className="stack-v ueben">
       <h1 className="page">Üben</h1>
-      <p className="muted klein">Freies Üben zählt mit: Bewertungen fließen in deine Wiederholungen ein.</p>
       <div className="card form-kompakt">
         <label className="feld">
           <span>Lernfeld</span>

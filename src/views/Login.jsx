@@ -34,7 +34,7 @@ export function Login({ store }) {
   return (
     <div className="login">
       <div className="logo boot-logo">Prüfungsplaner</div>
-      <p className="muted">Fachkraft für Veranstaltungstechnik. Melde dich mit dem Konto an, das du vom Admin bekommen hast. Dann hast du am Handy, im Browser und am PC denselben Stand.</p>
+      <p className="muted">Dein Konto bekommst du vom Admin.</p>
       <form onSubmit={submit}>
         {!fixed && (
           <label>

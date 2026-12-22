@@ -56,6 +56,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `rechenweg` | nein | Nur bei `rechnung`: Schlüssel eines Rechenwegs (Tabelle „Rechenwege“ unten). Die Aufgabe kommt dann beim freien und gemischten Üben dieses Rechenwegs dran, und die Formel verblasst vor dem Rechnen mit der Übung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
 | `varianten` | nein | andere Formulierungen derselben Frage, damit sie nicht jedes Mal gleich klingt (siehe „Varianten“). Der Lernstand gilt für alle Varianten gemeinsam. |
+| `zusatz` | nein | `true` = freiwillig: Die Aufgabe kommt nicht in Tagesrunde, Lernpfad und Prüfungsreife, sondern nur beim freien Üben unter „Symbole“ und im Lexikon. Gedacht für Zeichen außerhalb des Kerns. |
 | `niveau` | nein | kognitive Stufe 1 bis 4: 1 Fakten/Definition, 2 Verstehen/Erklären, 3 Anwenden/Standardrechnung, 4 Analyse/Transfer/mehrstufig. Daraus schätzt die App die Schwierigkeit, bis echte Antworten da sind. Ohne `niveau` schätzt sie aus dem Typ. |
 | `variablen`, `berechnet` | nein | macht die Aufgabe **dynamisch**: Werte ändern sich bei jedem Üben (siehe „Dynamische Aufgaben“) |
 | `rechnen` | nein | `true`, wenn man für eine `karte` oder `offen` Stift und Papier braucht (bei `rechnung` automatisch) |
@@ -77,6 +78,20 @@ Eine richtige Antwort, dazu 2 bis 5 falsche. Gut zum Einstieg in ein Thema. Die 
   "quelle": "DGUV Regel 109-005"
 }
 ```
+
+**Bilder als Antworten**: Mit `bilder` zeigt die App statt der Antworttexte Bilder. Zu jeder Antwort (der richtigen und allen falschen) gehört ein Bild: die Kennung eines Zeichens aus dem Lexikon oder ein eigenes SVG. Fehlt eins, bleiben alle Antworten Text, denn ein einzelnes Bild würde die Lösung verraten.
+
+```json
+{
+  "id": "sym-001", "typ": "auswahl", "lf": "lf2", "thema": "Schutzmaßnahmen",
+  "frage": "Welches Symbol steht für Geräte der Schutzklasse II?",
+  "antwort": "Quadrat in einem Quadrat",
+  "falsch": ["Erdungszeichen im Kreis", "Raute mit drei Strichen", "Haus"],
+  "bilder": { "Quadrat in einem Quadrat": "sk2", "Erdungszeichen im Kreis": "sk1", "Raute mit drei Strichen": "sk3", "Zwei Buchstaben C und E": "ce" }
+}
+```
+
+Als Antworttext eine neutrale Beschreibung des Aussehens schreiben, nicht die Bedeutung: Der Text wird vorgelesen und erscheint in älteren App-Fassungen statt des Bildes. Nach dem Lösen steht der Name des Zeichens unter dem Bild. `bilder` geht auch in Varianten. Eine Variante mit Bildern als Antworten zeigt die `grafik` der Aufgabe nicht, weil sie meist die Lösung wäre.
 
 ### karte (Karteikarte)
 
@@ -164,6 +179,7 @@ Zwei Möglichkeiten:
 | `flaschenzug` | Flaschenzug | `G` (Last), `n` (tragende Stränge) |
 | `delay` | Lautsprecher und Delay-Line im Abstand | `s` (Abstand) |
 | `pegel` | Pegel über Entfernung | `L1` (Pegel in 1 m), `r2` (Entfernung) |
+| `zeichen` | Symbol oder Piktogramm aus dem Lexikon | `id` (Kennung, z. B. `w012` oder `sk2`) |
 
 **2. Eigenes SVG**: `"grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 150\">…</svg>" }`. Nur reines SVG mit Formen und Text, ohne Skripte, Links oder eingebettete Bilder (sonst lehnt die App die Grafik ab). Höchstens 100 KB. Auch hier: keine Lösung in der Grafik.
 
@@ -190,6 +206,8 @@ Zwei Möglichkeiten:
 ```json
 "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 120\"><rect x=\"20\" y=\"20\" width=\"200\" height=\"80\" rx=\"6\" fill=\"none\" stroke=\"#555\" stroke-width=\"3\"/><text x=\"120\" y=\"64\" text-anchor=\"middle\" font-size=\"14\">R = 23 Ω</text><circle r=\"5\" fill=\"#d9655b\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M20,20 H220 V100 H20 Z\"/></circle></svg>" }
 ```
+
+**Kennungen der Zeichen** stehen in der App unter Lernen, Lexikon beim einzelnen Zeichen und in `src/data/zeichen.js`. Sicherheitszeichen heißen wie in der Norm (`p003`, `w012`, `m003`, `e001`, `f001`), Schaltzeichen und andere Symbole haben sprechende Namen (`sk2`, `sicherung`). Beispiel: `"frage": "Was bedeutet dieses Zeichen?", "grafik": { "typ": "zeichen", "werte": { "id": "w012" } }`. Die Übungsaufgaben zu allen Zeichen baut `node scripts/zeichen-aufgaben.mjs ausgabe.json --autor Name`.
 
 ## Varianten
 

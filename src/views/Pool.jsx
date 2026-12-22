@@ -69,7 +69,7 @@ export function Pool({ ctx, onEdit }) {
       {fertig && <Eingereicht ctx={ctx} />}
       <Card>
         <h2>Meldungen und Freigaben</h2>
-        <p className="muted">Hinweise von allen und jede Änderung an Aufgaben, Lexikon und Moodle-Links. Erst mit der Freigabe gilt eine Änderung für alle.</p>
+        <p className="muted">Änderungen gelten erst nach der Freigabe.</p>
         <div className="ab-chips" role="radiogroup" aria-label="Art">
           {FILTER.map(([id, name]) => (
             <button key={id} role="radio" aria-checked={filter === id} className={'chip' + (filter === id ? ' an' : '')} onClick={() => setFilter(id)}>
@@ -336,7 +336,6 @@ export function MeineMeldungen({ store }) {
   return (
     <Card>
       <h2>Meine Meldungen</h2>
-      <p className="muted">Fehler meldest du beim Lernen direkt an der Aufgabe. Admins prüfen den Hinweis und geben die Korrektur frei.</p>
       {err && <p className="error">{err}</p>}
       {!list && !err && <Loader2 className="spin" size={18} />}
       {list && !meine.length && <p className="muted">Noch nichts gemeldet.</p>}
@@ -371,7 +370,6 @@ export function VerlaufSeite() {
   return (
     <Card>
       <h2>Verlauf</h2>
-      <p className="muted">Die letzten freigegebenen Änderungen. Im Editor lädst du unter Verlauf einen alten Stand zurück.</p>
       <input type="search" placeholder="Suchen: ID, Titel, Person, Notiz" value={such} onChange={(e) => setSuch(e.target.value)} />
       {err && <p className="error">{err}</p>}
       {!liste && !err && <Loader2 className="spin" size={18} />}

@@ -3,6 +3,7 @@
 import { FIELDS } from './data/curriculum.js';
 import { FORMULAS } from './data/formulas.js';
 import { rechenwegByKey } from './data/rechenwege.js';
+import { istZeichen } from './zeichenbild.js';
 import { leseDynamik, fremdePlatzhalter, instanz, standardWerte, PLATZHALTER } from './dynamisch.js';
 
 export const FORMAT = 'pruefungsplaner-aufgaben';
@@ -25,6 +26,7 @@ export const DIAGRAMME = {
   flaschenzug: ['G', 'n'],
   delay: ['s'],
   pegel: ['L1', 'r2'],
+  zeichen: ['id'],
 };
 
 const fieldIds = new Set(FIELDS.map((f) => f.id));
@@ -88,7 +90,20 @@ function grafik(g, warn) {
     if (DIAGRAMME[typ].includes(k)) werte[k] = str(v, 40);
     else warn(`Grafik ${typ} kennt den Wert "${k}" nicht`);
   }
+  if (typ === 'zeichen' && !istZeichen(werte.id)) throw new Error(`Zeichen "${werte.id || ''}" gibt es nicht`);
   return { diagram: typ, dd: werte };
+}
+
+// Bilder als Antworten: { Antworttext: id eines Zeichens oder SVG }, für jede Antwort eins
+function antwortBilder(bilder, options, warn) {
+  if (bilder === undefined) return null;
+  const out = {};
+  for (const o of options) {
+    const ref = str((bilder || {})[o], 100000);
+    if (!istZeichen(ref) && !safeSvg(ref)) return warn(`bilder: zu „${o.slice(0, 40)}“ fehlt ein Zeichen oder SVG, Antworten bleiben Text`), null;
+    out[o] = ref;
+  }
+  return out;
 }
 
 // Verweise auf Lexikon-Einträge: ["ohmsches-gesetz", "leistung"]
@@ -124,6 +139,8 @@ function einzeln(a, base, warn) {
     const falsch = (Array.isArray(a.falsch) ? a.falsch : []).map((x) => str(x, 500)).filter((x) => x && x !== antwort);
     if (falsch.length < 2) throw new Error('auswahl braucht mindestens 2 falsche Antworten in "falsch"');
     it.options = [antwort, ...falsch.slice(0, 5)];
+    const bilder = antwortBilder(a.bilder, it.options, warn);
+    if (bilder) it.optionBilder = bilder;
   }
   const dyn = leseDynamik(a.variablen !== undefined || a.berechnet !== undefined ? a : base._dyn || {}, warn);
   delete it._dyn;
@@ -153,6 +170,7 @@ function einzeln(a, base, warn) {
   }
   Object.assign(it, grafik(a.grafik, warn));
   Object.assign(it, varianten(a, it, typ, warn));
+  if (a.zusatz === true) it.zusatz = true;
   if (a.niveau !== undefined) {
     const n = Number(a.niveau);
     if ([1, 2, 3, 4].includes(n)) it.niveau = n;
@@ -194,6 +212,7 @@ function beschriften(a, base, frage, warn) {
   if (a.quelle) it.quelle = str(a.quelle, MAX_QUELLE);
   const lex = lexikonIds(a.lexikon, warn);
   if (lex.length) it.lexikon = lex;
+  if (a.zusatz === true) it.zusatz = true;
   if (a.variablen) warn('beschriften kann keine variablen, ohne übernommen');
   delete it._dyn;
   if (!it.erkl) warn('erklaerung fehlt');
@@ -218,6 +237,10 @@ function varianten(a, it, typ, warn) {
       const falsch = v.falsch.map((f) => str(f, 500)).filter((f) => f && f !== (ant || it.a));
       if (falsch.length >= 2) x.options = [ant || it.a, ...falsch.slice(0, 5)];
       else warn(`Variante ${i + 1}: falsch braucht mindestens 2 Antworten, sonst gelten die der Aufgabe`);
+    }
+    if (typ === 'auswahl' && v.bilder !== undefined) {
+      const bilder = antwortBilder(v.bilder, x.options || it.options, (t) => warn(`Variante ${i + 1}: ${t}`));
+      if (bilder) x.optionBilder = bilder;
     }
     out.push(x);
   });

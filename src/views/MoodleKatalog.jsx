@@ -53,7 +53,6 @@ export function MoodleKatalog({ ctx }) {
   return (
     <div className="stack-v">
       <h1 className="page">Moodle</h1>
-      <p className="muted klein">Arbeitsblätter und Infos aus Moodle mit den Aufgaben dazu.</p>
       {ctx.store.mode === 'server' && <MoodleKontoZeile />}
       <label className="suche">
         <Search size={18} />

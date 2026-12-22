@@ -16,7 +16,7 @@ import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
 
 export function Today({ ctx }) {
-  const { data, items, examDay } = ctx;
+  const { data, lernItems: items, examDay } = ctx;
   const days = daysUntil(examDay);
   const onTheGo = !!data.settings.onTheGo;
   const max = Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2));
@@ -38,17 +38,17 @@ export function Today({ ctx }) {
       <Card className="hero">
         <div className="count">
           <b>{days > 0 ? days : 0}</b>
-          <span>Tage bis zur Prüfung am {examDate}</span>
+          <span>Tage bis zum {examDate}</span>
         </div>
         <div className="round">
           <div>
             <h2>Heutige Runde</h2>
             <p>
               {plan.round.length || rwAnzahl
-                ? `${plan.round.length + rwAnzahl} Aufgaben: ${Math.min(plan.dueCount, plan.round.length - plan.newCount)} Wiederholungen, ${plan.newCount} neue${rwAnzahl ? `, ${rwAnzahl} Rechenweg${rwAnzahl > 1 ? 'e' : ''}` : ''}`
-                : 'Für heute ist alles erledigt. Mit „Einfach lernen“ geht es trotzdem weiter.'}
+                ? `${plan.round.length + rwAnzahl} Aufgaben${plan.newCount ? `, ${plan.newCount} neu` : ''}`
+                : 'Für heute fertig 🎉'}
             </p>
-            {today.n ? <p className="muted">Heute schon {today.n} beantwortet, {today.ok || 0} richtig.</p> : null}
+            {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
           </div>
           <div className="round-btns">
             <button className="primary big" disabled={!plan.round.length && !rwAnzahl} onClick={() => ctx.startSession('Tagesrunde', tagesrunde())}>
@@ -105,7 +105,7 @@ export function UnterwegsSchalter({ ctx }) {
   return (
     <label className="schalter-zeile">
       <span>
-        <TrainFront size={16} /> Unterwegs: ohne Rechenaufgaben
+        <TrainFront size={16} /> Unterwegs, ohne Rechnen
       </span>
       <input type="checkbox" className="ios-schalter" role="switch" id="go" checked={an} onChange={(e) => ctx.store.putSettings({ onTheGo: e.target.checked })} />
     </label>
@@ -120,7 +120,7 @@ export function KorrekturHinweis({ ctx }) {
     <div className="modal-bg">
       <div className="modal" role="dialog" aria-labelledby="korr-h">
         <h2 id="korr-h">{korrigiert.length === 1 ? 'Eine Aufgabe wurde korrigiert' : `${korrigiert.length} Aufgaben wurden korrigiert`}</h2>
-        <p className="muted">Dein Lernstand dazu fängt wieder bei 0 an, damit du die richtige Fassung lernst.</p>
+        <p className="muted">Dein Lernstand dazu fängt wieder bei 0 an.</p>
         <ul>
           {korrigiert.map((k, i) => (
             <li key={i}>
@@ -161,7 +161,7 @@ function MarkiertZeile({ ctx }) {
 
 // Statistik im Profil: Stand je Lernfeld, Prüfungsreife, Verlauf, Lerntage
 export function Statistik({ ctx }) {
-  const { data, items, examDay } = ctx;
+  const { data, lernItems: items, examDay } = ctx;
   const komp = kompetenzen(data);
   const fstats = fieldStats(items, data);
   const areas = areaStats(fstats);
@@ -180,7 +180,6 @@ export function Statistik({ ctx }) {
     <>
       <Card>
         <h2>Prüfungsreife</h2>
-        <p className="muted">Anteil des Stoffs, den du gerade sicher abrufen kannst. Energieversorgung muss allein bestanden werden und kommt deshalb öfter dran.</p>
         <RingRaster groesse={84} eintraege={areas.map((a) => ({ id: a.id, wert: a.ready, label: `${a.short} (${a.weight} %)`, kurz: a.short }))} />
         <h3>Je Lernfeld</h3>
         <RingRaster
@@ -199,8 +198,7 @@ export function Statistik({ ctx }) {
       </Card>
       {komp.length > 0 && (
         <Card>
-          <h2>Dein Stand je Lernfeld</h2>
-          <p className="muted">Chance auf eine mittelschwere Prüfungsaufgabe, aus deinen Antworten geschätzt.</p>
+          <h2>Chance auf eine mittelschwere Prüfungsaufgabe</h2>
           <div className="rows">
             {komp.map((k) => (
               <div className="row" key={k.id}>
@@ -248,7 +246,7 @@ export function Statistik({ ctx }) {
 // Lernplan: Prüfungstag, Lernzeit, neue Aufgaben pro Tag
 export function EinstellungenLernplan({ ctx }) {
   const s = ctx.data.settings;
-  const neu = neuProTag(ctx.items, ctx.data, ctx.examDay);
+  const neu = neuProTag(ctx.lernItems, ctx.data, ctx.examDay);
   return (
     <div className="card einstellungen">
       <label>
@@ -256,7 +254,7 @@ export function EinstellungenLernplan({ ctx }) {
         <input type="date" id="set-exam" value={ctx.examDay} onChange={(e) => e.target.value && ctx.store.putSettings({ examDay: e.target.value })} />
       </label>
       <label>
-        Lernzeit pro Tag in Minuten (bestimmt die Länge der Tagesrunde)
+        Lernzeit pro Tag in Minuten
         <input
           type="number"
           id="set-min"
@@ -268,7 +266,7 @@ export function EinstellungenLernplan({ ctx }) {
       </label>
       <label className="check">
         <input type="checkbox" id="set-auto" checked={!Number.isFinite(s.newPerDay)} onChange={(e) => ctx.store.putSettings({ newPerDay: e.target.checked ? null : neu.auto })} />
-        <span>Neue Aufgaben pro Tag automatisch ({neu.auto}), damit alles bis drei Wochen vor der Prüfung einmal dran war</span>
+        <span>Neue Aufgaben pro Tag automatisch ({neu.auto})</span>
       </label>
       {Number.isFinite(s.newPerDay) && (
         <label>
@@ -283,7 +281,7 @@ export function EinstellungenLernplan({ ctx }) {
           />
         </label>
       )}
-      <p className="muted">Schriftlich in Hamburg: 11./12. Mai 2027. Anmeldeschluss 1. Februar 2027.</p>
+      <p className="muted">Hamburg: 11./12. Mai 2027, Anmeldeschluss 1. Februar 2027</p>
     </div>
   );
 }
@@ -310,7 +308,7 @@ export function EinstellungenLernmodell({ ctx }) {
   return (
     <div className="card einstellungen">
       <label className="schalter-zeile">
-        <span>Nach jeder Aufgabe selbst einstufen (Nochmal, Schwer, Gut, Leicht) statt automatisch</span>
+        <span>Aufgaben selbst einstufen (Nochmal, Schwer, Gut, Leicht)</span>
         <input type="checkbox" className="ios-schalter" role="switch" id="set-bewertung4" checked={!!s.bewertung4} onChange={(e) => ctx.store.putSettings({ bewertung4: e.target.checked })} />
       </label>
       {ctx.store.mode === 'server' && (
@@ -394,7 +392,7 @@ function AntjeKarte({ ctx }) {
     return (
       <Card className="antje-frage">
         <Antje anlass="start" werte={{ name: store.konto ? store.konto.name : '', thema: 'die Prüfung' }} klein />
-        <p>Neu und freiwillig: Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Mitnehmen?</p>
+        <p>Mit Antje, Serie und Punkten lernen?</p>
         <div className="actions">
           <button className="primary" onClick={() => store.putSettings({ antje: true })}>
             Ja, mit Antje
@@ -416,7 +414,7 @@ export function AntjeSchalter({ ctx }) {
         <input type="checkbox" role="switch" id="set-antje" checked={an} onChange={(e) => ctx.store.putSettings({ antje: e.target.checked })} />
         <span>
           <b>Antje-Modus</b> {an ? 'an' : 'aus'}
-          <small className="muted">Lernpfad als Startseite, Walross Antje, XP, Combos und Lerntage am Stück. Punkte zählen auch ausgeschaltet weiter.</small>
+          <small className="muted">Lernpfad, Sprüche, XP und Serie</small>
         </span>
       </label>
     </div>
@@ -431,8 +429,7 @@ export function EinstufungKarte({ ctx, mod }) {
     <div className="einstufung-karte">
       <b>Einstufungstest</b>
       <small className="muted">
-        {e.uebersprungen ? 'Noch nicht gemacht.' : e.zeit ? `Zuletzt am ${new Date(e.zeit).toLocaleDateString('de-DE')} mit ${e.fragen || 0} Fragen.` : 'Noch nicht gemacht.'} Wiederholen setzt nur die
-        Startschätzung neu, dein Lernstand bleibt.
+        {e.zeit && !e.uebersprungen ? `Zuletzt am ${new Date(e.zeit).toLocaleDateString('de-DE')}. Dein Lernstand bleibt beim Wiederholen.` : 'Noch nicht gemacht.'}
       </small>
       <div className="actions">
         <button className="small" id="einstufung-jetzt" onClick={ctx.zeigeEinstieg}>
@@ -458,7 +455,7 @@ export function EinstufungErinnerung({ ctx }) {
       <div className="row-flex">
         <Compass size={20} />
         <span className="grow">
-          <b>Einstufungstest steht noch aus.</b> Sechs bis zehn Minuten, dann passen die Aufgaben besser zu dir.
+          <b>Einstufungstest</b> · 6 bis 10 Minuten
         </span>
       </div>
       <div className="actions">

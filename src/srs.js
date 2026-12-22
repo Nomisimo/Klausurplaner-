@@ -1,6 +1,7 @@
 // Wiederholungen nach FSRS (ts-fsrs) und Planung der Tagesrunde.
 import { fsrs, generatorParameters, createEmptyCard, Rating, State } from 'ts-fsrs';
 import { FIELDS, AREAS, fieldWeight, fieldById } from './data/curriculum.js';
+import { istZeichenAufgabe } from './zeichenbild.js';
 
 export { Rating, State };
 
@@ -96,6 +97,9 @@ export function activeItems(basis, data) {
     .filter((it) => !(data.state[it.id] && data.state[it.id].hidden));
 }
 
+// Freiwillige Aufgaben (zusatz) bleiben aus Lernplan, Tagesrunde und Prüfungsreife heraus.
+export const imLernplan = (it) => !it.zusatz;
+
 export function fieldStats(items, data, now = new Date()) {
   const out = {};
   for (const f of FIELDS) out[f.id] = { total: 0, seen: 0, recall: 0, due: 0 };
@@ -177,18 +181,18 @@ export function planRound(items, data, opts = {}, now = new Date()) {
   return { round, dueCount: due.length, newCount: pickNew.length, freshTotal: fresh.length };
 }
 
-// Freies Üben: Auswahl nach Lernfeld, Typ und Schwäche.
+// Freies Üben: Auswahl nach Lernfeld, Typ und Schwäche. Freiwillige Zeichen kommen nur unter „Symbole“.
 export function practiceSet(items, data, { lf, type, weak, kind, size = 20 }, now = new Date()) {
   let list = items.filter(
-    (it) => (!lf || it.lf === lf) && (!type || it.type === type) && (!kind || (kind === 'rechnen') === !!it.calc),
+    (it) => (!lf || it.lf === lf) && (!type || (type === 'zeichen' ? istZeichenAufgabe(it) : it.type === type)) && (type === 'zeichen' || imLernplan(it)) && (!kind || (kind === 'rechnen') === !!it.calc),
   );
   if (weak) {
     list = list
       .filter((it) => data.state[it.id] && data.state[it.id].fsrs)
       .sort((a, b) => recall(data.state[a.id], now) - recall(data.state[b.id], now));
   } else {
-    // zufällig, gut bewertete Aufgaben kommen eher dran
-    list = list.map((it) => [Math.random() * quality(it), it]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
+    // zufällig, gut bewertete Aufgaben kommen eher dran, freiwillige seltener
+    list = list.map((it) => [Math.random() * quality(it) * (it.zusatz ? 0.5 : 1), it]).sort((a, b) => b[0] - a[0]).map((x) => x[1]);
   }
   return list.slice(0, size);
 }

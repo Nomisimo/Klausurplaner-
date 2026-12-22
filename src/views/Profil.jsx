@@ -7,6 +7,7 @@ import {
   FolderUp,
   UserRound,
   Bookmark,
+  Gift,
   AlertTriangle,
   ShieldCheck,
   CalendarDays,
@@ -62,6 +63,9 @@ import {
   VerwaltungUmzug,
 } from './Konto.jsx';
 import { WochenStreifen } from '../components/AntjeOverlay.jsx';
+import { Sammelheft } from './Sammelheft.jsx';
+import { outfitMotiv, vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
+import { KARTEN } from '../data/sammelkarten.js';
 
 const server = (ctx) => ctx.store.mode === 'server';
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -89,7 +93,7 @@ const LERNZETTEL = {
   View: Lernzettel,
   titelImInhalt: true,
 };
-const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', info: () => 'Seitenzahlen im Tabellenbuch', View: FormulaBook, titelImInhalt: true };
+const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', View: FormulaBook, titelImInhalt: true };
 
 // Bereiche des Profils. Jeder Bereich ist eine kurze Liste, jeder Punkt darin eine eigene Seite,
 // damit man nicht lang scrollen muss. Adressen: #einstellungen, #einstellungen/lernplan …
@@ -100,8 +104,6 @@ const BEREICHE = [
     titel: 'Meine Einstellungen',
     icon: Settings,
     farbe: '#8e8e93',
-    info: () => 'Lernplan, Antje und Töne, Aufgaben-Auswahl',
-    hinweis: (ctx) => (server(ctx) ? 'Gelten nur für dein Konto, auf allen deinen Geräten. Was für alle gilt, stellt ein Admin unter Server-Einstellungen ein.' : 'Gelten für diesen Browser auf diesem Gerät.'),
     kinder: [
       {
         id: 'lernplan',
@@ -119,7 +121,7 @@ const BEREICHE = [
         info: (ctx) => `Antje ${ctx.data.settings.antje ? 'an' : 'aus'} · Töne ${ctx.data.settings.toene !== false ? 'an' : 'aus'}${ctx.data.settings.onTheGo ? ' · unterwegs' : ''}`,
         View: EinstellungenAntje,
       },
-      { id: 'lernmodell', titel: 'Lernmodell', icon: Gauge, farbe: '#3fa7d6', info: () => 'Selbst einstufen, Einstufungstest', View: EinstellungenLernmodell },
+      { id: 'lernmodell', titel: 'Lernmodell', icon: Gauge, farbe: '#3fa7d6', View: EinstellungenLernmodell },
       {
         id: 'sprachmodell',
         titel: 'Antworten lokal prüfen',
@@ -139,12 +141,11 @@ const BEREICHE = [
     wenn: (ctx) => !server(ctx),
     icon: FolderUp,
     farbe: '#59a14f',
-    info: () => 'Aufgaben-Dateien, Lernzettel, Moodle, Formelsammlung',
     kinder: [
-      { id: 'import', titel: 'Aufgaben-Datei importieren', icon: FileJson, farbe: '#ff6a2b', info: () => 'Prompt für deinen Agenten, Datei hochladen', View: ImportCard, titelImInhalt: true },
+      { id: 'import', titel: 'Aufgaben-Datei importieren', icon: FileJson, farbe: '#ff6a2b', View: ImportCard, titelImInhalt: true },
       AUSWAHL,
       LERNZETTEL,
-      { id: 'moodle', titel: 'Moodle und Arbeitsblätter', icon: School, farbe: '#f2b632', info: () => 'Moodle-Links laden, Arbeitsblatt einlesen', View: MoodleBlaetter, titelImInhalt: true },
+      { id: 'moodle', titel: 'Moodle und Arbeitsblätter', icon: School, farbe: '#f2b632', View: MoodleBlaetter, titelImInhalt: true },
       FORMELN,
     ],
   },
@@ -158,10 +159,10 @@ const BEREICHE = [
     Kopf: ({ ctx }) => (server(ctx) ? <KontoKopf store={ctx.store} /> : <MitServerVerbinden ctx={ctx} />),
     kinder: [
       { id: 'passwort', titel: 'Passwort ändern', icon: KeyRound, farbe: '#8e8e93', wenn: server, View: KontoPasswort, titelImInhalt: true },
-      { id: 'mitnehmen', titel: 'Lernstand mitnehmen', icon: ArrowRightLeft, farbe: '#59a14f', info: () => 'Zu deinem Konto auf einem anderen Server', wenn: server, View: KontoMitnehmen, titelImInhalt: true },
-      { id: 'meldungen', titel: 'Meine Meldungen', icon: Flag, farbe: '#e5484d', info: () => 'Was aus deinen Hinweisen wurde', wenn: server, View: KontoMeldungen, titelImInhalt: true },
-      { id: 'katalog', titel: 'Alle Aufgaben', icon: ListChecks, farbe: '#ff6a2b', info: () => 'Suchen, ansehen, Fehler melden', wenn: (ctx) => server(ctx) && !istAdmin(ctx.store), View: AufgabenAnsehen, titelImInhalt: true },
-      { id: 'blatt', titel: 'Arbeitsblatt einlesen', icon: School, farbe: '#f2b632', info: () => 'Ausgefülltes Blatt fotografieren und auswerten', wenn: server, View: MoodleBlaetter, titelImInhalt: true },
+      { id: 'mitnehmen', titel: 'Lernstand mitnehmen', icon: ArrowRightLeft, farbe: '#59a14f', info: () => 'Auf einen anderen Server', wenn: server, View: KontoMitnehmen, titelImInhalt: true },
+      { id: 'meldungen', titel: 'Meine Meldungen', icon: Flag, farbe: '#e5484d', wenn: server, View: KontoMeldungen, titelImInhalt: true },
+      { id: 'katalog', titel: 'Alle Aufgaben', icon: ListChecks, farbe: '#ff6a2b', wenn: (ctx) => server(ctx) && !istAdmin(ctx.store), View: AufgabenAnsehen, titelImInhalt: true },
+      { id: 'blatt', titel: 'Arbeitsblatt einlesen', icon: School, farbe: '#f2b632', wenn: server, View: MoodleBlaetter, titelImInhalt: true },
     ],
   },
   {
@@ -170,9 +171,8 @@ const BEREICHE = [
     icon: ShieldCheck,
     farbe: '#e5484d',
     wenn: (ctx) => server(ctx) && istAdmin(ctx.store),
-    info: () => 'Nur Admins: Meldungen, Aufgaben, Lexikon, Moodle, Benutzer',
     zahl: (ctx) => ctx.store.offen,
-    hinweis: () => 'Alles hier gilt für alle Konten auf diesem Server.',
+    hinweis: () => 'Gilt für alle Konten.',
     kinder: [
       {
         id: 'meldungen',
@@ -180,22 +180,21 @@ const BEREICHE = [
         titel: 'Meldungen und Freigaben',
         icon: Inbox,
         farbe: '#e5484d',
-        info: () => 'Hinweise und Änderungen prüfen',
         zahl: (ctx) => ctx.store.offen,
         View: VerwaltungMeldungen,
         titelImInhalt: true,
       },
-      { id: 'aufgaben', gruppe: 'Inhaltsverwaltung', titel: 'Aufgaben', icon: ListChecks, farbe: '#ff6a2b', info: () => 'Suchen, bearbeiten, neu anlegen', View: VerwaltungAufgaben, titelImInhalt: true },
-      { id: 'grafiken', gruppe: 'Inhaltsverwaltung', titel: 'Grafiken', icon: Image, farbe: '#a77de8', info: () => 'Alle Aufgaben mit Schaubild', View: VerwaltungGrafiken, titelImInhalt: true },
-      { id: 'lexikon', gruppe: 'Inhaltsverwaltung', titel: 'Lexikon', icon: BookMarked, farbe: '#59a14f', info: () => 'Einträge bearbeiten, neu anlegen', View: VerwaltungLexikon, titelImInhalt: true },
-      { id: 'import', gruppe: 'Inhaltsverwaltung', titel: 'Aufgaben-Datei hochladen', icon: FileJson, farbe: '#3fa7d6', info: () => 'Prompt für deinen Agenten, Datei einreichen', View: VerwaltungImport, titelImInhalt: true },
+      { id: 'aufgaben', gruppe: 'Inhaltsverwaltung', titel: 'Aufgaben', icon: ListChecks, farbe: '#ff6a2b', View: VerwaltungAufgaben, titelImInhalt: true },
+      { id: 'grafiken', gruppe: 'Inhaltsverwaltung', titel: 'Grafiken', icon: Image, farbe: '#a77de8', View: VerwaltungGrafiken, titelImInhalt: true },
+      { id: 'lexikon', gruppe: 'Inhaltsverwaltung', titel: 'Lexikon', icon: BookMarked, farbe: '#59a14f', View: VerwaltungLexikon, titelImInhalt: true },
+      { id: 'import', gruppe: 'Inhaltsverwaltung', titel: 'Aufgaben-Datei hochladen', icon: FileJson, farbe: '#3fa7d6', View: VerwaltungImport, titelImInhalt: true },
       { ...LERNZETTEL, gruppe: 'Inhaltsverwaltung' },
-      { id: 'verlauf', gruppe: 'Inhaltsverwaltung', titel: 'Verlauf', icon: History, farbe: '#8e8e93', info: () => 'Alle freigegebenen Änderungen', View: VerwaltungVerlauf, titelImInhalt: true },
-      { id: 'moodle', gruppe: 'Inhaltsverwaltung', titel: 'Moodle-Katalog', icon: Link, farbe: '#f2b632', info: () => 'Kurs-Links, wer Moodle sieht', View: VerwaltungMoodle, titelImInhalt: true },
-      { id: 'grundbestand', gruppe: 'Inhaltsverwaltung', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', info: () => 'Eingebaute Aufgaben einspielen', View: VerwaltungGrundbestand, titelImInhalt: true },
-      { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', info: () => 'Konten anlegen, Passwörter, Rollen, Moodle', View: VerwaltungKonten, titelImInhalt: true },
-      { id: 'webapp', gruppe: 'Server', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', info: () => 'Neue Version hochladen', View: VerwaltungWebApp, titelImInhalt: true },
-      { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', info: () => 'Sicherung, Umzug auf einen anderen Server', View: VerwaltungUmzug, titelImInhalt: true },
+      { id: 'verlauf', gruppe: 'Inhaltsverwaltung', titel: 'Verlauf', icon: History, farbe: '#8e8e93', View: VerwaltungVerlauf, titelImInhalt: true },
+      { id: 'moodle', gruppe: 'Inhaltsverwaltung', titel: 'Moodle-Katalog', icon: Link, farbe: '#f2b632', View: VerwaltungMoodle, titelImInhalt: true },
+      { id: 'grundbestand', gruppe: 'Inhaltsverwaltung', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', View: VerwaltungGrundbestand, titelImInhalt: true },
+      { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', View: VerwaltungKonten, titelImInhalt: true },
+      { id: 'webapp', gruppe: 'Server', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', View: VerwaltungWebApp, titelImInhalt: true },
+      { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', View: VerwaltungUmzug, titelImInhalt: true },
     ],
   },
 ];
@@ -203,7 +202,7 @@ const BEREICHE = [
 const sichtbar = (ctx, e) => !e.wenn || e.wenn(ctx);
 
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
-export const PROFIL_SEITEN = ['profil', 'statistik', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.map((k) => `${b.id}/${k.id}`)])];
+export const PROFIL_SEITEN = ['profil', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.map((k) => `${b.id}/${k.id}`)])];
 
 // Eine Zeile in einer Liste: Symbol, Titel, Kurzinfo, Pfeil
 function Liste({ ctx, zeilen }) {
@@ -285,6 +284,12 @@ function Unterseite({ ctx, seite }) {
           <Statistik ctx={ctx} />
         </>
       )}
+      {seite === 'sammelheft' && (
+        <>
+          <h1 className="page">Sammelheft</h1>
+          <Sammelheft ctx={ctx} />
+        </>
+      )}
       {seite === 'markiert' && (
         <>
           <h1 className="page">Markierte Aufgaben</h1>
@@ -306,7 +311,8 @@ export function Profil({ ctx, seite = 'profil' }) {
   const heute = data.days[localDay()] || {};
   const markiert = ctx.items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert).length;
   const lernen = [
-    { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik', info: () => 'Prüfungsreife, Verlauf, Lerntage' },
+    { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik' },
+    data.settings.antje ? { ziel: 'sammelheft', icon: Gift, farbe: '#f2b632', titel: 'Sammelheft', info: () => `${KARTEN.filter((k) => (data.settings.sammlung || {})[`karte:${k.id}`]).length}/${KARTEN.length}` } : null,
     markiert ? { ziel: 'markiert', icon: Bookmark, farbe: '#3fa7d6', titel: 'Markierte Aufgaben', info: () => `${markiert} gemerkt` } : null,
   ].filter(Boolean);
   const bereiche = BEREICHE.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: x.id }));
@@ -314,11 +320,11 @@ export function Profil({ ctx, seite = 'profil' }) {
   return (
     <div className="stack-v profil">
       <div className="profil-kopf">
-        <AntjeFigur className="profil-figur" pose={!heute.n ? 'pause' : xp >= TAGES_XP ? 'endeGut' : 'statistik'} sprechen={1400} />
+        <AntjeFigur className="profil-figur" id={outfitMotiv(data.settings)} pose={!heute.n ? 'pause' : xp >= TAGES_XP ? 'endeGut' : 'statistik'} sprechen={1400} />
         <div>
           <h1 className="page">{store.konto ? store.konto.name : 'Dein Profil'}</h1>
           <p className="muted">
-            Level {l.level} · noch {l.rest} XP bis Level {l.level + 1}
+            Level {l.level} · noch {l.rest} XP
           </p>
         </div>
       </div>
@@ -326,7 +332,7 @@ export function Profil({ ctx, seite = 'profil' }) {
         <div className={'kachel' + (serie ? ' heiss' : '')}>
           <span className="kachel-icon flamme">🔥</span>
           <b>{serie}</b>
-          <small>{serie === 1 ? 'Tag am Stück' : 'Tage am Stück'}</small>
+          <small>{serie === 1 ? 'Tag' : 'Tage'}</small>
         </div>
         <div className="kachel">
           <Ring wert={xp / TAGES_XP} groesse={34} dicke={5} farbe={xp >= TAGES_XP ? '#59cd90' : '#f2b632'} label={`${xp} von ${TAGES_XP} XP heute`} />
@@ -339,6 +345,7 @@ export function Profil({ ctx, seite = 'profil' }) {
           <small>XP gesamt</small>
         </div>
       </div>
+      {data.settings.antje && <PowerUps ctx={ctx} />}
       <Card className="woche-karte">
         <WochenStreifen ctx={ctx} />
         <div className="nur-breit">
@@ -356,9 +363,38 @@ export function Profil({ ctx, seite = 'profil' }) {
   );
 }
 
+// Vorrat als Icons mit Anzahl. Doppelte Punkte schaltet man durch Antippen ein und aus, der Rest wirkt von selbst.
+function PowerUps({ ctx }) {
+  const { settings } = ctx.data;
+  return (
+    <div className="powerups">
+      {Object.entries(VORRAT).map(([art, v]) => {
+        const n = vorratVon(settings, art);
+        const an = art === 'doppel' && !!settings.doppelAktiv;
+        const innen = (
+          <>
+            <span aria-hidden="true">{v.symbol}</span>
+            <b>{n}</b>
+          </>
+        );
+        const klasse = 'powerup' + (an ? ' an' : n ? '' : ' leer');
+        return art === 'doppel' ? (
+          <button key={art} className={klasse} aria-pressed={an} aria-label={`${v.titel}: ${n}`} title={v.titel} disabled={!n && !an} onClick={() => ctx.store.putSettings(doppelSchalten(ctx.store.data.settings) || {})}>
+            {innen}
+          </button>
+        ) : (
+          <div key={art} className={klasse} role="img" aria-label={`${v.titel}: ${n}`} title={v.titel}>
+            {innen}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function MarkiertSeite({ ctx }) {
   const n = ctx.items.filter((it) => (ctx.data.state[it.stateId || it.id] || {}).markiert).length;
-  if (!n) return <p className="muted">Nichts markiert. In einer Runde merkst du dir Aufgaben mit dem Lesezeichen oben rechts.</p>;
+  if (!n) return <p className="muted">Noch nichts markiert. Tippe beim Lernen auf das Lesezeichen.</p>;
   return <Markiert ctx={ctx} />;
 }
 

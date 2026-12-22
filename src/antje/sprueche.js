@@ -14,7 +14,7 @@ export const SPRUECHE = {
   einstieg: ['Moin. Ich bin Antje und pass ein bisschen auf, dass du dranbleibst.', 'Moin. Zusammen kriegen wir die Prüfung klar.'],
   combo: ['{n} am Stück richtig. Volle Fahrt!', 'Combo {n}. Jetzt nicht abreißen lassen.', '{n} in Folge. Da staunt der Prüfungsausschuss.'],
   comboWeg: ['Combo weg, egal. Die Aufgabe kommt gleich nochmal.', 'Kurz aus dem Tritt. Gleich nochmal versuchen.'],
-  meilenstein: ['Truhe auf! {titel}.', 'Meilenstein geschafft: {titel}. Das hast du dir verdient.'],
+  meilenstein: ['Geschafft: {titel}!', 'Meilenstein geschafft: {titel}. Das hast du dir verdient.'],
   wieder: ['Die hier hatten wir eben schon. Jetzt sitzt sie.', 'Zweiter Anlauf. Du schaffst das.'],
   ueben: ['Freies Training. Such dir was aus, ich zähl mit.', 'Was darf’s heute sein? Ich halt die Stoppuhr.', 'Schwächen zuerst? Mutig, find ich gut.'],
   arbeitsblatt: ['Eine Aufgabe nach der anderen. Am Ende rechne ich zusammen.', 'Blatt am Handy? Kein Problem, wir gehen das Stück für Stück durch.'],
