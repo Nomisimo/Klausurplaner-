@@ -91,7 +91,7 @@ test('Bildfragen: eigener Übungsfilter, aber keine Zeile im Merkzettel des Them
 });
 
 test('Kern und Zusatz: freiwillige Aufgaben nur beim Üben unter „Symbole“', () => {
-  assert.equal(ZEICHEN.filter((z) => z.kern).length, 70);
+  assert.equal(ZEICHEN.filter((z) => z.kern).length, 64);
   const [kern, frei] = datei([wahl, { ...wahl, id: 'frei', zusatz: true }]).items;
   assert.deepEqual([kern, frei].map(imLernplan), [true, false]);
   assert.deepEqual(practiceSet([kern, frei], { state: {} }, {}), [kern]);

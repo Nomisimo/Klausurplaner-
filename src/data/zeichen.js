@@ -274,10 +274,10 @@ const KERN = new Set(
     // in Arbeitsblättern direkt gefragt: Arbeitsauftrag ASR A1.3, Bilderrätsel Schutzzeichen, Übungsmaterial Arbeitsschutz
     'p003 p010 p011 p024 d-p006 w001 w004 w015 w023 m003 m004 m006 m008 m010 e001 e002 e003 f001 f005',
     // dazu, weil sie im Veranstaltungsalltag vorkommen
-    'p002 p031 w008 w012 m009 m014 m018 m021 e007 e010 f002 leuchte-abstand halt halt-gefahr heben senken',
+    'p002 p031 w008 w012 m014 m018 e007 e010 f002 leuchte-abstand halt halt-gefahr heben senken',
     // Elektrotechnik: Blätter zu Schutzklassen, RCD, Spannung, Ohmschem Gesetz, Motorschildern und Niederspannungsanlagen
-    'sk1 sk2 sk3 rcd-ac rcd-a rcd-f rcd-b widerstand einstellwiderstand batterie lampe generator voltmeter sicherung ls-schalter rcd erdung masse',
-    'stern dreieck leiter-l leiter-n leiter-pe leiter-pen schuko steckdose-drehstrom verteiler',
+    'sk1 sk2 sk3 rcd-ac rcd-a rcd-f rcd-b widerstand batterie lampe generator voltmeter sicherung ls-schalter rcd erdung masse',
+    'stern dreieck leiter-l leiter-n leiter-pe leiter-pen',
     // Feuerlöscher und Mikrofone
     'brand-a brand-b brand-c kugel niere superniere hyperniere acht',
   ].flatMap((x) => x.split(' ')),
