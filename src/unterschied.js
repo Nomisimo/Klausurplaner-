@@ -4,15 +4,15 @@ export const leer = (x) => (x === undefined || x === null || x === '' ? null : x
 export const wertGleich = (a, b) => JSON.stringify(leer(a)) === JSON.stringify(leer(b));
 
 export const FELD_NAMEN = {
-  type: 'Art', lf: 'Lernfeld', topic: 'Thema', q: 'Frage', a: 'Antwort', options: 'Antworten', erkl: 'Erklärung', kontext: 'Ausgangslage', quelle: 'Quelle',
+  type: 'Art', lf: 'Lernfeld', topic: 'Thema', q: 'Frage', a: 'Antwort', options: 'Antworten', optionBilder: 'Bilder zu den Antworten', erkl: 'Erklärung', kontext: 'Ausgangslage', quelle: 'Quelle',
   calc: 'Rechenaufgabe', ergebnis: 'Ergebnis', bild: 'Grafik', bildLoesung: 'Grafik zur Lösung', diagram: 'Schaubild', dd: 'Werte im Schaubild', felder: 'Beschriftungen',
-  variablen: 'Wechselnde Werte', berechnet: 'Berechnete Werte', bedingung: 'Bedingung', lexikon: 'Lexikon-Einträge', rechenweg: 'Rechenweg', niveau: 'Niveau', varianten: 'Andere Formulierungen',
+  variablen: 'Wechselnde Werte', berechnet: 'Berechnete Werte', bedingung: 'Bedingung', lexikon: 'Lexikon-Einträge', rechenweg: 'Rechenweg', niveau: 'Niveau', zusatz: 'Freiwillig', varianten: 'Andere Formulierungen',
   formula: 'Formel', autor: 'Autor', agent: 'Agent', check: 'Prüfhinweis', src: 'Herkunft', stateId: 'Lernstand-ID',
   titel: 'Titel', fach: 'Fach', themen: 'Themen', stichworte: 'Stichworte', text: 'Text', tabelle: 'Tabelle', grafik: 'Grafik', bildtext: 'Bildtext', siehe: 'Siehe auch', aus: 'Ausgeblendet', moodle: 'Moodle-Links',
 };
 export const GRAFIK_FELDER = ['bild', 'bildLoesung', 'grafik'];
 // Ändern sich nur diese Felder, bleibt der Lernstand (gleiche Liste wie im Planer-Server)
-export const OHNE_INHALT = ['bild', 'bildLoesung', 'diagram', 'dd', 'quelle', 'lexikon', 'rechenweg', 'niveau'];
+export const OHNE_INHALT = ['bild', 'bildLoesung', 'diagram', 'dd', 'optionBilder', 'quelle', 'lexikon', 'rechenweg', 'niveau', 'zusatz'];
 export const istInhaltlich = (aenderung) => Object.keys(aenderung || {}).some((f) => !OHNE_INHALT.includes(f));
 
 // Wert eines Feldes als lesbarer Text
@@ -22,6 +22,7 @@ export function alsText(feld, w) {
   if (typeof w !== 'object') return String(w);
   if (feld === 'ergebnis') return [String(w.wert).replace('.', ','), w.einheit].filter(Boolean).join(' ') + (w.toleranz !== undefined ? ` (Toleranz ${w.toleranz})` : '');
   if (feld === 'felder') return w.map((f, i) => `${i + 1}: ${f.a} (${f.x} | ${f.y})`).join('\n');
+  if (feld === 'optionBilder') return Object.entries(w).map(([o, ref]) => `${o}: ${/^<svg/i.test(ref) ? 'eigenes SVG' : ref}`).join('\n');
   if (feld === 'dd') return Object.entries(w).map(([k, v]) => `${k}: ${v}`).join('\n');
   if (feld === 'tabelle') return [w.kopf, ...(w.zeilen || [])].map((z) => (z || []).join(' | ')).join('\n');
   if (feld === 'moodle') {

@@ -5,6 +5,7 @@ import { schaubildVon } from './schaubild.js';
 import { istDynamisch, leseDynamik, fremdePlatzhalter, instanz, standardWerte } from './dynamisch.js';
 import { leseQuellen, schreibeQuellen, linkOk } from './quellen.js';
 import { wertGleich } from './unterschied.js';
+import { istZeichen } from './zeichenbild.js';
 
 export const ARTEN = [
   ['card', 'Karte'],
@@ -26,6 +27,7 @@ export function formAus(t) {
     q: t.q || '',
     a: t.a || '',
     falsch: t.type === 'mc' ? zeilen((t.options || []).slice(1)) : ['', '', ''],
+    bilder: t.type === 'mc' && t.optionBilder ? (t.options || []).map((o) => String(t.optionBilder[o] || '').replace(/\s*\n\s*/g, ' ')).join('\n') : '',
     felder: (t.felder || []).map((f) => ({ ...f })),
     ablenker: t.type === 'beschriften' ? zeilen((t.options || []).filter((o) => !begriffe.has(o))) : [],
     erkl: t.erkl || '',
@@ -33,6 +35,7 @@ export function formAus(t) {
     lexikon: [...(t.lexikon || [])],
     rechenweg: t.rechenweg || '',
     niveau: t.niveau ? String(t.niveau) : '',
+    zusatz: !!t.zusatz,
     ergWert: t.ergebnis ? String(t.ergebnis.wert).replace('.', ',') : '',
     ergEinheit: t.ergebnis ? t.ergebnis.einheit || '' : '',
     gArt: t.bild ? 'svg' : t.dd && schaubildVon(t) ? 'schaubild' : '',
@@ -59,12 +62,14 @@ export function aufgabeAus(f, alt = {}) {
     q: f.q.trim(),
     a: beschriften ? f.felder.map((x, i) => `${i + 1}: ${x.a.trim()}`).join(' · ') : f.a.trim(),
     options: null,
+    optionBilder: null,
     felder: null,
     erkl: f.erkl.trim(),
     quelle: schreibeQuellen(f.quellen),
     lexikon: f.lexikon.length ? f.lexikon : null,
     rechenweg: f.rechenweg || null,
     niveau: f.niveau ? Number(f.niveau) : null,
+    zusatz: f.zusatz ? true : null,
     ergebnis: null,
     bild: null,
     bildLoesung: null,
@@ -84,6 +89,12 @@ export function aufgabeAus(f, alt = {}) {
     out.options = [out.a, ...falsch];
     pruefe(falsch.length, 'inhalt', 'Es braucht mindestens eine falsche Antwort.');
     pruefe(new Set(out.options).size === out.options.length, 'inhalt', 'Eine Antwort kommt doppelt vor.');
+    if (f.bilder.trim()) {
+      const refs = f.bilder.trim().split('\n').map((x) => x.trim());
+      const ok = refs.length === out.options.length && refs.every((x) => istZeichen(x) || safeSvg(x));
+      pruefe(ok, 'inhalt', 'Bilder zu den Antworten: je Antwort eine Zeile mit der Kennung eines Zeichens, z. B. w012.');
+      if (ok) out.optionBilder = Object.fromEntries(out.options.map((o, i) => [o, refs[i]]));
+    }
   }
   if (beschriften) {
     const begriffe = f.felder.map((x) => x.a.trim());
@@ -106,6 +117,7 @@ export function aufgabeAus(f, alt = {}) {
   } else if (f.gArt === 'schaubild') {
     out.diagram = f.gTyp;
     out.dd = Object.fromEntries((DIAGRAMME[f.gTyp] || []).map((k) => [k, String(f.gWerte[k] || '').trim()]).filter(([, v]) => v));
+    pruefe(f.gTyp !== 'zeichen' || istZeichen(out.dd.id), 'grafik', 'Dieses Zeichen gibt es nicht. Die Kennungen stehen im Lexikon bei jedem Zeichen.');
   }
 
   // Wechselnde Werte

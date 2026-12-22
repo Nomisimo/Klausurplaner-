@@ -6,6 +6,8 @@ import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
+import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
+import { optionBilder, svgZu } from '../zeichenbild.js';
 import { standbild } from '../standbild.js';
 import { MoodleLinks } from './Moodle.jsx';
 import { Quellen } from './ui.jsx';
@@ -69,7 +71,8 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
       setzer = formelSetzer();
       const blatt = blattDaten({ titel: blattTitel, liste, optionen });
       const bilder = await grafikenAlsPng(artikel.current, liste);
-      const bytes = await erzeugePdf(blatt, { bilder, loesungen: loes, setzer });
+      const optionsBilder = await antwortenAlsPng(liste);
+      const bytes = await erzeugePdf(blatt, { bilder, optionsBilder, loesungen: loes, setzer });
       laden(bytes, `Arbeitsblatt ${blattTitel}.pdf`.replace(/[\\/:*?"<>|]/g, '-'));
       setMsg('PDF gespeichert. Ausfüllen, speichern und hier mit „Ausgefülltes PDF einlesen“ zurückholen.');
     } catch (e) {
@@ -253,18 +256,18 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                     )}
                     {it.type === 'mc' &&
                       (modus === 'ausfuellen' ? (
-                        <div className="ab-optionen online" role="radiogroup">
+                        <div className={'ab-optionen online' + (optionBilder(it) ? ' mit-bildern' : '')} role="radiogroup">
                           {optionen[it.id].map((o) => (
                             <label key={o} className="check">
                               <input type="radio" name={'ab' + i} checked={antworten[i] === o} onChange={() => setze(i, o)} />
-                              <span>{fx(o)}</span>
+                              <OptionInhalt it={it} o={o} />
                             </label>
                           ))}
                         </div>
                       ) : (
-                        <ul className="ab-optionen">
+                        <ul className={'ab-optionen' + (optionBilder(it) ? ' mit-bildern' : '')}>
                           {optionen[it.id].map((o) => (
-                            <li key={o}>☐ {fx(o)}</li>
+                            <li key={o}>☐ <OptionInhalt it={it} o={o} /></li>
                           ))}
                         </ul>
                       ))}
@@ -298,6 +301,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                   <li key={it.id + k}>
                     <h3>Aufgabe {k + 1}</h3>
                     <p className="pre">{fx(it.a, { schritte: true })}</p>
+                    {optionBilder(it) && <img className="ab-loesung-zeichen" src={svgUrl(svgZu(it.optionBilder[it.a]))} alt="" />}
                     {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(standbild(it.bildLoesung))} alt="" />}
                     {it.quelle && <small>Quelle: <Quellen text={it.quelle} /></small>}
                   </li>
@@ -486,6 +490,35 @@ async function grafikenAlsPng(artikel, liste) {
   return out;
 }
 
+// Bilder als Antworten fürs PDF: { [index]: { [Antwort]: PNG } }
+async function antwortenAlsPng(liste) {
+  const out = {};
+  for (const [i, it] of liste.entries()) {
+    const refs = optionBilder(it);
+    if (!refs) continue;
+    try {
+      const png = {};
+      for (const o of it.options) {
+        const im = new Image();
+        await new Promise((res, rej) => Object.assign(im, { onload: res, onerror: rej, src: svgUrl(standbild(svgZu(refs[o]))) }));
+        const c = document.createElement('canvas');
+        c.width = c.height = 240;
+        const g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, 240, 240);
+        const [b, h] = [im.naturalWidth || 1, im.naturalHeight || 1];
+        const k = 240 / Math.max(b, h);
+        g.drawImage(im, (240 - b * k) / 2, (240 - h * k) / 2, b * k, h * k);
+        png[o] = c.toDataURL('image/png');
+      }
+      out[i] = png;
+    } catch (e) {
+      /* dann stehen im PDF die Beschreibungen */
+    }
+  }
+  return out;
+}
+
 // Schmaler Bildschirm (Handy)?
 function useSchmal(grenze = 700) {
   const q = typeof matchMedia === 'function' ? matchMedia(`(max-width: ${grenze}px)`) : null;
@@ -575,10 +608,10 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
           <Grafik it={it} />
         )}
         {it.type === 'mc' && (
-          <div className="mc" role="radiogroup">
+          <div className={mcKlasse(it)} role="radiogroup">
             {optionen[it.id].map((o, k) => (
               <button key={o} role="radio" aria-checked={ant === o} className={ant === o ? 'gewaehlt' : ''} onClick={() => setze(i, ant === o ? undefined : o)}>
-                <span className="key">{k + 1}</span> <span>{fx(o)}</span>
+                <span className="key">{k + 1}</span> <OptionInhalt it={it} o={o} />
               </button>
             ))}
           </div>

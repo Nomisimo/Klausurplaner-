@@ -2,9 +2,11 @@
 // über den Server (Konto → Nachschlagewerk, gleiche Felder). Format je Eintrag:
 // { id, titel, fach, stichworte: [...], text, tabelle?: { kopf: [...], zeilen: [[...]] }, quelle }
 // text: Absätze mit Leerzeile, Zeilen mit „- “ werden Aufzählung.
-// Dazu optional: themen (Themen der Lernfelder), grafik (SVG-Schaubild), bildtext, siehe (ids verwandter Einträge).
+// Dazu optional: themen (Themen der Lernfelder), grafik (SVG-Schaubild), bildtext, siehe (ids verwandter Einträge),
+// zeichen (ids aus zeichen.js: der Eintrag zeigt sie als Tafel).
 
 import { ERGAENZUNG, ZU_BESTEHENDEN } from './lexikon-ergaenzung.js';
+import { ZEICHEN_EINTRAEGE } from './zeichen.js';
 
 const GRUNDEINTRAEGE = [
   {
@@ -162,4 +164,4 @@ const GRUNDEINTRAEGE = [
   },
 ];
 
-export const NACHSCHLAGEWERK = [...GRUNDEINTRAEGE.map((e) => ({ ...e, ...(ZU_BESTEHENDEN[e.id] || {}) })), ...ERGAENZUNG];
+export const NACHSCHLAGEWERK = [...GRUNDEINTRAEGE.map((e) => ({ ...e, ...(ZU_BESTEHENDEN[e.id] || {}) })), ...ERGAENZUNG, ...ZEICHEN_EINTRAEGE];

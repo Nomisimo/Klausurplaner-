@@ -18,7 +18,7 @@ export function Fields({ ctx }) {
   }, [open, lesson]);
   if (lesson) return <Lesson ctx={ctx} lesson={lesson} onBack={() => setLesson(null)} />;
   if (open) return <FieldDetail ctx={ctx} field={fieldById[open]} onBack={() => setOpen(null)} onLesson={setLesson} />;
-  const fs = fieldStats(ctx.items, ctx.data);
+  const fs = fieldStats(ctx.lernItems, ctx.data);
   return (
     <div className="stack-v">
       <h1 className="page">Lernfelder</h1>
@@ -70,7 +70,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
   }, []);
-  const fs = fieldStats(items, data)[field.id];
+  const fs = fieldStats(ctx.lernItems, data)[field.id];
   const cov = topicCoverage(field.id, items, data);
   const lessons = [...BASIS_LESSON_LIST.filter((l) => l.lf === field.id), ...Object.values(data.lessons).filter((l) => l.lf === field.id)];
   const fItems = items.filter((it) => it.lf === field.id);

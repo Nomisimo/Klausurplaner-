@@ -4,6 +4,7 @@ import { Diagram } from './Diagram.jsx';
 import { schaubildVon } from '../schaubild.js';
 import { svgMitIndex } from '../formel.js';
 import { standbild } from '../standbild.js';
+import { zeichenById } from '../data/zeichen.js';
 
 export { schaubildVon };
 
@@ -25,6 +26,11 @@ export function Grafik({ it, diagram, loesung, still }) {
   if (it.type === 'beschriften' && !(loesung && it.bildLoesung)) return null; // die Grafik zeigt das Beschriften-Feld
   return (
     <>
+      {typ === 'zeichen' && it.dd && zeichenById[it.dd.id] && (
+        <figure className="diagram zeichen-frage">
+          <img src={svgUrl(zeichenById[it.dd.id].svg)} alt={zeichenById[it.dd.id].aussehen} />
+        </figure>
+      )}
       {typ && it.dd && <Diagram type={typ} data={it.dd} />}
       {bild && (
         <figure className={'diagram' + (istLoesung ? ' loesung' : '')}>

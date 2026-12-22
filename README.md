@@ -7,7 +7,7 @@ Aufbau wie Netzwerkplaner und Stromplaner: React 18, esbuild, alles in einer HTM
 
 - **Heute:** Tage bis zur Prüfung, Tagesrunde, Prüfungsreife je Prüfungsbereich, letzte 14 Tage.
 - **Lernfelder:** LF 1 bis 11 plus WiSo mit Lektionen, Fortschritt und Themen laut Rahmenlehrplan. Fehlt zu einem Thema Stoff, steht dort „Lücke“, und Claude kann eine Lektion aus amtlichen Regeln schreiben.
-- **Üben:** frei nach Lernfeld, Aufgabentyp oder „nur meine Schwächen“.
+- **Üben:** frei nach Lernfeld, Aufgabentyp (auch nur Symbole und Piktogramme) oder „nur meine Schwächen“.
 - **Klausur:** Prüfungsaufbau und Bestehensregeln. Testklausuren kommen in Phase 3.
 - **Profil:** Serie, XP und Level, dazu Statistik und vier kurze Bereiche mit Unterseiten: Meine Einstellungen (gelten fürs eigene Konto: Lernplan, Antje und Töne, Lernmodell, Antworten lokal prüfen), Konto, Server-Einstellungen (nur Admins, gelten für alle: Inhaltsverwaltung mit Meldungen und Freigaben, Aufgaben, Grafiken, Lexikon, Import, Verlauf und Moodle-Katalog, dazu Benutzer, Web-App, Daten übertragen) und, nur ohne Server, **Material und Import**: Lernzettel als Foto, PDF, Word oder Text importieren. Claude ordnet sie einem Lernfeld zu, schreibt Lektion und Aufgaben, prüft die Aufgaben ein zweites Mal, und du bestätigst vor dem Speichern.
 
