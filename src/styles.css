@@ -513,14 +513,10 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .truhe-bild.truhe { width: 84px; animation: truhe-auf 0.9s ease-out; }
 
 /* Schatztruhe (components/TruheBild.jsx) */
-.truhe-bild { --t-holz: #a8642f; --t-deckel: #b97338; --t-band: #f2b632; --t-schloss: #ffd769; --t-fuge: #6d3c18; display: block; width: 100%; height: auto; overflow: visible; }
-.truhe-bild.t-zu { filter: grayscale(0.9) brightness(0.75); --t-holz: #77706a; --t-deckel: #857e77; --t-band: #a8a29b; --t-schloss: #c4beb7; --t-fuge: #55504b; }
-.t-schatten { fill: #000; opacity: 0.22; }
-.t-innen { visibility: hidden; }
-.t-offen .t-innen { visibility: visible; }
-.t-deckel { transform-box: view-box; transform-origin: 60px 56px; }
-.t-offen .t-deckel { transform: translateY(-20px) scaleY(0.62); }
-.t-offen .t-schloss { transform: translateY(9px); }
+.truhe-bild { --t-farbe: #f46e49; --t-rand: #8a9fb5; display: block; width: 100%; height: auto; overflow: visible; }
+.truhe-bild.g-mittel { --t-farbe: #61ace3; --t-rand: #cdd9e5; }
+.truhe-bild.g-gross { --t-farbe: #2f5288; --t-rand: #f8ca57; }
+.truhe-bild.t-zu { filter: grayscale(0.9) brightness(0.75); }
 /* Bereitliegende Truhen über dem Pfad */
 .truhen-leiste { display: flex; justify-content: center; gap: 22px; }
 .truhen-leiste button { position: relative; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; }

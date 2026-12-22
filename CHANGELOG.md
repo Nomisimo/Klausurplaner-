@@ -2,7 +2,7 @@
 
 ## [Unveröffentlicht]
 
-- Truhen (Antje-Modus): eine kleine für jedes geschaffte Tagesziel, eine mittlere alle 7 Tage Serie und eine große je Lernfeld im Pfad. Jede Art hat ihre eigene gemalte Truhe. Sie fällt räumlich herein, und mit jedem Tippen fliegt eine Belohnung heraus.
+- Truhen (Antje-Modus): eine kleine für jedes geschaffte Tagesziel, eine mittlere alle 7 Tage Serie und eine große je Lernfeld im Pfad. Passend zu Antje sind das eine rote Werkzeugkiste, ein blaues Flightcase und ein Case mit Goldkanten und Stern. Sie fallen räumlich herein, und mit jedem Tippen fliegt eine Belohnung heraus.
 - XP gibt es immer. In der kleinen Truhe liegt etwa jedes zweite Mal noch etwas dazu, spätestens nach drei leeren. In der mittleren sind es zwei Sachen, in der großen drei, darunter eine Holo-Karte.
 - Drin sein können Sammelkarten, Outfits für Antje, Joker, doppelte Punkte für eine Runde und Serienschutz.
 - Sammelkarten mit Merkhilfen aus Foren und Fachseiten, jede mit Quelle. Vorne das Bild, hinten der Spruch. Seltene sind Holo-Karten: ganz aus schimmernder Folie, Antje nur als schwarze Linien darauf. Karten lassen sich mit dem Finger oder durch Neigen des Handys kippen, die Spiegelung wandert mit. Das Sammelheft zeigt sie genau so.

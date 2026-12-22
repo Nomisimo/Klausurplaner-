@@ -1,20 +1,27 @@
-// Schatztruhe, die aussieht wie gemalt (wenige Farbtöne, Pinselstruktur, dunkle Umrisse), sich aber räumlich bewegt.
-// Direkt mit WebGL gezeichnet, ohne Bibliothek, damit die App klein bleibt.
+// Truhen im Stil von Antjes Requisiten: Werkzeugkiste und Flightcases, flache Farben, dicke dunkle Konturen, heller Stickerrand.
+// Direkt mit WebGL gezeichnet, ohne Bibliothek, damit die App klein bleibt und sich die Truhe räumlich bewegt.
 // truheBuehne(canvas, groesse) liefert { zeichne(pose), weg() }, truheFoto(groesse, offen) ein fertiges Standbild.
 // Koordinaten: x nach rechts, y nach oben, z zum Betrachter. Der Deckel dreht sich um die hintere Oberkante des Kastens.
 
-const B = 1.0; // halbe Breite
-const H = 0.98; // Höhe des Kastens
+const B = 1.1; // halbe Breite
+const H = 0.86; // Höhe des Kastens
 const T = 0.72; // halbe Tiefe
-const DECKEL_H = 0.66;
-const ZAHLEN = 14; // je Ecke: Ort, Normale, Farbe, Stoff, Teil, Richtung des Umrisses
-const STOFF = { holz: 0, metall: 1, dunkel: 2, stein: 3, innen: 4, gold: 5 };
+const DECKEL_H = 0.42;
+const ZAHLEN = 14; // je Ecke: Ort, Normale, Farbe, Stoff, Teil, Richtung der Kontur
+const STOFF = { flach: 0, innen: 1 };
 
-// Aussehen je Seltenheit. unten: Farbe, in die das Holz nach unten ausläuft
+// Farben aus den Antje-Motiven (Mütze, Fell, Linie, Fisch)
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const SILBER = hex('#cdd9e5');
+const GRAU = hex('#8a9fb5');
+const GOLD = hex('#f8ca57');
+const DUNKEL = hex('#1b3355');
+
+// Aussehen je Seltenheit
 export const SKINS = {
-  klein: { holz: [0.93, 0.56, 0.16], holz2: [0.86, 0.47, 0.13], unten: [0.74, 0.27, 0.1], band: [0.56, 0.59, 0.69], schloss: [0.64, 0.67, 0.77], stein: null, breite: 0.98 },
-  mittel: { holz: [0.16, 0.6, 0.86], holz2: [0.13, 0.52, 0.79], unten: [0.12, 0.27, 0.62], band: [0.74, 0.81, 0.92], schloss: [1, 0.77, 0.28], stein: [0.3, 0.92, 1], breite: 1.02 },
-  gross: { holz: [0.66, 0.26, 0.83], holz2: [0.58, 0.2, 0.76], unten: [0.33, 0.1, 0.5], band: [1, 0.74, 0.24], schloss: [1, 0.82, 0.38], stein: [1, 0.27, 0.5], breite: 1.08 },
+  klein: { art: 'werkzeugkiste', farbe: hex('#f46e49'), rand: GRAU },
+  mittel: { art: 'case', farbe: hex('#61ace3'), rand: SILBER },
+  gross: { art: 'case', farbe: hex('#2f5288'), rand: GOLD, stern: true },
 };
 
 const norm = (v) => {
@@ -22,7 +29,7 @@ const norm = (v) => {
   return v.map((x) => x / l);
 };
 
-// Sammelt Dreiecke. Flächen sind eben schattiert, u zeigt für den Umriss weich nach außen (0 = kein Umriss).
+// Sammelt Dreiecke. u zeigt für die Kontur weich nach außen (0 = keine Kontur).
 class Netz {
   constructor() {
     this.d = [];
@@ -31,7 +38,7 @@ class Netz {
     this.d.push(p[0], p[1], p[2], n[0], n[1], n[2], f[0], f[1], f[2], stoff, teil, u[0], u[1], u[2]);
   }
   viereck(p, n, f, stoff, teil, u) {
-    for (const i of [0, 1, 2, 0, 2, 3]) this.ecke(p[i], n, f, stoff, teil, u && u[i]);
+    for (const i of [0, 1, 2, 0, 2, 3]) this.ecke(p[i], Array.isArray(n[0]) ? n[i] : n, f, stoff, teil, u && u[i]);
   }
   // Quader mit abgeschrägten Kanten.
   quader(m, g, r, f, stoff, teil, N = 3) {
@@ -62,7 +69,7 @@ class Netz {
             this.viereck(q.map((x) => x[0]), mitte, f, stoff, teil, q.map((x) => x[1]));
           }
   }
-  kugel(m, r, f, stoff, teil, N = 8, flach = 1) {
+  kugel(m, r, f, stoff, teil, N = 12) {
     const p = (i, j) => {
       const a = (i / N) * Math.PI;
       const b = (j / N) * Math.PI * 2;
@@ -71,152 +78,113 @@ class Netz {
     for (let i = 0; i < N; i++)
       for (let j = 0; j < N; j++) {
         const q = [p(i, j), p(i + 1, j), p(i + 1, j + 1), p(i, j + 1)];
-        this.viereck(q.map((x) => [m[0] + x[0] * r, m[1] + x[1] * r, m[2] + x[2] * r * flach]), norm(q.reduce((k, x) => k.map((y, l) => y + x[l]), [0, 0, 0])), f, stoff, teil, q);
+        this.viereck(q.map((x) => x.map((y, k) => m[k] + y * r)), q, f, stoff, teil, q);
       }
   }
-  // Münze, gekippt um die Achsen x und z
-  muenze(m, r, kx, kz, f) {
-    const N = 12;
-    const d = 0.03;
+  // Flache Form (Umriss als [x, y]-Liste um die Mitte), halbe Dicke d, gedreht um z (kz) und x (kx). loch: Innenradius für Ringe
+  form(m, umriss, d, f, teil, kx = 0, kz = 0, loch = 0) {
     const dreh = ([x, y, z]) => {
-      const y1 = y * Math.cos(kx) - z * Math.sin(kx);
-      const z1 = y * Math.sin(kx) + z * Math.cos(kx);
-      return [x * Math.cos(kz) - y1 * Math.sin(kz), x * Math.sin(kz) + y1 * Math.cos(kz), z1];
+      const [a, b] = [x * Math.cos(kz) - y * Math.sin(kz), x * Math.sin(kz) + y * Math.cos(kz)];
+      return [a, b * Math.cos(kx) - z * Math.sin(kx), b * Math.sin(kx) + z * Math.cos(kx)];
     };
     const an = (p) => dreh(p).map((x, i) => x + m[i]);
-    const o = dreh([0, 1, 0]);
-    const hell = f.map((x) => Math.min(1, x * 1.12));
-    for (let i = 0; i < N; i++) {
-      const [a, b] = [(i / N) * 2 * Math.PI, ((i + 1) / N) * 2 * Math.PI];
-      const [ca, sa, cb, sb] = [Math.cos(a), Math.sin(a), Math.cos(b), Math.sin(b)];
-      const [ua, ub] = [dreh([ca, 0, sa]), dreh([cb, 0, sb])];
-      const [k, h] = [r * 0.66, d + 0.004];
-      for (const p of [[0, h, 0], [k * ca, h, k * sa], [k * cb, h, k * sb]]) this.ecke(an(p), o, hell, STOFF.gold, 0);
-      this.viereck([an([k * ca, d, k * sa]), an([k * cb, d, k * sb]), an([r * cb, d, r * sb]), an([r * ca, d, r * sa])], o, f.map((x) => x * 0.86), STOFF.gold, 0, [ua, ub, ub, ua]);
-      this.viereck([an([r * ca, d, r * sa]), an([r * cb, d, r * sb]), an([r * cb, -d, r * sb]), an([r * ca, -d, r * sa])], ua, f.map((x) => x * 0.7), STOFF.gold, 0, [ua, ub, ub, ua]);
-    }
+    const null3 = [0, 0, 0];
+    umriss.forEach((p, i) => {
+      const q = umriss[(i + 1) % umriss.length];
+      const [up, uq] = [p, q].map((x) => dreh(norm([x[0], x[1], 0])));
+      const n = dreh(norm([q[1] - p[1], p[0] - q[0], 0]));
+      const [ip, iq] = [p, q].map((x) => x.map((y) => (y / Math.hypot(...x)) * loch));
+      for (const z of [-d, d]) this.viereck([an([...ip, z]), an([...p, z]), an([...q, z]), an([...iq, z])], dreh([0, 0, Math.sign(z)]), f, STOFF.flach, teil, [null3, up, uq, null3]);
+      this.viereck([an([...p, -d]), an([...p, d]), an([...q, d]), an([...q, -d])], n, f, STOFF.flach, teil, [up, up, uq, uq]);
+      if (loch) this.viereck([an([...ip, -d]), an([...ip, d]), an([...iq, d]), an([...iq, -d])], n.map((x) => -x), DUNKEL, STOFF.flach, teil);
+    });
   }
-  // Bogen des Deckels zwischen x0 und x1, um „auf“ größer als der Deckel und „dick“ stark, mit schräger Kante k
-  // spalt lässt Fugen zwischen den Brettern.
-  bogen(x0, x1, auf, dick, k, f, f2, stoff, N, spalt = 0) {
-    const p = (i, e) => {
-      const a = Math.PI * (i / N);
-      return [-Math.cos(a) * (T + e), Math.sin(a) ** 0.8 * (DECKEL_H + e)]; // z, y
-    };
-    const profil = [[x0, auf - dick], [x0, auf - k], [x0 + k, auf], [x1 - k, auf], [x1, auf - k], [x1, auf - dick]];
-    for (let i = 0; i < N; i++)
-      for (let j = 0; j < profil.length - 1; j++) {
-        const [[xa, ea], [xb, eb]] = [profil[j], profil[j + 1]];
-        if (xa === xb && ea === eb) continue;
-        const q = [[xa, ea, i + spalt], [xb, eb, i + spalt], [xb, eb, i + 1 - spalt], [xa, ea, i + 1 - spalt]].map(([x, e, l]) => ((c) => [x, c[1], c[0]])(p(l, e)));
-        const [u, v] = [q[1].map((x, l) => x - q[0][l]), q[3].map((x, l) => x - q[0][l])];
-        let n = norm([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]);
-        const aussen = (x, y, z) => norm([((x - (x0 + x1) / 2) / (x1 - x0)) * 1.4, y / DECKEL_H, z / T]);
-        const m = aussen(q[0][0] + q[1][0] - (x0 + x1) / 2, (q[0][1] + q[2][1]) / 2, (q[0][2] + q[2][2]) / 2);
-        if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) n = n.map((x) => -x);
-        this.viereck(q, n, i % 2 ? f2 : f, stoff, 1, q.map((x) => aussen(...x)));
-      }
-  }
+}
+
+const kreis = (r, N = 24) => Array.from({ length: N }, (_, i) => [Math.cos((i / N) * 2 * Math.PI) * r, Math.sin((i / N) * 2 * Math.PI) * r]);
+const stern = (r) => Array.from({ length: 10 }, (_, i) => [Math.sin((i / 5) * Math.PI) * r * (i % 2 ? 0.52 : 1), Math.cos((i / 5) * Math.PI) * r * (i % 2 ? 0.52 : 1)]);
+
+// Was herausschaut: Gaffa-Rollen, Schraubenschlüssel und Wasserwaage. Teil 2 liegt tief im Kasten und hebt sich mit dem Deckel.
+function werkzeug(n) {
+  n.form([-0.52, 0.98, 0.14], kreis(0.33), 0.11, hex('#5b7089'), 2, -0.35, 0, 0.17);
+  n.form([0.08, 0.86, 0.3], kreis(0.27), 0.11, hex('#f46e49'), 2, -0.35, 0, 0.14);
+  const maul = [[-0.1, -0.2], [0.1, -0.2], [0.21, -0.04], [0.21, 0.17], [0.09, 0.22], [0.08, 0.05], [-0.08, 0.05], [-0.09, 0.22], [-0.21, 0.17], [-0.21, -0.04]];
+  n.form([0.6, 1.24, 0.05], maul, 0.05, SILBER, 2, -0.1, 0);
+  n.quader([0.6, 0.8, 0.07], [0.075, 0.36, 0.045], 0.03, SILBER, STOFF.flach, 2);
+  n.quader([0, 0.98, -0.34], [0.86, 0.12, 0.07], 0.03, GOLD, STOFF.flach, 2);
+  n.quader([0.08, 0.99, -0.27], [0.15, 0.065, 0.02], 0.02, hex('#8fc46a'), STOFF.flach, 2);
 }
 
 function baue(s) {
   const n = new Netz();
-  const b = B * s.breite;
-  const { holz, metall, dunkel, stein, innen, gold } = STOFF;
-  const schwarz = [0.2, 0.1, 0.09];
-  const muenze = [1, 0.76, 0.18];
-  // Kasten: senkrechte Bretter rundum, etwas unterschiedlich weit vorn
-  const bretter = (von, bis, zahl, setze) => {
-    const w = (bis - von) / zahl;
-    for (let i = 0; i < zahl; i++) setze(von + w * (i + 0.5), w / 2 - 0.013, i % 2 ? s.holz2 : s.holz, i % 2 ? 0 : 0.012);
+  const { flach, innen } = STOFF;
+  const kiste = s.art === 'werkzeugkiste';
+  const [b, t] = kiste ? [B * 0.96, T * 0.88] : [B, T];
+  // Wände und Innenseite. Der Deckel (Teil 1) hat seine Unterkante bei y = 0.
+  const w = 0.07;
+  for (const [teil, h] of [[0, H], [1, DECKEL_H]]) {
+    for (const z of [-1, 1]) n.quader([0, h / 2, z * (t - w)], [b, h / 2, w], 0.03, s.farbe, flach, teil);
+    for (const x of [-1, 1]) n.quader([x * (b - w), h / 2, 0], [w, h / 2, t], 0.03, s.farbe, flach, teil);
+    const [x, z] = [b - 2 * w - 0.005, t - 2 * w - 0.005];
+    const [u, o] = teil ? [0.01, h - 0.13] : [0.35, h - 0.01];
+    const boden = teil ? o : u;
+    n.viereck([[-x, boden, -z], [x, boden, -z], [x, boden, z], [-x, boden, z]], [0, teil ? -1 : 1, 0], DUNKEL, innen, teil);
+    for (const k of [-1, 1]) {
+      n.viereck([[-x, u, k * z], [x, u, k * z], [x, o, k * z], [-x, o, k * z]], [0, 0, -k], DUNKEL, innen, teil);
+      n.viereck([[k * x, u, -z], [k * x, u, z], [k * x, o, z], [k * x, o, -z]], [-k, 0, 0], DUNKEL, innen, teil);
+    }
+  }
+  n.quader([0, DECKEL_H - 0.06, 0], [b, 0.06, t], 0.03, s.farbe, flach, 1);
+  werkzeug(n);
+  const schnapper = (x) => {
+    n.quader([x, 0.05, t + 0.07], [0.13, 0.13, 0.06], 0.03, s.rand, flach, 1);
+    n.quader([x, H - 0.16, t + 0.07], [0.13, 0.1, 0.06], 0.03, s.rand, flach, 0);
   };
-  for (const z of [-1, 1]) bretter(-b + 0.12, b - 0.12, 6, (x, w, f, v) => n.quader([x, H / 2, z * (T - 0.09 + v)], [w, H / 2, 0.05], 0.02, f, holz, 0));
-  for (const x of [-1, 1]) bretter(-T + 0.12, T - 0.12, 4, (z, w, f, v) => n.quader([x * (b - 0.09 + v), H / 2, z], [0.05, H / 2, w], 0.02, f, holz, 0));
-  n.viereck([[-b + 0.1, 0.42, -T + 0.1], [b - 0.1, 0.42, -T + 0.1], [b - 0.1, 0.42, T - 0.1], [-b + 0.1, 0.42, T - 0.1]], [0, 1, 0], schwarz, innen, 0);
-  // Schwerer Rahmen: Balken unten und oben, Eckpfosten aus drei Klötzen
-  for (const z of [-1, 1]) {
-    n.quader([0, 0.11, z * (T - 0.03)], [b - 0.1, 0.09, 0.09], 0.035, s.band, metall, 0);
-    n.quader([0, H - 0.05, z * (T - 0.05)], [b - 0.1, 0.055, 0.07], 0.025, s.band, metall, 0);
+  if (kiste) {
+    // Tragegriff oben, breiter Fuß, zwei Schnapper
+    for (const x of [-1, 1]) n.quader([x * 0.42, DECKEL_H + 0.1, 0], [0.07, 0.14, 0.08], 0.03, s.rand, flach, 1);
+    n.quader([0, DECKEL_H + 0.25, 0], [0.52, 0.075, 0.1], 0.05, DUNKEL, flach, 1);
+    n.quader([0, 0.07, 0], [b + 0.04, 0.09, t + 0.04], 0.04, s.rand, flach, 0);
+    schnapper(-0.55);
+    schnapper(0.55);
+    return new Float32Array(n.d);
   }
-  for (const x of [-1, 1]) {
-    n.quader([x * (b - 0.03), 0.11, 0], [0.09, 0.09, T - 0.1], 0.035, s.band, metall, 0);
-    n.quader([x * (b - 0.04), H - 0.09, 0], [0.1, 0.1, T - 0.1], 0.035, s.band, metall, 0);
-    for (const z of [-1, 1]) {
-      n.quader([x * (b - 0.07), 0.13, z * (T - 0.07)], [0.2, 0.15, 0.2], 0.045, s.band, metall, 0);
-      n.quader([x * (b - 0.08), 0.5, z * (T - 0.08)], [0.15, 0.24, 0.15], 0.04, s.band, metall, 0);
-      n.quader([x * (b - 0.07), H - 0.12, z * (T - 0.07)], [0.21, 0.14, 0.21], 0.045, s.band, metall, 0);
+  // Flightcase: Kantenprofile rundum und Kugelecken
+  const k = 0.075;
+  for (const [teil, h] of [[0, H], [1, DECKEL_H]]) {
+    const kante = teil ? h - k + 0.02 : k - 0.02;
+    const naht = teil ? k - 0.02 : h - k + 0.02;
+    for (const v of [-1, 1]) {
+      for (const [y, d] of [[kante, k], [naht, k * 0.8]]) {
+        n.quader([0, y, v * (t - k + 0.06)], [b, d, k], 0.025, s.rand, flach, teil);
+        n.quader([v * (b - k + 0.06), y, 0], [k, d, t], 0.025, s.rand, flach, teil);
+      }
+      for (const x of [-1, 1]) {
+        n.quader([x * (b - k + 0.06), h / 2, v * (t - k + 0.06)], [k, h / 2, k], 0.025, s.rand, flach, teil);
+        n.kugel([x * (b - 0.05), kante, v * (t - 0.05)], 0.17, s.rand, flach, teil);
+      }
     }
   }
-  // Schatz
-  let zf = 7;
-  const zufall = () => ((zf = (zf * 16807) % 2147483647) / 2147483647);
-  for (let i = 0; i < 58; i++) {
-    const x = (zufall() * 2 - 1) * (b - 0.3);
-    const z = (zufall() * 2 - 1) * (T - 0.28);
-    const huegel = 0.34 * (1 - (x / b) ** 2) * (1 - (z / T) ** 2);
-    n.muenze([x, 0.72 + huegel + zufall() * 0.07, z], 0.17, (zufall() - 0.25) * 1.3, (zufall() - 0.5) * 1.2, muenze);
-  }
-  if (s.stein) for (let i = 0; i < 5; i++) n.kugel([(i - 2) * 0.3 * s.breite, 1.1 - Math.abs(i - 2) * 0.05, 0.12 + (i % 2) * 0.16], 0.11, s.stein, stein, 0, 5);
-  // Deckel (y = 0 ist die Oberkante des Kastens, die Hinterkante liegt bei z = -T)
-  n.bogen(-b + 0.1, b - 0.1, -0.03, 0.08, 0.01, s.holz, s.holz2, holz, 7, 0.045);
-  n.bogen(-b + 0.12, b - 0.12, -0.12, 0.01, 0.002, schwarz, schwarz, innen, 10);
-  for (const x of [-1, 1]) {
-    // Stirnseiten als Fächer, die Bretter malt der Shader
-    const N = 12;
-    for (let i = 0; i < N; i++) {
-      const q = [i, i + 1].map((j) => [-Math.cos((Math.PI * j) / N) * (T - 0.06), Math.sin((Math.PI * j) / N) ** 0.8 * (DECKEL_H - 0.06)]);
-      for (const p of [[x * (b - 0.1), 0, 0], [x * (b - 0.1), q[0][1], q[0][0]], [x * (b - 0.1), q[1][1], q[1][0]]]) n.ecke(p, [x, 0, 0], s.holz2, holz, 1);
-    }
-    n.bogen(x * (b - 0.12) - 0.17, x * (b - 0.12) + 0.17, 0.08, 0.2, 0.045, s.band, s.band, metall, 5);
-    n.quader([x * (b - 0.03), 0.05, 0], [0.09, 0.07, T - 0.1], 0.03, s.band, metall, 1);
-    for (const z of [-1, 1]) n.quader([x * (b - 0.11), 0.08, z * (T - 0.02)], [0.2, 0.11, 0.13], 0.04, s.band, metall, 1);
-  }
-  for (const z of [-1, 1]) n.quader([0, 0.04, z * (T - 0.05)], [b - 0.2, 0.05, 0.06], 0.02, z < 0 ? s.band : s.holz2, z < 0 ? metall : holz, 1);
-  // Schloss am Deckel
-  n.quader([0, -0.03, T + 0.03], [0.21, 0.24, 0.09], 0.05, s.schloss, metall, 1);
-  if (s.stein) {
-    n.kugel([0, -0.02, T + 0.12], 0.12, s.stein, stein, 1, 6, 0.6);
-    if (s === SKINS.gross) {
-      // Großer Edelstein in Fassung oben auf dem Deckel, kleine an den Pfosten
-      n.quader([0, DECKEL_H + 0.03, 0], [0.27, 0.08, 0.25], 0.04, s.schloss, metall, 1);
-      n.kugel([0, DECKEL_H + 0.17, 0], 0.2, s.stein, stein, 1, 6);
-      for (const x of [-1, 1]) n.kugel([x * (b - 0.08), 0.5, T + 0.07], 0.085, [0.3, 0.88, 1], stein, 0, 6, 0.6);
-    }
-  } else {
-    n.quader([0, 0.02, T + 0.12], [0.05, 0.05, 0.012], 0.01, [0.12, 0.09, 0.1], dunkel, 1);
-    n.quader([0, -0.08, T + 0.12], [0.026, 0.08, 0.012], 0.01, [0.12, 0.09, 0.1], dunkel, 1);
-  }
+  schnapper(-0.62);
+  schnapper(0.62);
+  if (s.stern) n.form([0, 0.43, t + 0.02], stern(0.27), 0.06, s.rand, 0);
   return new Float32Array(n.d);
 }
 
-// rand > 0 zeichnet alles etwas größer und weiter hinten in Dunkel: das ergibt die gemalten Umrisse
-const VS = `attribute vec3 p,n,f,u;attribute vec2 s;uniform mat4 pv;uniform float dreh,kipp,auf,rand;uniform vec3 skal,ort;
-varying vec3 N,P,F,O;varying float S;
+// rand > 0 zeichnet alles im Bild etwas breiter und etwas weiter hinten in einer Farbe: erst der helle Stickerrand, dann die dunkle Kontur
+const VS = `attribute vec3 p,n,f,u;attribute vec2 s;uniform mat4 pv;uniform float dreh,kipp,auf,rand,tief;uniform vec3 skal,ort;
+varying vec3 N,P,F;varying float S;
 vec3 rx(vec3 v,float a){float c=cos(a),d=sin(a);return vec3(v.x,v.y*c-v.z*d,v.y*d+v.z*c);}
 vec3 ry(vec3 v,float a){float c=cos(a),d=sin(a);return vec3(v.x*c+v.z*d,v.y,-v.x*d+v.z*c);}
 vec3 rz(vec3 v,float a){float c=cos(a),d=sin(a);return vec3(v.x*c-v.y*d,v.x*d+v.y*c,v.z);}
-void main(){vec3 q=p+u*rand,m=n;if(s.y>.5){q.z+=${T.toFixed(3)};q=rx(q,-auf);m=rx(m,-auf);q.z-=${T.toFixed(3)};q.y+=${(H + 0.05).toFixed(3)};}
-O=p;if(s.y>.5)O.y+=2.;q*=skal;m/=skal;q=ry(rz(q,kipp),dreh)+ort;P=q;N=ry(rz(m,kipp),dreh);F=f;S=s.x;gl_Position=pv*vec4(q,1.);
-if(rand>0.)gl_Position.z+=.012*gl_Position.w;}`;
-// Malen: Licht in vier Töne mit unruhiger Kante, Schatten kühl, Lichter warm, dazu Maserung, Kratzer und Risse
-const FS = `precision highp float;varying vec3 N,P,F,O;varying float S;uniform vec3 auge,unten;uniform float glut,zeit,rand;
-float h(vec2 v){return fract(sin(dot(v,vec2(12.98,78.23)))*43758.5);}
-float r(vec2 v){vec2 i=floor(v),f=fract(v);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-vec3 toene(vec3 f,float t){vec3 c=f*vec3(.36,.31,.46);c=mix(c,f*vec3(.66,.61,.72),smoothstep(.24,.3,t));c=mix(c,f,smoothstep(.44,.5,t));
-return mix(c,mix(f*1.12,vec3(1.,.96,.82),.24),smoothstep(.84,.9,t));}
-void main(){if(rand>0.){gl_FragColor=vec4(F*.16+vec3(.03,.015,.04),1.);return;}
-vec3 n=normalize(N),v=normalize(auge-P);if(dot(n,v)<0.)n=-n;vec3 l=normalize(vec3(-.42,.78,.5));vec3 f=F,c;
-vec2 w=vec2(O.x+O.z*1.7,O.y);float t=dot(n,l)*.5+.5,pinsel=r(w*vec2(5.,4.)+3.)*.6+r(w*vec2(13.,9.))*.4;
-if(S<.5){bool deckel=O.y>1.5;vec2 g=deckel?vec2(O.z*1.3+O.y,O.x):vec2(O.x+O.z*1.3,O.y);
-if(!deckel)f=mix(unten,f,smoothstep(.05,1.05,O.y+(pinsel-.5)*.3));
-float m=r(g*vec2(24.,1.6));t+=(r(g*vec2(9.,1.3))-.5)*.14+.06;c=toene(f,t);c*=1.-.2*smoothstep(.62,.7,m);c=mix(c,c*1.2+.03,smoothstep(.3,.22,m)*.6);
-}
-else if(S<1.5){t+=(pinsel-.5)*.13+.02;c=toene(f,t);float k=abs(r(w*vec2(4.6,3.4)+17.)-.5);float wo=smoothstep(.7,.78,r(w*2.3+5.));c=mix(c,c*.5,smoothstep(.02,.008,k)*wo);c=mix(c,c+.13,smoothstep(.045,.03,k)*smoothstep(.015,.025,k)*wo);}
-else if(S<2.5){c=f;}
-else if(S<3.5){float g=pow(max(0.,dot(n,normalize(l+v))),6.);c=toene(f,t);c=mix(c,vec3(1.),smoothstep(.72,.8,g));c+=f*.12*(1.+sin(zeit*3.+O.x*9.));}
-else if(S<4.5){c=f*(.7+.5*t);c+=vec3(.95,.48,.1)*glut*(.06+.42*smoothstep(1.3,.2,distance(P,vec3(0.,1.1,-.2))));}
-else{c=toene(f,t+.1+(pinsel-.5)*.12);}
-c+=vec3(1.,.6,.15)*glut*.3*smoothstep(1.4,.0,distance(P,vec3(0.,1.1,0.)))*max(0.,dot(n,normalize(vec3(0.,1.15,0.)-P)));
+void main(){vec3 q=p,m=n,r=u;if(s.y>1.5)q.y-=.46*(1.-min(1.,auf));else if(s.y>.5){q.z+=${T.toFixed(3)};q=rx(q,-auf);m=rx(m,-auf);r=rx(r,-auf);q.z-=${T.toFixed(3)};q.y+=${(H + 0.02).toFixed(3)};}
+q*=skal;m/=skal;q=ry(rz(q,kipp),dreh)+ort;P=q;N=ry(rz(m,kipp),dreh);F=f;S=s.x;gl_Position=pv*vec4(q,1.);vec2 e=(pv*vec4(ry(rz(r,kipp),dreh),0.)).xy;gl_Position.xy+=e*rand/max(length(e),1.4);gl_Position.z+=tief*gl_Position.w;}`;
+// Flache Farben wie bei Antje: Grundton, Schatten und Tiefe mit harter Kante, oben etwas heller
+const FS = `precision highp float;varying vec3 N,P,F;varying float S;uniform vec3 auge,kontur;uniform float glut,rand;
+void main(){if(rand>0.){gl_FragColor=vec4(kontur,1.);return;}
+vec3 n=normalize(N);if(dot(n,auge-P)<0.)n=-n;float t=dot(n,normalize(vec3(-.35,.8,.55)));
+vec3 c=F*mix(vec3(.62,.66,.76),vec3(.8,.83,.88),smoothstep(-.1,-.07,t));c=mix(c,F,smoothstep(.24,.27,t));c=mix(c,mix(F,vec3(1.),.22),smoothstep(.74,.77,t));
+if(S>.5)c=mix(F,vec3(1.,.72,.3),glut*.75*smoothstep(1.35,.25,distance(P,vec3(0.,1.,0.))));
 gl_FragColor=vec4(c,1.);}`;
 // Funken: Punkte mit Alter 0 bis 1
 const PVS = `attribute vec4 p;attribute vec3 f;uniform mat4 pv;uniform float gr;varying vec3 F;varying float A;void main(){A=1.-p.w;F=f;gl_Position=pv*vec4(p.xyz,1.);gl_PointSize=gr*(.35+A)*6./gl_Position.w;}`;
@@ -266,8 +234,7 @@ export function truheBuehne(canvas, groesse, { foto = false, fov = 0.74, zielY =
     console.warn('3D-Truhe geht nicht', e);
     return null;
   }
-  const skin = SKINS[groesse] || SKINS.klein;
-  const daten = baue(skin);
+  const daten = baue(SKINS[groesse] || SKINS.klein);
   const puffer = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, puffer);
   gl.bufferData(gl.ARRAY_BUFFER, daten, gl.STATIC_DRAW);
@@ -279,6 +246,7 @@ export function truheBuehne(canvas, groesse, { foto = false, fov = 0.74, zielY =
     gl.vertexAttribPointer(o, n, gl.FLOAT, false, schritt * 4, ab * 4);
   };
   gl.enable(gl.DEPTH_TEST);
+  gl.enable(gl.POLYGON_OFFSET_FILL);
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
@@ -292,8 +260,8 @@ export function truheBuehne(canvas, groesse, { foto = false, fov = 0.74, zielY =
       }
       funken = funken.slice(-160);
     },
-    // pose: auf (Bogenmaß), dreh, kipp, y, staucht, glut, zeit (s), dt (s)
-    zeichne({ auf = 0, dreh = -0.55, kipp = 0, y = 0, staucht = 1, glut = 0, zeit = 0, dt = 0 } = {}) {
+    // pose: auf (Bogenmaß), dreh, kipp, y, staucht, glut, dt (s)
+    zeichne({ auf = 0, dreh = -0.55, kipp = 0, y = 0, staucht = 1, glut = 0, dt = 0 } = {}) {
       const w = canvas.width;
       const h = canvas.height;
       gl.viewport(0, 0, w, h);
@@ -313,10 +281,14 @@ export function truheBuehne(canvas, groesse, { foto = false, fov = 0.74, zielY =
       const breit = 1 / Math.sqrt(staucht);
       gl.uniform3f(haupt.u.skal, breit, staucht, breit);
       gl.uniform3f(haupt.u.ort, 0, y, 0);
-      for (const [k, v] of Object.entries({ auf, dreh, kipp, glut, zeit })) gl.uniform1f(haupt.u[k], v);
-      gl.uniform3fv(haupt.u.unten, skin.unten);
-      for (const rand of [0.026, 0]) {
+      for (const [k, v] of Object.entries({ auf, dreh, kipp, glut })) gl.uniform1f(haupt.u[k], v);
+      for (const [rand, tief, kontur] of [[0.23, 0, [0.93, 0.95, 0.98]], [0.11, 0.0022, [0.063, 0.169, 0.302]], [0, 0, [0, 0, 0]]]) {
+        gl.depthMask(rand < 0.2); // der Stickerrand liegt hinter allem
+        // schräge Flächen der Kontur weiter nach hinten, sonst decken sie sich selbst zu
+        gl.polygonOffset((rand * w) / 4, 0);
         gl.uniform1f(haupt.u.rand, rand);
+        gl.uniform1f(haupt.u.tief, tief);
+        gl.uniform3fv(haupt.u.kontur, kontur);
         gl.drawArrays(gl.TRIANGLES, 0, daten.length / ZAHLEN);
       }
       if (!funken.length) return;
@@ -353,7 +325,7 @@ export function truheFoto(groesse, offen) {
     if (typeof document !== 'undefined') {
       const c = document.createElement('canvas');
       c.width = c.height = 288;
-      const b = truheBuehne(c, groesse, { foto: true, fov: offen ? 0.6 : 0.52, zielY: offen ? 1.12 : 0.86 });
+      const b = truheBuehne(c, groesse, { foto: true, fov: offen ? 0.62 : 0.54, zielY: offen ? 1.02 : 0.68 });
       if (b) {
         b.zeichne({ auf: offen ? 1.75 : 0, glut: offen ? 1 : 0 });
         bild = c.toDataURL('image/png');

@@ -11,7 +11,7 @@ import { klang } from '../klang.js';
 
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FUNKEN = { klein: [1, 0.75, 0.3], mittel: [0.35, 0.8, 1], gross: [0.95, 0.45, 1] };
+const FUNKEN = { klein: [1, 0.75, 0.3], mittel: [0.35, 0.8, 1], gross: [1, 0.8, 0.3] };
 // Die Karte kommt zuletzt, XP zuerst
 const RANG = { xp: 0, joker: 1, doppel: 1, schutz: 2, sticker: 3, outfit: 4, karte: 5 };
 
@@ -100,7 +100,7 @@ function Truhe3D({ groesse, auf, stoss, onOhne }) {
       // Vor dem Öffnen ab und zu ungeduldig wackeln
       const p = zeit % 1.9;
       const wackel = ducken ? Math.sin(zeit * 70) * 0.05 : offenSeit === null && gelandet && p < 0.4 ? Math.sin(p * 47) * 0.045 * (1 - p / 0.4) : 0;
-      b.zeichne({ y, staucht: s, auf: d, glut, kipp: wackel, dreh: -0.55 + glut * 0.17 - Math.min(y, 5.5) * 0.75 + Math.sin(zeit * 0.9) * 0.12, zeit, dt });
+      b.zeichne({ y, staucht: s, auf: d, glut, kipp: wackel, dreh: -0.55 + glut * 0.17 - Math.min(y, 5.5) * 0.75 + Math.sin(zeit * 0.9) * 0.12, dt });
       raf = requestAnimationFrame(lauf);
     };
     raf = requestAnimationFrame(lauf);
