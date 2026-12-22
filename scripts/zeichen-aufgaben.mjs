@@ -75,8 +75,9 @@ function tafel(liste) {
     .map((z, i) => {
       const x = (i % 2) * 180 + 45;
       const y = Math.floor(i / 2) * 145 + 8;
-      const vb = /viewBox="([^"]+)"/.exec(z.svg)[1];
-      return `<svg x="${x}" y="${y}" width="90" height="90" viewBox="${vb}">${z.svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')}</svg>`;
+      // alle Angaben des Zeichens behalten (fill-rule, stroke …), sonst laufen Flächen voll
+      const kopf = /^<svg([^>]*)>/.exec(z.svg)[1].replace(/\s(xmlns(:\w+)?|width|height|x|y)="[^"]*"/g, '');
+      return `<svg x="${x}" y="${y}" width="90" height="90"${kopf}>${z.svg.replace(/^<svg[^>]*>|<\/svg>\s*$/g, '')}</svg>`;
     })
     .join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${B} ${H}"><path fill="#fff" d="M0 0h${B}v${H}H0z"/>${innen}</svg>`;
