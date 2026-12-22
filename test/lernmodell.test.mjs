@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { autoBewertung, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
 import { planeRunde, naechsterBlock, neuProTag, empfehlungen } from '../src/auswahl.js';
-import { waehleVariante, waehleForm } from '../src/varianten.js';
+import { waehleVariante, waehleForm, freiStellbar } from '../src/varianten.js';
 import { review, Rating } from '../src/srs.js';
 import { parseImport } from '../src/importformat.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
@@ -150,10 +150,17 @@ test('Varianten: anders gestellt, gleicher Lernstand', () => {
 
 test('Formwechsel: Karten bleiben Karten, sitzende Auswahlfragen kommen auch frei', () => {
   for (const it of BASIS_ITEMS.filter((x) => x.type === 'card')) assert.equal(waehleForm(it, undefined, () => 0), it);
-  const mc = BASIS_ITEMS.find((x) => x.type === 'mc');
+  const mc = BASIS_ITEMS.find((x) => x.type === 'mc' && freiStellbar(x.q));
   assert.equal(waehleForm(mc, undefined, () => 0), mc);
   assert.equal(waehleForm(mc, { fsrs: { stability: 10 } }, () => 0).form, 'frei');
   assert.equal(waehleForm(mc, { fsrs: { stability: 2 } }, () => 0), mc);
+});
+
+test('Ohne Vorschläge nur, was allein verständlich ist', () => {
+  for (const q of ['Was ist ein RCBO?', 'Wie viele Kanäle hat ein DMX-Universe?', 'Ab welcher Höhe brauchen Szenenflächen eine Absturzsicherung?', 'Warum darf eine Stehleiter nicht als Anlegeleiter benutzt werden?']) assert.ok(freiStellbar(q), q);
+  for (const q of ['Welche Aussage zu AGB ist richtig?', 'Was gehört nicht in ein Angebot?', 'Welches Rechtsgeschäft ist einseitig?', 'Womit darf ein Safety am Scheinwerfer NICHT geschlossen werden?', 'Ein Azubi hat morgen Prüfung. Was gilt?']) assert.ok(!freiStellbar(q), q);
+  const mc = { type: 'mc', q: 'Welche Aussage zu AGB ist richtig?', a: 'A', options: ['A', 'B', 'C'] };
+  assert.equal(waehleForm(mc, { fsrs: { stability: 30 } }, () => 0), mc);
 });
 
 test('Import: varianten und niveau', () => {

@@ -24,11 +24,18 @@ export function waehleVariante(it, st, rnd = Math.random) {
   return out;
 }
 
-// Form passend zum Lernstand: Eine Auswahlfrage, die lange sitzt, kommt oft ohne Vorschläge
-// (Kopie mit form = 'frei'), sonst bleibt die Aufgabe unverändert.
+// Lässt sich die Frage auch ohne Vorschläge beantworten? „Welche Aussage ist richtig?“ oder „Was
+// gehört nicht dazu?“ ergeben allein keinen Sinn, und bei „Welcher Stecker …?“ passen oft mehrere
+// Antworten. Deshalb nur, was klar offen gefragt ist; im Zweifel bleibt es bei der Auswahl.
+const OFFEN = /^(was (ist|sind|bedeutet|macht|bewirkt|zeigt|gibt|regelt)|wozu|wofür|warum|wodurch|womit|woran|wie|wann|wo|wer|ab w\S+|bis w\S+|bis zu w\S+|(in|nach) welche\S*|um wie) /i;
+const NUR_MIT_AUSWAHL = /\bnicht\b|auf keinen fall|aussage|richtig|stimmt|folgende/i;
+export const freiStellbar = (q) => OFFEN.test(q) && (/^warum /i.test(q) || !NUR_MIT_AUSWAHL.test(q));
+
+// Form passend zum Lernstand: Eine Auswahlfrage, die lange sitzt, kommt oft ohne Vorschläge,
+// wenn die Frage das hergibt (Kopie mit form = 'frei'). Sonst bleibt die Aufgabe unverändert.
 export function waehleForm(it, st, rnd = Math.random) {
   if (it.calc || it.kontext || istDynamisch(it) || it.ergebnis) return it;
-  if (it.type === 'mc' && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6) {
+  if (it.type === 'mc' && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6 && freiStellbar(it.q)) {
     return { ...it, type: 'card', options: undefined, form: 'frei', schwierigkeit: undefined };
   }
   return it;
