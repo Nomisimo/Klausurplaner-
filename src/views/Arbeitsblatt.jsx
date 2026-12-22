@@ -61,16 +61,20 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
   async function pdfSpeichern() {
     setPdfBusy(true);
     setMsg('');
+    let setzer;
     try {
       const { erzeugePdf } = await import('../pdfblatt.js');
+      const { formelSetzer } = await import('../formelbild.js');
+      setzer = formelSetzer();
       const blatt = blattDaten({ titel: blattTitel, liste, optionen });
       const bilder = await grafikenAlsPng(artikel.current, liste);
-      const bytes = await erzeugePdf(blatt, { bilder, loesungen: loes });
+      const bytes = await erzeugePdf(blatt, { bilder, loesungen: loes, setzer });
       laden(bytes, `Arbeitsblatt ${blattTitel}.pdf`.replace(/[\\/:*?"<>|]/g, '-'));
       setMsg('PDF gespeichert. Ausfüllen, speichern und hier mit „Ausgefülltes PDF einlesen“ zurückholen.');
     } catch (e) {
       setMsg('PDF ging nicht: ' + (e.message || e));
     } finally {
+      if (setzer) setzer.ende();
       setPdfBusy(false);
     }
   }
