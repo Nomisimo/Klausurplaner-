@@ -1,6 +1,13 @@
-// Genormte Zeichen als SVG: Sicherheitszeichen nach DIN EN ISO 7010, Gefahrenpiktogramme nach GHS/CLP, Gefahrzettel nach ADR.
-// Aus den npm-Paketen @iso-safety-signs/core 1.1.1 und @ghs-hazard-pictograms/core 2.0.1, MIT-Lizenz, (c) Karl Norling,
-// https://github.com/karlnorling/iso-safety-signs und https://github.com/karlnorling/ghs-hazard-pictograms
+/*!
+Genormte Zeichen als SVG: Sicherheitszeichen nach DIN EN ISO 7010, Gefahrenpiktogramme nach GHS/CLP, Gefahrzettel nach ADR.
+Aus den npm-Paketen @iso-safety-signs/core 1.1.1 und @ghs-hazard-pictograms/core 2.0.1
+(https://github.com/karlnorling/iso-safety-signs, https://github.com/karlnorling/ghs-hazard-pictograms)
+
+MIT License, Copyright (c) Karl Norling
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+*/
 
 export const NORM = {
   p001: '<svg viewBox="0 0 265 265" xmlns="http://www.w3.org/2000/svg" fill-rule="evenodd"><path fill="#fff" d="M251.75 132.5c0-65.86-53.39-119.25-119.25-119.25S13.25 66.64 13.25 132.5 66.64 251.75 132.5 251.75s119.25-53.39 119.25-119.25"/><path fill="#b71f2e" d="M238.369 132.5c0-58.47-47.399-105.869-105.869-105.869a105.42 105.42 0 0 0-67.175 24.04l149.366 148.554c14.802-18.209 23.678-41.429 23.678-66.725M50.309 65.775c-14.801 18.21-23.678 41.429-23.678 66.725 0 58.47 47.399 105.869 105.869 105.869 25.503 0 48.899-9.019 67.175-24.04zM265 132.5C265 59.322 205.678 0 132.5 0S0 59.322 0 132.5 59.322 265 132.5 265 265 205.678 265 132.5"/></svg>',
