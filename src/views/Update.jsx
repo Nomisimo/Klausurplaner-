@@ -101,7 +101,7 @@ function VersionInner() {
   return (
     <Card>
       <h2>PC-App</h2>
-      <p className="muted">Version {u.version || '…'}. Neue Versionen kommen über GitHub; unter Windows installiert die App sie selbst.</p>
+      <p className="muted">Version {u.version || '…'}</p>
       <button className="small" onClick={() => u.check(true)}>
         <RefreshCw size={15} /> Nach Updates suchen
       </button>

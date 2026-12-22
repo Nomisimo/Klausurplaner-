@@ -89,7 +89,7 @@ export function Eingereicht({ ctx }) {
   return (
     <Card className="eingereicht">
       <Inbox size={20} />
-      <span className="grow">Deine Änderung liegt in den Meldungen und gilt, sobald sie freigegeben ist.</span>
+      <span className="grow">Eingereicht, wartet auf Freigabe.</span>
       {location.hash !== '#verwaltung/meldungen' && (
         <button className="small" onClick={() => ctx.go('verwaltung/meldungen')}>
           Zu den Meldungen

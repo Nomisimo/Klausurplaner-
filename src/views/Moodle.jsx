@@ -131,7 +131,6 @@ export function KursLinks({ ctx }) {
   return (
     <Card>
       <h2>Links zu ganzen Kursen</h2>
-      <p className="muted">Sie stehen im Moodle-Katalog beim Fach, außerdem bei Themen, im Lexikon und auf Arbeitsblättern.</p>
       {zeilen.map((z, i) => (
         <div key={i} className="kurs-zeile">
           <select value={z.ziel} aria-label={`Fach oder Thema ${i + 1}`} onChange={(e) => setze(i, { ziel: e.target.value })}>

@@ -106,8 +106,7 @@ export function Einstieg({ ctx, onDone }) {
           <>
             <h1>Willkommen</h1>
             <p>
-              Die App schlägt dir Aufgaben vor, die zu deinem Stand passen: nicht zu leicht, nicht zu schwer, und so verteilt, dass du bis zur Prüfung alles
-              einmal gesehen und oft genug wiederholt hast. Dafür macht sie mit dir einen kurzen Test, der sich deinen Antworten anpasst: etwa 24 bis 30 Fragen, sechs bis zehn Minuten. Wenn du etwas nicht weißt, tippe auf „Weiß ich nicht“ statt zu raten, dann wird das Ergebnis genauer.
+              Ein kurzer Test findet Aufgaben, die zu dir passen: 24 bis 30 Fragen, sechs bis zehn Minuten. Nicht raten, sondern „Weiß ich nicht“ tippen.
             </p>
             <div className="form">
               <label>
@@ -115,7 +114,7 @@ export function Einstieg({ ctx, onDone }) {
                 <input type="date" id="ein-tag" value={tag} onChange={(e) => e.target.value && setTag(e.target.value)} />
               </label>
               <div>
-                <div className="muted">Wie viel Zeit hast du an einem normalen Tag?</div>
+                <div className="muted">Lernzeit pro Tag</div>
                 <div className="skala" role="radiogroup" aria-label="Lernzeit pro Tag">
                   {MINUTEN.map((x) => (
                     <button key={x} role="radio" aria-checked={minuten === x} className={minuten === x ? 'on' : ''} onClick={() => setMinuten(x)}>
@@ -129,8 +128,7 @@ export function Einstieg({ ctx, onDone }) {
               <label className="check">
                 <input type="checkbox" id="ein-antje" checked={antje} onChange={(e) => setAntje(e.target.checked)} />
                 <span>
-                  <b>Mit Antje lernen</b> (optional): Das Walross Antje begleitet dich mit Sprüchen, zählt deine Lerntage am Stück und deine Punkte. Lässt sich
-                  jederzeit in den Einstellungen abschalten.
+                  <b>Mit Antje lernen</b>: Sprüche, Serie und Punkte
                 </span>
               </label>
               {antje && <Antje anlass="einstieg" klein />}
@@ -150,7 +148,6 @@ export function Einstieg({ ctx, onDone }) {
                 </label>
               )}
               <LokaleKiEinstellung ctx={ctx} />
-              <small className="muted">Alles lässt sich später unter Profil → Meine Einstellungen ändern.</small>
             </div>
             <div className="actions">
               <button className="primary big" onClick={testStarten}>
@@ -209,12 +206,11 @@ export function Einstieg({ ctx, onDone }) {
             </h1>
             {n > 0 && (
               <p>
-                Du hattest {richtigN} von {n} richtig. Der Test wird schwerer, wenn du viel weißt, deshalb zählt nicht nur die Anzahl.
+                {richtigN} von {n} richtig
               </p>
             )}
             <p className="muted">
-              Chance auf eine mittelschwere Prüfungsaufgabe je Lernfeld. Der helle Bereich zeigt, wie sicher die Schätzung ist: je schmaler, desto genauer.
-              Sie passt sich mit jeder Antwort beim Lernen an.
+              Chance auf eine mittelschwere Prüfungsaufgabe. Je schmaler der helle Bereich, desto genauer.
             </p>
             <div className="rows einstufung-werte">
               {werte.map((w) => (

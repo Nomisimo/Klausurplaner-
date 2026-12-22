@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+- Weniger Text in der ganzen App: Erklärungen fallen weg oder sind kurz, wo Bild, Zahl oder Knopf für sich sprechen. Lernhinweise, Lösungen, Warnungen und Hinweise zum Datenschutz bleiben.
+
 ## [0.11.0]
 
 Braucht keinen neuen Server, Planer-Server 0.10.0 oder neuer reicht.

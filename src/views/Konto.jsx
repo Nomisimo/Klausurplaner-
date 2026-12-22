@@ -103,7 +103,7 @@ export function KontoKopf({ store }) {
       <div className="grow">
         <h2>{store.konto.name}</h2>
         <p className="muted">
-          {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}. Dein Lernstand liegt auf dem Server, alle deine Geräte sehen denselben Stand.
+          {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}
         </p>
       </div>
       <button
@@ -128,7 +128,6 @@ function Passwort({ store }) {
       <h2>
         <KeyRound size={18} /> Passwort ändern
       </h2>
-      <p className="muted">Für das Konto {store.konto.name}.</p>
       <form
         className="form"
         onSubmit={(e) => {
@@ -229,8 +228,7 @@ function Katalog({ ctx, store, onEdit, admin }) {
         )}
       </div>
       <p className="muted">
-        {alle.length} Aufgaben, jede mit fester ID. Die ID steht auch unter jeder Aufgabe beim Lernen.{' '}
-        {admin ? 'Änderungen gelten erst nach der Freigabe unter Meldungen.' : 'Findest du einen Fehler, melde ihn mit einem Vorschlag. Admins prüfen ihn und geben ihn frei.'}
+        {alle.length} Aufgaben
       </p>
       <div className="row katalog-filter">
         <input id="task-search" placeholder="Suchen: ID, Frage, Thema, Autor …" value={q} onChange={filter(setQ)} />
@@ -337,7 +335,7 @@ function GrafikKatalog({ store, onEdit }) {
   return (
     <Card>
       <h2>Grafik-Katalog</h2>
-      <p className="muted">{mitGrafik.length} Aufgaben mit Grafik. Dynamische Aufgaben zeigen die Standardwerte.</p>
+      <p className="muted">{mitGrafik.length} Aufgaben mit Grafik</p>
       {!offen ? (
         <button className="small" onClick={() => setOffen(true)}>
           Grafiken anzeigen
@@ -455,7 +453,6 @@ function Konten({ store }) {
   return (
     <Card>
       <h2>Benutzer verwalten</h2>
-      <p className="muted">Nur du als Admin legst Konten an. Gib Name und Passwort persönlich weiter; die Person kann das Passwort danach selbst ändern. Mit dem Haken „Moodle“ sieht sie unter Lernen die Arbeitsblätter und Kurse aus Moodle, Admins sehen sie immer.</p>
       <form
         className="row"
         onSubmit={(e) => {
@@ -574,7 +571,7 @@ function Grundbestand({ store }) {
         <Database size={18} /> Grundbestand
       </h2>
       <p className="muted">
-        {BASIS_ITEMS.length} Aufgaben sind in die App eingebaut, {missing.length ? `${missing.length} davon fehlen noch auf dem Server` : 'alle liegen auf dem Server'}. Danach korrigierst du sie zentral unter Aufgaben.
+        {missing.length ? `${missing.length} von ${BASIS_ITEMS.length} eingebauten Aufgaben fehlen noch auf dem Server` : `Alle ${BASIS_ITEMS.length} eingebauten Aufgaben liegen auf dem Server`}
       </p>
       <button
         className="primary"
@@ -599,10 +596,6 @@ function MoodleVerwaltung({ ctx }) {
     <>
       <Card>
         <h2>Moodle-Katalog</h2>
-        <p className="muted">
-          Unter Lernen → Moodle finden freigeschaltete Konten Arbeitsblätter nach Fach, Kurs, Thema und Aufgabe. Die Liste der Arbeitsblätter entsteht von selbst aus den Links in den Quellen der
-          Aufgaben. Wer Moodle sieht, stellst du unter Benutzer verwalten ein.
-        </p>
         <div className="actions">
           <button className="small" onClick={() => ctx.go('moodle')}>
             Katalog ansehen
@@ -622,7 +615,7 @@ function WebApp() {
   return (
     <Card>
       <h2>Web-App auf dem Server</h2>
-      <p className="muted">Lade die gebaute Datei pruefungsplaner.html hoch. Danach ist genau diese Version unter /lernen erreichbar, am Handy auch als Symbol auf dem Startbildschirm.</p>
+      <p className="muted">pruefungsplaner.html wählen. Die Version gilt danach für alle unter /lernen.</p>
       <input
         type="file"
         accept=".html,text/html"
@@ -650,8 +643,7 @@ function LernstandMitnehmen() {
         <ArrowRightLeft size={18} /> Lernstand mitnehmen
       </h2>
       <p className="muted">
-        Zieht der Prüfungsplaner auf einen anderen Server um, bringst du hier deinen Lernstand und deine Sterne zu deinem Konto dort. Was du dort schon geübt hast, bleibt; je Aufgabe gilt der zuletzt geübte
-        Stand.
+        Bringt Lernstand und Sterne zu deinem Konto auf einem anderen Server. Was du dort schon geübt hast, bleibt; je Aufgabe gilt der zuletzt geübte Stand.
       </p>
       <form
         className="row"

@@ -11,6 +11,7 @@ import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
+import { Bar } from './ui.jsx';
 
 const FARBEN = ['#3fa7d6', '#59cd90', '#f2b632', '#e5533d', '#a77de8', '#ff8fab', '#2ec4b6', '#f79256'];
 const ICON = { grundlagen: Star, praxis: Dumbbell, truhe: Gift, boss: Crown };
@@ -75,7 +76,7 @@ function Pfad({ ctx }) {
               <i style={{ width: Math.min(100, (heuteXp(g) / TAGES_XP) * 100) + '%' }} />
             </div>
             <small>
-              {heuteXp(g) >= TAGES_XP ? 'Tagesziel geschafft 🔥' : `${heuteXp(g)}/${TAGES_XP} XP Tagesziel`} · 🎯 {tage} Tage
+              {heuteXp(g) >= TAGES_XP ? 'Tagesziel geschafft 🔥' : `${heuteXp(g)}/${TAGES_XP} XP`} · 🎯 {tage} Tage
             </small>
           </div>
         </div>
@@ -87,11 +88,6 @@ function Pfad({ ctx }) {
           <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
             <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})` : 'Tagesrunde erledigt'}
           </button>
-          {plan.round.length > 0 && (
-            <small className="muted runde-teile">
-              {plan.newCount} neue, {plan.round.length - plan.newCount} Wiederholungen
-            </small>
-          )}
           {naechster && (
             <button className="big weiter-btn" onClick={() => starten(naechster)}>
               Weiter: {naechster.titel}
@@ -169,10 +165,10 @@ function Pfad({ ctx }) {
 
 function KnotenBlatt({ k, onStart, onClose }) {
   const text = {
-    grundlagen: `${k.stand.total} Aufgaben, ${k.stand.seen} gesehen. Eine Runde mit 10 Aufgaben, falsche kommen wieder, bis sie sitzen.`,
-    praxis: `Rechnen, Beschriften und schwerere Aufgaben aus dem ganzen Lernfeld. Geschafft ab 60 % richtig.`,
+    grundlagen: `${k.stand.seen}/${k.stand.total} Aufgaben gesehen`,
+    praxis: 'Geschafft ab 60 % richtig',
     truhe: k.zustand === 'offen' ? 'Alles davor geschafft. Öffnen gibt 50 Bonus-XP.' : 'Öffnet sich, wenn alle Knoten davor geschafft sind.',
-    boss: 'Mini-Prüfung mit 12 Aufgaben aus dem ganzen Lernfeld. Bestanden ab 70 % richtig.',
+    boss: '12 Aufgaben, bestanden ab 70 % richtig',
   }[k.art];
   return (
     <div className="knoten-blatt-bg" onClick={onClose}>
@@ -182,14 +178,10 @@ function KnotenBlatt({ k, onStart, onClose }) {
         </button>
         <h2>{k.titel}</h2>
         <p className="muted">{text}</p>
-        {k.zustand === 'gesperrt' && <p className="muted">Noch nicht dran. Wenn du das schon kannst, spring einfach rein.</p>}
-        {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg">Geschafft. Der Ring ist voll. Wiederholen schadet nie.</p>}
-        {k.auffrischen && <p className="muted">Geschafft, aber schon eine Weile her. Eine kurze Runde frischt es auf, bevor es verblasst.</p>}
+        {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg">✓ Geschafft</p>}
+        {k.auffrischen && <p className="muted">✓ Geschafft, Zeit zum Auffrischen</p>}
         {k.zustand !== 'fertig' && k.art !== 'truhe' && (
-          <p className="muted klein">
-            Der Ring zeigt, wie weit du bis „geschafft“ bist: {Math.round(k.fortschritt * 100)} %.
-            {k.art === 'grundlagen' ? ' Er füllt sich, wenn du Aufgaben siehst und sie sitzen.' : ' Voll wird er, wenn du den Test bestehst.'}
-          </p>
+          <Bar value={k.fortschritt} />
         )}
         <button className="primary big" autoFocus disabled={k.art === 'truhe' && k.zustand !== 'offen'} onClick={onStart}>
           {k.art === 'truhe' ? 'Truhe öffnen' : k.art === 'boss' ? 'Boss starten' : 'Los geht’s'}

@@ -511,7 +511,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 <div className="formula">
                   <FormelBlock formel={formula.f} zeichen={formula.vars} />
                   <span className="page">
-                    {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Profil → Meine Einstellungen → Formelsammlung)'}
+                    {page ? `Formelsammlung S. ${page}` : 'Formelsammlung, Seite noch offen'}
                   </span>
                 </div>
               )}
@@ -656,9 +656,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, f
       ? `${beschr.richtig} von ${beschr.gesamt} richtig beschriftet.`
       : grade
         ? `${grade.punkte} von 10 Punkten.`
-        : urteil === 'offen'
-          ? 'Darunter steht, wann die Aufgabe wiederkommt.'
-          : '';
+        : '';
   return (
     <div className={'s-feedback u-' + urteil} ref={fussRef} role="status">
       <div className="s-fuss-innen">
@@ -693,8 +691,7 @@ function urteilVon({ it, picked, check, beschr, grade }) {
 // Sterne für die Qualität der Frage, freiwillig. Gleicher Stern noch einmal nimmt die Bewertung zurück.
 function Stars({ it, mine, onRate }) {
   return (
-    <div className="stars">
-      <span className="muted">Wie gut ist die Frage?</span>
+    <div className="stars" role="group" aria-label="Wie gut ist die Frage?">
       {[1, 2, 3, 4, 5].map((n) => (
         <button key={n} className={'star' + (n <= mine ? ' on' : '')} aria-label={`${n} Sterne`} onClick={() => onRate(n === mine ? 0 : n)}>
           <Star size={20} />
@@ -702,7 +699,7 @@ function Stars({ it, mine, onRate }) {
       ))}
       {it.bewertungen ? (
         <small className="muted">
-          Ø {String(it.sterne).replace('.', ',')} aus {it.bewertungen} {it.bewertungen === 1 ? 'Bewertung' : 'Bewertungen'}
+          Ø {String(it.sterne).replace('.', ',')} ({it.bewertungen})
         </small>
       ) : null}
     </div>
@@ -719,10 +716,10 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
     <div className="flagbox">
       <p>
         {mode === 'central'
-          ? 'Deine Korrektur kommt in den Meldungen-Pool und gilt für alle, sobald sie dort freigegeben ist.'
+          ? 'Gilt für alle, sobald es freigegeben ist.'
           : mode === 'report'
-            ? 'Was stimmt nicht? Deine Meldung geht mit deiner Korrektur als Vorschlag an die Admins. Für dich gilt die Korrektur sofort.'
-            : 'Ist die Aufgabe falsch? Korrigiere sie oder nimm sie aus dem Lernplan.'}
+            ? 'Geht als Vorschlag an die Admins. Für dich gilt die Korrektur sofort.'
+            : 'Korrigieren oder ausblenden'}
       </p>
       <label>
         Frage
@@ -741,7 +738,7 @@ function FlagBox({ item, mode, onHide, onSave, onCancel }) {
       {mode === 'central' && (
         <label className="check">
           <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
-          <span>Inhaltliche Korrektur: Lernstand bei allen zurücksetzen (aus bei reinen Tippfehlern)</span>
+          <span>Lernstand bei allen zurücksetzen (aus bei Tippfehlern)</span>
         </label>
       )}
       <div className="actions">
@@ -836,7 +833,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
             <div className={'ende-kachel ' + (ok / results.length >= 0.8 ? 'gruen' : 'blau')} style={{ '--v': '0.3s' }}>
               <small>Gewusst</small>
               <b>
-                <Hochzaehlen bis={Math.round((ok / results.length) * 100)} /> %
+                <Hochzaehlen bis={ok} />/{results.length}
               </b>
             </div>
             <div className="ende-kachel rot" style={{ '--v': '0.45s' }}>
@@ -845,14 +842,11 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
             </div>
           </div>
         )}
-        <p className="muted">
-          {ok} von {results.length} gewusst.
-        </p>
         {pfadErgebnis && (
           <p className={pfadErgebnis.geschafft ? 'okmsg pfad-ergebnis' : 'error pfad-ergebnis'}>
             {pfadErgebnis.geschafft
-              ? `${pfadErgebnis.art === 'boss' ? 'Boss besiegt' : 'Knoten geschafft'}: ${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Weiter geht’s auf dem Pfad.`
-              : `${pfadErgebnis.richtig} von ${pfadErgebnis.gesamt} beim ersten Versuch richtig. Für den Knoten brauchst du ${pfadErgebnis.art === 'boss' ? '70' : '60'} %, versuch es gleich nochmal.`}
+              ? `${pfadErgebnis.art === 'boss' ? 'Boss besiegt' : 'Knoten geschafft'}: ${pfadErgebnis.richtig}/${pfadErgebnis.gesamt} beim ersten Versuch`
+              : `${pfadErgebnis.richtig}/${pfadErgebnis.gesamt} beim ersten Versuch, nötig sind ${pfadErgebnis.art === 'boss' ? '70' : '60'} %`}
           </p>
         )}
         {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
@@ -868,7 +862,6 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
             </ul>
           </div>
         )}
-        <p className="muted">Was du nicht wusstest, kommt bald wieder. Alle Wiederholungen liegen vor dem Prüfungstag.</p>
         <div className="s-fuss fest">
           <div className="s-fuss-innen">
             <button className="primary big" onClick={onClose}>

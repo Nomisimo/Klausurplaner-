@@ -65,7 +65,7 @@ export function Rechenwege({ ctx }) {
     <div className="stack-v rechenwege">
       <h1 className="page">Rechenwege</h1>
       <p className="muted">
-        Alle Rechnungen aus allen Lernfeldern Schritt für Schritt: erst eine kurze Lektion, dann geführt in Schritten, dann frei mit neuen Zahlen. Sicher ist ein Rechenweg, wenn du ihn an {SICHER_TAGE} Tagen frei und ohne Formel-Hilfe gelöst hast.
+        Sicher heißt: an {SICHER_TAGE} Tagen frei und ohne Formel-Hilfe gelöst.
       </p>
       <div className="card rw-kopf">
         <div>
@@ -78,7 +78,7 @@ export function Rechenwege({ ctx }) {
         <button className="primary" id="rw-gemischt" disabled={da.length < 2} onClick={() => setGemischt(true)}>
           <Shuffle size={18} /> Gemischt üben{faell.length ? ` (${faell.length} fällig)` : ''}
         </button>
-        {da.length < 2 && <small className="muted">Gemischt üben geht, sobald du zwei Rechenwege geführt geschafft hast. Dann musst du selbst erkennen, welcher passt.</small>}
+        {da.length < 2 && <small className="muted">Ab zwei geführt geschafften Rechenwegen</small>}
       </div>
       {GRUPPEN.map((g) => (
         <section key={g.id}>
@@ -114,7 +114,7 @@ function FormelBox({ r, settings, mitZeichen = true }) {
   return (
     <div className="formula rw-formel">
       <FormelBlock formel={r.formel} zeichen={mitZeichen && r.zeichen} />
-      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Seite in der Formelsammlung: Profil → Meine Einstellungen → Formelsammlung'}</span>
+      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Formelsammlung, Seite noch offen'}</span>
     </div>
   );
 }
@@ -204,10 +204,10 @@ function RechenwegSeite({ ctx, r, onBack }) {
             <button className={stufe === 'frei' || stufe === 'sicher' ? 'primary' : ''} id="rw-frei" disabled={stufe === 'gefuehrt'} onClick={frei}>
               <Calculator size={18} /> Frei rechnen, 5 Aufgaben
             </button>
-            {stufe === 'gefuehrt' && <small className="muted">Frei rechnen geht nach {GEFUEHRT_NOETIG} geführten Aufgaben ohne Fehler.</small>}
+            {stufe === 'gefuehrt' && <small className="muted">Frei ab {GEFUEHRT_NOETIG} geführten Aufgaben ohne Fehler</small>}
             {stufe === 'frei' && (
               <small className="muted">
-                Sicher an {Math.min(SICHER_TAGE, sichereTage(p))} von {SICHER_TAGE} Tagen. Zählt nur ohne „Formel zeigen“.
+                Sicher an {Math.min(SICHER_TAGE, sichereTage(p))}/{SICHER_TAGE} Tagen, zählt nur ohne Formel-Hilfe
               </small>
             )}
             <button className="link" onClick={() => setModus('lektion')}>
@@ -222,7 +222,6 @@ function RechenwegSeite({ ctx, r, onBack }) {
           <h2>
             <FileText size={18} /> Aus den Arbeitsblättern ({blaetter.length})
           </h2>
-          <p className="muted klein">Diese Aufgaben kommen beim freien Rechnen dran, mit wechselnden Zahlen.</p>
           <ul className="rw-blaetter">
             {blaetter.map((it) => (
               <li key={it.id}>
@@ -429,9 +428,11 @@ function Gemischt({ ctx, onBack }) {
         <ChevronLeft size={18} /> Alle Rechenwege
       </button>
       <h1 className="page">Gemischt üben</h1>
-      <p className="muted klein">
-        {zahl.n ? `${zahl.ok} von ${zahl.n} richtig erkannt und gerechnet. ` : ''}Wie in der Prüfung: Erst erkennen, welcher Rechenweg passt.
-      </p>
+      {zahl.n > 0 && (
+        <p className="muted klein">
+          {zahl.ok}/{zahl.n} richtig
+        </p>
+      )}
       <div className="card">
         {it.kontext && <p className="pre">{fx(it.kontext)}</p>}
         <p className="q-klein">{fx(it.q)}</p>
