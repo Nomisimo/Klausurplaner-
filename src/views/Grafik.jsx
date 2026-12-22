@@ -3,6 +3,7 @@ import { RotateCcw } from 'lucide-react';
 import { Diagram } from './Diagram.jsx';
 import { schaubildVon } from '../schaubild.js';
 import { svgMitIndex } from '../formel.js';
+import { standbild } from '../standbild.js';
 
 export { schaubildVon };
 
@@ -14,18 +15,21 @@ export const istAnimiert = (svg) => /<animate|<animateTransform|<animateMotion|<
 // Grafik einer Aufgabe: eingebautes Schaubild oder eigenes SVG.
 // Eigene SVGs laufen als Bild: Animationen spielen, Skripte nicht. „Nochmal abspielen“ lädt das Bild neu.
 // Mit loesung zeigt sie die Lösungsfassung (grafik.loesung), wenn es eine gibt.
-export function Grafik({ it, diagram, loesung }) {
+// still: Standbild ohne Animation, fürs Papier
+export function Grafik({ it, diagram, loesung, still }) {
   const [lauf, setLauf] = useState(0);
   const typ = diagram || schaubildVon(it);
-  const bild = loesung && it.bildLoesung ? it.bildLoesung : it.bild;
+  const eigenes = loesung && it.bildLoesung ? it.bildLoesung : it.bild;
+  const istLoesung = !!eigenes && eigenes === it.bildLoesung;
+  const bild = still ? standbild(eigenes) : eigenes;
   if (it.type === 'beschriften' && !(loesung && it.bildLoesung)) return null; // die Grafik zeigt das Beschriften-Feld
   return (
     <>
       {typ && it.dd && <Diagram type={typ} data={it.dd} />}
       {bild && (
-        <figure className={'diagram' + (bild === it.bildLoesung ? ' loesung' : '')}>
-          {bild === it.bildLoesung && <figcaption>Lösung</figcaption>}
-          <img key={lauf + (bild === it.bildLoesung ? 'l' : 'f')} src={svgUrl(bild)} alt={bild === it.bildLoesung ? 'Grafik zur Lösung' : 'Grafik zur Aufgabe'} />
+        <figure className={'diagram' + (istLoesung ? ' loesung' : '')}>
+          {istLoesung && <figcaption>Lösung</figcaption>}
+          <img key={lauf + (istLoesung ? 'l' : 'f')} src={svgUrl(bild)} alt={istLoesung ? 'Grafik zur Lösung' : 'Grafik zur Aufgabe'} />
           {istAnimiert(bild) && (
             <button type="button" className="small link replay" onClick={() => setLauf((n) => n + 1)}>
               <RotateCcw size={14} /> Nochmal abspielen

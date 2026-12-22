@@ -6,6 +6,7 @@ import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
+import { standbild } from '../standbild.js';
 import { MoodleLinks } from './Moodle.jsx';
 import { Quellen } from './ui.jsx';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
@@ -219,7 +220,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                     {it.type === 'beschriften' ? (
                       <div className="ab-beschriften">
                         <div className="b-bild ab-grafik">
-                          <img src={svgUrl(it.bild)} alt="" />
+                          <img src={svgUrl(standbild(it.bild))} alt="" />
                           {it.felder.map((f, k) => (
                             <span key={k} className="b-feld" style={{ left: f.x + '%', top: f.y + '%' }}>
                               <b>{k + 1}</b>
@@ -247,7 +248,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                       </div>
                     ) : (
                       <div className="ab-grafik">
-                        <Grafik it={it} />
+                        <Grafik it={it} still />
                       </div>
                     )}
                     {it.type === 'mc' &&
@@ -295,8 +296,9 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                 .flatMap((s) => s.items)
                 .map((it, k) => (
                   <li key={it.id + k}>
+                    <h3>Aufgabe {k + 1}</h3>
                     <p className="pre">{fx(it.a, { schritte: true })}</p>
-                    {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(it.bildLoesung)} alt="" />}
+                    {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(standbild(it.bildLoesung))} alt="" />}
                     {it.quelle && <small>Quelle: <Quellen text={it.quelle} /></small>}
                   </li>
                 ))}

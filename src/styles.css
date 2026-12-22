@@ -438,7 +438,8 @@ table.tabelle th { color: var(--mute); font-weight: 600; }
 .ab-moodle a { color: #1a4f9c; }
 .ab-loesungen { break-before: page; margin-top: 30px; }
 .ab-loesungen h2 { color: #111; }
-.ab-loesungen ol { padding-left: 22px; display: grid; gap: 8px; }
+.ab-loesungen ol { list-style: none; padding: 0; display: grid; gap: 18px; }
+.ab-loesungen h3 { margin: 0 0 8px; padding-bottom: 4px; border-bottom: 1px solid #999; color: #111; font-size: 15px; break-after: avoid; }
 .ab-loesung-bild { max-width: 320px; display: block; margin: 4px 0; }
 @media print {
   @page { margin: 15mm; }

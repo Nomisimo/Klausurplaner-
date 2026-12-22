@@ -186,7 +186,7 @@ export async function erzeugePdf(blatt, { bilder = {}, loesungen = false, setzer
   const index = new Map(blatt.aufgaben.map((a, i) => [a, i]));
   let nr = 0;
   for (const stufe of nachStufen(blatt.aufgaben)) {
-    platz(40);
+    platz(150); // Überschrift nie allein am Seitenende
     y -= 6;
     await schreibe(stufe.titel, { size: 14, f: fett, abstand: 2 });
     await schreibe(stufe.text, { size: 9, farbe: rgb(0.4, 0.4, 0.4), abstand: 6 });
@@ -267,11 +267,24 @@ export async function erzeugePdf(blatt, { bilder = {}, loesungen = false, setzer
       }
     }
   }
+  // Lösung: Nummer als Überschrift auf einer Linie, darunter der Rechenweg
+  const loesung = async (k, a) => {
+    const stil = { size: 10.5, f: font, farbe: rgb(0, 0, 0) };
+    const [erste] = await zeilenVon(a.a, { ...stil, breite, schritte: true });
+    platz(12 + 5 + 7 + erste.hoch + erste.tief + 4); // Überschrift nie allein am Seitenende
+    page.drawText(`Aufgabe ${k}`, { x: RAND, y: y - 12, size: 12, font: fett });
+    y -= 12 + 5;
+    page.drawLine({ start: { x: RAND, y }, end: { x: RAND + breite, y }, thickness: 0.7, color: rgb(0.55, 0.55, 0.55) });
+    y -= 7;
+    await schreibe(a.a, { ...stil, abstand: 4, schritte: true });
+    y -= 14;
+  };
   if (loesungen) {
     neueSeite();
     await schreibe('Lösungen', { size: 16, f: fett, abstand: 8 });
+    y -= 8;
     let k = 0;
-    for (const stufe of nachStufen(blatt.aufgaben)) for (const a of stufe.items) await schreibe(a.a, { size: 10, abstand: 4, vorweg: `${++k}.`, schritte: true });
+    for (const stufe of nachStufen(blatt.aufgaben)) for (const a of stufe.items) await loesung(++k, a);
   }
   form.updateFieldAppearances(font);
   return doc.save();
