@@ -626,7 +626,7 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
           <textarea className="answer" rows={it.type === 'open' ? 6 : 4} value={ant || ''} onChange={(e) => setze(i, e.target.value)} placeholder="Deine Antwort" />
         )}
         <p className="muted klein">
-          {beantwortet} von {liste.length} beantwortet. Leer lassen geht auch, das zählt dann als nicht bearbeitet.
+          {beantwortet}/{liste.length} beantwortet
         </p>
       </div>
       <div className="s-fuss">

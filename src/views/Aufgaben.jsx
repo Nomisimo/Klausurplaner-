@@ -79,8 +79,8 @@ export function ImportCard({ ctx }) {
         <FileJson size={18} /> Aufgaben-Datei importieren
       </h2>
       <p className="muted">
-        Neue Aufgaben schreibst du mit deinem eigenen Agenten (Claude, ChatGPT, Gemini …) oder von Hand im festen Format. Gib dem Agenten die Anleitung und dein Material, und lade die fertige .json-Datei hier hoch.
-        {server ? ' Die Datei kommt als ein Paket in die Meldungen, dort gibst du sie frei.' : ''}
+        Gib deinem Agenten Prompt, Anleitung und Material. Die fertige .json-Datei lädst du hier hoch.
+        {server ? ' Danach unter Meldungen freigeben.' : ''}
       </p>
       <div className="row">
         <button className="small" onClick={async () => setCopied((await copy(PROMPT)) ? 'prompt' : 'fail')}>
@@ -178,7 +178,7 @@ export function TaskChoice({ ctx }) {
         <Filter size={18} /> Welche Aufgaben nutzen?
       </h2>
       <p className="muted">
-        Du lernst gerade mit {items.length} von {allItems.length} Aufgaben. Abgewählte Aufgaben kommen weder in der Tagesrunde noch beim Üben dran; dein Lernstand dazu bleibt erhalten.
+        {items.length} von {allItems.length} Aufgaben an. Dein Lernstand bleibt auch bei abgewählten erhalten.
       </p>
       {g.autoren.length > 0 && <h3>Autor</h3>}
       <div className="filter-list">

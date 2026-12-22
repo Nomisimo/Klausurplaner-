@@ -48,7 +48,7 @@ export function FormulaBook({ ctx }) {
     <Card>
       <h2>Formelsammlung</h2>
       <p className="muted">
-        {BOOK}. Trag ein, auf welcher Seite jede Formel steht. Die Seite erscheint dann bei jeder Rechenaufgabe. {count} von {FORMULAS.length + RECHENWEGE.length} eingetragen.
+        {BOOK} · {count}/{FORMULAS.length + RECHENWEGE.length} Seiten eingetragen
       </p>
       {hasAi && (
         <div className="actions">

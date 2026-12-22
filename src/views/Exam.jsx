@@ -6,7 +6,7 @@ export function Exam() {
   return (
     <div className="stack-v">
       <h1 className="page">Klausur</h1>
-      <Card className="warn">Testklausuren mit Uhr, Abwahl und Auswertung kommen in Phase 3. Hier schon der Aufbau, nach dem sie gebaut werden.</Card>
+      <Card className="warn">Testklausuren kommen noch.</Card>
       <Card>
         <h2>Schriftliche Prüfung</h2>
         <table className="stack">

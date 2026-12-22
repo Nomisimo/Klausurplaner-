@@ -19,6 +19,7 @@ Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fa
 - Serienschutz springt von selbst ein, wenn du einen Tag verpasst.
 - Profil: Power-ups als Icons mit Anzahl. Doppelte Punkte dort antippen, dann zählt die nächste Runde. Neue Seite „Sammelheft“ mit Karten und Outfits zum Anziehen.
 - Behoben: Beim Öffnen einer Truhe stand „+25 XP“, gutgeschrieben wurden aber 50. Der Lernstand und die Einschätzung deines Könnens ändern sich durch Truhen nicht.
+- Weniger Text in der ganzen App: Erklärungen fallen weg oder sind kurz, wo Bild, Zahl oder Knopf für sich sprechen. Lernhinweise, Lösungen, Warnungen und Hinweise zum Datenschutz bleiben.
 
 ## [0.11.0]
 

@@ -245,7 +245,6 @@ export function Nachschlagen({ ctx }) {
   return (
     <div className="stack-v">
       <h1 className="page">Lexikon</h1>
-      <p className="muted klein">Symbole und Piktogramme, Begriffe und Merkzettel aus deinen Aufgaben.</p>
       <label className="suche">
         <Search size={18} />
         <input type="search" id="lex-suche" placeholder="Suchen, z. B. Feuerlöscher oder W012" value={q} onChange={(e) => setQ(e.target.value)} />

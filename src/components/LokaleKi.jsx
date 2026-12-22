@@ -12,7 +12,7 @@ export function LokaleKiEinstellung({ ctx }) {
   return (
     <div className="lokale-ki">
       <b>Antworten lokal prüfen</b>
-      <small className="muted">Freitext-Antworten werden auf deinem Gerät mit der Musterlösung verglichen. Nichts geht an einen Server. Schlüsselwörter gehen immer sofort.</small>
+      <small className="muted">Vergleicht Freitext auf deinem Gerät mit der Musterlösung. Nichts geht an einen Server.</small>
       <label className="check">
         <input
           type="checkbox"

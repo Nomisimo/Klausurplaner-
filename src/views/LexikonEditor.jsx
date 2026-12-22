@@ -247,7 +247,7 @@ export function LexikonVerwaltung({ ctx }) {
             <Plus size={16} /> Neuer Eintrag
           </button>
         </div>
-        <p className="muted">{liste.length} Einträge. Auch die eingebauten lassen sich bearbeiten oder ausblenden, die Fassung vom Server gilt dann für alle.</p>
+        <p className="muted">{liste.length} Einträge</p>
         <div className="row katalog-filter">
           <input type="search" id="lex-verwaltung-suche" placeholder="Suchen: Titel, Text, Stichwort …" value={q} onChange={(e) => setQ(e.target.value)} />
           <select value={wahl} onChange={(e) => setWahl(e.target.value)} aria-label="Herkunft">

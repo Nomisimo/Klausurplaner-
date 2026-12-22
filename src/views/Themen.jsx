@@ -52,7 +52,6 @@ export function Themen({ ctx }) {
   return (
     <div className="stack-v">
       <h1 className="page">Themen</h1>
-      <p className="muted klein">Nach Fächern sortiert wie die Kurse in Moodle.</p>
       {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
       <div className="actions blatt-aktionen">
         <button id="blatt-stichwort" onClick={() => setBlatt({ titel: 'Eigene Auswahl', items: ctx.items })}>

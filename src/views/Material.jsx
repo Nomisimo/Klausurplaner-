@@ -52,7 +52,7 @@ export function MitServerVerbinden({ ctx }) {
   return (
     <Card>
       <h2>Mit Server verbinden</h2>
-      <p className="muted">Mit einem Konto auf dem Planer-Server hast du am Handy, im Browser und am PC denselben Stand und die gemeinsamen Aufgaben.</p>
+      <p className="muted">Derselbe Stand auf allen Geräten</p>
       <button
         className="primary"
         onClick={() => {
@@ -210,7 +210,7 @@ export function Lernzettel({ ctx }) {
       <Card>
         <h2>Lernzettel mit Claude auswerten</h2>
         <p className="muted">
-          Fotos, PDFs, Word-Dateien oder Text, auch viele auf einmal (z. B. alle Arbeitsblätter aus Moodle). Claude ordnet es einem Lernfeld zu, macht eine Lektion und Aufgaben daraus und prüft sie ein zweites Mal. Du bestätigst vor dem Speichern. Alles bleibt in deinem privaten Speicher dieser Seite.
+          Fotos, PDFs, Word oder Text. Claude macht Lektionen und Aufgaben daraus, du bestätigst vor dem Speichern. Alles bleibt in deinem privaten Speicher dieser Seite.
         </p>
         {hasAi === false && (
           <p className="error">
