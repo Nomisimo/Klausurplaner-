@@ -61,7 +61,7 @@ export const FORMULAS = [
   },
   {
     key: 'parallel', name: 'Parallelschaltung', lf: 'lf1', topic: 'Reihen- und Parallelschaltung',
-    f: '1/R = 1/R₁ + 1/R₂', vars: 'R Gesamtwiderstand, R₁ und R₂ Teilwiderstände in Ω', diagram: 'parallel',
+    f: 'Allgemein: 1/R = 1/R₁ + 1/R₂\nZwei Widerstände: R = R₁ · R₂ / (R₁ + R₂)', vars: 'R Gesamtwiderstand, R₁ und R₂ Teilwiderstände in Ω', diagram: 'parallel',
     gen() {
       return pick([
         () => {
