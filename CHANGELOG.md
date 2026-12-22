@@ -2,6 +2,10 @@
 
 ## [Unveröffentlicht]
 
+## [0.11.0]
+
+Braucht keinen neuen Server, Planer-Server 0.10.0 oder neuer reicht.
+
 - Lernen: Neue Karteikarten erscheinen nicht mehr als Auswahlfrage mit zufälligen Antworten aus anderen Karten, sondern gleich als Karte. Falsche Antworten sind damit überall in der App eigens zur Frage geschrieben.
 - Lernen: Auswahlfragen, die du schon gut kannst, kommen nur noch dann ohne Vorschläge, wenn die Frage auch allein verständlich ist. „Welche Aussage ist richtig?“ und Ähnliches kommt immer mit Auswahl.
 - Einstufungstest: Es kommen nur noch rund 300 ausgewählte Auswahlfragen mit passenden falschen Antworten. Vorher bestand der Test fast nur aus Karteikarten, deren falsche Antworten zufällig aus anderen Karten stammten.
