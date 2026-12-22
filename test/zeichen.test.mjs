@@ -12,7 +12,7 @@ import { optionBilder, optionName, istBildfrage } from '../src/zeichenbild.js';
 import { waehleVariante, waehleForm } from '../src/varianten.js';
 import { formAus, aufgabeAus, aenderungen } from '../src/editor-form.js';
 import { lexikonAusAufgaben } from '../src/lexikon.js';
-import { practiceSet } from '../src/srs.js';
+import { practiceSet, imLernplan } from '../src/srs.js';
 
 const datei = (aufgaben) => parseImport({ format: 'pruefungsplaner-aufgaben', version: 1, autor: 'A', agent: 'B', aufgaben });
 const wahl = {
@@ -90,6 +90,17 @@ test('Bildfragen: eigener Übungsfilter, aber keine Zeile im Merkzettel des Them
   assert.deepEqual(practiceSet([tafel, bauteile], { state: {} }, { type: 'zeichen' }).map((it) => it.id), ['tafel']);
 });
 
+test('Kern und Zusatz: freiwillige Aufgaben nur beim Üben unter „Symbole“', () => {
+  assert.equal(ZEICHEN.filter((z) => z.kern).length, 70);
+  const [kern, frei] = datei([wahl, { ...wahl, id: 'frei', zusatz: true }]).items;
+  assert.deepEqual([kern, frei].map(imLernplan), [true, false]);
+  assert.deepEqual(practiceSet([kern, frei], { state: {} }, {}), [kern]);
+  assert.equal(practiceSet([kern, frei], { state: {} }, { type: 'zeichen' }).length, 2);
+  // Der Editor behält die Einstellung und kann sie zurücknehmen
+  assert.deepEqual(aenderungen(formAus(frei), frei), {});
+  assert.equal(aufgabeAus({ ...formAus(frei), zusatz: false }, frei).aufgabe.zusatz, null);
+});
+
 test('Aufgaben-Skript baut für jedes Zeichen eine Aufgabe, der Import nimmt alles ohne Hinweis', () => {
   const ordner = mkdtempSync(join(tmpdir(), 'zeichen-'));
   try {
@@ -97,7 +108,11 @@ test('Aufgaben-Skript baut für jedes Zeichen eine Aufgabe, der Import nimmt all
     execFileSync(process.execPath, [new URL('../scripts/zeichen-aufgaben.mjs', import.meta.url).pathname, ziel, '--autor', 'Test']);
     const { items, fehler, hinweise } = parseImport(readFileSync(ziel, 'utf8'));
     assert.deepEqual([fehler, hinweise], [[], []]);
-    for (const z of ZEICHEN) assert.ok(items.some((it) => it.id === `x.test.zs-${z.id}`), z.id);
+    for (const z of ZEICHEN) {
+      const it = items.find((x) => x.id === `x.test.zs-${z.id}`);
+      assert.ok(it, z.id);
+      assert.equal(imLernplan(it), z.kern, z.id);
+    }
     for (const it of items.filter((x) => x.type === 'mc')) {
       for (const x of [it, ...(it.varianten || [])]) assert.equal(new Set(x.options).size, /zs-brand-|zs-praxis-molton/.test(it.id) ? 3 : 4, it.id);
       assert.ok(it.diagram === 'zeichen' || optionBilder(it), it.id);

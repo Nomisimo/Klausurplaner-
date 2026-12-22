@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { Fragment, useMemo, useState, useEffect } from 'react';
 import { X, Search, BookMarked, Play } from 'lucide-react';
 import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
@@ -43,6 +43,10 @@ const findeEintrag = (liste, id) => (id.startsWith('zeichen:') ? zeichenById[id.
 function ZeichenTafel({ zeichen, onOpen, abdecken = true }) {
   const [verdeckt, setVerdeckt] = useState(false);
   const [offen, setOffen] = useState(() => new Set());
+  // In einer Tafel zuerst der Kern, dann der Rest. In den Suchtreffern ohne Überschriften.
+  const teile = abdecken
+    ? [['Kern: kommt im Lernplan dran', zeichen.filter((z) => z.kern)], ['Zusatz: freiwillig unter Üben, „Symbole“', zeichen.filter((z) => !z.kern)]].filter(([, l]) => l.length)
+    : [['', zeichen]];
   return (
     <>
       {abdecken && (
@@ -50,18 +54,23 @@ function ZeichenTafel({ zeichen, onOpen, abdecken = true }) {
           {verdeckt ? 'Namen zeigen' : 'Namen verdecken und selbst abfragen'}
         </button>
       )}
-      <div className="zeichen-tafel">
-        {zeichen.map((z) => {
-          const zu = verdeckt && !offen.has(z.id);
-          return (
-            <button key={z.id} type="button" className="zeichen" aria-label={zu ? z.aussehen + ', Name aufdecken' : z.name} onClick={() => (zu ? setOffen(new Set([...offen, z.id])) : onOpen && onOpen(zeichenEintrag(z)))}>
-              <img src={svgUrl(z.svg)} alt="" loading="lazy" />
-              <span>{zu ? '?' : z.name}</span>
-              {!zu && nummer(z) && <small>{nummer(z)}</small>}
-            </button>
-          );
-        })}
-      </div>
+      {teile.map(([titel, liste]) => (
+        <Fragment key={titel}>
+          {titel && <h3 className="tafel-teil">{titel}</h3>}
+          <div className="zeichen-tafel">
+            {liste.map((z) => {
+              const zu = verdeckt && !offen.has(z.id);
+              return (
+                <button key={z.id} type="button" className="zeichen" aria-label={zu ? z.aussehen + ', Name aufdecken' : z.name} onClick={() => (zu ? setOffen(new Set([...offen, z.id])) : onOpen && onOpen(zeichenEintrag(z)))}>
+                  <img src={svgUrl(z.svg)} alt="" loading="lazy" />
+                  <span>{zu ? '?' : z.name}</span>
+                  {!zu && nummer(z) && <small>{nummer(z)}</small>}
+                </button>
+              );
+            })}
+          </div>
+        </Fragment>
+      ))}
     </>
   );
 }

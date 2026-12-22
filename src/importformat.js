@@ -175,6 +175,7 @@ function einzeln(a, base, warn) {
     if ([1, 2, 3, 4].includes(n)) it.niveau = n;
     else warn('niveau muss 1, 2, 3 oder 4 sein');
   }
+  if (a.zusatz === true) it.zusatz = true;
   pruefePlatzhalter(it, dyn);
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');

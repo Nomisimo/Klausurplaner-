@@ -56,6 +56,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `rechenweg` | nein | Nur bei `rechnung`: Schlüssel eines Rechenwegs (Tabelle „Rechenwege“ unten). Die Aufgabe kommt dann beim freien und gemischten Üben dieses Rechenwegs dran, und die Formel verblasst vor dem Rechnen mit der Übung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
 | `varianten` | nein | andere Formulierungen derselben Frage, damit sie nicht jedes Mal gleich klingt (siehe „Varianten“). Der Lernstand gilt für alle Varianten gemeinsam. |
+| `zusatz` | nein | `true` = freiwillig: Die Aufgabe kommt nicht in Tagesrunde, Lernpfad und Prüfungsreife, sondern nur beim freien Üben unter „Symbole“ und im Lexikon. Gedacht für Zeichen außerhalb des Kerns. |
 | `niveau` | nein | kognitive Stufe 1 bis 4: 1 Fakten/Definition, 2 Verstehen/Erklären, 3 Anwenden/Standardrechnung, 4 Analyse/Transfer/mehrstufig. Daraus schätzt die App die Schwierigkeit, bis echte Antworten da sind. Ohne `niveau` schätzt sie aus dem Typ. |
 | `variablen`, `berechnet` | nein | macht die Aufgabe **dynamisch**: Werte ändern sich bei jedem Üben (siehe „Dynamische Aufgaben“) |
 | `rechnen` | nein | `true`, wenn man für eine `karte` oder `offen` Stift und Papier braucht (bei `rechnung` automatisch) |

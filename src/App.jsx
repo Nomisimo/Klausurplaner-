@@ -2,7 +2,7 @@ import React, { useState, useSyncExternalStore, useMemo, useEffect, useRef, useL
 import { Route, CalendarCheck, Dumbbell, ClipboardList, UserRound, Layers } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
-import { activeItems } from './srs.js';
+import { activeItems, imLernplan } from './srs.js';
 import { Today } from './views/Today.jsx';
 import { Themen } from './views/Themen.jsx';
 import { Nachschlagen } from './views/Nachschlagen.jsx';
@@ -109,10 +109,12 @@ export function App({ store }) {
     return activeItems(base, data);
   }, [store.version]);
   const items = useMemo(() => filterItems(allItems, data.settings.aus || []), [allItems]);
+  const lernItems = useMemo(() => items.filter(imLernplan), [items]);
   const ctx = {
     store,
     data,
     items,
+    lernItems, // ohne freiwillige Aufgaben: Tagesrunde, Lernpfad, Prüfungsreife
     allItems,
     examDay: data.settings.examDay || EXAM_DEFAULT,
     zeigeEinstieg: () => setEinstieg(true),

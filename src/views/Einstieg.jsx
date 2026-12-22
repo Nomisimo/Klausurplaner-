@@ -15,7 +15,7 @@ const KUERZLICH = 30 * 86400000; // so lange kommt eine beantwortete Aufgabe nic
 // Ersteinrichtung: Prüfungstag, Lernzeit, Antje, Töne, Daten teilen, lokales Sprachmodell,
 // dann der Einstufungstest (keine Selbsteinschätzung mehr). Gibt dem Lernmodell Startwerte, damit die ersten Runden passen.
 export function Einstieg({ ctx, onDone }) {
-  const { store, data, items, examDay } = ctx;
+  const { store, data, lernItems: items, examDay } = ctx;
   const [schritt, setSchritt] = useState('start'); // start | test | fertig
   const [minuten, setMinuten] = useState(data.settings.minuten || 20);
   const [tag, setTag] = useState(examDay);

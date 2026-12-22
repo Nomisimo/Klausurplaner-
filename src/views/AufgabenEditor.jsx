@@ -365,6 +365,13 @@ function Einordnung({ ctx, f, set }) {
           </select>
         </label>
         <label>
+          Lernplan
+          <select value={f.zusatz ? 'ja' : ''} onChange={(e) => set('zusatz')(e.target.value === 'ja')}>
+            <option value="">kommt im Lernplan dran</option>
+            <option value="ja">freiwillig</option>
+          </select>
+        </label>
+        <label>
           Niveau
           <select value={f.niveau} onChange={set('niveau')}>
             <option value="">nicht festgelegt</option>

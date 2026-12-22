@@ -16,7 +16,7 @@ import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
 
 export function Today({ ctx }) {
-  const { data, items, examDay } = ctx;
+  const { data, lernItems: items, examDay } = ctx;
   const days = daysUntil(examDay);
   const onTheGo = !!data.settings.onTheGo;
   const max = Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2));
@@ -161,7 +161,7 @@ function MarkiertZeile({ ctx }) {
 
 // Statistik im Profil: Stand je Lernfeld, Prüfungsreife, Verlauf, Lerntage
 export function Statistik({ ctx }) {
-  const { data, items, examDay } = ctx;
+  const { data, lernItems: items, examDay } = ctx;
   const komp = kompetenzen(data);
   const fstats = fieldStats(items, data);
   const areas = areaStats(fstats);
@@ -248,7 +248,7 @@ export function Statistik({ ctx }) {
 // Lernplan: Prüfungstag, Lernzeit, neue Aufgaben pro Tag
 export function EinstellungenLernplan({ ctx }) {
   const s = ctx.data.settings;
-  const neu = neuProTag(ctx.items, ctx.data, ctx.examDay);
+  const neu = neuProTag(ctx.lernItems, ctx.data, ctx.examDay);
   return (
     <div className="card einstellungen">
       <label>

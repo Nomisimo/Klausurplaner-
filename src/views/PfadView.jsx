@@ -22,7 +22,7 @@ export function PfadView({ ctx }) {
 }
 
 function Pfad({ ctx }) {
-  const { data, items, examDay } = ctx;
+  const { data, lernItems: items, examDay } = ctx;
   const g = spielstand(data.settings, data.days);
   const weg = useMemo(() => (typeof auswahl.lernweg === 'function' ? auswahl.lernweg(items, data) : null), [items, ctx.store.version]);
   const abschnitte = useMemo(() => pfadAbschnitte(items, data, { weg, progress: g.pathProgress }), [items, weg, ctx.store.version]);

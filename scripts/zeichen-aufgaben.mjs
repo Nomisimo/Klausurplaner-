@@ -34,6 +34,9 @@ const NACH_BILD = {
   sk3: 'Welches Symbol steht für Geräte der Schutzklasse III?',
 };
 
+// Zeichen außerhalb des Kerns: freiwillig, nicht im Lernplan
+const zusatzFeld = (z) => (z.kern ? {} : { zusatz: true });
+
 const bilderwahl = (id, falsch) => ({
   antwort: Z[id].aussehen,
   falsch: falsch.map((x) => Z[x].aussehen),
@@ -54,6 +57,7 @@ const einzeln = GRUPPEN.flatMap((g) =>
       erklaerung: `${z.info} Du erkennst es so: ${z.aussehen}.`,
       quelle: quelle(g.id),
       niveau: 1,
+      ...zusatzFeld(z),
       lexikon: [g.id],
       grafik: { typ: 'zeichen', werte: { id: z.id } },
       varianten: [{ frage: NACH_BILD[z.id] || nachBild(z.name), ...bilderwahl(z.id, z.aehnlich), erklaerung: `${z.name}: ${z.info}` }],
@@ -80,8 +84,9 @@ function tafel(liste) {
 const tafeln = GRUPPEN.flatMap((g) => {
   // Zeichen mit eigenen ids oder Stilen im SVG vertragen sich nicht in einem gemeinsamen Bild
   const l = zeichenInGruppe(g.id).filter((z) => kurz(z).length <= 45 && !/<style|\sid=/.test(z.svg));
+  // Kern und Zusatz getrennt, damit in den Tafeln des Lernplans nur Kernzeichen stehen
   const stuecke = [];
-  for (let i = 0; i < l.length; i += 6) stuecke.push(l.slice(i, i + 6));
+  for (const teil of [l.filter((z) => z.kern), l.filter((z) => !z.kern)]) for (let i = 0; i < teil.length; i += 6) stuecke.push(teil.slice(i, i + 6));
   // Reste unter vier Zeichen lohnen keine eigene Tafel
   return stuecke
     .filter((s) => s.length >= 4)
@@ -97,6 +102,7 @@ const tafeln = GRUPPEN.flatMap((g) => {
         erklaerung: s.map((z) => `${kurz(z)}: ${z.info}`).join('\n'),
         quelle: quelle(g.id),
         lexikon: [g.id],
+        ...zusatzFeld(s[0]),
         grafik: { svg: tafel(s) },
       };
     });
@@ -126,9 +132,9 @@ const PRAXIS = [
   ['geruest-umsetzen', 'Das Fahrgerüst soll ein paar Meter weiter. Oben steht noch jemand. Welches Piktogramm verbietet das?', 'geruest-verfahren', ['geruest-aussen', 'geruest-kran', 'geruest-springen'], 'Vor dem Verfahren steigen alle ab und lose Teile werden gesichert.'],
   ['monitor', 'Der Bühnenmonitor steht genau hinter dem Gesangsmikrofon. Welche Richtcharakteristik passt am besten?', 'niere', ['superniere', 'acht', 'kugel'], 'Die Niere ist genau hinten am unempfindlichsten. Superniere und Acht nehmen hinten Schall auf.'],
   ['gebot', 'Welches dieser Zeichen schreibt dir etwas vor?', 'm004', ['w001', 'p010', 'e011'], 'Blau und rund heißt Gebot. Gelb warnt, Rot verbietet, Grün hilft bei Rettung und Erster Hilfe.', ['sicherheitszeichen']],
-  ['warnung', 'Welches dieser Zeichen ist ein Warnzeichen?', 'w011', ['p048', 'm012', 'f003'], 'Warnzeichen sind gelbe Dreiecke mit schwarzem Rand.', ['sicherheitszeichen']],
-  ['rettung', 'Welches dieser Zeichen gehört zu den Rettungszeichen?', 'e004', ['f006', 'p013', 'm001'], 'Rettungszeichen sind grün. Das rote Telefon ist ein Brandschutzzeichen.', ['sicherheitszeichen']],
-  ['brandschutz', 'Welches dieser Zeichen gehört zu den Brandschutzzeichen?', 'f004', ['m014', 'w021', 'p003'], 'Brandschutzzeichen sind rote Quadrate mit weißem Symbol.', ['sicherheitszeichen']],
+  ['warnung', 'Welches dieser Zeichen ist ein Warnzeichen?', 'w008', ['p048', 'm012', 'f003'], 'Warnzeichen sind gelbe Dreiecke mit schwarzem Rand.', ['sicherheitszeichen']],
+  ['rettung', 'Welches dieser Zeichen gehört zu den Rettungszeichen?', 'e007', ['f006', 'p013', 'm001'], 'Rettungszeichen sind grün. Das rote Telefon ist ein Brandschutzzeichen.', ['sicherheitszeichen']],
+  ['brandschutz', 'Welches dieser Zeichen gehört zu den Brandschutzzeichen?', 'f002', ['m014', 'w021', 'p003'], 'Brandschutzzeichen sind rote Quadrate mit weißem Symbol.', ['sicherheitszeichen']],
 ].map(([id, frage, richtig, falsch, erklaerung, lex = []]) => ({
   id: 'zs-praxis-' + id,
   typ: 'auswahl',
@@ -139,6 +145,7 @@ const PRAXIS = [
   erklaerung,
   quelle: quelle(Z[richtig].gruppe),
   niveau: 3,
+  ...zusatzFeld(Z[richtig]),
   lexikon: [Z[richtig].gruppe, ...lex],
 }));
 

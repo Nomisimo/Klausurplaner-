@@ -790,7 +790,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     let g = combo0(spielstand(store.data.settings, store.data.days));
     const s = serieAktualisieren(g, { rundeFertig: title === 'Tagesrunde' });
     g = s.g;
-    const fs = fieldStats(ctx.items || [], store.data);
+    const fs = fieldStats(ctx.lernItems || [], store.data);
     const reife = {};
     for (const [lf, o] of Object.entries(fs)) if (o.total >= 10) reife[lf] = o.ready;
     const labels = Object.fromEntries(Object.keys(reife).map((lf) => [lf, fieldById[lf] ? fieldLabel(fieldById[lf]) : lf]));
