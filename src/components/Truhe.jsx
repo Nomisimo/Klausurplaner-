@@ -31,7 +31,7 @@ function Beute({ b }) {
   );
 }
 
-// 3D-Truhe mit Bewegung. auf: Deckel offen, stoss: zählt hoch, jedes Mal hüpft sie und sprüht Funken.
+// Gemalte Truhe mit räumlicher Bewegung: Sie dreht sich beim Fallen ein und beim Öffnen nach vorn. auf: Deckel offen, stoss: zählt hoch, jedes Mal hüpft sie und sprüht Funken.
 function Truhe3D({ groesse, auf, stoss, onOhne }) {
   const ref = useRef(null);
   const st = useRef({ auf: false, stoss: 0 });
@@ -100,7 +100,7 @@ function Truhe3D({ groesse, auf, stoss, onOhne }) {
       // Vor dem Öffnen ab und zu ungeduldig wackeln
       const p = zeit % 1.9;
       const wackel = ducken ? Math.sin(zeit * 70) * 0.05 : offenSeit === null && gelandet && p < 0.4 ? Math.sin(p * 47) * 0.045 * (1 - p / 0.4) : 0;
-      b.zeichne({ y, staucht: s, auf: d, glut, kipp: wackel, dreh: -0.36 + Math.sin(zeit * 0.9) * 0.1, zeit, dt });
+      b.zeichne({ y, staucht: s, auf: d, glut, kipp: wackel, dreh: -0.55 + glut * 0.17 - Math.min(y, 5.5) * 0.75 + Math.sin(zeit * 0.9) * 0.12, zeit, dt });
       raf = requestAnimationFrame(lauf);
     };
     raf = requestAnimationFrame(lauf);

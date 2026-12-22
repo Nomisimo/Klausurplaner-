@@ -556,21 +556,32 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .holo-karte.hinten .holo-vorne { transform: rotateY(-180deg); }
 .holo-karte.hinten .holo-hinten { transform: rotateY(0); }
 .holo-vorne { background: linear-gradient(165deg, #d9eefb, #7fbfe6); }
-.selten .holo-vorne { background: linear-gradient(135deg, #cfd3da, #f6f7fa 35%, #b9bec9 60%, #eceef3); }
-.holo-folie, .holo-schimmer, .holo-glanz { position: absolute; inset: 0; pointer-events: none; }
+.selten .holo-vorne { background: #d5d9e2; }
+.holo-folie, .holo-glanz { position: absolute; inset: 0; pointer-events: none; }
 .holo-folie { background:
-  linear-gradient(calc(60deg + var(--y) * 50deg), transparent 30%, #ffffffd9 48%, transparent 62%) calc(var(--x) * 100%) 0 / 260% 100%,
-  linear-gradient(calc(118deg + var(--x) * 34deg), #ff7dbb, #ffb06b 11%, #fff07a 22%, #7ff0a0 34%, #5fe3ff 46%, #869cff 58%, #d67dff 70%, #ff7dbb 82%, #ffc873 92%, #93ffbb) calc(var(--x) * 100%) calc(var(--y) * 100%) / 230% 230%; }
+  radial-gradient(circle at calc(110% - var(--x) * 90%) calc(-10% + var(--y) * 90%), #ffffffb3, transparent 48%),
+  linear-gradient(calc(128deg + var(--x) * 22deg), #7d62bd, #c4aedd 8%, #ecd7bd 16%, #d5eadb 25%, #f0f3f1 34%, #f7dfe6 43%, #cdeee0 52%, #b9dcef 61%, #a2aeea 69%, #8fdcb8 77%, #eab2c8 86%, #8f83cf 95%) calc(var(--x) * 100%) calc(var(--y) * 100%) / 240% 240%; }
 .holo-bild { position: absolute; inset: 3cqw 3cqw 19cqw; display: grid; place-items: center; }
 .holo-bild .antje-figur { width: 100%; aspect-ratio: 1; }
 .holo-bild .antje-svg .halo { opacity: 1 !important; }
 .holo-name { position: absolute; left: 4cqw; right: 4cqw; bottom: 4cqw; min-height: 15cqw; display: grid; place-items: center; text-align: center; font-size: 8cqw; line-height: 1.05; background: #ffffffe0; border-radius: 4cqw; padding: 1.5cqw 3cqw; }
-.holo-schimmer { mix-blend-mode: hard-light; opacity: 0.17; background: linear-gradient(calc(150deg - var(--x) * 60deg), #ff5fa8, #ffd84d 18%, #5dffa0 36%, #4dd8ff 54%, #a27dff 72%, #ff5fa8 90%) calc(100% - var(--x) * 100%) calc(100% - var(--y) * 100%) / 280% 280%; }
 .holo-glanz { mix-blend-mode: soft-light; background: linear-gradient(115deg, transparent 38%, #ffffffe6 48%, #fff 50%, #ffffffe6 52%, transparent 62%) calc(100% - var(--x) * 100%) 0 / 300% 100%, radial-gradient(circle at calc(var(--x) * 100%) calc(var(--y) * 100%), #ffffffcc, transparent 60%); }
 .holo-hinten .holo-glanz { z-index: -1; }
 .holo-vorne .holo-glanz { opacity: 0.75; }
+/* Holo: Die ganze Karte ist helle Folie. Antje, Rahmen und Schild sind schwarz gedruckt, ohne eigene Farben.
+   Der Filter lässt vom Motiv nur die Linien übrig. Ohne Animation, damit er nur einmal gerechnet wird. */
+.selten .holo-seite { border: 0; border-radius: 9cqw; }
+.selten .holo-folie { z-index: -1; }
+.selten .holo-vorne::before { content: ''; position: absolute; inset: 5cqw 5cqw 9cqw; border: 2.6cqw solid #000; border-radius: 13cqw; mix-blend-mode: multiply; }
+.selten .holo-bild { inset: 9cqw 8.5cqw 21cqw; mix-blend-mode: multiply; }
+.selten .holo-bild .antje-figur { filter: grayscale(1) brightness(1.7) contrast(2.4); }
+.selten .holo-bild .c-linie { stroke: #000; stroke-width: 1.4; stroke-linejoin: round; }
+.selten .holo-bild .antje-svg .halo { opacity: 0 !important; }
+.selten .holo-bild .antje-svg * { animation: none !important; }
+.selten .holo-name { left: 50%; right: auto; bottom: 3cqw; width: max-content; max-width: 82cqw; min-height: 14cqw; transform: translateX(-50%); padding: 2cqw 4.5cqw; font-size: 6.5cqw; border-radius: 99cqw; background: #000; color: hsl(calc(140 + var(--x) * 130) 65% 88%); }
+.selten .holo-vorne .holo-glanz { mix-blend-mode: normal; opacity: 0.32; background: linear-gradient(112deg, transparent 30%, #fff 50%, transparent 70%) calc(100% - var(--x) * 100%) 0 / 260% 100%; }
 .holo-hinten { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2cqw; padding: 6cqw 5cqw 5cqw; text-align: center; background: linear-gradient(165deg, #f4fafe, #cfe6f5); }
-.selten .holo-hinten { background: linear-gradient(calc(120deg + var(--x) * 40deg), #ffe1ef, #fff6cf 25%, #d9fbe4 45%, #d5f4ff 65%, #e8dcff 85%, #ffe1ef); }
+.selten .holo-hinten { padding: 8.4cqw 7.4cqw 7.4cqw; background: linear-gradient(calc(120deg + var(--x) * 40deg), #dccdf0, #f3e6d6 18%, #dff2e6 36%, #f8e6ec 54%, #d3f0e4 70%, #cfe3f5 85%, #cdd2f5); }
 .holo-hinten small { font-weight: 700; font-size: 5cqw; opacity: 0.7; }
 .holo-hinten p { margin: 0; }
 .holo-spruch { font-weight: 800; font-size: 9.4cqw; line-height: 1.15; overflow-wrap: anywhere; }

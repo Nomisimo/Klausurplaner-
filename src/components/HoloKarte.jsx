@@ -5,7 +5,7 @@ import { AntjeFigur } from './AntjeFigur.jsx';
 const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const grenze = (x, a, b) => Math.max(a, Math.min(b, x));
 
-// Vorderseite: Name und Bild. selten: Regenbogen-Folie, die mit --x und --y (0 bis 1) wandert.
+// Vorderseite: Name und Bild. selten: Alles ist Regenbogen-Folie, Antje nur als Linien darin. Die Folie wandert mit --x und --y (0 bis 1).
 function Vorne({ karte }) {
   return (
     <div className="holo-seite holo-vorne">
@@ -14,7 +14,6 @@ function Vorne({ karte }) {
         <AntjeFigur id={karte.motiv} />
       </div>
       <b className="holo-name">{karte.titel}</b>
-      {karte.selten && <span className="holo-schimmer" aria-hidden="true" />}
       <span className="holo-glanz" aria-hidden="true" />
     </div>
   );
