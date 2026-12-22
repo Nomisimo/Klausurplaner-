@@ -28,9 +28,10 @@ const MUSTER = {
   falsch: [[220, 0, 0.18, 'triangle'], [185, 0.12, 0.25, 'triangle']],
   combo: [[784, 0, 0.1], [988, 0.08, 0.1], [1319, 0.16, 0.26]],
   fertig: [[523, 0, 0.14], [659, 0.12, 0.14], [784, 0.24, 0.14], [1047, 0.36, 0.4]],
+  truhe: [[196, 0, 0.09, 'triangle'], [220, 0.28, 0.09, 'triangle'], [247, 0.56, 0.09, 'triangle'], [294, 0.84, 0.16, 'triangle']],
   tipp: [[660, 0, 0.05]],
 };
-const VIBRATION = { richtig: 15, falsch: [30, 40, 30], combo: [10, 30, 10, 30, 20], fertig: [20, 40, 60] };
+const VIBRATION = { richtig: 15, falsch: [30, 40, 30], combo: [10, 30, 10, 30, 20], fertig: [20, 40, 60], truhe: [25, 250, 25, 250, 40] };
 
 export function klang(art, settings = {}) {
   if (settings.toene === false) return;

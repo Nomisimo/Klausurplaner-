@@ -2,6 +2,10 @@
 
 ## [Unveröffentlicht]
 
+- Lernpfad: Die Meilenstein-Truhen sind jetzt richtige Schatztruhen. Antippen, sie wackelt, springt auf und zeigt die Belohnung. Ist sie noch zu, steht da, was fehlt.
+- Profil: Neue Seite „Truhen“ mit allen Truhen, ihrem Inhalt und dem Datum.
+- Behoben: Beim Öffnen einer Truhe stand „+25 XP“, gutgeschrieben wurden aber 50. Der Lernstand und die Einschätzung deines Könnens ändern sich durch Truhen nicht.
+
 ## [0.11.0]
 
 Braucht keinen neuen Server, Planer-Server 0.10.0 oder neuer reicht.

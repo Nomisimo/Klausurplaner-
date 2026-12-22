@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Star, Dumbbell, Gift, Crown, Lock, Check, Play, X, RotateCcw } from 'lucide-react';
+import { Star, Dumbbell, Crown, Lock, Check, Play, X, RotateCcw } from 'lucide-react';
 import * as auswahl from '../auswahl.js';
 import { planeRunde } from '../auswahl.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
@@ -7,13 +7,16 @@ import { spielstand, aktuelleSerie, heuteXp, TAGES_XP } from '../gamification.js
 import { daysUntil, localDay } from '../srs.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
-import { AntjeOverlay } from '../components/AntjeOverlay.jsx';
+import { TruheBild } from '../components/TruheBild.jsx';
+import { TruheDialog } from '../components/Truhe.jsx';
+import { truheOeffnen, geoeffnet, truhenInhalt, belohnungText } from '../truhen.js';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
 
 const FARBEN = ['#3fa7d6', '#59cd90', '#f2b632', '#e5533d', '#a77de8', '#ff8fab', '#2ec4b6', '#f79256'];
-const ICON = { grundlagen: Star, praxis: Dumbbell, truhe: Gift, boss: Crown };
+const ICON = { grundlagen: Star, praxis: Dumbbell, boss: Crown };
+const TRUHE_BILD = { fertig: 'offen', offen: 'bereit', zu: 'zu' };
 const VERSATZ = [0, 56, 84, 56, 0, -56, -84, -56]; // Schlangenlinie
 
 // Startseite im Antje-Modus: Antje mit Tagesziel, darunter der Lernpfad. Statistik liegt im Profil.
@@ -28,7 +31,7 @@ function Pfad({ ctx }) {
   const abschnitte = useMemo(() => pfadAbschnitte(items, data, { weg, progress: g.pathProgress }), [items, weg, ctx.store.version]);
   const naechster = naechsterKnoten(abschnitte);
   const [wahl, setWahl] = useState(null);
-  const [feier, setFeier] = useState(null);
+  const [truhe, setTruhe] = useState(null); // { label, eintrag, neu }
   const plan = planeRunde(items, data, { examDay, max: Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2)), noCalc: !!data.settings.onTheGo });
   const heute = data.days[localDay()] || {};
   const ziel = Math.max(1, (heute.n || 0) + plan.round.length);
@@ -52,11 +55,12 @@ function Pfad({ ctx }) {
 
   function starten(k) {
     if (k.art === 'truhe') {
-      if (k.zustand !== 'offen') return;
-      const neu = { ...g, xp: g.xp + 50, pathProgress: { ...g.pathProgress, [k.id]: localDay() } };
-      ctx.store.putSettings({ gamification: neu });
-      setFeier({ art: 'milestone', meilensteine: [{ id: k.id, titel: `Truhe ${abschnitte.find((a) => a.lf === k.lf).label} geöffnet` }] });
+      const { label } = abschnitte.find((a) => a.lf === k.lf);
+      const alt = geoeffnet(ctx.store.data.settings, k.id);
+      const auf = alt ? null : truheOeffnen(k, ctx.store.data.settings, ctx.store.data.days);
       setWahl(null);
+      if (auf) ctx.store.putSettings(auf.patch);
+      if (alt || auf) setTruhe({ label, eintrag: alt || auf.eintrag, neu: !alt });
       return;
     }
     const titel = k.art === 'boss' ? `Boss-Level ${k.lf.toUpperCase()}` : k.art === 'praxis' ? `Praxis-Check ${k.lf.toUpperCase()}` : k.titel;
@@ -94,7 +98,7 @@ function Pfad({ ctx }) {
           )}
           {naechster && (
             <button className="big weiter-btn" onClick={() => starten(naechster)}>
-              Weiter: {naechster.titel}
+              {naechster.art === 'truhe' ? 'Truhe öffnen' : `Weiter: ${naechster.titel}`}
             </button>
           )}
         </div>
@@ -125,7 +129,7 @@ function Pfad({ ctx }) {
                       <button
                         className={`knoten art-${k.art} z-${k.zustand}`}
                         aria-label={`${k.titel}, ${{ fertig: 'geschafft', offen: 'als Nächstes dran', gesperrt: 'noch nicht dran, trotzdem startbar', zu: 'öffnet sich, wenn alles davor geschafft ist' }[k.zustand]}`}
-                        onClick={() => setWahl(k)}
+                        onClick={() => (k.art === 'truhe' && k.fertig ? starten(k) : setWahl(k))}
                       >
                         <Ring
                           wert={k.fortschritt}
@@ -137,7 +141,7 @@ function Pfad({ ctx }) {
                           label={`${k.titel}: ${k.fertig ? 'geschafft' : Math.round(k.fortschritt * 100) + ' % bis geschafft'}`}
                         />
                         <span className="knoten-kreis">
-                          <Icon size={k.art === 'boss' ? 30 : 26} />
+                          {k.art === 'truhe' ? <TruheBild zustand={TRUHE_BILD[k.zustand]} /> : <Icon size={k.art === 'boss' ? 30 : 26} />}
                         </span>
                         {k.auffrischen && (
                           <span className="knoten-auffrischen" title="Auffrischen">
@@ -161,17 +165,18 @@ function Pfad({ ctx }) {
         Antje-Modus ausschalten
       </button>
 
-      {wahl && <KnotenBlatt k={wahl} onStart={() => starten(wahl)} onClose={() => setWahl(null)} />}
-      {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
+      {wahl && <KnotenBlatt k={wahl} davor={abschnitte.find((a) => a.lf === wahl.lf).knoten} onStart={() => starten(wahl)} onClose={() => setWahl(null)} />}
+      {truhe && <TruheDialog {...truhe} settings={data.settings} onClose={() => setTruhe(null)} />}
     </div>
   );
 }
 
-function KnotenBlatt({ k, onStart, onClose }) {
+function KnotenBlatt({ k, davor, onStart, onClose }) {
+  const fehlt = k.art === 'truhe' ? davor.slice(0, davor.findIndex((x) => x.id === k.id)).filter((x) => !x.fertig) : [];
   const text = {
     grundlagen: `${k.stand.total} Aufgaben, ${k.stand.seen} gesehen. Eine Runde mit 10 Aufgaben, falsche kommen wieder, bis sie sitzen.`,
     praxis: `Rechnen, Beschriften und schwerere Aufgaben aus dem ganzen Lernfeld. Geschafft ab 60 % richtig.`,
-    truhe: k.zustand === 'offen' ? 'Alles davor geschafft. Öffnen gibt 50 Bonus-XP.' : 'Öffnet sich, wenn alle Knoten davor geschafft sind.',
+    truhe: k.zustand === 'offen' ? 'Alles davor geschafft, die Truhe gehört dir.' : `Noch verschlossen. ${fehlt.length === 1 ? 'Ein Knoten fehlt' : `${fehlt.length} Knoten fehlen`} noch:`,
     boss: 'Mini-Prüfung mit 12 Aufgaben aus dem ganzen Lernfeld. Bestanden ab 70 % richtig.',
   }[k.art];
   return (
@@ -180,8 +185,19 @@ function KnotenBlatt({ k, onStart, onClose }) {
         <button className="icon-btn zu" aria-label="Schließen" onClick={onClose}>
           <X size={20} />
         </button>
+        {k.art === 'truhe' && <TruheBild zustand={TRUHE_BILD[k.zustand]} className="im-blatt" />}
         <h2>{k.titel}</h2>
         <p className="muted">{text}</p>
+        {fehlt.length > 0 && (
+          <ul className="truhe-fehlt">
+            {fehlt.map((x) => (
+              <li key={x.id}>
+                {x.titel} <small className="muted">{Math.round(x.fortschritt * 100)} %</small>
+              </li>
+            ))}
+          </ul>
+        )}
+        {k.art === 'truhe' && <p className="muted klein">Drin: {truhenInhalt().map((b) => belohnungText(b).titel).join(', ')}</p>}
         {k.zustand === 'gesperrt' && <p className="muted">Noch nicht dran. Wenn du das schon kannst, spring einfach rein.</p>}
         {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg">Geschafft. Der Ring ist voll. Wiederholen schadet nie.</p>}
         {k.auffrischen && <p className="muted">Geschafft, aber schon eine Weile her. Eine kurze Runde frischt es auf, bevor es verblasst.</p>}

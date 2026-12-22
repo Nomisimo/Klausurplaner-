@@ -7,6 +7,7 @@ import {
   FolderUp,
   UserRound,
   Bookmark,
+  Gift,
   AlertTriangle,
   ShieldCheck,
   CalendarDays,
@@ -62,6 +63,7 @@ import {
   VerwaltungUmzug,
 } from './Konto.jsx';
 import { WochenStreifen } from '../components/AntjeOverlay.jsx';
+import { Truhen } from './Truhen.jsx';
 
 const server = (ctx) => ctx.store.mode === 'server';
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -203,7 +205,7 @@ const BEREICHE = [
 const sichtbar = (ctx, e) => !e.wenn || e.wenn(ctx);
 
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
-export const PROFIL_SEITEN = ['profil', 'statistik', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.map((k) => `${b.id}/${k.id}`)])];
+export const PROFIL_SEITEN = ['profil', 'statistik', 'truhen', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.map((k) => `${b.id}/${k.id}`)])];
 
 // Eine Zeile in einer Liste: Symbol, Titel, Kurzinfo, Pfeil
 function Liste({ ctx, zeilen }) {
@@ -285,6 +287,12 @@ function Unterseite({ ctx, seite }) {
           <Statistik ctx={ctx} />
         </>
       )}
+      {seite === 'truhen' && (
+        <>
+          <h1 className="page">Truhen</h1>
+          <Truhen ctx={ctx} />
+        </>
+      )}
       {seite === 'markiert' && (
         <>
           <h1 className="page">Markierte Aufgaben</h1>
@@ -307,6 +315,7 @@ export function Profil({ ctx, seite = 'profil' }) {
   const markiert = ctx.items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert).length;
   const lernen = [
     { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik', info: () => 'Prüfungsreife, Verlauf, Lerntage' },
+    data.settings.antje ? { ziel: 'truhen', icon: Gift, farbe: '#f2b632', titel: 'Truhen', info: () => 'Was du im Lernpfad gesammelt hast' } : null,
     markiert ? { ziel: 'markiert', icon: Bookmark, farbe: '#3fa7d6', titel: 'Markierte Aufgaben', info: () => `${markiert} gemerkt` } : null,
   ].filter(Boolean);
   const bereiche = BEREICHE.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: x.id }));

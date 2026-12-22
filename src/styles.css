@@ -510,7 +510,46 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .antje-gross { width: 160px; height: 160px; object-fit: contain; }
 .antje-gross.pose-pokal, .antje-gross.pose-rakete, .antje-gross.pose-jubel { animation: antje-hopp 0.7s ease-out 0.2s 2; }
 .antje-overlay-text { font-size: 19px; font-weight: 600; margin: 0; }
-.truhe { font-size: 44px; animation: truhe-auf 0.9s ease-out; }
+.truhe-bild.truhe { width: 84px; animation: truhe-auf 0.9s ease-out; }
+
+/* Schatztruhe (components/TruheBild.jsx) */
+.truhe-bild { --t-holz: #a8642f; --t-deckel: #b97338; --t-band: #f2b632; --t-schloss: #ffd769; --t-fuge: #6d3c18; display: block; width: 100%; height: auto; overflow: visible; }
+.truhe-bild.t-zu { --t-holz: #77706a; --t-deckel: #857e77; --t-band: #a8a29b; --t-schloss: #c4beb7; --t-fuge: #55504b; }
+.t-schatten { fill: #000; opacity: 0.22; }
+.t-innen { visibility: hidden; }
+.t-offen .t-innen { visibility: visible; }
+.t-deckel { transform-box: view-box; transform-origin: 60px 56px; }
+.t-offen .t-deckel { transform: translateY(-20px) scaleY(0.62); }
+.t-offen .t-schloss { transform: translateY(9px); }
+.truhe-buehne { position: relative; width: 210px; margin-top: 34px; }
+.truhe-buehne.wackelt .truhe-bild { transform-origin: 50% 90%; animation: truhe-ruckeln 0.28s ease-in-out infinite; }
+.truhe-buehne.neu.auf .truhe-bild { animation: truhe-satz 0.5s ease-out; }
+.truhe-buehne.neu.auf .t-deckel { animation: truhe-deckel 0.45s cubic-bezier(0.2, 1.6, 0.4, 1); }
+.truhe-buehne.auf::before { content: ''; position: absolute; inset: -40px -50px 10px; background: radial-gradient(closest-side, #ffd769, transparent); opacity: 0.35; }
+.truhe-buehne > * { position: relative; }
+.truhe-buehne.neu.auf::before { animation: truhe-strahlen 1.8s ease-in-out infinite alternate; }
+.truhe-buehne .truhe-antje { position: absolute; right: -86px; bottom: 0; width: 96px; height: 96px; }
+.truhe-inhalt { display: grid; gap: 10px; justify-items: center; align-content: start; width: 100%; min-height: 112px; }
+.truhe-inhalt p { margin: 0; }
+.belohnungen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; max-width: 320px; }
+.belohnungen li { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--panel2); border: 1px solid #f2b63266; border-radius: 14px; padding: 10px 14px; }
+.belohnungen li > span:last-child { display: grid; }
+.belohnungen b { font-size: 18px; }
+.belohnungen small { color: var(--mute); }
+.belohnung-symbol { font-size: 26px; line-height: 1; }
+.truhe-buehne.neu + .truhe-inhalt .belohnungen li { animation: belohnung-hoch 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v) both; }
+.truhe-bild.im-blatt { width: 120px; margin: 4px auto 0; }
+.truhe-fehlt { margin: 0; padding-left: 20px; }
+.truhen-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.truhen-raster button, .truhen-raster .truhen-zelle { width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 14px 10px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
+.truhen-raster .truhe-bild { width: 84px; margin-bottom: 6px; }
+.truhen-raster .bereit button { border-color: #f2b632; }
+.truhen-raster small { color: var(--mute); }
+@keyframes truhe-ruckeln { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg) translateY(-2px); } 75% { transform: rotate(4deg) translateY(-2px); } }
+@keyframes truhe-satz { 0% { transform: scale(0.94, 1.04); } 40% { transform: translateY(-12px) scale(1.06, 0.98); } 100% { transform: none; } }
+@keyframes truhe-deckel { from { transform: none; } }
+@keyframes truhe-strahlen { from { opacity: 0.2; } to { opacity: 0.55; } }
+@keyframes belohnung-hoch { from { opacity: 0; transform: translateY(-40px) scale(0.6); } to { opacity: 1; transform: none; } }
 .serie-gross { display: flex; align-items: baseline; gap: 8px; }
 .serie-gross span { font-size: 36px; }
 .serie-gross b { font-size: 48px; color: #f2b632; }
@@ -525,7 +564,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 @keyframes konfetti-fall { from { transform: translateY(0) rotate(0); opacity: 1; } to { transform: translateY(105vh) rotate(var(--dreh)); opacity: 0.7; } }
 @media (prefers-reduced-motion: reduce) {
   .konfetti, .xp-funke { display: none; }
-  .antje-overlay, .antje-overlay-karte, .antje-gross, .truhe, .combo-flamme { animation: none !important; }
+  .antje-overlay, .antje-overlay-karte, .antje-gross, .truhe, .combo-flamme, .truhe-buehne::before, .truhe-buehne *, .belohnungen li { animation: none !important; }
 }
 .antje-schalter { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: var(--panel2); }
 .antje-schalter.an { border-color: #f2b632; box-shadow: inset 0 0 0 1px #f2b63266; }
@@ -609,6 +648,8 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .knoten.z-fertig .knoten-kreis { background: linear-gradient(135deg, #f2b632, #e59a1d); box-shadow: 0 6px 0 #a5690c; }
 .knoten.z-offen .knoten-kreis { animation: knoten-puls 1.6s ease-in-out infinite; }
 .knoten.art-boss .knoten-kreis { width: 76px; height: 76px; border-radius: 22px; }
+.knoten.art-truhe .knoten-kreis { width: 66px; height: 66px; border-radius: 0; background: none; box-shadow: none; }
+.knoten.art-truhe:active .knoten-kreis { box-shadow: none; }
 .knoten.art-truhe.z-offen .knoten-kreis { animation: truhe-wackeln 1.4s ease-in-out infinite; }
 .knoten-titel { font-size: 13px; color: var(--mute); max-width: 160px; text-align: center; margin-top: 8px; }
 .antje-am-knoten { position: absolute; left: calc(100% + 4px); top: 0; width: 64px; height: 64px; object-fit: contain; animation: antje-hopp 1.2s ease-in-out infinite; }
