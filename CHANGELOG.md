@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Einstufungstest: Es kommen nur noch rund 300 ausgewählte Auswahlfragen mit passenden falschen Antworten. Vorher bestand der Test fast nur aus Karteikarten, deren falsche Antworten zufällig aus anderen Karten stammten.
+- Das Ergebnis klebt nicht mehr bei etwa 36 % (das war der Startwert). Auch wer alles richtig hatte, kam vorher höchstens auf etwa 45 %. Jede Frage hat jetzt eine Schwierigkeitsstufe, Raten wird eingerechnet, und jede Antwort verbessert auch die Schätzung der anderen Lernfelder.
+- 24 bis 30 Fragen. Das Ergebnis zeigt je Lernfeld, wie sicher die Schätzung ist, und mit „Genauer messen“ kommen 12 Fragen dazu. Kürzlich beantwortete Aufgaben kommen im Test nicht noch einmal, solange es andere gibt.
+
 ## [0.10.0]
 
 - Arbeitsblätter aus Moodle direkt in der App: Unter Lernen, Moodle einmal das eigene Moodle-Konto verbinden, dann öffnen sich PDFs und Bilder mit Vorschau, Speichern und Drucken. Andere Dateien (Word, Excel …) lassen sich speichern. Jede Person sieht nur, was sie in Moodle auch sehen darf. Das Moodle-Passwort wird nicht gespeichert. Braucht Planer-Server 0.10.0.

@@ -1,0 +1,91 @@
+// Fragen für den Einstufungstest: Aufgaben-ID → Stufe. Nur echte Auswahlfragen mit eigenen,
+// plausiblen falschen Antworten, die ohne Bild oder Ausgangslage verständlich sind.
+//   1 Grundbegriff · 2 Grundwissen · 3 Prüfungsniveau · 4 Detail- oder Verständnisfrage
+// Die IDs stehen ohne Herkunft (x.momo.ax-lf1-a03 → ax-lf1-a03). m001 bis m038 sind der Grundbestand,
+// der Rest kommt aus den Aufgaben auf dem Server. Was dort fehlt, wird einfach nicht gefragt.
+export const EINSTUFUNG = {
+  lf1: {
+    m001: 1, 'ax-lf1-g03': 2, 'ax-lf1-g15': 2,
+    m002: 2, 'ax-lf1-r13': 1, 'mx-ls02-012': 3,
+    'ax-lf1-s01': 2, 'ax-lf1-s03': 2, 'ax-lf1-s08': 3, 'ax-lf1-s09': 4, 'ax-lf1-s20': 3, 'mw-ls05-002': 3,
+    'ax-lf1-a02': 2, 'ax-lf1-a03': 2, 'ax-lf1-a04': 1, 'ax-lf1-a08': 4, 'ax-lf1-a14': 4,
+    'ax-lf1-o01': 1, 'ax-lf1-o03': 4, 'ax-lf1-o06': 4, 'ax-lf1-o08': 3, 'b1-licht-001': 3,
+  },
+  lf2: {
+    'ax-lf2-g01': 2, 'ax-lf2-g02': 3, 'ax-lf2-g06': 2, 'ax-lf2-g11': 2, 'ax-lf2-g12': 2,
+    m004: 1, 'b3-el-004': 3, 'mv-ls03-003': 3, 'mv-ls07-003': 4,
+    m005: 2, 'ax-lf2-c02': 3, 'ax-lf2-c04': 4, 'ax-lf2-c10': 4, 'ax-lf2-c11': 1, 'vt-schutz-03': 4,
+    'ax-lf2-p01': 2, 'ax-lf2-p03': 3, 'ax-lf2-p04': 4, 'ax-lf2-p12': 3, 'ax-lf2-p17': 1,
+    'ax-lf2-w03': 2, 'ax-lf2-w10': 1, 'ax-lf2-w12': 3,
+  },
+  lf3: {
+    m008: 2, 'ax-lf3-b02': 2, 'ax-lf3-b03': 1, 'ax-lf3-b07': 4, 'ax-lf3-b10': 4, 'ax-lf3-b13': 2,
+    'ls08-po-003': 3, 'ax-lf3-z03': 2, 'ax-lf3-z12': 2, 'ax-lf3-z14': 3, 'ax-lf3-z19': 4, 'ax-lf3-z23': 3,
+    m009: 2, 'ax-lf3-r04': 2, 'ax-lf3-r05': 1, 'ax-lf3-r07': 1,
+    'mx-ls02-014': 3, 'ax-lf3-s01': 1, 'ax-lf3-s02': 3, 'ax-lf3-s05': 4, 'ax-lf3-s06': 4,
+    'mw-ls06-001': 2, 'mw-ls06-004': 3, 'ax-lf3-v03': 2, 'ax-lf3-v11': 4, 'ax-lf3-v16': 4,
+  },
+  lf4: {
+    m010: 2, 'vt-rig-03': 2, 'ax-lf4-n01': 3, 'b3-rig-003': 4, 'mx-ls02-009': 4,
+    m011: 2, 'mw-ls01-010': 3, 'mw-ls01-019': 4, 'ax-lf4-l04': 3, 'ax-lf4-l05': 4,
+    m012: 2, 'ax-lf4-v02': 3, 'ax-lf4-v05': 3, 'ax-lf4-v11': 1, 'ax-lf4-v23': 4,
+    'ax-lf4-a03': 1, 'ax-lf4-a13': 2, 'ax-lf4-a16': 3, 'ax-lf4-a17': 1, 'ax-lf4-a25': 3,
+    'ax-lf4-p01': 2, 'ax-lf4-p02': 1, 'ax-lf4-p03': 3, 'ax-lf4-p05': 2, 'ax-lf4-p07': 4, 'ax-lf4-p09': 3,
+  },
+  lf5: {
+    m013: 2, 'ax-lf5-g07': 3, 'ax-lf5-g08': 3, 'b5-licht-007': 4,
+    'ax-lf5-m01': 2, 'ax-lf5-m02': 2, 'ax-lf5-m03': 3, 'ax-lf5-m05': 1, 'ax-lf5-m11': 3, 'ax-lf5-m13': 4, 'ax-lf5-m17': 4,
+    m015: 3, 'ax-lf5-d01': 4, 'ax-lf5-d02': 4, 'ax-lf5-d07': 2,
+    m014: 1, 'ax-lf5-x04': 3, 'ax-lf5-x05': 2, 'ax-lf5-x06': 3,
+    'ax-lf5-l01': 1, 'ax-lf5-l03': 2, 'ax-lf5-l07': 3, 'ax-lf5-l21': 3,
+  },
+  lf6: {
+    m018: 2, 'ax-lf6-d01': 2, 'ax-lf6-d02': 3, 'ax-lf6-d10': 2, 'ax-lf6-d11': 4,
+    m017: 2, 'ls04-med-003': 3, 'ls07-med-005': 3,
+    'ax-lf6-k01': 3, 'ax-lf6-k02': 1, 'ax-lf6-k04': 2, 'ax-lf6-k05': 3, 'ax-lf6-k07': 2, 'b5-kam-003': 4, 'ls05-med-002': 4,
+    m016: 3, 'mw-ls09-005': 2, 'mw-ls09-016': 2, 'ls09-net-002': 4, 'ls09-net-005': 3, 'ls09-net-008': 4,
+    'ax-lf6-s01': 3, 'ax-lf6-s05': 3, 'ax-lf6-s06': 2, 'ax-lf6-s13': 4, 'ax-lf6-s18': 1, 'ax-lf6-s22': 1,
+  },
+  lf7: {
+    m021: 2, 'ax-lf7-o03': 3, 'ax-lf7-o04': 4, 'ax-lf7-o10': 2, 'ax-lf7-o14': 4, 'ax-lf7-o17': 3, 'mx-ls08-001': 4,
+    m019: 2, 'ax-lf7-k10': 2, 'ax-lf7-k12': 3, 'b3-rig-006': 4, 'ls06-kz-002': 3,
+    m020: 1, 'ax-lf7-h02': 3,
+    'ax-lf7-b02': 2, 'ax-lf7-b08': 1, 'ax-lf7-b11': 1, 'ax-lf7-b15': 3, 'ls06-kz-004': 3,
+    'ax-lf7-u01': 1, 'ax-lf7-u02': 4, 'ax-lf7-u10': 3, 'ax-lf7-u12': 4,
+  },
+  lf8: {
+    'ax-lf8-a06': 1, 'ax-lf8-a07': 2, 'ax-lf8-a08': 3, 'ax-lf8-a10': 3, 'ax-lf8-a14': 2, 'ax-lf8-a15': 4,
+    m022: 2, 'ax-lf8-p09': 4, 'ax-lf8-p10': 3, 'ax-lf8-p15': 3, 'vt-laerm-02': 4,
+    m023: 1, 'ax-lf8-m01': 2, 'ax-lf8-m02': 2, 'ax-lf8-m05': 2, 'ax-lf8-m07': 4, 'ls08-funk-003': 4,
+    'ax-lf8-y01': 2, 'ax-lf8-y06': 2, 'ax-lf8-y07': 4, 'ax-lf8-y10': 3, 'ax-lf8-y13': 1, 'ax-lf8-y14': 3,
+    m024: 2, 'ax-lf8-s05': 1, 'ls04-ton-002': 4, 'mw-ls03-012': 3, 'mx-ls04-018': 3,
+  },
+  lf9: {
+    m025: 1, 'ax-lf9-g03': 3, 'ax-lf9-g04': 4, 'ax-lf9-g06': 2, 'ax-lf9-g12': 3, 'ax-lf9-g19': 4,
+    m026: 1, 'ax-lf9-k12': 3, 'ax-lf9-k15': 3, 'ax-lf9-k16': 2, 'ax-lf9-k21': 2,
+    'ax-lf9-p04': 1, 'ax-lf9-p08': 3, 'ax-lf9-p09': 3, 'ax-lf9-p13': 4, 'ax-lf9-p22': 2,
+    'ax-lf9-t06': 3, 'ax-lf9-t08': 1, 'ax-lf9-t12': 4, 'ax-lf9-t19': 2,
+    m027: 1, 'ax-lf9-a05': 2, 'ax-lf9-a09': 3, 'ax-lf9-a12': 4, 'ax-lf9-a17': 3,
+  },
+  lf10: {
+    m028: 2, 'ax-lf10-l02': 2, 'ax-lf10-l11': 4, 'ax-lf10-l12': 3, 'ax-lf10-l14': 4,
+    m029: 1, 'ax-lf10-d06': 2, 'ax-lf10-d07': 4, 'ax-lf10-d09': 1, 'ax-lf10-d14': 2,
+    'b5-el-001': 3, 'ax-lf10-r06': 3, 'ax-lf10-r10': 1, 'ax-lf10-r14': 4, 'ax-lf10-r18': 2,
+    m030: 3, 'ax-lf10-s10': 3, 'ax-lf10-s18': 2,
+    'b5-el-005': 3, 'ax-lf10-e03': 3, 'ax-lf10-e04': 4, 'ax-lf10-e13': 2, 'ax-lf10-e14': 1, 'ax-lf10-e15': 3,
+  },
+  lf11: {
+    'b3-as-001': 3, 'b5-gbu-002': 2, 'mw-ls02-020': 3, 'mx-ls02-002': 4, 'ax-lf11-r09': 3, 'ax-lf11-r11': 2, 'ax-lf11-r13': 4,
+    m032: 2, 'vt-gbu-02': 2, 'ax-lf11-g05': 4, 'ax-lf11-g09': 1,
+    m034: 1, 'ax-lf11-v02': 2, 'ax-lf11-v03': 3, 'ax-lf11-v04': 3, 'ax-lf11-v05': 3, 'ax-lf11-v11': 4, 'ax-lf11-v12': 4,
+    m033: 3, 'ax-lf11-u01': 2, 'ax-lf11-u05': 2, 'ax-lf11-u09': 1,
+    'ax-lf11-k01': 3, 'ax-lf11-k08': 1, 'ax-lf11-k15': 2, 'ax-lf11-k20': 1,
+  },
+  wiso: {
+    m035: 2, 'ax-wiso-b09': 3, 'ax-wiso-b10': 4, 'ax-wiso-b11': 1,
+    'mw-wug-001': 2, 'mw-wug-005': 2, 'b3-wiso-005': 3, 'b3-wiso-007': 3, 'mw-wug-010': 4,
+    m036: 1, 'ls07-wiso-002': 2, 'mw-wug-029': 2, 'mw-wug-018': 3, 'mw-wug-036': 3, 'mw-wug-024': 4,
+    m038: 2, 'mv-wug-012': 3, 'ax-wiso-t01': 2, 'ax-wiso-t03': 3, 'ax-wiso-t08': 3, 'ax-wiso-t12': 4,
+    m037: 2, 'mx-wug-022': 2, 'ax-wiso-s11': 1, 'ax-wiso-s15': 4, 'ax-wiso-s17': 1, 'ax-wiso-s18': 4,
+  },
+};

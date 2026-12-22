@@ -63,7 +63,8 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/data/curriculum.js` | Prüfungsbereiche, Gewichte, Lernfelder und Themen |
 | `src/data/basis.js` | Grundbestand an Lektionen, Karten, offenen Fragen; bekannte Fehler aus Lernzetteln |
 | `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
-| `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität, Einstufungstest |
+| `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität |
+| `src/einstufung.js`, `src/data/einstufung.js` | Einstufungstest: Schätzung je Lernfeld, Fragenauswahl; ausgewählte Fragen mit Stufe 1 bis 4 |
 | `src/auswahl.js` | adaptive Auswahl: Tagesrunde, „Einfach lernen“, Abdeckungsplan, Empfehlungen |
 | `src/varianten.js` | Varianten und Formwechsel (Auswahl ↔ frei) |
 | `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
