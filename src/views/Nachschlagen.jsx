@@ -6,6 +6,7 @@ import { MoodleLinks } from './Moodle.jsx';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
 import { useInhalt } from '../inhalte.js';
+import { fx } from './Formel.jsx';
 import { MitLinks, Quellen } from './ui.jsx';
 
 // Eingebaute Einträge plus die vom Server. Gleiche id ersetzt, aus: true blendet aus.
@@ -76,7 +77,7 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
               {e.tabelle.zeilen.map((z, i) => (
                 <tr key={i}>
                   {z.map((c, j) => (
-                    <td key={j}>{c}</td>
+                    <td key={j}>{fx(c)}</td>
                   ))}
                 </tr>
               ))}

@@ -7,6 +7,7 @@ import { istDatei } from '../moodle-konto.js';
 import { useMoodle } from './Moodle.jsx';
 import { MoodleDatei, MoodleKontoZeile } from './MoodlePdf.jsx';
 import { Card } from './ui.jsx';
+import { fx } from './Formel.jsx';
 
 // Lernen → Moodle: Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe finden, öffnen und die Aufgaben dazu üben.
 // Nur für freigeschaltete Konten (Server-Einstellungen → Benutzer verwalten), ohne Server für alle, sobald eine Aufgabe auf Moodle verlinkt.
@@ -108,7 +109,7 @@ export function MoodleKatalog({ ctx }) {
                 <summary>Aufgaben ansehen</summary>
                 <ul>
                   {b.aufgaben.map((it) => (
-                    <li key={it.id}>{mitStandard(it).q}</li>
+                    <li key={it.id}>{fx(mitStandard(it).q)}</li>
                   ))}
                 </ul>
               </details>

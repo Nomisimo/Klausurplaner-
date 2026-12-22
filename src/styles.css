@@ -221,9 +221,29 @@ li.pick span { display: grid; gap: 2px; }
 .diagram text.mu { fill: var(--mute); }
 .diagram text.on { fill: #fff; font-weight: 600; }
 .formula { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; background: var(--panel2); border-radius: 8px; padding: 10px 12px; }
-.formula code { font-size: 18px; font-family: inherit; font-weight: 600; color: var(--ink); }
 .formula small { color: var(--mute); }
 .formula .page { color: var(--acc2); font-weight: 600; font-size: 14px; }
+
+/* Gesetzte Formeln (views/Formel.jsx, KaTeX). Wörter und Einheiten in Formeln behalten die Schrift der App. */
+.katex { font-size: 1.12em; line-height: 1.25; }
+.katex .mord.text { font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 0.89em; }
+.fx { white-space: normal; }
+.fx .katex-base { margin-block: 2px; }
+.q .katex, .ab-frage .katex { -webkit-text-stroke: 0.35px currentColor; }
+.fx-kurzform, .fx-kurzform .fx { white-space: nowrap; }
+.fx-kette { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 0.28em; row-gap: 8px; align-items: baseline; margin: 8px 0; overflow-x: auto; overflow-y: hidden; }
+.fx-kette:first-child { margin-top: 0; }
+.fx-kette.lang { grid-template-columns: minmax(0, 1fr); }
+.fx-kette.lang > .fx { padding-left: 1em; }
+.fx-links { text-align: right; }
+.fx-kette.lang > .fx-links { text-align: left; }
+.fx-block { flex: 1 1 100%; display: grid; gap: 12px; min-width: 0; }
+.fx-zeile { display: grid; gap: 4px; min-width: 0; }
+.fx-zeile + .fx-zeile { border-top: 1px solid var(--line); padding-top: 10px; }
+.fx-formel { font-size: 19px; color: var(--ink); overflow-x: auto; overflow-y: hidden; padding: 2px 0; }
+.fx-legende { list-style: none; margin: 0; padding: 10px 0 0; border-top: 1px solid var(--line); display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
+.fx-legende .fx { color: var(--ink); margin-right: 4px; }
+.fx-kurz { color: var(--mute); font-size: 14px; overflow-x: auto; overflow-y: hidden; }
 .rate-cap { color: var(--mute); font-size: 13px; margin: 0 0 -8px; }
 .solution .formula { margin-top: 12px; }
 .round-btns { display: flex; flex-direction: column; gap: 8px; }
@@ -232,7 +252,6 @@ li.pick span { display: grid; gap: 2px; }
 .fgroup h3 { font-size: 15px; color: var(--acc2); }
 li.frow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; }
 li.frow span { display: grid; gap: 2px; }
-li.frow code { font-family: inherit; color: var(--mute); font-size: 14px; }
 label.pg { display: flex; align-items: center; gap: 4px; color: var(--mute); font-size: 14px; }
 label.pg input { width: 64px; padding: 8px; }
 @media (max-width: 520px) { li.frow { grid-template-columns: minmax(0, 1fr) auto; } li.frow button { grid-column: 1 / -1; justify-self: start; } }
@@ -1046,7 +1065,6 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .rw-liste { padding: 4px 0; }
 .rw-zeile { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: none; border: 0; padding: 12px 16px; text-align: left; color: var(--ink); cursor: pointer; }
 .rw-name { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-.rw-name code { font-family: inherit; color: var(--mute); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .rw-rechts { display: flex; align-items: center; gap: 6px; color: var(--mute); flex-shrink: 0; }
 .rw-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 99px; background: var(--panel2); color: var(--mute); white-space: nowrap; }
 .rw-chip.rw-gefuehrt, .rw-chip.rw-frei { color: var(--acc2); background: color-mix(in srgb, var(--acc) 14%, var(--panel2)); }
@@ -1060,7 +1078,6 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .lektion h2, .lektion h3 { display: flex; align-items: center; gap: 6px; }
 .lektion h3 { font-size: 15px; margin: 18px 0 8px; }
 .lektion p { line-height: 1.5; }
-.rw-formel code { font-size: 17px; }
 .rw-formel-zu { align-items: center; }
 .rw-vorgehen, .rw-fehler { padding-left: 22px; line-height: 1.5; }
 .rw-beispiel { background: var(--panel2); border-radius: 8px; padding: 10px 14px; }

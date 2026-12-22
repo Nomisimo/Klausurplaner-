@@ -2,10 +2,11 @@ import React, { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Diagram } from './Diagram.jsx';
 import { schaubildVon } from '../schaubild.js';
+import { svgMitIndex } from '../formel.js';
 
 export { schaubildVon };
 
-export const svgUrl = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+export const svgUrl = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMitIndex(svg));
 
 // Läuft im SVG eine Animation (SMIL oder CSS)?
 export const istAnimiert = (svg) => /<animate|<animateTransform|<animateMotion|<set[\s>]|@keyframes/i.test(svg || '');

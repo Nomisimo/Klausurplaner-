@@ -138,7 +138,7 @@ export const FORMULAS = [
   },
   {
     key: 'lastverteilung', name: 'Lastverteilung auf drei Phasen', lf: 'lf10', topic: 'Drehstrom und Lastverteilung',
-    f: 'I je Außenleiter = P je Außenleiter / 230 V', vars: 'Lasten gleichmäßig auf L1, L2, L3 verteilen', diagram: 'drehstrom',
+    f: 'I = P / 230 V', vars: 'I Strom je Außenleiter in A, P Leistung je Außenleiter in W (Lasten gleichmäßig auf L1, L2, L3 verteilen)', diagram: 'drehstrom',
     gen() {
       const k = pick([6, 9, 12, 15, 18]);
       const p = pick([500, 650, 1000, 1200]);
@@ -149,7 +149,7 @@ export const FORMULAS = [
   },
   {
     key: 'du1', name: 'Spannungsfall Wechselstrom', lf: 'lf10', topic: 'Spannungsfall',
-    f: 'ΔU = 2 · l · I · cos φ / (κ · A)', vars: 'l einfache Länge in m, A Querschnitt in mm², κ Cu = 56 m/(Ω·mm²); Prozent auf 230 V', diagram: 'leitung',
+    f: 'ΔU = 2 · l · I · cos φ / (κ · A)', vars: 'l einfache Länge in m, A Querschnitt in mm², κ Leitfähigkeit (Kupfer 56 m/(Ω·mm²)); Prozent auf 230 V', diagram: 'leitung',
     gen() {
       return pick([
         () => {
@@ -170,7 +170,7 @@ export const FORMULAS = [
   },
   {
     key: 'du3', name: 'Spannungsfall Drehstrom', lf: 'lf10', topic: 'Spannungsfall',
-    f: 'ΔU = √3 · l · I · cos φ / (κ · A)', vars: 'l einfache Länge in m, A in mm², κ Cu = 56; Prozent auf 400 V', diagram: 'leitung',
+    f: 'ΔU = √3 · l · I · cos φ / (κ · A)', vars: 'l einfache Länge in m, A Querschnitt in mm², κ Leitfähigkeit (Kupfer 56 m/(Ω·mm²)); Prozent auf 400 V', diagram: 'leitung',
     gen() {
       const [I, A] = pick([[16, 2.5], [32, 6], [32, 10], [63, 16], [125, 35]]);
       const l = pick([25, 40, 50, 60, 80, 100]);
@@ -293,7 +293,7 @@ export const FORMULAS = [
   },
   {
     key: 'auflager', name: 'Auflagerkräfte', lf: 'lf7', topic: 'Kräfte und Hebel',
-    f: 'F_A = F · b / l, F_B = F · a / l', vars: 'a Abstand Last–A, b Abstand Last–B, l = a + b', diagram: 'traverse',
+    f: 'F_A = F · b / l\nF_B = F · a / l', vars: 'a Abstand Last–A, b Abstand Last–B, l = a + b', diagram: 'traverse',
     gen() {
       return pick([
         () => {
@@ -361,7 +361,7 @@ export const FORMULAS = [
   },
   {
     key: 'rettungsweg', name: 'Rettungswegbreite', lf: 'lf3', topic: 'Rettungswege',
-    f: 'Breite = Personen / 200 · 1,20 m (in 0,60-m-Schritten)', vars: 'Mindestbreite 1,20 m', diagram: null,
+    f: 'Breite = Personen / 200 · 1,20 m\nAufrunden: auf 0,60-m-Schritte', vars: 'Mindestbreite 1,20 m', diagram: null,
     gen() {
       return pick([
         () => {
@@ -439,7 +439,7 @@ export const FORMULAS = [
   },
   {
     key: 'kalkulation', name: 'Angebotskalkulation', lf: 'lf9', topic: 'Kalkulation und Angebot',
-    f: 'Selbstkosten · (1 + Gewinn) · (1 + USt)', vars: 'Selbstkosten = Einzelkosten + Gemeinkosten', diagram: null,
+    f: 'Angebotspreis = Selbstkosten · (1 + Gewinn) · (1 + USt)', vars: 'Selbstkosten = Einzelkosten + Gemeinkosten', diagram: null,
     gen() {
       const m = pick([800, 1500, 2000, 3500]);
       const p = pick([1200, 2400, 3000, 4800]);
