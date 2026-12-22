@@ -4,7 +4,7 @@
 
 Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fassungen zeigen die Bilder in den Fragen nicht. Bilder als Antworten direkt in einer Aufgabe brauchen einen Planer-Server, der sie speichert (nach 0.10.1).
 
-- Lexikon: Neuer Bereich „Symbole und Piktogramme“ mit 247 Zeichen in 16 Tafeln: Verbots-, Warn-, Gebots-, Rettungs- und Brandschutzzeichen, Gefahrstoffe, Gefahrzettel, Symbole auf Geräten (Schutzklassen, IP, RCD-Typen), Schaltzeichen, Installationsplan, Kisten und Cases, Handzeichen, Fahrgerüst, Brandklassen und Richtcharakteristiken. Mit „Namen verdecken“ fragt man sich selbst ab, die Suche findet auch Nummern wie W012.
+- Lexikon: Neuer Bereich „Symbole und Piktogramme“ mit 181 Zeichen in 12 Tafeln, die auch in den Moodle-Blättern abgebildet sind: Verbots-, Warn-, Gebots-, Rettungs- und Brandschutzzeichen, Symbole auf Geräten (Schutzklassen, RCD-Typen), Schaltzeichen, Installationsplan, Handzeichen, Fahrgerüst, Brandklassen und Richtcharakteristiken. Mit „Namen verdecken“ fragt man sich selbst ab, die Suche findet auch Nummern wie W012.
 - Auswahlfragen können Bilder als Antworten haben („Welches Symbol steht für Schutzklasse II?“), auch im Arbeitsblatt, im Druck und im ausfüllbaren PDF. Der Name steht erst nach dem Lösen unter dem Bild.
 - Üben: Neue Auswahl „Symbole“ für Fragen und Tafeln rund um Zeichen.
 - Aufgaben-Editor: Feld für Bilder statt Antworttext.

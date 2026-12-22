@@ -86,7 +86,7 @@ Eine richtige Antwort, dazu 2 bis 5 falsche. Gut zum Einstieg in ein Thema. Die 
   "frage": "Welches Symbol steht für Geräte der Schutzklasse II?",
   "antwort": "Quadrat in einem Quadrat",
   "falsch": ["Erdungszeichen im Kreis", "Raute mit drei Strichen", "Haus"],
-  "bilder": { "Quadrat in einem Quadrat": "sk2", "Erdungszeichen im Kreis": "sk1", "Raute mit drei Strichen": "sk3", "Haus": "innenraum" }
+  "bilder": { "Quadrat in einem Quadrat": "sk2", "Erdungszeichen im Kreis": "sk1", "Raute mit drei Strichen": "sk3", "Zwei Buchstaben C und E": "ce" }
 }
 ```
 
@@ -206,7 +206,7 @@ Zwei Möglichkeiten:
 "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 120\"><rect x=\"20\" y=\"20\" width=\"200\" height=\"80\" rx=\"6\" fill=\"none\" stroke=\"#555\" stroke-width=\"3\"/><text x=\"120\" y=\"64\" text-anchor=\"middle\" font-size=\"14\">R = 23 Ω</text><circle r=\"5\" fill=\"#d9655b\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M20,20 H220 V100 H20 Z\"/></circle></svg>" }
 ```
 
-**Kennungen der Zeichen** stehen in der App unter Lernen, Lexikon beim einzelnen Zeichen und in `src/data/zeichen.js`. Sicherheitszeichen heißen wie in der Norm (`p003`, `w012`, `m003`, `e001`, `f001`), Gefahrstoffe `ghs01` bis `ghs09`. Beispiel: `"frage": "Was bedeutet dieses Zeichen?", "grafik": { "typ": "zeichen", "werte": { "id": "w012" } }`. Die Übungsaufgaben zu allen Zeichen baut `node scripts/zeichen-aufgaben.mjs ausgabe.json --autor Name`.
+**Kennungen der Zeichen** stehen in der App unter Lernen, Lexikon beim einzelnen Zeichen und in `src/data/zeichen.js`. Sicherheitszeichen heißen wie in der Norm (`p003`, `w012`, `m003`, `e001`, `f001`), Schaltzeichen und andere Symbole haben sprechende Namen (`sk2`, `sicherung`). Beispiel: `"frage": "Was bedeutet dieses Zeichen?", "grafik": { "typ": "zeichen", "werte": { "id": "w012" } }`. Die Übungsaufgaben zu allen Zeichen baut `node scripts/zeichen-aufgaben.mjs ausgabe.json --autor Name`.
 
 ## Varianten
 

@@ -833,7 +833,7 @@ export const ERGAENZUNG = [
 export const ZU_BESTEHENDEN = {
   brandklassen: { grafik: G.brandklassen, bildtext: 'Brandklassen nach DIN EN 2', themen: ['Brandschutz'], siehe: ['feuerloescher', 'brandklassen-piktogramme'] },
   feuerloescher: { themen: ['Brandschutz'], siehe: ['brandklassen'] },
-  'ip-schutzarten': { grafik: G['ip-code'], bildtext: 'So liest man den IP-Code', themen: ['Schutzmaßnahmen', 'Leitungen und Steckverbinder'], siehe: ['ip-symbole', 'schutzklassen'] },
+  'ip-schutzarten': { grafik: G['ip-code'], bildtext: 'So liest man den IP-Code', themen: ['Schutzmaßnahmen', 'Leitungen und Steckverbinder'], siehe: ['schutzklassen', 'geraetesymbole'] },
   schutzklassen: { grafik: G.schutzklassen, bildtext: 'Symbole der Schutzklassen', themen: ['Schutzmaßnahmen', 'Prüfung ortsveränderlicher Geräte'], siehe: ['geraetesymbole', 'pruefung-geraete', 'ip-schutzarten'] },
   sicherheitsregeln: { grafik: G.sicherheitsregeln, bildtext: 'Die fünf Sicherheitsregeln in ihrer Reihenfolge', themen: ['Gefahren des Stroms', 'Errichtungsprüfung'], siehe: ['koerperstrom'] },
   leiterfarben: { themen: ['Leitungen und Steckverbinder', 'Drehstrom und Lastverteilung'], siehe: ['netzsysteme', 'leitungsbezeichnung'] },

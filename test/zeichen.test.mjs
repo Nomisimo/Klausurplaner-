@@ -28,11 +28,13 @@ test('Zeichenkatalog: eindeutig, vollständig, sauberes SVG, gültige Themen und
     assert.ok(safeSvg(z.svg), `${z.id}: SVG`);
     assert.ok(!/<title/.test(z.svg), `${z.id}: Titel verrät die Lösung`);
     assert.ok(FIELDS.find((f) => f.id === z.lf).topics.includes(z.thema), `${z.id}: ${z.thema}`);
-    assert.equal(z.aehnlich.length, 3, z.id);
-    const vier = [z, ...z.aehnlich.map((id) => zeichenById[id])];
-    assert.ok(vier.every((x) => x && x.gruppe === z.gruppe), z.id);
-    assert.equal(new Set(vier.map((x) => x.name)).size, 4, z.id);
-    assert.equal(new Set(vier.map((x) => x.aussehen)).size, 4, z.id);
+    // Von den Brandklassen gibt es nur drei Piktogramme
+    const n = z.gruppe === 'brandklassen-piktogramme' ? 2 : 3;
+    assert.equal(z.aehnlich.length, n, z.id);
+    const alle = [z, ...z.aehnlich.map((id) => zeichenById[id])];
+    assert.ok(alle.every((x) => x && x.gruppe === z.gruppe), z.id);
+    assert.equal(new Set(alle.map((x) => x.name)).size, n + 1, z.id);
+    assert.equal(new Set(alle.map((x) => x.aussehen)).size, n + 1, z.id);
   }
   const ids = new Set(NACHSCHLAGEWERK.map((e) => e.id));
   assert.equal(ids.size, NACHSCHLAGEWERK.length);
@@ -97,7 +99,7 @@ test('Aufgaben-Skript baut für jedes Zeichen eine Aufgabe, der Import nimmt all
     assert.deepEqual([fehler, hinweise], [[], []]);
     for (const z of ZEICHEN) assert.ok(items.some((it) => it.id === `x.test.zs-${z.id}`), z.id);
     for (const it of items.filter((x) => x.type === 'mc')) {
-      for (const x of [it, ...(it.varianten || [])]) assert.equal(new Set(x.options).size, 4, it.id);
+      for (const x of [it, ...(it.varianten || [])]) assert.equal(new Set(x.options).size, /zs-brand-|zs-praxis-molton/.test(it.id) ? 3 : 4, it.id);
       assert.ok(it.diagram === 'zeichen' || optionBilder(it), it.id);
     }
   } finally {
