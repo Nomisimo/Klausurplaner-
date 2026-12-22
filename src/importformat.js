@@ -170,12 +170,12 @@ function einzeln(a, base, warn) {
   }
   Object.assign(it, grafik(a.grafik, warn));
   Object.assign(it, varianten(a, it, typ, warn));
+  if (a.zusatz === true) it.zusatz = true;
   if (a.niveau !== undefined) {
     const n = Number(a.niveau);
     if ([1, 2, 3, 4].includes(n)) it.niveau = n;
     else warn('niveau muss 1, 2, 3 oder 4 sein');
   }
-  if (a.zusatz === true) it.zusatz = true;
   pruefePlatzhalter(it, dyn);
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');
@@ -212,6 +212,7 @@ function beschriften(a, base, frage, warn) {
   if (a.quelle) it.quelle = str(a.quelle, MAX_QUELLE);
   const lex = lexikonIds(a.lexikon, warn);
   if (lex.length) it.lexikon = lex;
+  if (a.zusatz === true) it.zusatz = true;
   if (a.variablen) warn('beschriften kann keine variablen, ohne übernommen');
   delete it._dyn;
   if (!it.erkl) warn('erklaerung fehlt');

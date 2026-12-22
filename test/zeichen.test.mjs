@@ -113,6 +113,10 @@ test('Aufgaben-Skript baut für jedes Zeichen eine Aufgabe, der Import nimmt all
       assert.ok(it, z.id);
       assert.equal(imLernplan(it), z.kern, z.id);
     }
+    // Tafeln im Lernplan enthalten nur Kernzeichen, die mit Zusatz-Zeichen bleiben freiwillig
+    const roh = JSON.parse(readFileSync(ziel, 'utf8')).aufgaben;
+    assert.equal(items.filter((it) => it.zusatz).length, roh.filter((x) => x.zusatz).length);
+    assert.ok(items.some((it) => it.type === 'beschriften' && it.zusatz));
     for (const it of items.filter((x) => x.type === 'mc')) {
       for (const x of [it, ...(it.varianten || [])]) assert.equal(new Set(x.options).size, /zs-brand-|zs-praxis-molton/.test(it.id) ? 3 : 4, it.id);
       assert.ok(it.diagram === 'zeichen' || optionBilder(it), it.id);
