@@ -8,7 +8,7 @@
 - Sammelkarten mit Merkhilfen aus Foren und Fachseiten, jede mit Quelle. Vorne das Bild, hinten der Spruch. Seltene sind Holo-Karten mit Regenbogen-Folie. Karten lassen sich mit dem Finger oder durch Neigen des Handys kippen, die Spiegelung wandert mit. Das Sammelheft zeigt sie genau so.
 - Joker streichen bei Auswahlfragen zwei falsche Antworten. Richtig mit Joker zählt nicht als gekonnt, die Aufgabe kommt ohne Hilfe wieder. Im Boss-Level gibt es keinen Joker.
 - Serienschutz springt von selbst ein, wenn du einen Tag verpasst.
-- Profil: Neue Seite „Sammelheft“ mit Karten, Outfits zum Anziehen, Vorrat und allen großen Truhen.
+- Profil: Power-ups als Icons mit Anzahl. Doppelte Punkte dort antippen, dann zählt die nächste Runde. Neue Seite „Sammelheft“ mit Karten und Outfits zum Anziehen.
 - Behoben: Beim Öffnen einer Truhe stand „+25 XP“, gutgeschrieben wurden aber 50. Der Lernstand und die Einschätzung deines Könnens ändern sich durch Truhen nicht.
 
 ## [0.11.0]

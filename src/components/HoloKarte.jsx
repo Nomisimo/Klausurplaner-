@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ExternalLink, RefreshCw, X } from 'lucide-react';
+import { ExternalLink, RefreshCw, Smartphone, X } from 'lucide-react';
 import { AntjeFigur } from './AntjeFigur.jsx';
 
 const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -112,14 +112,16 @@ export function HoloKarte({ karte, neigen = true }) {
           </div>
         </div>
       </div>
-      <button className="link" onClick={() => setHinten((h) => !h)}>
-        <RefreshCw size={15} /> {hinten ? 'Bild zeigen' : 'Umdrehen für den Spruch'}
-      </button>
-      {frage && !ruhig() && (
-        <button className="link" onClick={erlauben}>
-          Mit dem Handy kippen
+      <div className="holo-knoepfe">
+        <button className="icon-btn" aria-label={hinten ? 'Bild zeigen' : 'Spruch zeigen'} onClick={() => setHinten((h) => !h)}>
+          <RefreshCw size={22} />
         </button>
-      )}
+        {frage && !ruhig() && (
+          <button className="icon-btn" aria-label="Mit dem Handy kippen" onClick={erlauben}>
+            <Smartphone size={22} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

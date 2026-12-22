@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import { KARTEN, OUTFITS } from '../data/sammelkarten.js';
 import { STICKER } from '../data/sticker.js';
-import { VORRAT, REGELN, TRUHEN, vorratVon } from '../truhen.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { KarteDialog, KarteKlein } from '../components/HoloKarte.jsx';
-import { Truhen } from './Truhen.jsx';
 
-function Bereich({ titel, art, liste, hat, children, an, onWahl, hinweis }) {
+function Bereich({ titel, art, liste, hat, children, an, onWahl }) {
   return (
     <section>
       <h2>
         {titel} <small className="muted">{liste.filter((x) => hat[`${art}:${x.id}`]).length} von {liste.length}</small>
       </h2>
-      {hinweis && <p className="muted">{hinweis}</p>}
       <ul className="heft-raster">
         {liste.map((x) =>
           hat[`${art}:${x.id}`] ? (
@@ -26,7 +23,6 @@ function Bereich({ titel, art, liste, hat, children, an, onWahl, hinweis }) {
             <li key={x.id}>
               <div className="leer">
                 <span className="frage">?</span>
-                Fehlt noch
               </div>
             </li>
           ),
@@ -47,7 +43,6 @@ export function Sammelheft({ ctx }) {
         <h2>
           Sammelkarten <small className="muted">{KARTEN.filter((k) => hat[`karte:${k.id}`]).length} von {KARTEN.length}</small>
         </h2>
-        <p className="muted">Antippen, hin und her kippen und umdrehen. Hinten steht der Merkspruch.</p>
         <ul className="karten-raster">
           {KARTEN.map((k, i) => (
             <li key={k.id}>
@@ -56,7 +51,7 @@ export function Sammelheft({ ctx }) {
               ) : (
                 <div className="fehlt">
                   <span>?</span>
-                  {k.selten ? '★ Holo' : 'Fehlt noch'}
+                  {k.selten && '★'}
                 </div>
               )}
             </li>
@@ -70,36 +65,8 @@ export function Sammelheft({ ctx }) {
         hat={hat}
         an={settings.outfit || ''}
         onWahl={(o) => ctx.store.putSettings({ outfit: settings.outfit === o.id ? '' : o.id })}
-        hinweis="Antippen zieht Antje um, noch einmal antippen zieht es wieder aus."
       />
       {STICKER.length > 0 && <Bereich titel="Sticker" art="sticker" liste={STICKER} hat={hat} />}
-      <section className="heft-vorrat">
-        <h2>Vorrat</h2>
-        <ul className="belohnungen">
-          {Object.entries(VORRAT).map(([art, v]) => (
-            <li key={art}>
-              <span className="belohnung-symbol" aria-hidden="true">
-                {v.symbol}
-              </span>
-              <span>
-                <b>
-                  {vorratVon(settings, art)} × {v.titel}
-                </b>
-                <small>
-                  {v.text} Höchstens {REGELN.maxVorrat[art]}.
-                </small>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <section>
-        <h2>Große Truhen</h2>
-        <Truhen ctx={ctx} />
-        <p className="muted klein">
-          Dazu gibt es eine {TRUHEN.klein.name} für jedes geschaffte Tagesziel und eine {TRUHEN.mittel.name} alle {REGELN.serieAlle} Tage Serie.
-        </p>
-      </section>
       {karte && <KarteDialog karte={karte} onClose={() => setKarte(null)} />}
     </>
   );

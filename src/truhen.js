@@ -20,25 +20,25 @@ export const REGELN = {
 // xp: immer drin. fest: immer dazu. los: eine Ziehung, Zahlen sind Gewichte (nichts = keine Sache dazu).
 // klein: XP und in der Hälfte der Fälle eine Sache, mittel: XP und zwei, gross: XP und drei, dabei eine Holo-Karte.
 export const TRUHEN = {
-  klein: { name: 'Tagestruhe', rang: 'Gewöhnlich', xp: 10, fest: [], los: { nichts: 50, sticker: 17, karte: 17, joker: 10, doppel: 6 }, holo: false, drin: '10 XP und etwa jedes zweite Mal eine Karte, ein Joker oder doppelte Punkte' },
-  mittel: { name: 'Serientruhe', rang: 'Selten', xp: 30, fest: ['schutz'], los: { karte: 55, outfit: 30, sticker: 15 }, holo: false, drin: '30 XP, ein Serienschutz und eine Karte oder ein Outfit' },
-  gross: { name: 'Meilenstein-Truhe', rang: 'Legendär', xp: 50, fest: ['karte', 'outfit'], los: { sticker: 40, joker: 35, doppel: 25 }, holo: true, drin: '50 XP, eine Holo-Karte, ein Outfit und eine Überraschung' },
+  klein: { name: 'Tagestruhe', rang: 'Gewöhnlich', xp: 10, fest: [], los: { nichts: 50, sticker: 17, karte: 17, joker: 10, doppel: 6 }, holo: false },
+  mittel: { name: 'Serientruhe', rang: 'Selten', xp: 30, fest: ['schutz'], los: { karte: 55, outfit: 30, sticker: 15 }, holo: false },
+  gross: { name: 'Meilenstein-Truhe', rang: 'Legendär', xp: 50, fest: ['karte', 'outfit'], los: { sticker: 40, joker: 35, doppel: 25 }, holo: true },
 };
 
 export const VORRAT = {
-  joker: { symbol: '🃏', titel: 'Joker', text: 'Streicht falsche Antworten. Die Aufgabe zählt dann nicht als gekonnt.' },
-  doppel: { symbol: '✨', titel: 'Doppelte Punkte', text: 'Für eine Runde deiner Wahl.' },
-  schutz: { symbol: '🧊', titel: 'Serienschutz', text: 'Ein verpasster Tag unterbricht deine Serie nicht.' },
+  joker: { symbol: '🃏', titel: 'Joker' },
+  doppel: { symbol: '✨', titel: 'Doppelte Punkte' },
+  schutz: { symbol: '🧊', titel: 'Serienschutz' },
 };
 
 export function belohnungText(b) {
-  if (b.art === 'xp') return { symbol: '⭐', titel: `+${b.menge} XP`, text: 'Bonus für dein Level' };
+  if (b.art === 'xp') return { symbol: '⭐', titel: `+${b.menge} XP` };
   if (VORRAT[b.art]) return VORRAT[b.art];
-  if (b.art === 'karte' && karteVon(b.id)) return { motiv: karteVon(b.id).motiv, titel: karteVon(b.id).titel, text: karteVon(b.id).selten ? 'Seltene Holo-Karte' : 'Sammelkarte' };
-  if (b.art === 'outfit' && outfitVon(b.id)) return { motiv: outfitVon(b.id).motiv, titel: outfitVon(b.id).titel, text: 'Outfit für Antje' };
+  if (b.art === 'karte' && karteVon(b.id)) return { motiv: karteVon(b.id).motiv, titel: karteVon(b.id).titel };
+  if (b.art === 'outfit' && outfitVon(b.id)) return { motiv: outfitVon(b.id).motiv, titel: outfitVon(b.id).titel };
   const s = b.art === 'sticker' && STICKER.find((x) => x.id === b.id);
-  if (s) return { bild: s.bild, titel: s.name, text: 'Sticker' };
-  return { symbol: '🎁', titel: b.titel || 'Belohnung', text: b.text || '' }; // von einer neueren App-Version
+  if (s) return { bild: s.bild, titel: s.name };
+  return { symbol: '🎁', titel: b.titel || 'Belohnung' }; // von einer neueren App-Version
 }
 
 // Was in einer geöffneten Truhe war, sonst null. Früher geöffnete Truhen haben keinen Eintrag, darin waren 50 XP.
@@ -135,9 +135,6 @@ export function bereiteTruhen(settings = {}, days = {}, heute = new Date()) {
   return out;
 }
 
-// Wie viele Tage bis zur nächsten Serientruhe
-export const bisSerientruhe = (serie) => REGELN.serieAlle - (serie % REGELN.serieAlle);
-
 // Truhe öffnen: truhe = { id, groesse, lf }. Gibt die Änderung an den Einstellungen und den Eintrag zurück,
 // oder null, wenn sie schon geöffnet wurde (keine doppelte Belohnung).
 export function oeffnen(truhe, settings = {}, days = {}, { heute = new Date(), zufall } = {}) {
@@ -198,12 +195,9 @@ export function outfitMotiv(settings = {}) {
   return o ? o.motiv : undefined;
 }
 
-// Alle Truhen des Pfads für die Sammlung: je Lernfeld Zustand, Fortschritt und Inhalt
-export function alleTruhen(abschnitte, settings) {
-  return abschnitte.map((a) => {
-    const i = a.knoten.findIndex((k) => k.art === 'truhe');
-    const k = a.knoten[i];
-    const davor = a.knoten.slice(0, i);
-    return { k, lf: a.lf, label: a.label, titel: a.titel, eintrag: geoeffnet(settings, k.id), geschafft: davor.filter((x) => x.fertig).length, gesamt: davor.length };
-  });
+// Doppelte Punkte für die nächste Runde an- oder wieder ausschalten
+export function doppelSchalten(settings = {}) {
+  if (settings.doppelAktiv) return { doppelAktiv: false, vorrat: { ...settings.vorrat, doppel: vorratVon(settings, 'doppel') + 1 } };
+  const e = einloesen(settings, 'doppel');
+  return e && { ...e, doppelAktiv: true };
 }

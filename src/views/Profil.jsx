@@ -64,7 +64,8 @@ import {
 } from './Konto.jsx';
 import { WochenStreifen } from '../components/AntjeOverlay.jsx';
 import { Sammelheft } from './Sammelheft.jsx';
-import { outfitMotiv } from '../truhen.js';
+import { outfitMotiv, vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
+import { KARTEN } from '../data/sammelkarten.js';
 
 const server = (ctx) => ctx.store.mode === 'server';
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -316,7 +317,7 @@ export function Profil({ ctx, seite = 'profil' }) {
   const markiert = ctx.items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert).length;
   const lernen = [
     { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik', info: () => 'Prüfungsreife, Verlauf, Lerntage' },
-    data.settings.antje ? { ziel: 'sammelheft', icon: Gift, farbe: '#f2b632', titel: 'Sammelheft', info: () => 'Karten, Outfits und Truhen' } : null,
+    data.settings.antje ? { ziel: 'sammelheft', icon: Gift, farbe: '#f2b632', titel: 'Sammelheft', info: () => `${KARTEN.filter((k) => (data.settings.sammlung || {})[`karte:${k.id}`]).length}/${KARTEN.length}` } : null,
     markiert ? { ziel: 'markiert', icon: Bookmark, farbe: '#3fa7d6', titel: 'Markierte Aufgaben', info: () => `${markiert} gemerkt` } : null,
   ].filter(Boolean);
   const bereiche = BEREICHE.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: x.id }));
@@ -349,6 +350,7 @@ export function Profil({ ctx, seite = 'profil' }) {
           <small>XP gesamt</small>
         </div>
       </div>
+      {data.settings.antje && <PowerUps ctx={ctx} />}
       <Card className="woche-karte">
         <WochenStreifen ctx={ctx} />
         <div className="nur-breit">
@@ -362,6 +364,35 @@ export function Profil({ ctx, seite = 'profil' }) {
           <AlertTriangle size={18} /> Dein Stand liegt nur in diesem Browser. Unter Konto kannst du dich mit dem Server verbinden.
         </Card>
       )}
+    </div>
+  );
+}
+
+// Vorrat als Icons mit Anzahl. Doppelte Punkte schaltet man durch Antippen ein und aus, der Rest wirkt von selbst.
+function PowerUps({ ctx }) {
+  const { settings } = ctx.data;
+  return (
+    <div className="powerups">
+      {Object.entries(VORRAT).map(([art, v]) => {
+        const n = vorratVon(settings, art);
+        const an = art === 'doppel' && !!settings.doppelAktiv;
+        const innen = (
+          <>
+            <span aria-hidden="true">{v.symbol}</span>
+            <b>{n}</b>
+          </>
+        );
+        const klasse = 'powerup' + (an ? ' an' : n ? '' : ' leer');
+        return art === 'doppel' ? (
+          <button key={art} className={klasse} aria-pressed={an} aria-label={`${v.titel}: ${n}`} title={v.titel} disabled={!n && !an} onClick={() => ctx.store.putSettings(doppelSchalten(ctx.store.data.settings) || {})}>
+            {innen}
+          </button>
+        ) : (
+          <div key={art} className={klasse} role="img" aria-label={`${v.titel}: ${n}`} title={v.titel}>
+            {innen}
+          </div>
+        );
+      })}
     </div>
   );
 }

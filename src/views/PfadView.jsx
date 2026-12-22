@@ -9,7 +9,7 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { TruheBild } from '../components/TruheBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
-import { truheOeffnen, geoeffnet, oeffnen, bereiteTruhen, bisSerientruhe, einloesen, vorratVon, outfitMotiv, TRUHEN } from '../truhen.js';
+import { truheOeffnen, geoeffnet, oeffnen, bereiteTruhen, outfitMotiv, TRUHEN } from '../truhen.js';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
@@ -97,7 +97,7 @@ function Pfad({ ctx }) {
         </div>
         <div className="antje-kopf-aktionen">
           <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
-            <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})` : 'Tagesrunde erledigt'}
+            <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})${data.settings.doppelAktiv ? ' ✨ 2×' : ''}` : 'Tagesrunde erledigt'}
           </button>
           {plan.round.length > 0 && (
             <small className="muted runde-teile">
@@ -112,7 +112,7 @@ function Pfad({ ctx }) {
         </div>
       </div>
       <SerieKarte ctx={ctx} />
-      <TruhenLeiste ctx={ctx} g={g} serie={serie} onOeffnen={bereiteOeffnen} />
+      <TruhenLeiste ctx={ctx} onOeffnen={bereiteOeffnen} />
       <EinstufungErinnerung ctx={ctx} />
 
       <div className="pfad">
@@ -138,7 +138,7 @@ function Pfad({ ctx }) {
                       <button
                         className={`knoten art-${k.art} z-${k.zustand}`}
                         aria-label={`${k.titel}, ${{ fertig: 'geschafft', offen: 'als Nächstes dran', gesperrt: 'noch nicht dran, trotzdem startbar', zu: 'öffnet sich, wenn alles davor geschafft ist' }[k.zustand]}`}
-                        onClick={() => (k.art === 'truhe' && k.fertig ? starten(k) : setWahl(k))}
+                        onClick={() => (k.art === 'truhe' && (k.fertig || k.zustand === 'offen') ? starten(k) : setWahl(k))}
                       >
                         <Ring
                           wert={k.fortschritt}
@@ -180,35 +180,23 @@ function Pfad({ ctx }) {
   );
 }
 
-// Tages- und Serientruhe: bereit zum Öffnen oder wie weit es noch ist. Dazu Serienschutz und doppelte Punkte.
-function TruhenLeiste({ ctx, g, serie, onOeffnen }) {
-  const { settings, days } = ctx.data;
-  const bereit = bereiteTruhen(settings, days);
-  const xp = heuteXp(g);
-  const heuteAuf = (settings.truhen || {})[`d:${localDay()}`];
-  const gestern = localDay(new Date(Date.now() - 86400000));
-  const doppel = vorratVon(settings, 'doppel');
-  const plaetze = [
-    { groesse: 'klein', t: bereit.find((x) => x.groesse === 'klein'), n: bereit.filter((x) => x.groesse === 'klein').length, sonst: heuteAuf ? 'Morgen gibt es die nächste' : `Noch ${Math.max(0, TAGES_XP - xp)} XP` },
-    { groesse: 'mittel', t: bereit.find((x) => x.groesse === 'mittel'), n: 1, sonst: `Noch ${bisSerientruhe(serie)} ${bisSerientruhe(serie) === 1 ? 'Tag' : 'Tage'} Serie` },
-  ];
+// Tages- und Serientruhe, nur wenn eine zum Öffnen bereitliegt
+function TruhenLeiste({ ctx, onOeffnen }) {
+  const bereit = bereiteTruhen(ctx.data.settings, ctx.data.days);
+  if (!bereit.length) return null;
   return (
     <div className="truhen-leiste">
-      {(g.geschuetzt || {})[gestern] && <p className="truhen-hinweis">🧊 Dein Serienschutz hat gestern deine Serie gerettet.</p>}
-      {plaetze.map((p) => (
-        <button key={p.groesse} className={p.t ? 'bereit' : ''} disabled={!p.t} onClick={() => onOeffnen(p.t)}>
-          <TruheBild groesse={p.groesse} zustand={p.t ? 'bereit' : p.groesse === 'klein' && heuteAuf ? 'offen' : 'zu'} />
-          <span>
-            <b>{TRUHEN[p.groesse].name}</b>
-            <small>{p.t ? (p.n > 1 ? `${p.n} zum Öffnen bereit` : 'Tippen zum Öffnen') : p.sonst}</small>
-          </span>
-        </button>
-      ))}
-      {(doppel > 0 || settings.doppelAktiv) && (
-        <button className={'truhen-doppel' + (settings.doppelAktiv ? ' an' : '')} disabled={!!settings.doppelAktiv} onClick={() => ctx.store.putSettings({ ...einloesen(ctx.store.data.settings, 'doppel'), doppelAktiv: true })}>
-          ✨ {settings.doppelAktiv ? 'Nächste Runde zählt doppelt' : `Doppelte Punkte für die nächste Runde (${doppel})`}
-        </button>
-      )}
+      {['klein', 'mittel'].map((groesse) => {
+        const l = bereit.filter((x) => x.groesse === groesse);
+        return (
+          l.length > 0 && (
+            <button key={groesse} aria-label={`${TRUHEN[groesse].name} öffnen`} onClick={() => onOeffnen(l[0])}>
+              <TruheBild groesse={groesse} zustand="bereit" />
+              {l.length > 1 && <b>{l.length}</b>}
+            </button>
+          )
+        );
+      })}
     </div>
   );
 }
@@ -218,7 +206,6 @@ function KnotenBlatt({ k, davor, onStart, onClose }) {
   const text = {
     grundlagen: `${k.stand.total} Aufgaben, ${k.stand.seen} gesehen. Eine Runde mit 10 Aufgaben, falsche kommen wieder, bis sie sitzen.`,
     praxis: `Rechnen, Beschriften und schwerere Aufgaben aus dem ganzen Lernfeld. Geschafft ab 60 % richtig.`,
-    truhe: k.zustand === 'offen' ? 'Alles davor geschafft, die Truhe gehört dir.' : `Noch verschlossen. ${fehlt.length === 1 ? 'Ein Knoten fehlt' : `${fehlt.length} Knoten fehlen`} noch:`,
     boss: 'Mini-Prüfung mit 12 Aufgaben aus dem ganzen Lernfeld. Bestanden ab 70 % richtig.',
   }[k.art];
   return (
@@ -229,7 +216,7 @@ function KnotenBlatt({ k, davor, onStart, onClose }) {
         </button>
         {k.art === 'truhe' && <TruheBild zustand={TRUHE_BILD[k.zustand]} className="im-blatt" />}
         <h2>{k.titel}</h2>
-        <p className="muted">{text}</p>
+        {text && <p className="muted">{text}</p>}
         {fehlt.length > 0 && (
           <ul className="truhe-fehlt">
             {fehlt.map((x) => (
@@ -239,7 +226,6 @@ function KnotenBlatt({ k, davor, onStart, onClose }) {
             ))}
           </ul>
         )}
-        {k.art === 'truhe' && <p className="muted klein">Drin: {TRUHEN.gross.drin}</p>}
         {k.zustand === 'gesperrt' && <p className="muted">Noch nicht dran. Wenn du das schon kannst, spring einfach rein.</p>}
         {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg">Geschafft. Der Ring ist voll. Wiederholen schadet nie.</p>}
         {k.auffrischen && <p className="muted">Geschafft, aber schon eine Weile her. Eine kurze Runde frischt es auf, bevor es verblasst.</p>}
@@ -249,9 +235,11 @@ function KnotenBlatt({ k, davor, onStart, onClose }) {
             {k.art === 'grundlagen' ? ' Er füllt sich, wenn du Aufgaben siehst und sie sitzen.' : ' Voll wird er, wenn du den Test bestehst.'}
           </p>
         )}
-        <button className="primary big" autoFocus disabled={k.art === 'truhe' && k.zustand !== 'offen'} onClick={onStart}>
-          {k.art === 'truhe' ? 'Truhe öffnen' : k.art === 'boss' ? 'Boss starten' : 'Los geht’s'}
-        </button>
+        {k.art !== 'truhe' && (
+          <button className="primary big" autoFocus onClick={onStart}>
+            {k.art === 'boss' ? 'Boss starten' : 'Los geht’s'}
+          </button>
+        )}
       </div>
     </div>
   );

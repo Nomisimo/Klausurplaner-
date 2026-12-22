@@ -521,24 +521,17 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .t-deckel { transform-box: view-box; transform-origin: 60px 56px; }
 .t-offen .t-deckel { transform: translateY(-20px) scaleY(0.62); }
 .t-offen .t-schloss { transform: translateY(9px); }
-.belohnungen { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; width: 100%; max-width: 320px; }
-.belohnungen li { display: flex; align-items: center; gap: 12px; text-align: left; background: var(--panel2); border: 1px solid #f2b63266; border-radius: 14px; padding: 10px 14px; }
-.belohnungen li > span:last-child { display: grid; }
-.belohnungen b { font-size: 18px; }
-.belohnungen small { color: var(--mute); }
-.belohnung-symbol { font-size: 26px; line-height: 1; }
-/* Tages- und Serientruhe über dem Pfad */
-.truhen-leiste { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.truhen-leiste > button { display: flex; align-items: center; gap: 10px; text-align: left; padding: 10px 12px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); opacity: 1; }
-.truhen-leiste > button .truhe-bild { width: 50px; flex: none; }
-.truhen-leiste > button span { display: grid; line-height: 1.25; }
-.truhen-leiste > button small { color: var(--mute); }
-.truhen-leiste > button.bereit { border-color: #f2b632; box-shadow: 0 0 0 1px #f2b63266; }
-.truhen-leiste > button.bereit .truhe-bild { animation: truhe-wackeln 1.4s ease-in-out infinite; }
-.truhen-leiste > .truhen-doppel, .truhen-hinweis { grid-column: 1 / -1; }
-.truhen-leiste > .truhen-doppel { justify-content: center; font-weight: 600; }
-.truhen-doppel.an { border-color: #a77de8; }
-.truhen-hinweis { margin: 0; padding: 10px 14px; border-radius: 14px; background: color-mix(in srgb, #3fa7d6 18%, var(--panel)); }
+/* Bereitliegende Truhen über dem Pfad */
+.truhen-leiste { display: flex; justify-content: center; gap: 22px; }
+.truhen-leiste button { position: relative; padding: 0; border: 0; background: none; box-shadow: none; min-height: 0; }
+.truhen-leiste .truhe-bild { width: 104px; animation: truhe-wackeln 1.4s ease-in-out infinite; }
+.truhen-leiste b { position: absolute; right: -4px; top: 6px; min-width: 26px; height: 26px; display: grid; place-items: center; border-radius: 999px; background: #f2b632; color: #10131c; font-size: 14px; }
+.powerups { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.powerup { position: relative; display: grid; place-items: center; min-height: 72px; padding: 8px; border-radius: 18px; background: var(--panel); border: 1px solid var(--line); opacity: 1; }
+.powerup span { font-size: 34px; line-height: 1; }
+.powerup b { position: absolute; right: 8px; bottom: 6px; min-width: 24px; padding: 0 6px; border-radius: 999px; background: var(--panel2); font-size: 15px; text-align: center; }
+.powerup.leer span { filter: grayscale(1); opacity: 0.4; }
+.powerup.an { border-color: #a77de8; box-shadow: 0 0 0 2px #a77de8, 0 0 18px #a77de888; }
 .joker-knopf { justify-self: start; align-self: flex-start; margin-top: 10px; border-radius: 999px; }
 .mc button.gestrichen { opacity: 0.35; text-decoration: line-through; }
 
@@ -550,13 +543,12 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .heft-raster .leer { border: 2px dashed var(--line); color: var(--mute); background: none; }
 
 .heft-raster .an button { box-shadow: 0 0 0 2px #59cd90; border-color: #59cd90; }
-.heft-vorrat { display: grid; gap: 8px; }
-.heft-vorrat .belohnungen { max-width: none; }
-.heft-vorrat li b { font-size: 16px; }
+
 
 /* Sammelkarten: --x und --y (0 bis 1) kippen die Karte und verschieben Folie und Glanz. Maße in cqw, damit klein und groß gleich aussehen. */
 .holo-gross { display: grid; justify-items: center; gap: 8px; }
-.holo-gross .link { display: inline-flex; align-items: center; gap: 6px; color: #fff; }
+.holo-knoepfe { display: flex; gap: 14px; }
+.holo-knoepfe .icon-btn { color: #fff; }
 .holo-szene { --x: 0.5; --y: 0.5; container-type: inline-size; width: min(290px, 74vw, 40vh); aspect-ratio: 5 / 7; perspective: 900px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
 .holo-karte { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(calc((0.5 - var(--y)) * 34deg)) rotateY(calc((var(--x) - 0.5) * 38deg)); }
 .holo-seite { position: absolute; inset: 0; isolation: isolate; overflow: hidden; border-radius: 6cqw; border: 2.4cqw solid #fff; color: #10233c; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 4cqw 9cqw #0008; transition: transform 0.55s cubic-bezier(0.3, 1.3, 0.5, 1); }
@@ -609,7 +601,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .buehne.auf .buehne-truhe { bottom: -30px; transition: bottom 0.5s ease-out; }
 .buehne-flug { position: absolute !important; inset: 90px 0 auto; height: 48vh; display: grid; place-items: center; z-index: 3; pointer-events: none; }
 .flug { pointer-events: auto; animation: beute-fliegt 0.75s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
-.flug .holo-gross .link { display: none; }
+.flug .holo-knoepfe { display: none; }
 .beute { display: grid; justify-items: center; align-content: center; gap: 6px; width: min(230px, 60vw, 34vh); aspect-ratio: 5 / 6; padding: 14px; border-radius: 24px; color: #10233c; background: linear-gradient(165deg, #fffbea, #ffd257); border: 5px solid #fff; box-shadow: 0 16px 40px #0009; }
 .beute.art-schutz { background: linear-gradient(165deg, #effbff, #7fd6ff); }
 .beute.art-joker, .beute.art-doppel { background: linear-gradient(165deg, #f8efff, #c49bff); }
@@ -617,7 +609,6 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .beute > span { font-size: 74px; line-height: 1.1; }
 .beute > .antje-figur, .beute > img { width: 76%; aspect-ratio: 1; object-fit: contain; }
 .beute b { font-size: 23px; line-height: 1.1; }
-.beute small { color: #10233ccc; }
 .beute.klein { width: 100%; aspect-ratio: 5 / 7; padding: 6px; border-width: 3px; border-radius: 10px; box-shadow: none; }
 .beute.klein > span { font-size: 38px; }
 .beute.klein b { font-size: 14px; }
@@ -626,6 +617,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .buehne.fertig { justify-content: center; gap: 26px; overflow: auto; }
 .buehne-alles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 520px; }
 .buehne-alles li { width: min(128px, 38vw); animation: beute-landet 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v) both; }
+.buehne-tippen.still:not(:focus-visible) { opacity: 0; animation: none; }
 @keyframes strahlen-drehen { to { transform: rotate(360deg); } }
 @keyframes tippen-puls { 50% { opacity: 0.55; } }
 @keyframes beute-fliegt { 0% { opacity: 0; transform: translateY(38vh) scale(0.1) rotateY(-540deg) rotate(-20deg); } 12% { opacity: 1; } 60% { transform: translateY(-5vh) scale(1.1) rotateY(0) rotate(3deg); } 100% { transform: none; } }
@@ -633,11 +625,6 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 @media (prefers-reduced-motion: reduce) { .buehne, .buehne *, .karte-buehne, .holo-seite { animation: none !important; transition: none !important; } }
 .truhe-bild.im-blatt { width: 120px; margin: 4px auto 0; }
 .truhe-fehlt { margin: 0; padding-left: 20px; }
-.truhen-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-.truhen-raster button, .truhen-raster .truhen-zelle { width: 100%; height: 100%; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 14px 10px; text-align: center; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; }
-.truhen-raster .truhe-bild { width: 84px; margin-bottom: 6px; }
-.truhen-raster .bereit button { border-color: #f2b632; }
-.truhen-raster small { color: var(--mute); }
 .serie-gross { display: flex; align-items: baseline; gap: 8px; }
 .serie-gross span { font-size: 36px; }
 .serie-gross b { font-size: 48px; color: #f2b632; }

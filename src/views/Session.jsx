@@ -446,8 +446,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         )}
 
         {it.type === 'mc' && phase === 'ask' && (gestrichen || joker > 0) && (
-          <button className="joker-knopf" disabled={!!gestrichen} onClick={jokerSetzen}>
-            🃏 {gestrichen ? 'Joker gesetzt, zählt nicht als gekonnt' : `Joker (${joker})`}
+          <button className="joker-knopf" aria-label={gestrichen ? 'Joker gesetzt' : `Joker einsetzen, noch ${joker}`} disabled={!!gestrichen} onClick={jokerSetzen}>
+            🃏 {gestrichen ? '✓' : joker}
           </button>
         )}
 
@@ -611,7 +611,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <div className="rate rate1">
               <button className="primary big" id="weiter" autoFocus onClick={() => rate(auto(urteil))}>
                 <b>Weiter</b>
-                <small>{gestrichen && urteil === 'richtig' ? 'mit Joker, kommt bald ohne wieder' : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
+                <small>{gestrichen && urteil === 'richtig' ? '🃏 zählt nicht als gekonnt' : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
               {urteil === 'richtig' && !gestrichen && (
                 <button className="link" id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">

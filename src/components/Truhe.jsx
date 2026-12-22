@@ -27,7 +27,6 @@ function Beute({ b }) {
     <div className={'beute art-' + b.art}>
       <Symbol t={t} />
       <b>{b.art === 'xp' ? <>+<Hochzaehlen bis={b.menge} /> XP</> : t.titel}</b>
-      <small>{t.text}</small>
     </div>
   );
 }
@@ -173,8 +172,8 @@ export function TruheDialog({ titel, groesse = 'gross', eintrag, neu = false, se
               {rest}
             </span>
           )}
-          <button className="buehne-tippen" autoFocus onClick={(e) => (e.stopPropagation(), weiter())}>
-            {schritt < 0 ? 'Tippen zum Öffnen' : rest > 0 ? 'Tippen für das Nächste' : 'Alles zeigen'}
+          <button className={'buehne-tippen' + (schritt < 0 ? '' : ' still')} autoFocus onClick={(e) => (e.stopPropagation(), weiter())}>
+            {schritt < 0 ? 'Tippen' : 'Weiter'}
           </button>
         </>
       )}

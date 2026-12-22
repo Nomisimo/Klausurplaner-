@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { truheOeffnen, oeffnen, geoeffnet, alleTruhen, belohnungText, auslosen, bereiteTruhen, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, tagGeschafft, TRUHEN, REGELN } from '../src/truhen.js';
+import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, bereiteTruhen, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, tagGeschafft, TRUHEN, REGELN } from '../src/truhen.js';
 import { KARTEN, OUTFITS } from '../src/data/sammelkarten.js';
 import { fieldById } from '../src/data/curriculum.js';
 import { pfadAbschnitte } from '../src/pfad.js';
@@ -130,11 +130,9 @@ test('Karten und Outfits: Quelle, Lernfeld und Motiv stimmen', async () => {
   assert.ok(outfitMotiv({ outfit: 'helm', sammlung: { 'outfit:helm': 'x' } }));
 });
 
-test('Früher geöffnete Truhen zählen mit 50 XP, die Sammlung zeigt den Fortschritt', () => {
+test('Früher geöffnete Truhen zählen mit 50 XP', () => {
   const s = { gamification: { pathProgress: { 't:lf1': '2026-12-01' } } };
   assert.deepEqual(geoeffnet(s, 't:lf1'), { am: '2026-12-01', inhalt: [{ art: 'xp', menge: 50 }] });
-  const [t] = alleTruhen(pfadAbschnitte(items, { state: {}, settings: {}, days: {} }, { progress: { 'p:lf1': 1 } }), {});
-  assert.deepEqual([t.eintrag, t.geschafft, t.gesamt], [null, 1, 2]);
 });
 
 test('Umzug führt Truhen einzeln zusammen, unbekannte Belohnungen bleiben lesbar', () => {
@@ -142,4 +140,13 @@ test('Umzug führt Truhen einzeln zusammen, unbekannte Belohnungen bleiben lesba
   assert.deepEqual(Object.keys(s.truhen).sort(), ['t:lf1', 't:lf2']);
   assert.deepEqual(Object.keys(s.sammlung).sort(), ['karte:pui', 'karte:uri']);
   assert.equal(belohnungText({ art: 'neu', titel: 'Karte' }).titel, 'Karte');
+});
+
+test('Doppelte Punkte lassen sich an- und ohne Verlust wieder ausschalten', () => {
+  const s = { vorrat: { doppel: 1 } };
+  const an = { ...s, ...doppelSchalten(s) };
+  assert.deepEqual([an.doppelAktiv, an.vorrat.doppel], [true, 0]);
+  const aus = { ...an, ...doppelSchalten(an) };
+  assert.deepEqual([aus.doppelAktiv, aus.vorrat.doppel], [false, 1]);
+  assert.equal(doppelSchalten({}), null);
 });
