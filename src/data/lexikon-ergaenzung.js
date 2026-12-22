@@ -35,7 +35,7 @@ export const ERGAENZUNG = [
     fach: 'elektro',
     themen: ['Elektrische Grundgrößen', 'Leistungsarten'],
     stichworte: ['Wechselspannung', 'Wechselstrom', 'Effektivwert', 'Scheitelwert', 'Periodendauer', 'Gleichstrom'],
-    text: 'Im Netz ändert die Spannung 50-mal pro Sekunde die Richtung. Der Effektivwert ist der Wert, der an einem Widerstand dieselbe Leistung bringt wie eine gleich große Gleichspannung.\n\n- Û = U eff · √2, also 230 V · 1,414 ≈ 325 V\n- f = 1 / T: 50 Hz ↔ 20 ms\n- Messgeräte zeigen den Effektivwert an',
+    text: 'Im Netz ändert die Spannung 50-mal pro Sekunde die Richtung. Der Effektivwert ist der Wert, der an einem Widerstand dieselbe Leistung bringt wie eine gleich große Gleichspannung.\n\n- Û = U_eff · √2, also 230 V · 1,414 ≈ 325 V\n- f = 1 / T: 50 Hz ↔ 20 ms\n- Messgeräte zeigen den Effektivwert an',
     grafik: G['sinus-effektiv'],
     bildtext: 'Netzspannung über eine Periode',
     siehe: ['drehstrom'],

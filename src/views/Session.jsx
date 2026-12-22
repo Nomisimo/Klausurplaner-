@@ -1,4 +1,4 @@
-import { fz } from '../formelzeichen.js';
+import { fx, FormelBlock, groesse } from './Formel.jsx';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
@@ -387,13 +387,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         {it.kontext && (
           <div className="kontext">
             <b>Ausgangslage</b>
-            <p className="pre">{fz(it.kontext)}</p>
+            <p className="pre">{fx(it.kontext)}</p>
           </div>
         )}
         {antje && phase === 'ask' && (idx === 0 || seitenAnlass === 'combo' || seitenAnlass === 'wieder') && (
           <Antje klein anlass={idx === 0 ? 'start' : seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} />
         )}
-        <h1 className="q">{fz(it.q)}</h1>
+        <h1 className="q">{fx(it.q)}</h1>
         <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
         {it.type === 'beschriften' && (
           <Beschriften
@@ -416,7 +416,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 className={phase === 'ask' ? '' : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
                 onClick={() => pick(o)}
               >
-                <span className="key">{i + 1}</span> {fz(o)}
+                <span className="key">{i + 1}</span> <span>{fx(o)}</span>
               </button>
             ))}
           </div>
@@ -437,14 +437,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         {erg && phase === 'ask' && (rw || formula) && (
           rw && (rwStufe === 'zeigen' || formelHilfe) ? (
             <div className="formula rw-formel">
-              <code>{fz(rw.formel)}</code>
+              <FormelBlock formel={rw.formel} zeichen={rw.zeichen} />
               <small>{rw.name}</small>
               <span className="page">{rwSeite ? `Formelsammlung S. ${rwSeite}` : 'Formelsammlung'}</span>
             </div>
           ) : !rw && formelHilfe ? (
             <div className="formula">
-              <code>{fz(formula.f)}</code>
-              <small>{formula.vars}</small>
+              <FormelBlock formel={formula.f} zeichen={formula.vars} />
               {page && <span className="page">Formelsammlung S. {page}</span>}
             </div>
           ) : (
@@ -500,18 +499,17 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             )}
             <div className="solution">
               <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
-              <p>{fz(it.a)}</p>
+              <p>{fx(it.a, { schritte: true })}</p>
               {rw && !formula && (
                 <div className="formula">
-                  <code>{fz(rw.formel)}</code>
+                  <FormelBlock formel={rw.formel} zeichen={rw.zeichen} />
                   <small>Rechenweg: {rw.name}</small>
                   {rwSeite && <span className="page">Formelsammlung S. {rwSeite}</span>}
                 </div>
               )}
               {formula && (
                 <div className="formula">
-                  <code>{fz(formula.f)}</code>
-                  <small>{fz(formula.vars)}</small>
+                  <FormelBlock formel={formula.f} zeichen={formula.vars} />
                   <span className="page">
                     {page ? `Formelsammlung S. ${page}` : 'Seite in der Formelsammlung noch nicht eingetragen (Profil → Meine Einstellungen → Formelsammlung)'}
                   </span>
@@ -522,7 +520,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <h3>
                     <Lightbulb size={15} /> Erklärung
                   </h3>
-                  <p>{fz(it.erkl)}</p>
+                  <p>{fx(it.erkl)}</p>
                 </div>
               )}
               <NachschlagLinks ctx={ctx} it={it} onOpen={setNach} />
@@ -531,7 +529,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <h3>
                     <Sparkles size={15} /> Ausführlicher, von Claude
                   </h3>
-                  <p className="pre">{fz(moreText)}</p>
+                  <p className="pre">{fx(moreText)}</p>
                 </div>
               )}
               {hasAi && !moreText && (
@@ -603,7 +601,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               // Eingabe unten über „Prüfen“: hängt mit der Tastatur, die Aufgabe bleibt oben sichtbar
               <form className="ergebnis fuss-ergebnis" id="erg-form" onSubmit={pruefen}>
                 <label htmlFor="erg-in">
-                  Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
+                  Dein Ergebnis{erg.groesse && <> für {groesse(erg.groesse)}</>}
                   {erg.einheit ? ` in ${erg.einheit}` : ''}
                 </label>
                 <input

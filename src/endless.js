@@ -28,7 +28,7 @@ export function genTask(f) {
     ...(g.e && Number.isFinite(g.e.wert) ? { ergebnis: { wert: g.e.wert, einheit: g.e.einheit || '' } } : {}),
     diagram: f.diagram,
     src: 'gen',
-    quelle: `${f.name}: ${f.f}, ${BOOK}`,
+    quelle: `${f.name}: ${f.f.replace(/\n/g, '; ')}, ${BOOK}`,
   };
 }
 

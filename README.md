@@ -71,6 +71,7 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/quellen.js`, `src/moodle.js` | Quellen mit Links lesen, daraus der Moodle-Katalog |
 | `src/editor-form.js`, `src/unterschied.js` | Aufgaben-Editor: Formular und Aufgabe, Vergleich alt/neu |
 | `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |
+| `src/formel.js`, `src/views/Formel.jsx` | Formeln im Aufgabentext erkennen und mit [KaTeX](https://katex.org) (MIT, in die HTML-Datei eingebettet) setzen |
 | `src/importformat.js` | Aufgaben-Format einlesen und prüfen ([Beschreibung](docs/AUFGABEN-FORMAT.md), [Beispiel](docs/beispiel-aufgaben.json)) |
 | `electron/` | PC-App |
 | `src/ai.js` | Claude: Bewerten, Material auswerten, zweite Prüfung, Lücken füllen |

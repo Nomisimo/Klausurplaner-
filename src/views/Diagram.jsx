@@ -1,11 +1,24 @@
 import React from 'react';
+import { mitIndex } from '../formel.js';
 
 // Schaubilder zu Rechenaufgaben, aus denselben Zahlen wie die Aufgabe gezeichnet.
 // Farben kommen aus CSS (Klassen ln, acc, mu, tx), damit Hell und Dunkel passen.
 
+// „F_G = ?“ mit tiefgestelltem G
+const beschriftung = (c) =>
+  [c].flat().map((t, i) =>
+    typeof t !== 'string' || !t.includes('_')
+      ? t
+      : mitIndex(t).map((x, k, alle) => (
+          <tspan key={i + '.' + k} dy={x.tief ? '0.3em' : k && alle[k - 1].tief ? '-0.225em' : undefined} fontSize={x.tief ? '75%' : undefined}>
+            {x.text}
+          </tspan>
+        )),
+  );
+
 const T = ({ x, y, children, a = 'middle', c = 'tx', s = 13 }) => (
   <text x={x} y={y} textAnchor={a} className={c} fontSize={s}>
-    {children}
+    {beschriftung(children)}
   </text>
 );
 

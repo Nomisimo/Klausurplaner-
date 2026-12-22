@@ -211,6 +211,23 @@ Jede Variante hat eine `frage`, optional `antwort`, `erklaerung` und bei `auswah
 
 Auch ohne Varianten wechselt die App die Form: Eine `auswahl`, die seit Wochen sitzt, kommt manchmal ohne Antwortvorschläge, aber nur bei klar offenen Fragen (Was ist, Wie viele, Warum, Wer …). „Welche Aussage …“ oder „… nicht …“ bleibt immer eine Auswahl. Eine `karte` bleibt immer eine Karte. Wer Antworten zum Ankreuzen möchte, schreibt eine `auswahl` mit passenden falschen Antworten.
 
+## Formeln schreiben
+
+Formeln schreibst du als normalen Text, die App setzt sie selbst mit Bruchstrich, Index und Wurzel. Kein LaTeX.
+
+| So schreiben | Wird zu |
+|---|---|
+| `I = P / (U · cos φ)` | Bruch, Zähler ist alles vor dem `/`, Nenner die Klammer |
+| `1/R = 1/R₁ + 1/R₂` | Brüche ohne Leerzeichen gelten nur für die Zeichen direkt daneben |
+| `R_ges`, `F_G`, `I_Δn`, `R₁` | tiefgestellter Index |
+| `r²`, `2^(32 − n)`, `10^(L / 20)` | Hochzahl |
+| `√3`, `√(S² − P²)` | Wurzel |
+
+- Malpunkt `·`, mit Leerzeichen um `=`, `·`, `/`, `+` und `−`. Zwischen Zahl und Einheit ein Leerzeichen: `230 V`, `9,81 m/s²`.
+- Rechenschritte als Kette schreiben: `I = P / U = 1800 W / 230 V ≈ 7,8 A`. In der Lösung steht dann jeder Schritt in eigener Zeile.
+- Mehrere Formeln mit Punkt oder Semikolon trennen, nicht nur mit einem Leerzeichen.
+- Lange Namen im Nenner in Klammern: `Kraft = Last / (Anzahl Stränge · cos β)`.
+
 ## Dynamische Aufgaben
 
 Eine dynamische Aufgabe hat Werte, die sich bei jedem Üben ändern. So lernt man den Rechenweg statt eine Zahl. Text, Lösung, Ergebnis und Grafik nutzen dieselben **Platzhalter**, damit alles zusammenpasst: Steht in der Frage „100 N“, steht in der Grafik auch „100 N“. Kommt die Aufgabe mit 350 N wieder, zeigen Frage, Grafik und Lösung 350 N.

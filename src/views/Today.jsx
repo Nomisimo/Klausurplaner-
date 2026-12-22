@@ -13,6 +13,7 @@ import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
 import { spielstand } from '../gamification.js';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
+import { fx } from './Formel.jsx';
 
 export function Today({ ctx }) {
   const { data, items, examDay } = ctx;
@@ -123,7 +124,7 @@ export function KorrekturHinweis({ ctx }) {
         <ul>
           {korrigiert.map((k, i) => (
             <li key={i}>
-              <b>{k.q}</b>
+              <b>{fx(k.q)}</b>
               {k.notiz && <div className="muted">{k.notiz}</div>}
               <small className="muted">
                 {k.von ? k.von + ', ' : ''}

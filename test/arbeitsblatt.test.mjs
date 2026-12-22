@@ -66,6 +66,27 @@ test('PDF: erzeugen, ausfüllen, wieder einlesen', async () => {
   assert.equal(erg[i('h1')], 'leer');
 });
 
+test('PDF mit gesetzten Formeln: Formeln als Bild, Felder und Einlesen bleiben gleich', async () => {
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  const tex = [];
+  const woerter = [];
+  let id = 0;
+  const kasten = () => [{ id: ++id, png, breite: 3, x: 0, hoch: 1.2, tief: 0.5, bildBreite: 3 }];
+  const setzer = { formel: async (t) => (tex.push(t), kasten()), wort: async (t) => (woerter.push(t), kasten()) };
+  const liste = [
+    { id: 'a', type: 'mc', q: 'Wie groß ist R_ges bei 10 Ω?', a: 'R = U / I', options: ['R = U / I', '5 Ω'], topic: 'x', lf: 'lf1' },
+    { id: 'b', type: 'calc', calc: true, q: 'Rechne I = P / U aus.', a: 'I = P / U = 460 / 230 = 2 A', ergebnis: { wert: 2, einheit: 'Ω' }, topic: 'x', lf: 'lf1' },
+  ];
+  const doc = await PDFDocument.load(await erzeugePdf(blattDaten({ titel: 'F', liste }), { loesungen: true, setzer }));
+  assert.ok(tex.some((t) => t.includes('\\dfrac{P}{U}')));
+  assert.ok(woerter.some((t) => t.includes('Ω')));
+  doc.getForm().getCheckBox('a0_0').check();
+  doc.getForm().getTextField('e1').setText('2');
+  const r = await lesePdf(await doc.save());
+  assert.deepEqual([r.antworten[0], r.antworten[1]], ['R = U / I', '2']);
+  assert.equal(r.blatt.aufgaben[1].q, 'Rechne I = P / U aus.');
+});
+
 test('PDF-Text ersetzt Zeichen außerhalb der Standardschrift', () => {
   assert.equal(pdfText('U ≈ 230 V, R = 10 Ω, I₁ → I²'), 'U ~ 230 V, R = 10 Ohm, I1 -> I²');
 });

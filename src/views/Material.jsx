@@ -9,6 +9,7 @@ import { setLocal } from '../server-api.js';
 import { mitStandard } from '../dynamisch.js';
 import { MoodleUpload, useMoodle } from './Moodle.jsx';
 import { BlattEinlesen, Auswertung } from './Arbeitsblatt.jsx';
+import { fx } from './Formel.jsx';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
@@ -348,7 +349,7 @@ function Review({ drafts, sources, setDrafts, onSave, onCancel, busy }) {
           {d.punkte.length > 0 && (
             <ul className="points">
               {d.punkte.map((p, k) => (
-                <li key={k}>{p}</li>
+                <li key={k}>{fx(p)}</li>
               ))}
             </ul>
           )}
@@ -377,13 +378,13 @@ function Review({ drafts, sources, setDrafts, onSave, onCancel, busy }) {
                     <b>
                       {it.type === 'open' ? 'Offen: ' : it.type === 'mc' ? 'Auswahl: ' : ''}
                       {it.calc ? '(Rechnen) ' : ''}
-                      {mitStandard(it).q}
+                      {fx(mitStandard(it).q)}
                     </b>
                     <span className="muted">
-                      {it.a}
+                      {fx(mitStandard(it).a)}
                       {it.options ? ` (falsch: ${it.options.slice(1).join(' | ')})` : ''}
                     </span>
-                    {it.erkl && <small className="muted">{it.erkl}</small>}
+                    {it.erkl && <small className="muted">{fx(mitStandard(it).erkl)}</small>}
                     {it.quelle && <small className="muted">Stelle: {it.quelle}</small>}
                     {it.checkNote && <small className="fix">Korrigiert: {it.checkNote}</small>}
                   </span>

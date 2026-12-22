@@ -7,6 +7,7 @@ import { review, Rating } from '../srs.js';
 import { pct } from './ui.jsx';
 import { Antje } from './Antje.jsx';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
+import { fx } from './Formel.jsx';
 
 const MINUTEN = [10, 20, 30, 45, 60];
 const KUERZLICH = 30 * 86400000; // so lange kommt eine beantwortete Aufgabe nicht im Test
@@ -168,7 +169,7 @@ export function Einstieg({ ctx, onDone }) {
               </span>
               <span className="ctx-topic">Thema: {frage.topic}</span>
             </div>
-            <h1 className="q">{frage.q}</h1>
+            <h1 className="q">{fx(frage.q)}</h1>
             <div className="mc">
               {optionen.map((o, i) => (
                 <button
@@ -177,7 +178,7 @@ export function Einstieg({ ctx, onDone }) {
                   className={gewaehlt === null ? '' : o === frage.a ? 'right' : o === gewaehlt ? 'wrong' : 'dim'}
                   onClick={() => antworten(o)}
                 >
-                  <span className="key">{i + 1}</span> {o}
+                  <span className="key">{i + 1}</span> <span>{fx(o)}</span>
                 </button>
               ))}
             </div>

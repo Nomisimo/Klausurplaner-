@@ -7,6 +7,13 @@
 - Einstufungstest: Es kommen nur noch rund 300 ausgewählte Auswahlfragen mit passenden falschen Antworten. Vorher bestand der Test fast nur aus Karteikarten, deren falsche Antworten zufällig aus anderen Karten stammten.
 - Das Ergebnis klebt nicht mehr bei etwa 36 % (das war der Startwert). Auch wer alles richtig hatte, kam vorher höchstens auf etwa 45 %. Jede Frage hat jetzt eine Schwierigkeitsstufe, Raten wird eingerechnet, und jede Antwort verbessert auch die Schätzung der anderen Lernfelder.
 - 24 bis 30 Fragen. Das Ergebnis zeigt je Lernfeld, wie sicher die Schätzung ist, und mit „Genauer messen“ kommen 12 Fragen dazu. Kürzlich beantwortete Aufgaben kommen im Test nicht noch einmal, solange es andere gibt.
+- Formeln sind jetzt überall richtig gesetzt: echte Brüche, tiefgestellte Indizes (R₁, I_Z, R_ges), Wurzeln und Potenzen. Das gilt für Fragen, Antworten, Erklärungen, Auswahlfragen, Rechenwege, Formelsammlung, Lexikon und Arbeitsblätter, auch offline.
+- Auch das ausfüllbare PDF der Arbeitsblätter zeigt echte Brüche, Indizes, Wurzeln und Zeichen wie Ω. Ausfüllen und Einlesen funktionieren wie bisher, auch mit älteren PDFs.
+- Arbeitsblatt-Lösungen (PDF und Druck): „Aufgabe 1“ als Überschrift auf einer Linie, darunter der Rechenweg.
+- Animierte Grafiken stehen auf Arbeitsblättern still, die wandernden Punkte werden nicht mehr mitgedruckt.
+- Formelkarte: jede Formel in eigener Zeile mit Bezeichnung („Zwei Widerstände“), darunter die Bedeutung aller Formelzeichen.
+- Lösungen mit mehreren Schritten stehen Zeile für Zeile untereinander.
+- „ / “ zwischen Wörtern („Spot / Flood“) wird nicht mehr als Geteilt-Zeichen angezeigt.
 
 ## [0.10.0]
 
