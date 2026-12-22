@@ -2,6 +2,15 @@
 
 ## [Unveröffentlicht]
 
+Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fassungen zeigen die Bilder in den Fragen nicht. Bilder als Antworten direkt in einer Aufgabe brauchen einen Planer-Server, der sie speichert (nach 0.10.1).
+
+- Lexikon: Neuer Bereich „Symbole und Piktogramme“ mit 247 Zeichen in 16 Tafeln: Verbots-, Warn-, Gebots-, Rettungs- und Brandschutzzeichen, Gefahrstoffe, Gefahrzettel, Symbole auf Geräten (Schutzklassen, IP, RCD-Typen), Schaltzeichen, Installationsplan, Kisten und Cases, Handzeichen, Fahrgerüst, Brandklassen und Richtcharakteristiken. Mit „Namen verdecken“ fragt man sich selbst ab, die Suche findet auch Nummern wie W012.
+- Auswahlfragen können Bilder als Antworten haben („Welches Symbol steht für Schutzklasse II?“), auch im Arbeitsblatt, im Druck und im ausfüllbaren PDF. Der Name steht erst nach dem Lösen unter dem Bild.
+- Üben: Neue Auswahl „Symbole“ für Fragen und Tafeln rund um Zeichen.
+- Aufgaben-Editor: Feld für Bilder statt Antworttext.
+- Beschriften: Lange Begriffe brechen um, und bei Fehlern steht die richtige Antwort lesbar unter der falschen.
+- Üben am PC: Die Auswahl war halb verdeckt und einige Knöpfe ließen sich nicht anklicken.
+
 ## [0.11.0]
 
 Braucht keinen neuen Server, Planer-Server 0.10.0 oder neuer reicht.

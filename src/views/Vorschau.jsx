@@ -5,6 +5,7 @@ import { ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { istDynamisch, standardWerte, instanz, ziehe, rechneNeu } from '../dynamisch.js';
 import { Grafik } from './Grafik.jsx';
+import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { Beschriften } from './Beschriften.jsx';
 import { Quellen } from './ui.jsx';
 
@@ -50,10 +51,10 @@ export function Vorschau({ it: vorlage }) {
       <Grafik it={it} />
       {it.type === 'beschriften' && it.bild && it.felder && <Beschriften key={JSON.stringify(it.felder)} it={it} fertig loesungZeigen onPruefen={() => {}} />}
       {it.type === 'mc' && (
-        <div className="mc">
+        <div className={mcKlasse(it)}>
           {(it.options || []).map((o, i) => (
             <button key={i} disabled className={o === it.a ? 'right' : 'dim'}>
-              <span className="key">{i + 1}</span> <span>{fx(o)}</span>
+              <span className="key">{i + 1}</span> <OptionInhalt it={it} o={o} geloest />
             </button>
           ))}
         </div>

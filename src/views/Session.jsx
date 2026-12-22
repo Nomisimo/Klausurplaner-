@@ -10,6 +10,7 @@ import { MitLinks, Quellen, quellenKurz } from './ui.jsx';
 import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
+import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { useTastatur } from '../tastatur.js';
 import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet, seiteVon } from '../rechenwege.js';
@@ -408,7 +409,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         )}
 
         {it.type === 'mc' && (
-          <div className="mc">
+          <div className={mcKlasse(it)}>
             {options.map((o, i) => (
               <button
                 key={o}
@@ -416,7 +417,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 className={phase === 'ask' ? '' : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
                 onClick={() => pick(o)}
               >
-                <span className="key">{i + 1}</span> <span>{fx(o)}</span>
+                <span className="key">{i + 1}</span> <OptionInhalt it={it} o={o} geloest={phase !== 'ask'} />
               </button>
             ))}
           </div>

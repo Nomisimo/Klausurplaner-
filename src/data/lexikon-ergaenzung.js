@@ -831,14 +831,14 @@ export const ERGAENZUNG = [
 
 // Schaubilder für die Einträge in nachschlagewerk.js und deren Themen
 export const ZU_BESTEHENDEN = {
-  brandklassen: { grafik: G.brandklassen, bildtext: 'Brandklassen nach DIN EN 2', themen: ['Brandschutz'], siehe: ['feuerloescher'] },
+  brandklassen: { grafik: G.brandklassen, bildtext: 'Brandklassen nach DIN EN 2', themen: ['Brandschutz'], siehe: ['feuerloescher', 'brandklassen-piktogramme'] },
   feuerloescher: { themen: ['Brandschutz'], siehe: ['brandklassen'] },
-  'ip-schutzarten': { grafik: G['ip-code'], bildtext: 'So liest man den IP-Code', themen: ['Schutzmaßnahmen', 'Leitungen und Steckverbinder'], siehe: ['schutzklassen'] },
-  schutzklassen: { grafik: G.schutzklassen, bildtext: 'Symbole der Schutzklassen', themen: ['Schutzmaßnahmen', 'Prüfung ortsveränderlicher Geräte'], siehe: ['pruefung-geraete', 'ip-schutzarten'] },
+  'ip-schutzarten': { grafik: G['ip-code'], bildtext: 'So liest man den IP-Code', themen: ['Schutzmaßnahmen', 'Leitungen und Steckverbinder'], siehe: ['ip-symbole', 'schutzklassen'] },
+  schutzklassen: { grafik: G.schutzklassen, bildtext: 'Symbole der Schutzklassen', themen: ['Schutzmaßnahmen', 'Prüfung ortsveränderlicher Geräte'], siehe: ['geraetesymbole', 'pruefung-geraete', 'ip-schutzarten'] },
   sicherheitsregeln: { grafik: G.sicherheitsregeln, bildtext: 'Die fünf Sicherheitsregeln in ihrer Reihenfolge', themen: ['Gefahren des Stroms', 'Errichtungsprüfung'], siehe: ['koerperstrom'] },
   leiterfarben: { themen: ['Leitungen und Steckverbinder', 'Drehstrom und Lastverteilung'], siehe: ['netzsysteme', 'leitungsbezeichnung'] },
   dmx512: { grafik: G['dmx-kette'], bildtext: 'DMX-Linie mit Startadressen und Abschlusswiderstand', themen: ['DMX und Steuerung'], siehe: ['dimmer', 'subnetz'] },
-  sicherheitszeichen: { grafik: G.sicherheitszeichen, bildtext: 'Arten von Sicherheitszeichen', themen: ['Rettungswege'], siehe: ['rettungswege', 'sicherheitsbeleuchtung'] },
+  sicherheitszeichen: { grafik: G.sicherheitszeichen, bildtext: 'Arten von Sicherheitszeichen', themen: ['Rettungswege'], siehe: ['verbotszeichen', 'warnzeichen', 'gebotszeichen', 'rettungszeichen', 'brandschutzzeichen', 'sicherheitsbeleuchtung'] },
   pegel: { grafik: G['pegel-abstand'], bildtext: 'Pegelabnahme mit der Entfernung', themen: ['Pegel und Dezibel', 'Lautsprechersysteme und Lärmschutz'], siehe: ['wellenlaenge', 'laermschutz'] },
   rettungswege: { grafik: G.rettungsweg, bildtext: 'Mindestbreite nach Personenzahl', themen: ['Rettungswege'], siehe: ['sicherheitszeichen', 'vstaettvo'] },
   'ohm-leistung': { grafik: G['ohm-dreieck'], bildtext: 'Merkdreiecke: Ohmsches Gesetz und Leistung', themen: ['Elektrische Grundgrößen', 'Reihen- und Parallelschaltung'], siehe: ['elektrische-leistung', 'reihe-parallel'] },

@@ -1,6 +1,7 @@
 // Wiederholungen nach FSRS (ts-fsrs) und Planung der Tagesrunde.
 import { fsrs, generatorParameters, createEmptyCard, Rating, State } from 'ts-fsrs';
 import { FIELDS, AREAS, fieldWeight, fieldById } from './data/curriculum.js';
+import { istZeichenAufgabe } from './zeichenbild.js';
 
 export { Rating, State };
 
@@ -180,7 +181,7 @@ export function planRound(items, data, opts = {}, now = new Date()) {
 // Freies Üben: Auswahl nach Lernfeld, Typ und Schwäche.
 export function practiceSet(items, data, { lf, type, weak, kind, size = 20 }, now = new Date()) {
   let list = items.filter(
-    (it) => (!lf || it.lf === lf) && (!type || it.type === type) && (!kind || (kind === 'rechnen') === !!it.calc),
+    (it) => (!lf || it.lf === lf) && (!type || (type === 'zeichen' ? istZeichenAufgabe(it) : it.type === type)) && (!kind || (kind === 'rechnen') === !!it.calc),
   );
   if (weak) {
     list = list

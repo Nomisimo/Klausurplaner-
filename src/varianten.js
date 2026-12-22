@@ -21,6 +21,11 @@ export function waehleVariante(it, st, rnd = Math.random) {
   if (x.erkl) out.erkl = x.erkl;
   if (it.type === 'mc' && Array.isArray(x.options) && x.options.length >= 2) out.options = [out.a, ...x.options.filter((o) => o !== out.a)];
   else if (it.type === 'mc' && x.a) out.options = [x.a, ...it.options.filter((o) => o !== it.a)];
+  if (it.type === 'mc' && x.optionBilder) {
+    // Bilder als Antworten („Welches Zeichen steht für …?“): Die Grafik der Aufgabe wäre die Lösung
+    out.optionBilder = x.optionBilder;
+    for (const k of ['diagram', 'dd', 'bild', 'bildLoesung']) delete out[k];
+  } else if (out.options !== it.options) delete out.optionBilder;
   return out;
 }
 
@@ -34,7 +39,7 @@ export const freiStellbar = (q) => OFFEN.test(q) && (/^warum /i.test(q) || !NUR_
 // Form passend zum Lernstand: Eine Auswahlfrage, die lange sitzt, kommt oft ohne Vorschläge,
 // wenn die Frage das hergibt (Kopie mit form = 'frei'). Sonst bleibt die Aufgabe unverändert.
 export function waehleForm(it, st, rnd = Math.random) {
-  if (it.calc || it.kontext || istDynamisch(it) || it.ergebnis) return it;
+  if (it.calc || it.kontext || istDynamisch(it) || it.ergebnis || it.optionBilder) return it;
   if (it.type === 'mc' && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6 && freiStellbar(it.q)) {
     return { ...it, type: 'card', options: undefined, form: 'frei', schwierigkeit: undefined };
   }

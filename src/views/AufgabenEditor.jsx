@@ -180,6 +180,13 @@ function Inhalt({ f, setF, set, neu, basis, themen }) {
           <ListenFeld werte={f.falsch} onChange={set('falsch')} name="Falsche Antwort" max={8} />
         </div>
       )}
+      {f.art === 'mc' && (
+        <label>
+          Bilder statt Text (optional): je Antwort eine Zeile, zuerst die richtige
+          <textarea className="code" id="editor-bilder" rows={f.bilder ? 4 : 1} value={f.bilder} onChange={set('bilder')} spellCheck={false} placeholder="sk2" />
+          <small className="muted">Die Kennung steht im Lexikon bei jedem Zeichen. Der Antworttext beschreibt dann, wie das Bild aussieht.</small>
+        </label>
+      )}
       {mitErgebnis(f, basis) && (
         <div className="zwei">
           <label>

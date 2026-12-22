@@ -128,7 +128,7 @@ function umbrechen(liste, font, size, breite) {
 
 // blatt: blattDaten(); bilder: { [index]: { png: Uint8Array|dataUrl, w, h } }; loesungen: Lösungsteil anhängen
 // setzer: formelSetzer() aus formelbild.js, setzt Formeln wie in der App. Ohne ihn (Tests in Node) bleibt es bei einfachem Text.
-export async function erzeugePdf(blatt, { bilder = {}, loesungen = false, setzer = null } = {}) {
+export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesungen = false, setzer = null } = {}) {
   const doc = await PDFDocument.create();
   doc.setTitle('Arbeitsblatt: ' + blatt.titel);
   doc.setCreator('Prüfungsplaner');
@@ -216,7 +216,22 @@ export async function erzeugePdf(blatt, { bilder = {}, loesungen = false, setzer
         }
         y -= h + 8;
       }
-      if (a.type === 'mc') {
+      if (a.type === 'mc' && optionsBilder[i]) {
+        // Bilder als Antworten: nebeneinander, Kästchen links oben
+        const spalte = (breite - 12) / 4;
+        const gross = Math.min(84, spalte - 26);
+        const alle = a.options || [];
+        for (let von = 0; von < alle.length; von += 4) {
+          platz(gross + 10);
+          for (const [n, o] of alle.slice(von, von + 4).entries()) {
+            const x0 = RAND + 6 + n * spalte;
+            const cb = form.createCheckBox(`a${i}_${von + n}`);
+            cb.addToPage(page, { x: x0, y: y - 12, width: 11, height: 11, borderWidth: 0.8, borderColor: rgb(0.2, 0.2, 0.2) });
+            page.drawImage(await doc.embedPng(optionsBilder[i][o]), { x: x0 + 17, y: y - gross, width: gross, height: gross });
+          }
+          y -= gross + 10;
+        }
+      } else if (a.type === 'mc') {
         for (const [k, o] of (a.options || []).entries()) {
           const stil = { size: 10.5, f: font, farbe: rgb(0, 0, 0) };
           const zeilen = await zeilenVon(o, { ...stil, breite: breite - 30 });
