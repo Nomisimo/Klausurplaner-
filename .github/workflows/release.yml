@@ -30,8 +30,10 @@ jobs:
           - name: Windows x64
             os: windows-latest
             args: --win --x64
+          # Ebenfalls auf dem Intel-Runner gebaut: Für ARM-Runner hat GitHub oft keine Maschine frei.
+          # Die ARM-App kann dort nicht starten, den Starttest auf ARM macht ci.yml.
           - name: macOS Apple Silicon
-            os: macos-15
+            os: macos-15-intel
             args: --mac --arm64 -c.productName=Pruefungsplaner
           # Intel-DMG auf einem Intel-Runner bauen: dort entsteht ein HFS+-Image,
           # das auch ältere macOS-Versionen öffnen.
@@ -70,7 +72,7 @@ jobs:
 
       # Jeder Mac-Job darf genau ein DMG liefern, sonst überschreiben sich gleichnamige Dateien.
       - name: Mac-App startet
-        if: runner.os == 'macOS'
+        if: matrix.name == 'macOS Intel'
         shell: bash
         run: scripts/mac-start-test.sh
 
