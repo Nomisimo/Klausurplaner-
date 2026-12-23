@@ -31,7 +31,7 @@ jobs:
             os: windows-latest
             args: --win --x64
           - name: macOS Apple Silicon
-            os: macos-latest
+            os: macos-15
             args: --mac --arm64 -c.productName=Pruefungsplaner
           # Intel-DMG auf einem Intel-Runner bauen: dort entsteht ein HFS+-Image,
           # das auch ältere macOS-Versionen öffnen.
