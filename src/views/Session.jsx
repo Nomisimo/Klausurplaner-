@@ -92,18 +92,6 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     if (phase !== 'ask' && beantwortet.current === null) beantwortet.current = Date.now();
   }, [phase]);
 
-  // Leisten unten messen, damit der Inhalt darüber frei scrollt
-  const fussRef = useRef(null);
-  const [fussH, setFussH] = useState(0);
-  useEffect(() => {
-    const el = fussRef.current;
-    if (!el || typeof ResizeObserver === 'undefined') return setFussH(el ? el.offsetHeight : 0);
-    const ro = new ResizeObserver(() => setFussH(el.offsetHeight));
-    ro.observe(el);
-    setFussH(el.offsetHeight);
-    return () => ro.disconnect();
-  }, [phase, idx, it && it.type]);
-
   // Endlos-Modus: rechtzeitig Nachschub holen.
   useEffect(() => {
     if (!moreItems || loading || stopped || idx < queue.length - 2) return;
@@ -387,7 +375,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         )}
       </header>
 
-      <div className="s-body rein" key={idx} style={{ paddingBottom: fussH + 24 }}>
+      <div className="s-body rein" key={idx}>
         <div className="ctx">
           <span className="ctx-lf">
             {fieldLabel(field)} · {field.title}
@@ -588,7 +576,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       </div>
 
       {phase === 'shown' ? (
-        <Feedback key={'f' + idx} fussRef={fussRef} urteil={urteil} it={it} picked={picked} check={check} beschr={beschr} grade={grade} antje={antje} settings={store.data.settings}>
+        <Feedback key={'f' + idx} urteil={urteil} it={it} picked={picked} check={check} beschr={beschr} grade={grade} antje={antje} settings={store.data.settings}>
           {store.data.settings.bewertung4 ? (
             <div className="rate">
               {RATINGS.map((x) => (
@@ -627,7 +615,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         it.type !== 'mc' &&
         it.type !== 'beschriften' &&
         phase === 'ask' && (
-          <div className="s-fuss" ref={fussRef}>
+          <div className="s-fuss">
             {erg && (
               // Eingabe unten über „Prüfen“: hängt mit der Tastatur, die Aufgabe bleibt oben sichtbar
               <form className="ergebnis fuss-ergebnis" id="erg-form" onSubmit={pruefen}>
@@ -676,7 +664,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 const URTEIL_TEXT = { richtig: 'Richtig!', teilweise: 'Fast!', falsch: 'Leider falsch', offen: 'Wie gut wusstest du es?' };
 
 // Leiste unten nach der Antwort, wie bei Duolingo: grün oder rot, Antje sagt was dazu, darunter die Bewertung.
-function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, fussRef, children }) {
+function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, children }) {
   const anlass = antjeAnlass({ it, picked, check, beschr, grade });
   const text = useMemo(() => spruch(anlass), [anlass]);
   useEffect(() => {
@@ -689,7 +677,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, f
         ? `${grade.punkte} von 10 Punkten.`
         : '';
   return (
-    <div className={'s-feedback u-' + urteil} ref={fussRef} role="status">
+    <div className={'s-feedback u-' + urteil} role="status">
       <div className="s-fuss-innen">
         <div className="feedback-kopf">
           {antje ? (
