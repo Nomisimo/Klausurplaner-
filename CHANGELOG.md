@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.12.1]
 
 - PC-App: Anmeldung über Zitadel, wenn der Server sie anbietet. Der Knopf erscheint, sobald die Server-Adresse eingetragen ist. Die Anmeldung läuft im normalen Browser, danach geht es von selbst zurück in die App. Braucht Planer-Server 0.11.0 oder neuer, Name und Passwort gehen weiter.
 
