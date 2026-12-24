@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- PC-App: Anmeldung über Zitadel, wenn der Server sie anbietet. Der Knopf erscheint, sobald die Server-Adresse eingetragen ist. Die Anmeldung läuft im normalen Browser, danach geht es von selbst zurück in die App. Braucht Planer-Server 0.11.0 oder neuer, Name und Passwort gehen weiter.
+
 ## [0.12.0]
 
 Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fassungen zeigen die Bilder in den Fragen nicht. Bilder als Antworten direkt in einer Aufgabe brauchen Planer-Server 0.11.0 oder neuer.

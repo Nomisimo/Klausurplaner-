@@ -31,6 +31,14 @@
   "build": {
     "appId": "dev.pruefungsplaner",
     "productName": "Prüfungsplaner",
+    "protocols": [
+      {
+        "name": "Prüfungsplaner-Anmeldung",
+        "schemes": [
+          "dev.pruefungsplaner"
+        ]
+      }
+    ],
     "files": [
       "electron/**",
       "dist/pruefungsplaner.html"

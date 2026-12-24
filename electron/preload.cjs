@@ -9,9 +9,21 @@ contextBridge.exposeInMainWorld('ppDesktop', {
   checkForUpdates: () => ipcRenderer.invoke('check-for-updates'),
   installUpdate: () => ipcRenderer.invoke('install-update'),
   macUpdateLaden: (tag) => ipcRenderer.invoke('mac-update-laden', tag),
+  zitadelInfo: (url) => ipcRenderer.invoke('zitadel-info', url),
+  zitadelAnmelden: (url) => ipcRenderer.invoke('zitadel-anmelden', url),
   onUpdateStatus: (cb) => {
     const h = (_e, msg) => cb(msg);
     ipcRenderer.on('update-status', h);
     return () => ipcRenderer.removeListener('update-status', h);
   },
+});
+
+// Rücksprung aus der Zitadel-Anmeldung: Token übernehmen und die App neu laden (wie in der Android-App)
+ipcRenderer.on('zitadel-fertig', (_e, d) => {
+  if (!d) return;
+  if (d.fehler) return alert(d.fehler);
+  localStorage.setItem('pruefungsplaner:server', d.server);
+  localStorage.setItem('pruefungsplaner:token', d.token);
+  localStorage.removeItem('pruefungsplaner:ohne-server');
+  location.reload();
 });
