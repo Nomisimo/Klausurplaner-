@@ -1034,12 +1034,14 @@ input.ios-schalter:checked::after { transform: translateX(20px); }
 .ergebnis input { border-radius: 14px; border-width: 2px; min-height: 50px; font-size: 18px; }
 .flag { margin-top: 4px; }
 
-.s-fuss, .s-feedback { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; padding: 12px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left)); }
+/* Klebt unten statt fixiert: iOS 26 verschiebt fixierte Leisten beim Scrollen (WebKit-Fehler 297779), dann fehlte der Knopf zum Weiterkommen */
+.s-fuss, .s-feedback { position: sticky; bottom: 0; z-index: 15; padding: 12px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left)); }
 .s-fuss { background: var(--glas); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border-top: 1px solid var(--glas-rand); }
 .s-fuss-innen { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; flex-wrap: wrap; }
 .s-fuss-innen > button { flex: 1 1 140px; }
 .s-fuss-innen.zwei > button:first-child { flex: 0 1 140px; }
 .s-fuss.fest { position: sticky; bottom: 0; width: 100%; margin-top: 10px; }
+.session > .s-body { flex: 1 0 auto; }
 .s-feedback { border-top: 0; border-radius: 22px 22px 0 0; background: var(--panel); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35); animation: blatt-hoch 0.38s var(--feder); }
 .s-feedback .s-fuss-innen { display: grid; gap: 10px; }
 .s-feedback.u-richtig { background: color-mix(in srgb, var(--gruen) 16%, var(--panel)); }
@@ -1389,3 +1391,15 @@ input.falsch { border-color: var(--rot); }
 .b-feld.wrong { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 6px; z-index: 1; }
 .b-feld.wrong b { grid-row: 1 / span 2; }
 .b-feld.wrong span { grid-column: 2; overflow-wrap: anywhere; hyphens: auto; }
+
+/* Tab-Leiste am Handy: klebt unten statt fixiert. iOS 26 verschiebt fixierte Leisten beim Scrollen
+   (WebKit-Fehler 297779), dann hing die Leiste mitten im Pfad. Sie steht als letztes Element im Fluss,
+   main füllt den Rest, damit sie auch bei kurzen Seiten unten sitzt. */
+@media (max-width: 899.98px) {
+  .app { min-height: 100dvh; }
+  main { flex: 1 0 auto; padding-bottom: 24px; }
+  .tabs {
+    position: sticky; left: auto; right: auto;
+    margin: 0 max(12px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(12px, env(safe-area-inset-left));
+  }
+}

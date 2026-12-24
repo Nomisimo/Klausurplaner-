@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Behoben (iPhone, iOS 26): Beim Scrollen im Pfad blieb die untere Tab-Leiste mitten auf dem Bildschirm hängen. Bei Karten und offenen Fragen rutschte die Leiste mit „Antwort zeigen“ bzw. „Musterlösung“ aus dem Bild, sodass man nicht weiterkam. Beide Leisten kleben jetzt unten am Bildschirmrand, statt fixiert zu sein (umgeht WebKit-Fehler 297779).
+
 ## [0.12.0]
 
 Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fassungen zeigen die Bilder in den Fragen nicht. Bilder als Antworten direkt in einer Aufgabe brauchen Planer-Server 0.11.0 oder neuer.
