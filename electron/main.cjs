@@ -3,6 +3,7 @@
 // umgeht CORS-Eigenheiten von Reverse-Proxys und liefert echte Fehlermeldungen.
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 // Reverse-Proxys bieten oft HTTP/3 an, ohne dass UDP 443 durchkommt.
 app.commandLine.appendSwitch('disable-quic');
@@ -152,8 +153,98 @@ ipcMain.handle('mac-update-laden', (_e, tag) => {
   return { ok: true };
 });
 
+/* ── Anmeldung über Zitadel (wenn der Server sie anbietet) ──────────────────
+   Wie in der Android-App, der Planer-Server bleibt unverändert:
+   1. Die App merkt sich ein Zufalls-Geheimnis und öffnet <server>/lernen/anmelden?app=<SHA-256 davon>
+      im normalen Browser.
+   2. Nach der Anmeldung springt der Browser zurück: dev.pruefungsplaner://anmeldung?code=…
+      Windows und Linux starten dafür die App ein zweites Mal (→ second-instance), macOS meldet open-url.
+   3. Die App tauscht Code + Geheimnis bei POST <server>/lernen/app-token gegen ihr Token. */
+const SCHEMA = 'dev.pruefungsplaner';
+const ersteInstanz = app.requestSingleInstanceLock();
+if (!ersteInstanz) app.quit();
+if (process.defaultApp && process.argv.length >= 2) app.setAsDefaultProtocolClient(SCHEMA, process.execPath, [path.resolve(process.argv[1])]);
+else app.setAsDefaultProtocolClient(SCHEMA);
+
+const basis = (u) => {
+  let s = String(u || '').trim().replace(/\/+$/, '').replace(/\/lernen$/, '');
+  if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+  return s;
+};
+let offen = null; // { server, geheim, zeit } der laufenden Anmeldung, nur im Speicher
+const erledigt = new Set();
+
+function anFenster(nachricht) {
+  if (!mainWin || mainWin.isDestroyed()) return;
+  if (mainWin.isMinimized()) mainWin.restore();
+  mainWin.show();
+  mainWin.focus();
+  const senden = () => mainWin.webContents.send('zitadel-fertig', nachricht);
+  if (mainWin.webContents.isLoading()) mainWin.webContents.once('did-finish-load', senden);
+  else senden();
+}
+
+async function ruecksprung(url) {
+  const m = /^dev\.pruefungsplaner:\/\/anmeldung\/?\?(?:.*&)?code=([\w-]+)/.exec(String(url || ''));
+  if (!m || erledigt.has(m[1])) return;
+  erledigt.add(m[1]);
+  const o = offen;
+  offen = null;
+  if (!o || Date.now() - o.zeit > 30 * 60 * 1000) return anFenster({ fehler: 'Die Anmeldung ist abgelaufen. Bitte nochmal auf den Knopf klicken.' });
+  try {
+    const r = await net.fetch(o.server + '/lernen/app-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: m[1], geheim: o.geheim }),
+      signal: AbortSignal.timeout(20000),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.token) throw new Error(d.error || `Fehler ${r.status}`);
+    anFenster({ server: o.server, token: d.token });
+  } catch (e) {
+    anFenster({ fehler: `Anmeldung fehlgeschlagen: ${(e && e.message) || e}` });
+  }
+}
+const urlAus = (argv) => (argv || []).find((a) => typeof a === 'string' && a.startsWith(SCHEMA + '://'));
+app.on('second-instance', (_e, argv) => {
+  const u = urlAus(argv);
+  if (u) ruecksprung(u);
+  else anFenster(null);
+});
+app.on('open-url', (e, url) => {
+  e.preventDefault();
+  if (app.isReady()) ruecksprung(url);
+  else app.whenReady().then(() => ruecksprung(url));
+});
+
+// Bietet der Server die Anmeldung über Zitadel an? → Text für den Knopf oder null
+ipcMain.handle('zitadel-info', async (_e, url) => {
+  const s = basis(url);
+  if (!/^https?:\/\/[^/\s]+/.test(s)) return null;
+  try {
+    const r = await net.fetch(s + '/lernen/app-info', { signal: AbortSignal.timeout(8000) });
+    const d = r.ok ? await r.json() : null;
+    return d && d.zitadel ? String(d.knopf || 'Mit Zitadel anmelden') : null;
+  } catch (e) {
+    return null;
+  }
+});
+// Öffnet die Zitadel-Anmeldung im Browser; zurück geht es über ruecksprung()
+ipcMain.handle('zitadel-anmelden', async (_e, url) => {
+  const s = basis(url);
+  if (!/^https?:\/\/[^/\s]+/.test(s)) throw new Error('Ungültige Adresse');
+  const geheim = crypto.randomBytes(32).toString('base64url');
+  offen = { server: s, geheim, zeit: Date.now() };
+  await shell.openExternal(`${s}/lernen/anmelden?app=${crypto.createHash('sha256').update(geheim).digest('base64url')}`);
+  return { ok: true };
+});
+
 app.whenReady().then(() => {
+  if (!ersteInstanz) return;
   createWindow();
+  // Kalt gestartet über den Rücksprung (Windows, Linux): Anmeldung ist dann ohnehin verloren
+  const u = urlAus(process.argv);
+  if (u) ruecksprung(u);
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());
 });
 app.on('window-all-closed', () => process.platform !== 'darwin' && app.quit());
