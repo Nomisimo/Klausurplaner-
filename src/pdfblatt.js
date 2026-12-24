@@ -1,6 +1,8 @@
 // Ausfüllbares PDF für Arbeitsblätter (pdf-lib, läuft im Browser) und Einlesen des ausgefüllten PDFs.
 // Im PDF steckt der Inhalt des Blatts (Betreff), damit es sich ohne Server wieder auswerten lässt.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { zerlege } from './formel.js';
+import { fzText } from './formelzeichen.js';
 import { nachStufen, pruefeBlattDaten } from './arbeitsblatt.js';
 
 const A4 = [595.28, 841.89];
@@ -33,25 +35,100 @@ export function pdfText(s, font) {
   return out;
 }
 
-function umbrechen(text, font, size, breite) {
-  const zeilen = [];
-  for (const absatz of String(text).split('\n')) {
-    let z = '';
-    for (const wort of absatz.split(/\s+/)) {
-      const t = z ? z + ' ' + wort : wort;
-      if (font.widthOfTextAtSize(t, size) <= breite || !z) z = t;
-      else {
-        zeilen.push(z);
-        z = wort;
-      }
-    }
-    zeilen.push(z);
+// Zeichen, die sich ohne Verlust ersetzen lassen. Alles andere, was der Schrift fehlt, zeichnet der Setzer.
+const GLEICH = { '−': '–', '∙': '·', '⋅': '·', 'μ': 'µ', '\u202f': '\u00a0', '\u2009': '\u00a0' };
+
+function kannSchrift(s, font) {
+  try {
+    font.encodeText(s);
+    return true;
+  } catch (e) {
+    return false;
   }
+}
+
+// Text in Stücke für den Zeilenumbruch: { breite, hoch, tief, text | kasten, vor (Leerzeichen davor), fest (nicht davor umbrechen), neu (neue Zeile), anker (erstes Gleichheitszeichen einer Rechnung) }
+async function stuecke(text, font, size, { setzer, fett, schritte }) {
+  const aus = [];
+  const wort = async (w, vor, fest, neu) => {
+    const t = setzer ? [...w].map((c) => GLEICH[c] || c).join('') : pdfText(w, font);
+    if (setzer && !kannSchrift(t, font)) {
+      const [k] = await setzer.wort(t, fett);
+      aus.push({ kasten: k, breite: k.breite * size, hoch: k.hoch * size, tief: k.tief * size, vor, fest, neu });
+    } else aus.push({ text: t, breite: font.widthOfTextAtSize(t, size), hoch: size, tief: 0, vor, fest, neu });
+  };
+  const formel = async (tex, vor, fest, neu) => {
+    const ks = await setzer.formel(tex, fett);
+    ks.forEach((k, i) => aus.push({ kasten: k, breite: k.breite * size, hoch: k.hoch * size, tief: k.tief * size, vor: vor && !i, fest: fest && !i, neu: i ? '' : neu }));
+  };
+  let vor = false;
+  let neu = '';
+  for (const s of setzer ? zerlege(text) : [{ art: 'text', text }]) {
+    if (s.art === 'text') {
+      for (const t of (setzer ? fzText(s.text) : String(s.text)).split(/(\s+)/)) {
+        if (!t) continue;
+        if (/^\s+$/.test(t)) {
+          vor = true;
+          const n = t.split('\n').length - 1;
+          if (n) neu = n > 1 ? 'absatz' : 'zeile';
+          continue;
+        }
+        await wort(t, vor, !vor && !neu, neu);
+        vor = false;
+        neu = '';
+      }
+      continue;
+    }
+    // Lösungen: ab drei Teilen jeder Schritt in eigener Zeile, die Gleichheitszeichen untereinander
+    const kette = schritte && s.ohneSatz.length > 2 && !s.inKlammer && s.ohneSatz.slice(2).every((t) => /^(?:=|\\approx)/.test(t));
+    const teile = kette ? s.ohneSatz : s.teile;
+    for (let i = 0; i < teile.length; i++) {
+      const von = aus.length;
+      await formel(teile[i], i ? true : vor, !i && !vor && !neu, i ? (kette && i > 1 ? 'schritt' : '') : neu || (kette && aus.length ? 'zeile' : ''));
+      if (kette && i === 1 && aus[von]) aus[von].anker = true;
+    }
+    vor = false;
+    neu = kette ? 'zeile' : '';
+  }
+  return aus;
+}
+
+// Stücke auf Zeilen verteilen → [{ teile: [{ …stueck, x }], hoch, tief }]
+function umbrechen(liste, font, size, breite) {
+  const leer = font.widthOfTextAtSize(' ', size);
+  const zeilen = [];
+  let z = null;
+  let x = 0;
+  let anker = 0;
+  const neueZeile = (einzug = 0) => {
+    zeilen.push((z = { teile: [], hoch: size, tief: 0 }));
+    x = einzug;
+  };
+  neueZeile();
+  for (let i = 0; i < liste.length; i++) {
+    const s = liste[i];
+    // Was ohne Leerzeichen dranhängt („R₁-Wert“), bleibt zusammen
+    let b = s.breite;
+    for (let k = i + 1; k < liste.length && liste[k].fest; k++) b += liste[k].breite;
+    if (s.neu && z.teile.length) {
+      if (s.neu === 'absatz') neueZeile();
+      neueZeile(s.neu === 'schritt' ? Math.min(anker, breite * 0.4) : 0);
+    } else if (z.teile.length && !s.fest && x + (s.vor ? leer : 0) + b > breite) neueZeile();
+    if (s.vor && z.teile.length) x += leer;
+    if (s.anker) anker = x;
+    z.teile.push({ ...s, x });
+    z.hoch = Math.max(z.hoch, s.hoch);
+    z.tief = Math.max(z.tief, s.tief);
+    x += s.breite;
+  }
+  // Brüche brauchen Luft zur Zeile darüber
+  for (const l of zeilen) if (l.hoch > size * 1.2) l.hoch += 3;
   return zeilen;
 }
 
 // blatt: blattDaten(); bilder: { [index]: { png: Uint8Array|dataUrl, w, h } }; loesungen: Lösungsteil anhängen
-export async function erzeugePdf(blatt, { bilder = {}, loesungen = false } = {}) {
+// setzer: formelSetzer() aus formelbild.js, setzt Formeln wie in der App. Ohne ihn (Tests in Node) bleibt es bei einfachem Text.
+export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesungen = false, setzer = null } = {}) {
   const doc = await PDFDocument.create();
   doc.setTitle('Arbeitsblatt: ' + blatt.titel);
   doc.setCreator('Prüfungsplaner');
@@ -70,37 +147,56 @@ export async function erzeugePdf(blatt, { bilder = {}, loesungen = false } = {})
   const platz = (h) => {
     if (y - h < RAND) neueSeite();
   };
-  const schreibe = (text, { size = 11, f = font, einzug = 0, farbe = rgb(0, 0, 0), abstand = 3 } = {}) => {
-    for (const z of umbrechen(pdfText(text, f), f, size, breite - einzug)) {
-      platz(size + abstand);
-      page.drawText(z, { x: RAND + einzug, y: y - size, size, font: f, color: farbe });
-      y -= size + abstand;
+  const eingebettet = new Map();
+  const zeichne = async (zeile, x, basis, { size, f, farbe }) => {
+    for (const t of zeile.teile) {
+      if (t.text !== undefined) page.drawText(t.text, { x: x + t.x, y: basis, size, font: f, color: farbe });
+      else if (t.kasten.png) {
+        const k = t.kasten;
+        if (!eingebettet.has(k.id)) eingebettet.set(k.id, await doc.embedPng(k.png));
+        page.drawImage(eingebettet.get(k.id), { x: x + t.x + k.x * size, y: basis - k.tief * size, width: k.bildBreite * size, height: (k.hoch + k.tief) * size });
+      }
+    }
+  };
+  const zeilenVon = async (text, { size, f, breite: b, vorweg = '', schritte = false }) => {
+    const opt = { setzer, fett: f === fett, schritte };
+    const kopf = vorweg ? await stuecke(vorweg, f, size, { ...opt, setzer: null }) : [];
+    const rest = await stuecke(text, f, size, opt);
+    if (kopf.length && rest.length) Object.assign(rest[0], { vor: true, fest: true, neu: '' });
+    return umbrechen([...kopf, ...rest], f, size, b);
+  };
+  const schreibe = async (text, { size = 11, f = font, farbe = rgb(0, 0, 0), abstand = 3, vorweg, schritte } = {}) => {
+    for (const z of await zeilenVon(text, { size, f, breite, vorweg, schritte })) {
+      const unter = Math.max(abstand, z.tief + 2);
+      platz(z.hoch + unter);
+      await zeichne(z, RAND, y - z.hoch, { size, f, farbe });
+      y -= z.hoch + unter;
     }
   };
   neueSeite();
-  schreibe('Arbeitsblatt: ' + blatt.titel, { size: 18, f: fett, abstand: 6 });
+  await schreibe('Arbeitsblatt: ' + blatt.titel, { size: 18, f: fett, abstand: 6 });
   const kopf = pdfText(`Fachkraft für Veranstaltungstechnik · ${blatt.datum.split('-').reverse().join('.')} · Name:`, font);
-  schreibe(kopf, { size: 10, farbe: rgb(0.3, 0.3, 0.3) });
+  await schreibe(kopf, { size: 10, farbe: rgb(0.3, 0.3, 0.3) });
   const nameFeld = form.createTextField('name');
   const nx = RAND + font.widthOfTextAtSize(kopf, 10) + 6;
   nameFeld.addToPage(page, { x: nx, y: y - 1, width: Math.min(200, A4[0] - RAND - nx), height: 15, borderWidth: 0.5, borderColor: rgb(0.6, 0.6, 0.6) });
   y -= 8;
-  schreibe('Am Rechner ausfüllen (Acrobat Reader, Vorschau, Browser), speichern und in der App unter Arbeitsblatt → „Ausgefülltes PDF einlesen“ hochladen.', { size: 9, farbe: rgb(0.35, 0.35, 0.35) });
+  await schreibe('Am Rechner ausfüllen (Acrobat Reader, Vorschau, Browser), speichern und in der App unter Arbeitsblatt → „Ausgefülltes PDF einlesen“ hochladen.', { size: 9, farbe: rgb(0.35, 0.35, 0.35) });
   y -= 6;
   const index = new Map(blatt.aufgaben.map((a, i) => [a, i]));
   let nr = 0;
   for (const stufe of nachStufen(blatt.aufgaben)) {
-    platz(40);
+    platz(150); // Überschrift nie allein am Seitenende
     y -= 6;
-    schreibe(stufe.titel, { size: 14, f: fett, abstand: 2 });
-    schreibe(stufe.text, { size: 9, farbe: rgb(0.4, 0.4, 0.4), abstand: 6 });
+    await schreibe(stufe.titel, { size: 14, f: fett, abstand: 2 });
+    await schreibe(stufe.text, { size: 9, farbe: rgb(0.4, 0.4, 0.4), abstand: 6 });
     for (const a of stufe.items) {
       const i = index.get(a);
       nr++;
       platz(60);
       y -= 4;
-      if (a.kontext) schreibe(a.kontext, { size: 10, farbe: rgb(0.25, 0.25, 0.25) });
-      schreibe(`${nr}. ${a.q}`, { size: 11, f: fett });
+      if (a.kontext) await schreibe(a.kontext, { size: 10, farbe: rgb(0.25, 0.25, 0.25) });
+      await schreibe(a.q, { size: 11, f: fett, vorweg: `${nr}.` });
       y -= 2;
       const bild = bilder[i];
       if (bild) {
@@ -120,17 +216,39 @@ export async function erzeugePdf(blatt, { bilder = {}, loesungen = false } = {})
         }
         y -= h + 8;
       }
-      if (a.type === 'mc') {
-        (a.options || []).forEach((o, k) => {
-          const zeilen = umbrechen(pdfText(o, font), font, 10.5, breite - 30);
-          platz(zeilen.length * 14 + 4);
-          const cb = form.createCheckBox(`a${i}_${k}`);
-          cb.addToPage(page, { x: RAND + 6, y: y - 12, width: 11, height: 11, borderWidth: 0.8, borderColor: rgb(0.2, 0.2, 0.2) });
-          zeilen.forEach((z, zi) => page.drawText(z, { x: RAND + 24, y: y - 10 - zi * 13, size: 10.5, font }));
-          y -= zeilen.length * 13 + 5;
-        });
+      if (a.type === 'mc' && optionsBilder[i]) {
+        // Bilder als Antworten: nebeneinander, Kästchen links oben
+        const spalte = (breite - 12) / 4;
+        const gross = Math.min(84, spalte - 26);
+        const alle = a.options || [];
+        for (let von = 0; von < alle.length; von += 4) {
+          platz(gross + 10);
+          for (const [n, o] of alle.slice(von, von + 4).entries()) {
+            const x0 = RAND + 6 + n * spalte;
+            const cb = form.createCheckBox(`a${i}_${von + n}`);
+            cb.addToPage(page, { x: x0, y: y - 12, width: 11, height: 11, borderWidth: 0.8, borderColor: rgb(0.2, 0.2, 0.2) });
+            page.drawImage(await doc.embedPng(optionsBilder[i][o]), { x: x0 + 17, y: y - gross, width: gross, height: gross });
+          }
+          y -= gross + 10;
+        }
+      } else if (a.type === 'mc') {
+        for (const [k, o] of (a.options || []).entries()) {
+          const stil = { size: 10.5, f: font, farbe: rgb(0, 0, 0) };
+          const zeilen = await zeilenVon(o, { ...stil, breite: breite - 30 });
+          platz(zeilen.reduce((h, z) => h + z.hoch + Math.max(2.5, z.tief + 2), 4));
+          for (const [zi, z] of zeilen.entries()) {
+            const basis = y - z.hoch;
+            if (!zi) {
+              const cb = form.createCheckBox(`a${i}_${k}`);
+              cb.addToPage(page, { x: RAND + 6, y: basis - 2, width: 11, height: 11, borderWidth: 0.8, borderColor: rgb(0.2, 0.2, 0.2) });
+            }
+            await zeichne(z, RAND + 24, basis, stil);
+            y -= z.hoch + Math.max(2.5, z.tief + 2);
+          }
+          y -= 5;
+        }
       } else if (a.type === 'beschriften') {
-        schreibe('Begriffe: ' + [...(a.options || [])].sort().join(' · '), { size: 9.5, farbe: rgb(0.3, 0.3, 0.3) });
+        await schreibe('Begriffe: ' + [...(a.options || [])].sort().join(' · '), { size: 9.5, farbe: rgb(0.3, 0.3, 0.3) });
         (a.felder || []).forEach((f, k) => {
           platz(20);
           page.drawText(`${k + 1}:`, { x: RAND + 6, y: y - 12, size: 10.5, font });
@@ -148,7 +266,11 @@ export async function erzeugePdf(blatt, { bilder = {}, loesungen = false } = {})
         page.drawText('Ergebnis:', { x: RAND + 6, y: y - 12, size: 10.5, font: fett });
         const t = form.createTextField(`e${i}`);
         t.addToPage(page, { x: RAND + 70, y: y - 16, width: 180, height: 18, borderWidth: 0.8, borderColor: rgb(0.2, 0.2, 0.2) });
-        if (a.ergebnis && a.ergebnis.einheit) page.drawText(pdfText(a.ergebnis.einheit, font), { x: RAND + 256, y: y - 12, size: 10.5, font });
+        if (a.ergebnis && a.ergebnis.einheit) {
+          const stil = { size: 10.5, f: font, farbe: rgb(0, 0, 0) };
+          const [z] = await zeilenVon(a.ergebnis.einheit, { ...stil, breite: A4[0] - RAND - (RAND + 256) });
+          await zeichne(z, RAND + 256, y - 12, stil);
+        }
         y -= 24;
       } else {
         const h = a.type === 'open' ? 96 : 58;
@@ -160,11 +282,24 @@ export async function erzeugePdf(blatt, { bilder = {}, loesungen = false } = {})
       }
     }
   }
+  // Lösung: Nummer als Überschrift auf einer Linie, darunter der Rechenweg
+  const loesung = async (k, a) => {
+    const stil = { size: 10.5, f: font, farbe: rgb(0, 0, 0) };
+    const [erste] = await zeilenVon(a.a, { ...stil, breite, schritte: true });
+    platz(12 + 5 + 7 + erste.hoch + erste.tief + 4); // Überschrift nie allein am Seitenende
+    page.drawText(`Aufgabe ${k}`, { x: RAND, y: y - 12, size: 12, font: fett });
+    y -= 12 + 5;
+    page.drawLine({ start: { x: RAND, y }, end: { x: RAND + breite, y }, thickness: 0.7, color: rgb(0.55, 0.55, 0.55) });
+    y -= 7;
+    await schreibe(a.a, { ...stil, abstand: 4, schritte: true });
+    y -= 14;
+  };
   if (loesungen) {
     neueSeite();
-    schreibe('Lösungen', { size: 16, f: fett, abstand: 8 });
+    await schreibe('Lösungen', { size: 16, f: fett, abstand: 8 });
+    y -= 8;
     let k = 0;
-    for (const stufe of nachStufen(blatt.aufgaben)) for (const a of stufe.items) schreibe(`${++k}. ${a.a}`, { size: 10, abstand: 4 });
+    for (const stufe of nachStufen(blatt.aufgaben)) for (const a of stufe.items) await loesung(++k, a);
   }
   form.updateFieldAppearances(font);
   return doc.save();

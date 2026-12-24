@@ -36,7 +36,7 @@ export function passtSterne(t, wahl, meldungenJe = new Map()) {
 // Schlechteste zuerst, bei gleicher Note die mit mehr Stimmen
 export const nachSternen = (a, b) => (Number(a.sterne) || 99) - (Number(b.sterne) || 99) || (b.bewertungen || 0) - (a.bewertungen || 0);
 
-const FELDER = ['id', 'version', 'lf', 'topic', 'type', 'q', 'a', 'options', 'erkl', 'kontext', 'quelle', 'autor', 'agent', 'calc', 'formula', 'ergebnis', 'variablen'];
+const FELDER = ['id', 'version', 'lf', 'topic', 'type', 'q', 'a', 'options', 'optionBilder', 'diagram', 'dd', 'erkl', 'kontext', 'quelle', 'autor', 'agent', 'calc', 'formula', 'ergebnis', 'variablen'];
 
 export const UEBERARBEITEN_HINWEIS =
   'Überarbeite diese Aufgaben anhand von Sternen (1 = schlecht, 5 = sehr gut) und Meldungen. Behalte die id jeder Aufgabe bei, damit sie im Katalog ersetzt werden kann. ' +

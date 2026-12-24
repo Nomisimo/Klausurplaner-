@@ -3,7 +3,7 @@ import { ChevronLeft, Play, Printer } from 'lucide-react';
 import { Arbeitsblatt } from './Arbeitsblatt.jsx';
 import { FAECHER, fachById, themenImFach } from '../data/faecher.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
-import { recall } from '../srs.js';
+import { recall, imLernplan } from '../srs.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { MoodleLinks } from './Moodle.jsx';
 
@@ -52,7 +52,6 @@ export function Themen({ ctx }) {
   return (
     <div className="stack-v">
       <h1 className="page">Themen</h1>
-      <p className="muted klein">Nach Fächern sortiert wie die Kurse in Moodle.</p>
       {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
       <div className="actions blatt-aktionen">
         <button id="blatt-stichwort" onClick={() => setBlatt({ titel: 'Eigene Auswahl', items: ctx.items })}>
@@ -61,7 +60,7 @@ export function Themen({ ctx }) {
       </div>
       <div className="fields">
         {FAECHER.map((f) => {
-          const its = ctx.items.filter((it) => themenImFach(f.id, [it]).length);
+          const its = ctx.lernItems.filter((it) => themenImFach(f.id, [it]).length);
           const s = stats(its, ctx.data);
           return (
             <button key={f.id} className="field" onClick={() => setFach(f.id)}>
@@ -92,7 +91,7 @@ function FachDetail({ ctx, fach, onBack }) {
       <h1 className="page">{fach.name}</h1>
       <Card>
         <div className="actions">
-          <button className="primary" disabled={!alle.length} onClick={() => ctx.startSession(fach.name, themenRunde(alle, ctx.data))}>
+          <button className="primary" disabled={!alle.length} onClick={() => ctx.startSession(fach.name, themenRunde(alle.filter(imLernplan), ctx.data))}>
             <Play size={18} /> Ganzes Fach lernen
           </button>
           <button disabled={!alle.length} onClick={() => setBlatt({ titel: fach.name, items: alle, fach: fach.id })}>
@@ -105,7 +104,7 @@ function FachDetail({ ctx, fach, onBack }) {
         <h2>Themen</h2>
         <ul className="list themen">
           {themen.map((t) => {
-            const s = stats(t.items, ctx.data);
+            const s = stats(t.items.filter(imLernplan), ctx.data);
             const f = fieldById[t.lf];
             return (
               <li key={t.lf + t.topic}>
@@ -121,7 +120,7 @@ function FachDetail({ ctx, fach, onBack }) {
                   <button className="small" aria-label={'Arbeitsblatt ' + t.topic} title="Arbeitsblatt drucken" onClick={() => setBlatt({ titel: t.topic, items: t.items, thema: t.topic })}>
                     <Printer size={15} />
                   </button>
-                  <button className="small" onClick={() => ctx.startSession(t.topic, themenRunde(t.items, ctx.data))}>
+                  <button className="small" onClick={() => ctx.startSession(t.topic, themenRunde(t.items.filter(imLernplan), ctx.data))}>
                     <Play size={15} /> Lernen
                   </button>
                 </div>

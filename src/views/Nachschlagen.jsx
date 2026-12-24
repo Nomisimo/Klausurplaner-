@@ -1,12 +1,14 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { Fragment, useMemo, useState, useEffect } from 'react';
 import { X, Search, BookMarked, Play } from 'lucide-react';
 import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
 import { MoodleLinks } from './Moodle.jsx';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
+import { ZEICHEN, zeichenById, nummer } from '../data/zeichen.js';
 import { useInhalt } from '../inhalte.js';
-import { MitLinks } from './ui.jsx';
+import { fx } from './Formel.jsx';
+import { MitLinks, Quellen } from './ui.jsx';
 
 // Eingebaute Einträge plus die vom Server. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
@@ -16,7 +18,8 @@ export function useNachschlagewerk(store) {
     for (const e of m.values()) m.set(e.id, { ...e, herkunft: 'eingebaut' });
     for (const e of (srv && srv.eintraege) || []) {
       if (e.aus) m.delete(e.id);
-      else m.set(e.id, { ...e, herkunft: 'server' });
+      // Die Zeichentafel gehört zur App, der Server kennt sie nicht
+      else m.set(e.id, { ...e, ...(m.has(e.id) && m.get(e.id).zeichen ? { zeichen: m.get(e.id).zeichen } : {}), herkunft: 'server' });
     }
     return [...m.values()].sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
   }, [srv]);
@@ -24,18 +27,67 @@ export function useNachschlagewerk(store) {
 
 export { passendeEintraege };
 
+// Ein einzelnes Zeichen als Eintrag, z. B. aus der Tafel oder der Suche geöffnet
+export const zeichenEintrag = (z) => ({
+  id: 'zeichen:' + z.id,
+  titel: z.name,
+  grafik: z.svg,
+  bildtext: [nummer(z), z.aussehen].filter(Boolean).join(' · '),
+  text: z.info,
+  kennung: z.id,
+  siehe: [z.gruppe, ...z.aehnlich.map((id) => 'zeichen:' + id)],
+});
+const findeEintrag = (liste, id) => (id.startsWith('zeichen:') ? zeichenById[id.slice(8)] && zeichenEintrag(zeichenById[id.slice(8)]) : liste.find((x) => x.id === id));
+
+// Tafel mit Zeichen: Bild, Nummer und Name. Zum Üben lassen sich die Namen verdecken.
+function ZeichenTafel({ zeichen, onOpen, abdecken = true }) {
+  const [verdeckt, setVerdeckt] = useState(false);
+  const [offen, setOffen] = useState(() => new Set());
+  // In einer Tafel zuerst der Kern, dann der Rest. In den Suchtreffern ohne Überschriften.
+  const teile = abdecken
+    ? [['Kern: kommt im Lernplan dran', zeichen.filter((z) => z.kern)], ['Zusatz: freiwillig unter Üben, „Symbole“', zeichen.filter((z) => !z.kern)]].filter(([, l]) => l.length)
+    : [['', zeichen]];
+  return (
+    <>
+      {abdecken && (
+        <button type="button" className="small zeichen-verdecken" aria-pressed={verdeckt} onClick={() => (setVerdeckt(!verdeckt), setOffen(new Set()))}>
+          {verdeckt ? 'Namen zeigen' : 'Namen verdecken und selbst abfragen'}
+        </button>
+      )}
+      {teile.map(([titel, liste]) => (
+        <Fragment key={titel}>
+          {titel && <h3 className="tafel-teil">{titel}</h3>}
+          <div className="zeichen-tafel">
+            {liste.map((z) => {
+              const zu = verdeckt && !offen.has(z.id);
+              return (
+                <button key={z.id} type="button" className="zeichen" aria-label={zu ? z.aussehen + ', Name aufdecken' : z.name} onClick={() => (zu ? setOffen(new Set([...offen, z.id])) : onOpen && onOpen(zeichenEintrag(z)))}>
+                  <img src={svgUrl(z.svg)} alt="" loading="lazy" />
+                  <span>{zu ? '?' : z.name}</span>
+                  {!zu && nummer(z) && <small>{nummer(z)}</small>}
+                </button>
+              );
+            })}
+          </div>
+        </Fragment>
+      ))}
+    </>
+  );
+}
+
 export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
-  const verwandt = useMemo(() => (ctx ? aufgabenZu(e, ctx.items) : []), [e, ctx && ctx.items]);
+  const verwandt = useMemo(() => (!ctx || e.kennung ? [] : aufgabenZu(e, ctx.items, e.zeichen ? 500 : 50)), [e, ctx && ctx.items]);
   const absaetze = String(e.text || '').split(/\n\s*\n/);
   const liste = eintraege || NACHSCHLAGEWERK;
-  const siehe = (e.siehe || []).map((id) => liste.find((x) => x.id === id)).filter(Boolean);
+  const siehe = (e.siehe || []).map((id) => findeEintrag(liste, id)).filter(Boolean);
+  const zeichen = (e.zeichen || []).map((id) => zeichenById[id]).filter(Boolean);
   return (
     <article className="eintrag">
       <h2>{e.titel}</h2>
       {e.fach && fachById[e.fach] && (
         <p className="muted small-text">
           {fachById[e.fach].name}
-          {e.themen && e.themen.length ? ' · ' + e.themen.join(', ') : ''}
+          {e.themen && e.themen.length && !zeichen.length ? ' · ' + e.themen.join(', ') : ''}
         </p>
       )}
       {e.grafik && (
@@ -62,6 +114,12 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
           </p>
         );
       })}
+      {zeichen.length > 0 && <ZeichenTafel key={e.id} zeichen={zeichen} onOpen={onOpen} />}
+      {e.kennung && (
+        <p className="muted small-text">
+          Kennung für Aufgaben: <code>{e.kennung}</code>
+        </p>
+      )}
       {e.tabelle && (
         <div className="tabelle-wrap">
           <table className="tabelle">
@@ -76,7 +134,7 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
               {e.tabelle.zeilen.map((z, i) => (
                 <tr key={i}>
                   {z.map((c, j) => (
-                    <td key={j}>{c}</td>
+                    <td key={j}>{fx(c)}</td>
                   ))}
                 </tr>
               ))}
@@ -96,7 +154,7 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
       )}
       {e.quelle && (
         <p className="src">
-          Quelle: <MitLinks text={e.quelle} />
+          Quelle: <Quellen text={e.quelle} />
         </p>
       )}
       {verwandt.length > 0 && (
@@ -105,7 +163,7 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
             Kommt in {verwandt.length} {verwandt.length === 1 ? 'Aufgabe' : 'Aufgaben'} vor.
           </span>
           {onUeben && (
-            <button className="small" onClick={() => onUeben(e.titel, verwandt.slice(0, 12))}>
+            <button className="small" onClick={() => onUeben(e.titel, (e.zeichen ? [...verwandt].sort(() => Math.random() - 0.5) : verwandt).slice(0, 12))}>
               <Play size={15} /> Üben
             </button>
           )}
@@ -180,15 +238,16 @@ export function Nachschlagen({ ctx }) {
   const s = q.trim().toLowerCase();
   const gefiltert = herkunft === 'alle' ? alle : alle.filter((e) => e.herkunft === herkunft);
   const hits = s ? gefiltert.filter((e) => [e.titel, e.text, ...(e.stichworte || [])].some((x) => String(x || '').toLowerCase().includes(s))) : gefiltert;
-  const gruppen = [...FAECHER.map((f) => [f.name, hits.filter((e) => e.fach === f.id)]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
+  const zeichenHits = s.length >= 2 && (herkunft === 'alle' || herkunft === 'eingebaut') ? ZEICHEN.filter((z) => [z.name, z.aussehen, z.info, nummer(z)].some((x) => x.toLowerCase().includes(s))) : [];
+  const tafeln = kuratiert.filter((e) => e.zeichen);
+  const gruppen = [...FAECHER.map((f) => [f.name, hits.filter((e) => e.fach === f.id && (s || !e.zeichen))]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
   const zahl = (h) => (h === 'alle' ? alle.length : alle.filter((e) => e.herkunft === h).length);
   return (
     <div className="stack-v">
       <h1 className="page">Lexikon</h1>
-      <p className="muted klein">Brandklassen, IP-Schutzarten, Begriffe und Merkzettel aus deinen Aufgaben.</p>
       <label className="suche">
         <Search size={18} />
-        <input type="search" id="lex-suche" placeholder="Suchen, z. B. Feuerlöscher" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" id="lex-suche" placeholder="Suchen, z. B. Feuerlöscher oder W012" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <div className="ab-chips lex-herkunft" role="radiogroup" aria-label="Herkunft">
         {HERKUNFT.filter(([h]) => h === 'alle' || zahl(h)).map(([h, name]) => (
@@ -197,6 +256,30 @@ export function Nachschlagen({ ctx }) {
           </button>
         ))}
       </div>
+      {!s && (herkunft === 'alle' || herkunft === 'eingebaut') && (
+        <section className="card">
+          <h2>Symbole und Piktogramme</h2>
+          <div className="nach-liste tafel-liste">
+            {tafeln.map((e) => (
+              <button key={e.id} className="field" onClick={() => setAuf(e)}>
+                <span className="tafel-bilder">
+                  {e.zeichen.slice(1, 5).map((id) => (
+                    <img key={id} src={svgUrl(zeichenById[id].svg)} alt="" loading="lazy" />
+                  ))}
+                </span>
+                <span className="ti">{e.titel}</span>
+                <span className="meta">{e.zeichen.length} Zeichen</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {zeichenHits.length > 0 && (
+        <section className="card">
+          <h2>Zeichen</h2>
+          <ZeichenTafel zeichen={zeichenHits} onOpen={setAuf} abdecken={false} />
+        </section>
+      )}
       {gruppen.map(([name, l]) => (
         <section key={name} className="card">
           <h2>{name}</h2>
@@ -206,7 +289,7 @@ export function Nachschlagen({ ctx }) {
                 <span className="ti">
                   {e.art === 'thema' ? 'Thema: ' : ''}
                   {e.titel}
-                  {e.grafik ? ' 🖼' : ''}
+                  {e.grafik || e.zeichen ? ' 🖼' : ''}
                 </span>
                 <span className="meta">
                   {e.herkunft === 'eingebaut' ? 'Eingebaut' : e.herkunft === 'server' ? 'Server' : e.herkunft === 'moodle' ? 'Moodle' : 'Aus Aufgaben'}
@@ -217,7 +300,7 @@ export function Nachschlagen({ ctx }) {
           </div>
         </section>
       ))}
-      {!hits.length && <p className="muted">Nichts gefunden.</p>}
+      {!hits.length && !zeichenHits.length && <p className="muted">Nichts gefunden.</p>}
       <NachschlagPanel eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
     </div>
   );

@@ -102,8 +102,8 @@ function VersionInner() {
     <Card>
       <h2>{desktop.android ? 'Android-App' : 'PC-App'}</h2>
       <p className="muted">
-        Version {u.version || '…'}. Neue Versionen kommen über GitHub;{' '}
-        {desktop.android ? '„Laden“ holt die neue APK, danach antippen und installieren.' : 'unter Windows installiert die App sie selbst.'}
+        Version {u.version || '…'}
+        {desktop.android ? '. „Laden“ holt die neue APK, danach antippen und installieren.' : ''}
       </p>
       <button className="small" onClick={() => u.check(true)}>
         <RefreshCw size={15} /> Nach Updates suchen

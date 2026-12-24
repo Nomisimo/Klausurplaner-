@@ -1,6 +1,6 @@
 # Aufgaben-Format für den Prüfungsplaner
 
-Mit diesem Format kann jede Person neue Aufgaben für den Prüfungsplaner erstellen, zum Beispiel mit dem eigenen KI-Agenten (Claude, ChatGPT, Gemini …) oder von Hand. Die fertige Datei lädst du in der App unter **Material → Aufgaben-Datei importieren** hoch. Mit Server-Konto landen die Aufgaben auf dem Server und alle können sie nutzen; ohne Server bleiben sie bei dir.
+Mit diesem Format kann jede Person neue Aufgaben für den Prüfungsplaner erstellen, zum Beispiel mit dem eigenen KI-Agenten (Claude, ChatGPT, Gemini …) oder von Hand. Die fertige Datei lädst du in der App hoch: ohne Server unter **Profil → Material und Import → Aufgaben-Datei importieren**, dann bleiben sie bei dir. Mit Server kann das nur ein Admin (**Profil → Server-Einstellungen → Aufgaben-Datei hochladen**); alle bekommen die Aufgaben, sobald ein Admin die Datei unter Meldungen und Freigaben freigibt. Ohne Admin-Rechte gibst du die Datei einem Admin.
 
 Kurz:
 
@@ -9,7 +9,7 @@ Kurz:
 - Oben stehen **autor** (dein Name) und **agent** (womit die Aufgaben erstellt wurden). Beides erscheint bei jeder Aufgabe in der Quellenzeile, z. B. „Quelle: DGUV V 17 · Autor: Lea (ChatGPT)“.
 - Jede Aufgabe hat einen **typ**, ein Lernfeld **lf**, ein **thema**, eine **frage**, eine **antwort**, eine **erklaerung** und eine **quelle**.
 - Es gibt fünf Typen: **auswahl**, **karte**, **offen**, **rechnung** und **szenario**. Jede Aufgabe kann eine **grafik** haben.
-- In der App wählt jede Person unter **Material → Welche Aufgaben nutzen?**, wessen Aufgaben (Autor) und welche Agenten sie sehen will.
+- In der App wählt jede Person unter **Profil → Meine Einstellungen → Welche Aufgaben nutzen?** (ohne Server: Material und Import), wessen Aufgaben (Autor) und welche Agenten sie sehen will.
 
 Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.json).
 
@@ -56,6 +56,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `rechenweg` | nein | Nur bei `rechnung`: Schlüssel eines Rechenwegs (Tabelle „Rechenwege“ unten). Die Aufgabe kommt dann beim freien und gemischten Üben dieses Rechenwegs dran, und die Formel verblasst vor dem Rechnen mit der Übung. |
 | `grafik` | nein | Schaubild zur Aufgabe (siehe unten) |
 | `varianten` | nein | andere Formulierungen derselben Frage, damit sie nicht jedes Mal gleich klingt (siehe „Varianten“). Der Lernstand gilt für alle Varianten gemeinsam. |
+| `zusatz` | nein | `true` = freiwillig: Die Aufgabe kommt nicht in Tagesrunde, Lernpfad und Prüfungsreife, sondern nur beim freien Üben unter „Symbole“ und im Lexikon. Gedacht für Zeichen außerhalb des Kerns. |
 | `niveau` | nein | kognitive Stufe 1 bis 4: 1 Fakten/Definition, 2 Verstehen/Erklären, 3 Anwenden/Standardrechnung, 4 Analyse/Transfer/mehrstufig. Daraus schätzt die App die Schwierigkeit, bis echte Antworten da sind. Ohne `niveau` schätzt sie aus dem Typ. |
 | `variablen`, `berechnet` | nein | macht die Aufgabe **dynamisch**: Werte ändern sich bei jedem Üben (siehe „Dynamische Aufgaben“) |
 | `rechnen` | nein | `true`, wenn man für eine `karte` oder `offen` Stift und Papier braucht (bei `rechnung` automatisch) |
@@ -77,6 +78,20 @@ Eine richtige Antwort, dazu 2 bis 5 falsche. Gut zum Einstieg in ein Thema. Die 
   "quelle": "DGUV Regel 109-005"
 }
 ```
+
+**Bilder als Antworten**: Mit `bilder` zeigt die App statt der Antworttexte Bilder. Zu jeder Antwort (der richtigen und allen falschen) gehört ein Bild: die Kennung eines Zeichens aus dem Lexikon oder ein eigenes SVG. Fehlt eins, bleiben alle Antworten Text, denn ein einzelnes Bild würde die Lösung verraten.
+
+```json
+{
+  "id": "sym-001", "typ": "auswahl", "lf": "lf2", "thema": "Schutzmaßnahmen",
+  "frage": "Welches Symbol steht für Geräte der Schutzklasse II?",
+  "antwort": "Quadrat in einem Quadrat",
+  "falsch": ["Erdungszeichen im Kreis", "Raute mit drei Strichen", "Haus"],
+  "bilder": { "Quadrat in einem Quadrat": "sk2", "Erdungszeichen im Kreis": "sk1", "Raute mit drei Strichen": "sk3", "Zwei Buchstaben C und E": "ce" }
+}
+```
+
+Als Antworttext eine neutrale Beschreibung des Aussehens schreiben, nicht die Bedeutung: Der Text wird vorgelesen und erscheint in älteren App-Fassungen statt des Bildes. Nach dem Lösen steht der Name des Zeichens unter dem Bild. `bilder` geht auch in Varianten. Eine Variante mit Bildern als Antworten zeigt die `grafik` der Aufgabe nicht, weil sie meist die Lösung wäre.
 
 ### karte (Karteikarte)
 
@@ -164,6 +179,7 @@ Zwei Möglichkeiten:
 | `flaschenzug` | Flaschenzug | `G` (Last), `n` (tragende Stränge) |
 | `delay` | Lautsprecher und Delay-Line im Abstand | `s` (Abstand) |
 | `pegel` | Pegel über Entfernung | `L1` (Pegel in 1 m), `r2` (Entfernung) |
+| `zeichen` | Symbol oder Piktogramm aus dem Lexikon | `id` (Kennung, z. B. `w012` oder `sk2`) |
 
 **2. Eigenes SVG**: `"grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 300 150\">…</svg>" }`. Nur reines SVG mit Formen und Text, ohne Skripte, Links oder eingebettete Bilder (sonst lehnt die App die Grafik ab). Höchstens 100 KB. Auch hier: keine Lösung in der Grafik.
 
@@ -191,6 +207,8 @@ Zwei Möglichkeiten:
 "grafik": { "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 240 120\"><rect x=\"20\" y=\"20\" width=\"200\" height=\"80\" rx=\"6\" fill=\"none\" stroke=\"#555\" stroke-width=\"3\"/><text x=\"120\" y=\"64\" text-anchor=\"middle\" font-size=\"14\">R = 23 Ω</text><circle r=\"5\" fill=\"#d9655b\"><animateMotion dur=\"4s\" repeatCount=\"indefinite\" path=\"M20,20 H220 V100 H20 Z\"/></circle></svg>" }
 ```
 
+**Kennungen der Zeichen** stehen in der App unter Lernen, Lexikon beim einzelnen Zeichen und in `src/data/zeichen.js`. Sicherheitszeichen heißen wie in der Norm (`p003`, `w012`, `m003`, `e001`, `f001`), Schaltzeichen und andere Symbole haben sprechende Namen (`sk2`, `sicherung`). Beispiel: `"frage": "Was bedeutet dieses Zeichen?", "grafik": { "typ": "zeichen", "werte": { "id": "w012" } }`. Die Übungsaufgaben zu allen Zeichen baut `node scripts/zeichen-aufgaben.mjs ausgabe.json --autor Name`.
+
 ## Varianten
 
 Dieselbe Frage, anders gestellt: So lernt man den Inhalt statt den Wortlaut. Die App wählt bei jedem Üben zufällig das Original oder eine Variante, möglichst nicht dieselbe wie beim letzten Mal.
@@ -209,7 +227,24 @@ Dieselbe Frage, anders gestellt: So lernt man den Inhalt statt den Wortlaut. Die
 
 Jede Variante hat eine `frage`, optional `antwort`, `erklaerung` und bei `auswahl` eigene `falsch`. Was fehlt, kommt von der Aufgabe. Höchstens 6 Varianten. Bei dynamischen Aufgaben gelten die Platzhalter auch in den Varianten.
 
-Auch ohne Varianten wechselt die App die Form: Eine `karte` mit kurzer Antwort kommt beim ersten Mal als Auswahl (mit Antworten anderer Karten desselben Themas als falsche Antworten), danach frei. Eine `auswahl`, die seit Wochen sitzt, kommt manchmal ohne Antwortvorschläge.
+Auch ohne Varianten wechselt die App die Form: Eine `auswahl`, die seit Wochen sitzt, kommt manchmal ohne Antwortvorschläge, aber nur bei klar offenen Fragen (Was ist, Wie viele, Warum, Wer …). „Welche Aussage …“ oder „… nicht …“ bleibt immer eine Auswahl. Eine `karte` bleibt immer eine Karte. Wer Antworten zum Ankreuzen möchte, schreibt eine `auswahl` mit passenden falschen Antworten.
+
+## Formeln schreiben
+
+Formeln schreibst du als normalen Text, die App setzt sie selbst mit Bruchstrich, Index und Wurzel. Kein LaTeX.
+
+| So schreiben | Wird zu |
+|---|---|
+| `I = P / (U · cos φ)` | Bruch, Zähler ist alles vor dem `/`, Nenner die Klammer |
+| `1/R = 1/R₁ + 1/R₂` | Brüche ohne Leerzeichen gelten nur für die Zeichen direkt daneben |
+| `R_ges`, `F_G`, `I_Δn`, `R₁` | tiefgestellter Index |
+| `r²`, `2^(32 − n)`, `10^(L / 20)` | Hochzahl |
+| `√3`, `√(S² − P²)` | Wurzel |
+
+- Malpunkt `·`, mit Leerzeichen um `=`, `·`, `/`, `+` und `−`. Zwischen Zahl und Einheit ein Leerzeichen: `230 V`, `9,81 m/s²`.
+- Rechenschritte als Kette schreiben: `I = P / U = 1800 W / 230 V ≈ 7,8 A`. In der Lösung steht dann jeder Schritt in eigener Zeile.
+- Mehrere Formeln mit Punkt oder Semikolon trennen, nicht nur mit einem Leerzeichen.
+- Lange Namen im Nenner in Klammern: `Kraft = Last / (Anzahl Stränge · cos β)`.
 
 ## Dynamische Aufgaben
 
@@ -268,7 +303,7 @@ node scripts/lexikon-verlinken.mjs aufgaben.json            # nur Bericht
 node scripts/lexikon-verlinken.mjs aufgaben.json neu.json   # mit Verweisen speichern
 ```
 
-Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexikon ergänzen hoch. Felder: `id`, `titel`, `fach`, `themen` (Liste), `stichworte`, `text`, `tabelle`, `grafik` (sauberes SVG, ohne Skripte und Links), `bildtext`, `siehe` (ids), `quelle`. Gleiche id ersetzt einen eingebauten Eintrag, `"aus": true` blendet ihn aus.
+Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexikon hoch oder legt sie dort im Editor an. Felder: `id`, `titel`, `fach`, `themen` (Liste), `stichworte`, `text`, `tabelle`, `grafik` (sauberes SVG, ohne Skripte und Links), `bildtext`, `siehe` (ids), `quelle`. Gleiche id ersetzt einen eingebauten Eintrag, `"aus": true` blendet ihn aus.
 
 ## Lernfelder und Themen
 
@@ -321,7 +356,7 @@ Die Seitenzahlen trägt jede Person in der App für ihre Formelsammlung ein (Gro
 
 ## Prompt für deinen Agenten
 
-Kopiere diesen Text in Claude, ChatGPT oder einen anderen Agenten, hänge dein Material an (Lernzettel, Arbeitsblatt, Foto) und ersetze die Angaben in eckigen Klammern. Den Text gibt es in der App auch mit einem Klick zum Kopieren (Material → Aufgaben-Datei importieren → Prompt kopieren). Die Liste der Lernfelder, Themen, Formeln und Grafiken oben gehört dazu: Gib dem Agenten am besten diese ganze Datei mit.
+Kopiere diesen Text in Claude, ChatGPT oder einen anderen Agenten, hänge dein Material an (Lernzettel, Arbeitsblatt, Foto) und ersetze die Angaben in eckigen Klammern. Den Text gibt es in der App auch mit einem Klick zum Kopieren (bei „Aufgaben-Datei importieren“ → Prompt kopieren). Die Liste der Lernfelder, Themen, Formeln und Grafiken oben gehört dazu: Gib dem Agenten am besten diese ganze Datei mit.
 
 ```text
 Du erstellst Übungsaufgaben für die IHK-Abschlussprüfung „Fachkraft für Veranstaltungstechnik“.

@@ -6,8 +6,8 @@ import { fieldStats, topicCoverage, recall } from '../srs.js';
 import { getSample, lessonForGap, applyCheck, aiError } from '../ai.js';
 import { newId } from '../store.js';
 import { Bar, pct, Card } from './ui.jsx';
-import { FORMULAS } from '../data/formulas.js';
 import { mitStandard } from '../dynamisch.js';
+import { fx } from './Formel.jsx';
 
 export function Fields({ ctx }) {
   const [open, setOpen] = useState(null);
@@ -17,7 +17,7 @@ export function Fields({ ctx }) {
   }, [open, lesson]);
   if (lesson) return <Lesson ctx={ctx} lesson={lesson} onBack={() => setLesson(null)} />;
   if (open) return <FieldDetail ctx={ctx} field={fieldById[open]} onBack={() => setOpen(null)} onLesson={setLesson} />;
-  const fs = fieldStats(ctx.items, ctx.data);
+  const fs = fieldStats(ctx.lernItems, ctx.data);
   return (
     <div className="stack-v">
       <h1 className="page">Lernfelder</h1>
@@ -69,7 +69,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
   }, []);
-  const fs = fieldStats(items, data)[field.id];
+  const fs = fieldStats(ctx.lernItems, data)[field.id];
   const cov = topicCoverage(field.id, items, data);
   const lessons = [...BASIS_LESSON_LIST.filter((l) => l.lf === field.id), ...Object.values(data.lessons).filter((l) => l.lf === field.id)];
   const fItems = items.filter((it) => it.lf === field.id);
@@ -106,7 +106,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
           <span className="num">{pct(fs.ready)}</span>
         </div>
         <p className="muted">
-          {fs.total} Aufgaben, {fs.seen} gesehen, {fs.due} fällig. {field.hours ? `${field.hours} Unterrichtsstunden laut Rahmenlehrplan.` : ''}
+          {fs.seen}/{fs.total} gesehen{fs.due ? ` · ${fs.due} fällig` : ''}{field.hours ? ` · ${field.hours} Unterrichtsstunden` : ''}
         </p>
         <div className="actions">
           <button className="primary" disabled={!fItems.length} onClick={() => ctx.startSession(fieldLabel(field), [...fItems].sort(() => Math.random() - 0.5).slice(0, 20))}>
@@ -137,7 +137,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
 
       <Card>
         <h2>Themen laut Lehrplan</h2>
-        <p className="muted">Lücke heißt: weder eigenes Material noch genug Aufgaben. Lade Material hoch oder lass Claude eine Lektion aus amtlichen Regeln schreiben.</p>
+        <p className="muted">Lücke: noch kaum Aufgaben und kein eigenes Material</p>
         {err && <p className="error">{err}</p>}
         <ul className="list">
           {cov.map((c) => {
@@ -186,7 +186,7 @@ function Lesson({ ctx, lesson, onBack }) {
       <Card>
         <ul className="points">
           {(lesson.points || []).map((p, i) => (
-            <li key={i}>{p}</li>
+            <li key={i}>{fx(p)}</li>
           ))}
         </ul>
         {lesson.sources && lesson.sources.length > 0 && <p className="src">Quellen: {lesson.sources.join(', ')}</p>}
@@ -218,8 +218,8 @@ function Lesson({ ctx, lesson, onBack }) {
         <ul className="list">
           {cards.map((c) => (
             <li key={c.id} className="qa">
-              <b>{mitStandard(c).q}</b>
-              <span className="muted">{c.a}</span>
+              <b>{fx(mitStandard(c).q)}</b>
+              <span className="muted">{fx(mitStandard(c).a)}</span>
               <small>{Math.round(recall(data.state[c.id]) * 100)} % abrufbar</small>
             </li>
           ))}
@@ -236,9 +236,9 @@ function TaskCount({ ctx }) {
   const ki = by((it) => it.src === 'ki');
   return (
     <p className="muted">
-      {items.length} Aufgaben: {by((it) => it.type === 'mc')} Auswahl, {by((it) => it.type === 'card')} Karten, {by((it) => it.type === 'open')} offene Fragen
-      {own ? `, davon ${own} aus deinem Material` : ''}
-      {ki ? `, ${ki} von Claude` : ''}. Dazu Rechenaufgaben mit Zufallszahlen aus {FORMULAS.length} Formeln, ohne Ende.
+      {items.length} Aufgaben
+      {own ? ` · ${own} aus deinem Material` : ''}
+      {ki ? ` · ${ki} von Claude` : ''}
     </p>
   );
 }

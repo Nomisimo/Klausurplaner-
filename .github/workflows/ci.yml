@@ -30,7 +30,7 @@ jobs:
       matrix:
         include:
           - name: Apple Silicon
-            os: macos-latest
+            os: macos-15
             arch: --arm64
           - name: Intel
             os: macos-15-intel

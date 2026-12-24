@@ -53,13 +53,13 @@ export function ImportCard({ ctx }) {
         setMsg(
           [
             `${r.neu} neu`,
-            r.aktualisiert ? `${r.aktualisiert} aktualisiert (gelten als korrigiert)` : '',
+            r.aktualisiert ? `${r.aktualisiert} geändert (gelten als korrigiert)` : '',
+            r.grafik ? `${r.grafik} mit neuer Grafik, Quelle oder Verweisen (Lernstand bleibt)` : '',
             r.unveraendert ? `${r.unveraendert} unverändert` : '',
-            r.fremd.length ? `${r.fremd.length} gehören jemand anderem und wurden nicht geändert` : '',
             r.fehlerhaft.length ? `${r.fehlerhaft.length} fehlerhaft` : '',
           ]
             .filter(Boolean)
-            .join(', ') + '. Alle mit Konto können sie jetzt nutzen.',
+            .join(', ') + (r.meldung ? '. Die Datei liegt in den Meldungen und gilt, sobald sie freigegeben ist.' : '. Nichts einzureichen.'),
         );
       } else {
         for (const it of items) await store.put('cards', it.id, it);
@@ -79,8 +79,8 @@ export function ImportCard({ ctx }) {
         <FileJson size={18} /> Aufgaben-Datei importieren
       </h2>
       <p className="muted">
-        Neue Aufgaben schreibst du mit deinem eigenen Agenten (Claude, ChatGPT, Gemini …) oder von Hand im festen Format. Gib dem Agenten die Anleitung und dein Material, und lade die fertige .json-Datei hier hoch.
-        {server ? ' Die Aufgaben landen auf dem Server, mit dir als Autor.' : ''}
+        Gib deinem Agenten Prompt, Anleitung und Material. Die fertige .json-Datei lädst du hier hoch.
+        {server ? ' Danach unter Meldungen freigeben.' : ''}
       </p>
       <div className="row">
         <button className="small" onClick={async () => setCopied((await copy(PROMPT)) ? 'prompt' : 'fail')}>
@@ -140,7 +140,7 @@ export function ImportCard({ ctx }) {
         ))}
       {items.length > 0 && (
         <button className="primary" disabled={busy} onClick={take}>
-          <Upload size={16} /> {items.length} Aufgaben {server ? 'hochladen' : 'übernehmen'}
+          <Upload size={16} /> {items.length} Aufgaben {server ? 'einreichen' : 'übernehmen'}
         </button>
       )}
       {msg && <p className="okmsg">{msg}</p>}
@@ -178,7 +178,7 @@ export function TaskChoice({ ctx }) {
         <Filter size={18} /> Welche Aufgaben nutzen?
       </h2>
       <p className="muted">
-        Du lernst gerade mit {items.length} von {allItems.length} Aufgaben. Abgewählte Aufgaben kommen weder in der Tagesrunde noch beim Üben dran; dein Lernstand dazu bleibt erhalten.
+        {items.length} von {allItems.length} Aufgaben an. Dein Lernstand bleibt auch bei abgewählten erhalten.
       </p>
       {g.autoren.length > 0 && <h3>Autor</h3>}
       <div className="filter-list">

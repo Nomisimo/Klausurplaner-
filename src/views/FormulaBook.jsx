@@ -1,4 +1,4 @@
-import { fz } from '../formelzeichen.js';
+import { FormelKurz } from './Formel.jsx';
 import React, { useState, useEffect } from 'react';
 import { Camera, Loader2, Play } from 'lucide-react';
 import { FORMULAS, BOOK } from '../data/formulas.js';
@@ -48,7 +48,7 @@ export function FormulaBook({ ctx }) {
     <Card>
       <h2>Formelsammlung</h2>
       <p className="muted">
-        {BOOK}. Trag ein, auf welcher Seite jede Formel steht. Die Seite erscheint dann bei jeder Rechenaufgabe. {count} von {FORMULAS.length + RECHENWEGE.length} eingetragen.
+        {BOOK} · {count}/{FORMULAS.length + RECHENWEGE.length} Seiten eingetragen
       </p>
       {hasAi && (
         <div className="actions">
@@ -69,7 +69,7 @@ export function FormulaBook({ ctx }) {
               <li key={x.key} className="frow">
                 <span>
                   <b>{x.name}</b>
-                  <code>{fz(x.f)}</code>
+                  <FormelKurz formel={x.f} />
                 </span>
                 <label className="pg">
                   S.
@@ -96,7 +96,7 @@ export function FormulaBook({ ctx }) {
             <li key={r.key} className="frow">
               <span>
                 <b>{r.name}</b>
-                <code>{fz(r.formel.split('   ')[0])}</code>
+                <FormelKurz formel={r.formel} />
               </span>
               <label className="pg">
                 S.

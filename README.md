@@ -7,9 +7,9 @@ Aufbau wie Netzwerkplaner und Stromplaner: React 18, esbuild, alles in einer HTM
 
 - **Heute:** Tage bis zur Prüfung, Tagesrunde, Prüfungsreife je Prüfungsbereich, letzte 14 Tage.
 - **Lernfelder:** LF 1 bis 11 plus WiSo mit Lektionen, Fortschritt und Themen laut Rahmenlehrplan. Fehlt zu einem Thema Stoff, steht dort „Lücke“, und Claude kann eine Lektion aus amtlichen Regeln schreiben.
-- **Üben:** frei nach Lernfeld, Aufgabentyp oder „nur meine Schwächen“.
+- **Üben:** frei nach Lernfeld, Aufgabentyp (auch nur Symbole und Piktogramme) oder „nur meine Schwächen“.
 - **Klausur:** Prüfungsaufbau und Bestehensregeln. Testklausuren kommen in Phase 3.
-- **Profil:** Serie, XP und Level, dazu Statistik und vier kurze Bereiche mit Unterseiten: Meine Einstellungen (gelten fürs eigene Konto: Lernplan, Antje und Töne, Lernmodell, Antworten lokal prüfen), Konto, Server-Einstellungen (nur Admins, gelten für alle: Benutzer, Grundbestand, Moodle-Links, Lexikon, Web-App, Daten übertragen) und **Material und Import**: Lernzettel als Foto, PDF, Word oder Text importieren. Claude ordnet sie einem Lernfeld zu, schreibt Lektion und Aufgaben, prüft die Aufgaben ein zweites Mal, und du bestätigst vor dem Speichern.
+- **Profil:** Serie, XP und Level, dazu Statistik und vier kurze Bereiche mit Unterseiten: Meine Einstellungen (gelten fürs eigene Konto: Lernplan, Antje und Töne, Lernmodell, Antworten lokal prüfen), Konto, Server-Einstellungen (nur Admins, gelten für alle: Inhaltsverwaltung mit Meldungen und Freigaben, Aufgaben, Grafiken, Lexikon, Import, Verlauf und Moodle-Katalog, dazu Benutzer, Web-App, Daten übertragen) und, nur ohne Server, **Material und Import**: Lernzettel als Foto, PDF, Word oder Text importieren. Claude ordnet sie einem Lernfeld zu, schreibt Lektion und Aufgaben, prüft die Aufgaben ein zweites Mal, und du bestätigst vor dem Speichern.
 
 Was drankommt, entscheidet ein Lernmodell nach Elo (Kompetenz je Lernfeld und Thema, Schwierigkeit je Aufgabe, Antwortqualität aus Ergebnis, Zeit und Selbstbewertung); beim ersten Start gibt es eine Selbsteinschätzung und einen Kurztest. Wiederholungen laufen über [ts-fsrs](https://github.com/open-spaced-repetition/ts-fsrs) (MIT). Der längste Abstand endet immer vor dem Prüfungstag. Die Tagesrunde mischt Lernfelder und gibt der Energieversorgung doppeltes Gewicht, weil sie allein bestanden werden muss. Offene Fragen bewertet Claude mit 0 bis 10 Punkten und nennt die Fehlerursache. Mit „Stimmt nicht“ korrigierst du eine Aufgabe oder blendest sie aus.
 
@@ -25,10 +25,12 @@ Was drankommt, entscheidet ein Lernmodell nach Elo (Kompetenz je Lernfeld und Th
 Mit Server gilt:
 
 - **Konten** legt nur ein Admin an (Profil → Server-Einstellungen → Benutzer verwalten). Den ersten Admin legt der Server aus `LERN_ADMIN_NAME`/`LERN_ADMIN_PASSWORT` an.
-- **Aufgaben** liegen zentral. Der Admin spielt einmal den Grundbestand ein (Profil → Server-Einstellungen → Grundbestand). Neue Aufgaben schreibt jede Person mit ihrem eigenen Agenten im [Aufgaben-Format](docs/AUFGABEN-FORMAT.md) und lädt die Datei unter Profil → Material und Import → Aufgaben-Datei importieren hoch. Autor und Agent stehen in der Quellenzeile jeder Aufgabe.
-- **Welche Aufgaben nutzen?** Unter Profil → Material und Import → „Welche Aufgaben nutzen?“ wählt jede Person Autoren und Agenten ab, deren Aufgaben sie nicht lernen will.
+- **Aufgaben** liegen zentral. Der Admin spielt einmal den Grundbestand ein (Profil → Server-Einstellungen → Grundbestand). Neue Aufgaben entstehen im Editor oder mit einem eigenen Agenten im [Aufgaben-Format](docs/AUFGABEN-FORMAT.md). Hochladen und bearbeiten können nur Admins (Profil → Server-Einstellungen → Inhaltsverwaltung). Autor und Agent stehen in der Quellenzeile jeder Aufgabe.
+- **Welche Aufgaben nutzen?** Unter Profil → Meine Einstellungen → „Welche Aufgaben nutzen?“ wählt jede Person Autoren und Agenten ab, deren Aufgaben sie nicht lernen will.
 - **Sterne:** Nach dem Aufdecken kann man die Frage mit 1 bis 5 Sternen bewerten. Gut bewertete neue Aufgaben kommen zuerst dran.
-- **Korrekturen:** Admin und Autor korrigieren über „Stimmt nicht“ oder Profil → Konto → Aufgabenkatalog. Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
+- **Meldungen-Pool:** Jede Änderung an Aufgaben, Lexikon und Moodle-Links, auch von Admins, landet unter Server-Einstellungen → Meldungen und Freigaben und gilt erst nach der Freigabe. Der Verlauf zeigt, wer was wann geändert und freigegeben hat; ein alter Stand lässt sich im Editor zurückholen.
+- **Moodle:** Unter Lernen → Moodle finden Admins und freigeschaltete Konten (Haken unter Benutzer verwalten) Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe. Der Katalog entsteht aus den Links in den Quellen der Aufgaben.
+- **Korrekturen:** Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
 - **Offline:** Ab Planer-Server 0.6 speichert ein Service Worker die Web-App selbst, sie startet also auch ohne Netz. Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
 - **Web-App aktualisieren:** `npm run build`, dann `dist/pruefungsplaner.html` unter Profil → Server-Einstellungen → Web-App auf dem Server hochladen.
 
@@ -81,11 +83,15 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/data/curriculum.js` | Prüfungsbereiche, Gewichte, Lernfelder und Themen |
 | `src/data/basis.js` | Grundbestand an Lektionen, Karten, offenen Fragen; bekannte Fehler aus Lernzetteln |
 | `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
-| `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität, Einstufungstest |
+| `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität |
+| `src/einstufung.js`, `src/data/einstufung.js` | Einstufungstest: Schätzung je Lernfeld, Fragenauswahl; ausgewählte Fragen mit Stufe 1 bis 4 |
 | `src/auswahl.js` | adaptive Auswahl: Tagesrunde, „Einfach lernen“, Abdeckungsplan, Empfehlungen |
-| `src/varianten.js` | Varianten und Formwechsel (Auswahl ↔ frei) |
+| `src/varianten.js` | Varianten und Formwechsel (Auswahl → frei) |
 | `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
+| `src/quellen.js`, `src/moodle.js` | Quellen mit Links lesen, daraus der Moodle-Katalog |
+| `src/editor-form.js`, `src/unterschied.js` | Aufgaben-Editor: Formular und Aufgabe, Vergleich alt/neu |
 | `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |
+| `src/formel.js`, `src/views/Formel.jsx` | Formeln im Aufgabentext erkennen und mit [KaTeX](https://katex.org) (MIT, in die HTML-Datei eingebettet) setzen |
 | `src/importformat.js` | Aufgaben-Format einlesen und prüfen ([Beschreibung](docs/AUFGABEN-FORMAT.md), [Beispiel](docs/beispiel-aufgaben.json)) |
 | `electron/` | PC-App |
 | `src/ai.js` | Claude: Bewerten, Material auswerten, zweite Prüfung, Lücken füllen |

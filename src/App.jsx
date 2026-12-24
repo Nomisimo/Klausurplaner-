@@ -2,10 +2,13 @@ import React, { useState, useSyncExternalStore, useMemo, useEffect, useRef, useL
 import { Route, CalendarCheck, Dumbbell, ClipboardList, UserRound, Layers } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
-import { activeItems } from './srs.js';
+import { activeItems, imLernplan } from './srs.js';
+import { schutzAnwenden } from './truhen.js';
 import { Today } from './views/Today.jsx';
 import { Themen } from './views/Themen.jsx';
 import { Nachschlagen } from './views/Nachschlagen.jsx';
+import { moodleBlaetter } from './moodle.js';
+import { MoodleKatalog, darfMoodle } from './views/MoodleKatalog.jsx';
 import { Fields } from './views/Fields.jsx';
 import { Practice } from './views/Practice.jsx';
 import { Exam } from './views/Exam.jsx';
@@ -27,6 +30,7 @@ const LERNEN = [
   { id: 'lernfelder', label: 'Lernfelder', View: Fields },
   { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
   { id: 'rechenwege', label: 'Rechnen', View: Rechenwege },
+  { id: 'moodle', label: 'Moodle', View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) && (ctx.store.mode === 'server' || moodleBlaetter(ctx.allItems).length > 0) },
 ];
 const NAV = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck },
@@ -73,6 +77,13 @@ export function App({ store }) {
     if (lokaleKi) import('./local-ai.js').then((m) => m.ladeSatzModell()).catch(() => {});
   }, [lokaleKi]);
 
+  // Serienschutz einlösen, sobald der Lernstand da ist und Tage fehlen (nur im Antje-Modus, dort gibt es Truhen)
+  useEffect(() => {
+    if (!data.settings.antje || !['server', 'db', 'local'].includes(store.mode) || (store.mode === 'db' && !store.loaded.has('settings'))) return;
+    const patch = schutzAnwenden(data.settings);
+    if (patch) store.putSettings(patch);
+  }, [store.version]);
+
   useEffect(() => {
     const on = () => {
       const t = tabFromHash();
@@ -106,10 +117,12 @@ export function App({ store }) {
     return activeItems(base, data);
   }, [store.version]);
   const items = useMemo(() => filterItems(allItems, data.settings.aus || []), [allItems]);
+  const lernItems = useMemo(() => items.filter(imLernplan), [items]);
   const ctx = {
     store,
     data,
     items,
+    lernItems, // ohne freiwillige Aufgaben: Tagesrunde, Lernpfad, Prüfungsreife
     allItems,
     examDay: data.settings.examDay || EXAM_DEFAULT,
     zeigeEinstieg: () => setEinstieg(true),
@@ -145,7 +158,9 @@ export function App({ store }) {
   const antje = !!data.settings.antje;
   const nav = antje ? NAV.map((t) => (t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route } : t)) : NAV;
   const aktiv = navVon(tab);
-  const lern = LERNEN.find((l) => l.id === tab);
+  const lernTabs = LERNEN.filter((l) => !l.wenn || l.wenn(ctx));
+  // Moodle ohne Freischaltung (Link oder inzwischen entzogen): Themen zeigen
+  const lern = LERNEN.some((l) => l.id === tab) ? lernTabs.find((l) => l.id === tab) || lernTabs[0] : null;
   let inhalt;
   if (tab === 'heute') inhalt = antje ? <PfadView ctx={ctx} /> : <Today ctx={ctx} />;
   else if (lern) inhalt = <lern.View ctx={ctx} />;
@@ -159,7 +174,7 @@ export function App({ store }) {
       <Kopf antje={antje} ctx={ctx} />
       {store.note && <div className="banner">{store.note}</div>}
       <UpdateBanner />
-      {lern && <Segmente werte={LERNEN} aktiv={tab} onWahl={(t) => ctx.go(t)} />}
+      {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
       <main key={tab} className={'ansicht ' + richtung.current}>
         {inhalt}
       </main>

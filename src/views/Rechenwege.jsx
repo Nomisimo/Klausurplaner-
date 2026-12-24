@@ -2,7 +2,7 @@
 // bei dem man erst erkennen muss, welcher Rechenweg passt.
 import React, { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Play, Shuffle, Check, X, BookOpen, Footprints, Calculator, Lightbulb, AlertTriangle, FileText } from 'lucide-react';
-import { fz } from '../formelzeichen.js';
+import { fx, FormelKurz, FormelBlock, groesse } from './Formel.jsx';
 import { GRUPPEN } from '../data/rechenwege.js';
 import {
   RECHENWEGE,
@@ -65,7 +65,7 @@ export function Rechenwege({ ctx }) {
     <div className="stack-v rechenwege">
       <h1 className="page">Rechenwege</h1>
       <p className="muted">
-        Alle Rechnungen aus allen Lernfeldern Schritt für Schritt: erst eine kurze Lektion, dann geführt in Schritten, dann frei mit neuen Zahlen. Sicher ist ein Rechenweg, wenn du ihn an {SICHER_TAGE} Tagen frei und ohne Formel-Hilfe gelöst hast.
+        Sicher heißt: an {SICHER_TAGE} Tagen frei und ohne Formel-Hilfe gelöst.
       </p>
       <div className="card rw-kopf">
         <div>
@@ -78,7 +78,7 @@ export function Rechenwege({ ctx }) {
         <button className="primary" id="rw-gemischt" disabled={da.length < 2} onClick={() => setGemischt(true)}>
           <Shuffle size={18} /> Gemischt üben{faell.length ? ` (${faell.length} fällig)` : ''}
         </button>
-        {da.length < 2 && <small className="muted">Gemischt üben geht, sobald du zwei Rechenwege geführt geschafft hast. Dann musst du selbst erkennen, welcher passt.</small>}
+        {da.length < 2 && <small className="muted">Ab zwei geführt geschafften Rechenwegen</small>}
       </div>
       {GRUPPEN.map((g) => (
         <section key={g.id}>
@@ -91,7 +91,7 @@ export function Rechenwege({ ctx }) {
                   <button className="rw-zeile" id={'rw-' + r.key} onClick={() => setOffen(r.key)}>
                     <span className="rw-name">
                       <b>{r.name}</b>
-                      <code>{fz(r.formel.split('   ')[0])}</code>
+                      <FormelKurz formel={r.formel} />
                       <Bar value={anteil(p)} />
                     </span>
                     <span className="rw-rechts">
@@ -113,9 +113,8 @@ function FormelBox({ r, settings, mitZeichen = true }) {
   const seite = seiteVon(settings, r);
   return (
     <div className="formula rw-formel">
-      <code>{fz(r.formel)}</code>
-      {mitZeichen && <small>{r.zeichen}</small>}
-      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Seite in der Formelsammlung: Profil → Material und Import → Formelsammlung'}</span>
+      <FormelBlock formel={r.formel} zeichen={mitZeichen && r.zeichen} />
+      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Formelsammlung, Seite noch offen'}</span>
     </div>
   );
 }
@@ -157,16 +156,16 @@ function RechenwegSeite({ ctx, r, onBack }) {
           <h3>So gehst du vor</h3>
           <ol className="rw-vorgehen">
             {r.vorgehen.map((v, i) => (
-              <li key={i}>{fz(v)}</li>
+              <li key={i}>{fx(v)}</li>
             ))}
           </ol>
           <h3>Beispiel</h3>
           <div className="rw-beispiel">
-            <p>{fz(beispiel.q)}</p>
+            <p>{fx(beispiel.q)}</p>
             <ol>
               {beispiel.schritte.map((st, i) => (
                 <li key={i}>
-                  <span className="muted">{fz(st.t)}:</span> {fz(st.art === 'wahl' ? st.optionen[0] : st.loesung)}
+                  <span className="muted">{fx(st.t)}:</span> {fx(st.art === 'wahl' ? st.optionen[0] : st.loesung, { schritte: true })}
                 </li>
               ))}
             </ol>
@@ -176,12 +175,12 @@ function RechenwegSeite({ ctx, r, onBack }) {
           </h3>
           <ul className="rw-fehler">
             {r.fehler.map((f, i) => (
-              <li key={i}>{fz(f)}</li>
+              <li key={i}>{fx(f)}</li>
             ))}
           </ul>
           {r.merke && (
             <p className="rw-merke">
-              <Lightbulb size={16} /> {fz(r.merke)}
+              <Lightbulb size={16} /> {fx(r.merke)}
             </p>
           )}
           <button
@@ -205,10 +204,10 @@ function RechenwegSeite({ ctx, r, onBack }) {
             <button className={stufe === 'frei' || stufe === 'sicher' ? 'primary' : ''} id="rw-frei" disabled={stufe === 'gefuehrt'} onClick={frei}>
               <Calculator size={18} /> Frei rechnen, 5 Aufgaben
             </button>
-            {stufe === 'gefuehrt' && <small className="muted">Frei rechnen geht nach {GEFUEHRT_NOETIG} geführten Aufgaben ohne Fehler.</small>}
+            {stufe === 'gefuehrt' && <small className="muted">Frei ab {GEFUEHRT_NOETIG} geführten Aufgaben ohne Fehler</small>}
             {stufe === 'frei' && (
               <small className="muted">
-                Sicher an {Math.min(SICHER_TAGE, sichereTage(p))} von {SICHER_TAGE} Tagen. Zählt nur ohne „Formel zeigen“.
+                Sicher an {Math.min(SICHER_TAGE, sichereTage(p))}/{SICHER_TAGE} Tagen, zählt nur ohne Formel-Hilfe
               </small>
             )}
             <button className="link" onClick={() => setModus('lektion')}>
@@ -223,11 +222,10 @@ function RechenwegSeite({ ctx, r, onBack }) {
           <h2>
             <FileText size={18} /> Aus den Arbeitsblättern ({blaetter.length})
           </h2>
-          <p className="muted klein">Diese Aufgaben kommen beim freien Rechnen dran, mit wechselnden Zahlen.</p>
           <ul className="rw-blaetter">
             {blaetter.map((it) => (
               <li key={it.id}>
-                <span>{fz(mitStandard(it).q.slice(0, 110))}…</span>
+                <span>{fx(mitStandard(it).q.slice(0, 110))}…</span>
                 {it.quelle && <small className="muted">{it.quelle}</small>}
               </li>
             ))}
@@ -255,7 +253,7 @@ function ZahlSchritt({ st, onFertig }) {
   return (
     <form className="ergebnis rw-fuss" onSubmit={pruefen}>
       <label htmlFor="rw-in">
-        {fz(st.t)}
+        {fx(st.t)}
         {st.einheit && !st.t.includes(` in ${st.einheit}`) ? ` (in ${st.einheit})` : ''}
       </label>
       <div className="row">
@@ -298,20 +296,20 @@ function Gefuehrt({ ctx, r, onBack }) {
       </button>
       <h1 className="page">Geführt: {r.name}</h1>
       <div className="card">
-        <p className="q-klein">{fz(g.q)}</p>
+        <p className="q-klein">{fx(g.q)}</p>
         {r.diagram && <Diagram type={r.diagram} data={g.d} />}
         <div className="rw-gegeben">
           <div>
             <b>Gegeben</b>
             {g.gegeben.map(([k, v]) => (
               <span key={k}>
-                {fz(k)} = {fz(v)}
+                {fx(k)} = {fx(v)}
               </span>
             ))}
           </div>
           <div>
             <b>Gesucht</b>
-            <span>{fz(g.gesucht)}</span>
+            <span>{fx(g.gesucht)}</span>
           </div>
         </div>
         <FormelBox r={r} settings={s} mitZeichen={false} />
@@ -320,10 +318,10 @@ function Gefuehrt({ ctx, r, onBack }) {
         {g.schritte.slice(0, i).map((x, k) => (
           <li key={k} className={erg[k].ok ? 'ok' : 'falsch'}>
             <span className="rw-schritt-titel">
-              {erg[k].ok ? <Check size={15} /> : <X size={15} />} {fz(x.t)}
+              {erg[k].ok ? <Check size={15} /> : <X size={15} />} {fx(x.t)}
             </span>
-            <span>{fz(x.art === 'wahl' ? x.optionen[0] : x.loesung)}</span>
-            {x.art === 'wahl' && <small className="muted">{fz(x.loesung)}</small>}
+            <span>{fx(x.art === 'wahl' ? x.optionen[0] : x.loesung, { schritte: true })}</span>
+            {x.art === 'wahl' && <small className="muted">{fx(x.loesung)}</small>}
             {!erg[k].ok && x.art === 'zahl' && <small className="muted">Deine Eingabe: {erg[k].eingabe}</small>}
           </li>
         ))}
@@ -347,7 +345,7 @@ function Gefuehrt({ ctx, r, onBack }) {
               <b>Fast.</b> Schau dir die rot markierten Schritte an und versuch eine neue Aufgabe. Zählt nur, wenn alle Schritte stimmen.
             </p>
           )}
-          <p className="muted">Lösung: {fz(g.a)}</p>
+          <p className="muted">Lösung: {fx(g.a, { schritte: true })}</p>
           <div className="actions">
             <button className="primary" id="rw-neu" onClick={neueAufgabe}>
               <Play size={18} /> Nächste Aufgabe
@@ -365,7 +363,7 @@ function WahlSchritt({ st, onFertig }) {
   const [gewaehlt, setGewaehlt] = useState(null);
   return (
     <div className="mc">
-      <p>{fz(st.t)}</p>
+      <p>{fx(st.t)}</p>
       {opts.map((o) => (
         <button
           key={o}
@@ -376,7 +374,7 @@ function WahlSchritt({ st, onFertig }) {
             setTimeout(() => onFertig(o === st.optionen[0], o), o === st.optionen[0] ? 500 : 1400);
           }}
         >
-          {fz(o)}
+          {fx(o)}
         </button>
       ))}
     </div>
@@ -430,12 +428,14 @@ function Gemischt({ ctx, onBack }) {
         <ChevronLeft size={18} /> Alle Rechenwege
       </button>
       <h1 className="page">Gemischt üben</h1>
-      <p className="muted klein">
-        {zahl.n ? `${zahl.ok} von ${zahl.n} richtig erkannt und gerechnet. ` : ''}Wie in der Prüfung: Erst erkennen, welcher Rechenweg passt.
-      </p>
+      {zahl.n > 0 && (
+        <p className="muted klein">
+          {zahl.ok}/{zahl.n} richtig
+        </p>
+      )}
       <div className="card">
-        {it.kontext && <p className="pre">{fz(it.kontext)}</p>}
-        <p className="q-klein">{fz(it.q)}</p>
+        {it.kontext && <p className="pre">{fx(it.kontext)}</p>}
+        <p className="q-klein">{fx(it.q)}</p>
         <Grafik it={it} loesung={!!check} />
         {it.quelle && <small className="muted">{it.quelle}</small>}
       </div>
@@ -467,7 +467,7 @@ function Gemischt({ ctx, onBack }) {
           {erg && (
             <form className={'ergebnis' + (check ? '' : ' rw-fuss')} onSubmit={pruefen}>
               <label htmlFor="rw-erg">
-                <b>2.</b> Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
+                <b>2.</b> Dein Ergebnis{erg.groesse && <> für {groesse(erg.groesse)}</>}
                 {erg.einheit ? ` in ${erg.einheit}` : ''}
               </label>
               <div className="row">
@@ -485,7 +485,7 @@ function Gemischt({ ctx, onBack }) {
       {check && (
         <div className="solution">
           {check.ok ? <p className="ok-text">Richtig.</p> : <p className="error">Richtig ist {zeigeErgebnis(erg)}. {check.hinweis}</p>}
-          <p>{fz(it.a)}</p>
+          <p>{fx(it.a, { schritte: true })}</p>
           <button className="primary" id="rw-weiter" onClick={weiter}>
             Nächste Aufgabe
           </button>
@@ -493,7 +493,7 @@ function Gemischt({ ctx, onBack }) {
       )}
       {!erg && wahl && (
         <div className="solution">
-          <p>{fz(it.a)}</p>
+          <p>{fx(it.a, { schritte: true })}</p>
           <button className="primary" onClick={weiter}>
             Nächste Aufgabe
           </button>

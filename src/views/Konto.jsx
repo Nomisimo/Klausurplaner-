@@ -1,46 +1,98 @@
-import { fz } from '../formelzeichen.js';
-import React, { useState, useEffect } from 'react';
-import { Download, LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, EyeOff, Eye, Loader2, Flag, ChevronLeft, ChevronRight, GitPullRequestArrow, Shuffle, ArrowRightLeft } from 'lucide-react';
-import { parseZahl, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
-import { DIAGRAMME, safeSvg } from '../importformat.js';
+import React, { useState, useEffect, useRef } from 'react';
+import { Download, LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, Loader2, Flag, ChevronLeft, ChevronRight, ArrowRightLeft, Plus } from 'lucide-react';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
-import { Beschriften } from './Beschriften.jsx';
 import { api, logout, serverUrl, token } from '../server-api.js';
 import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, sicherungHolen, ohnePasswort, zuordnungSenden, lernstandMitnehmen } from '../sicherung.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
-import { Card } from './ui.jsx';
-import { mitStandard, istDynamisch, standardWerte, instanz, ziehe, leseDynamik, fremdePlatzhalter, rechneNeu } from '../dynamisch.js';
-import { useInhalt, speichereInhalt, pruefeNachschlag } from '../inhalte.js';
-import { MoodleUpload } from './Moodle.jsx';
+import { Card, useAsync, Status, Eingereicht } from './ui.jsx';
+import { mitStandard, istDynamisch } from '../dynamisch.js';
+import { SERVER_ALT } from '../store.js';
+import { KursLinks } from './Moodle.jsx';
+import { AufgabenEditor } from './AufgabenEditor.jsx';
+import { Pool, MeineMeldungen, VerlaufSeite } from './Pool.jsx';
+import { LexikonVerwaltung } from './LexikonEditor.jsx';
+import { ImportCard } from './Aufgaben.jsx';
 import { STERNE_FILTER, passtSterne, nachSternen, feedbackExport } from '../feedback.js';
 
 // Konto und Verwaltung (nur im Server-Modus). Jeder Teil ist eine eigene Unterseite im Profil
 // (siehe Profil.jsx), damit nichts mehr lang gescrollt werden muss.
 export const istAdmin = (store) => !!(store.konto && store.konto.rolle === 'admin');
 
-// Aufgaben bearbeiten: Der Editor erscheint über der Liste, aus der man ihn geöffnet hat.
-function MitEditor({ store, children }) {
+// Aufgaben bearbeiten: Der Editor ersetzt die Liste, solange er offen ist. Suche, Filter und Position bleiben.
+// onEdit(task | null, meldung?): null legt eine neue Aufgabe an, meldung überarbeitet einen Eintrag im Pool.
+function MitEditor({ ctx, children }) {
   const [edit, setEdit] = useState(null);
+  const [fertig, setFertig] = useState(false);
+  const pos = useRef(0);
+  const oeffne = (task, meldung) => {
+    pos.current = scrollY;
+    setFertig(false);
+    setEdit({ task, meldung });
+  };
+  const zu = (gespeichert) => {
+    setEdit(null);
+    setFertig(gespeichert === true);
+    requestAnimationFrame(() => scrollTo(0, gespeichert === true ? 0 : pos.current));
+  };
   return (
     <>
-      {edit && <Editor store={store} task={edit} onClose={() => setEdit(null)} />}
-      {children(setEdit)}
+      {edit && <AufgabenEditor key={(edit.task ? edit.task.id : 'neu') + (edit.meldung ? edit.meldung.id : '')} ctx={ctx} {...edit} onClose={zu} />}
+      {fertig && <Eingereicht ctx={ctx} />}
+      <div className="stack-v" hidden={!!edit}>
+        {children(oeffne, fertig)}
+      </div>
     </>
   );
 }
 
-export const KontoMeldungen = ({ ctx }) => (
-  <MitEditor store={ctx.store}>{(onEdit) => <Meldungen store={ctx.store} onEdit={onEdit} admin={istAdmin(ctx.store)} immer />}</MitEditor>
+// Freigabe, Verlauf und Editoren brauchen den passenden Server
+const MitFreigabe = ({ ctx, children }) =>
+  ctx.store.freigabe ? (
+    children
+  ) : (
+    <Card className="warn">
+      <p>{SERVER_ALT}</p>
+    </Card>
+  );
+
+export const KontoMeldungen = ({ ctx }) => <MeineMeldungen store={ctx.store} />;
+export const AufgabenAnsehen = ({ ctx }) => <Katalog ctx={ctx} store={ctx.store} />;
+export const VerwaltungMeldungen = ({ ctx }) => (
+  <MitFreigabe ctx={ctx}>
+    <MitEditor ctx={ctx}>{(onEdit) => <Pool ctx={ctx} onEdit={onEdit} />}</MitEditor>
+  </MitFreigabe>
 );
-export const KontoKatalog = ({ ctx }) => <MitEditor store={ctx.store}>{(onEdit) => <Katalog store={ctx.store} onEdit={onEdit} admin={istAdmin(ctx.store)} />}</MitEditor>;
-export const KontoGrafiken = ({ ctx }) => <MitEditor store={ctx.store}>{(onEdit) => <GrafikKatalog store={ctx.store} onEdit={onEdit} />}</MitEditor>;
+export const VerwaltungVerlauf = ({ ctx }) => (
+  <MitFreigabe ctx={ctx}>
+    <VerlaufSeite ctx={ctx} />
+  </MitFreigabe>
+);
+export const VerwaltungAufgaben = ({ ctx }) => (
+  <MitFreigabe ctx={ctx}>
+    <MitEditor ctx={ctx}>{(onEdit) => <Katalog ctx={ctx} store={ctx.store} onEdit={onEdit} admin />}</MitEditor>
+  </MitFreigabe>
+);
+export const VerwaltungGrafiken = ({ ctx }) => (
+  <MitFreigabe ctx={ctx}>
+    <MitEditor ctx={ctx}>{(onEdit) => <GrafikKatalog store={ctx.store} onEdit={onEdit} />}</MitEditor>
+  </MitFreigabe>
+);
+export const VerwaltungImport = ({ ctx }) => (
+  <MitFreigabe ctx={ctx}>
+    <ImportCard ctx={ctx} />
+  </MitFreigabe>
+);
+export const VerwaltungLexikon = ({ ctx }) => (
+  <MitFreigabe ctx={ctx}>
+    <LexikonVerwaltung ctx={ctx} />
+  </MitFreigabe>
+);
 export const KontoPasswort = ({ ctx }) => <Passwort store={ctx.store} />;
 export const KontoMitnehmen = () => <LernstandMitnehmen />;
 export const VerwaltungKonten = ({ ctx }) => <Konten store={ctx.store} />;
 export const VerwaltungGrundbestand = ({ ctx }) => <Grundbestand store={ctx.store} />;
 export const VerwaltungMoodle = ({ ctx }) => <MoodleVerwaltung ctx={ctx} />;
-export const VerwaltungLexikon = ({ ctx }) => <NachschlagVerwaltung store={ctx.store} />;
 export const VerwaltungWebApp = () => <WebApp />;
 export const VerwaltungUmzug = ({ ctx }) => <Umzug store={ctx.store} />;
 
@@ -51,7 +103,7 @@ export function KontoKopf({ store }) {
       <div className="grow">
         <h2>{store.konto.name}</h2>
         <p className="muted">
-          {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}. Dein Lernstand liegt auf dem Server, alle deine Geräte sehen denselben Stand.
+          {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}
         </p>
       </div>
       <button
@@ -67,36 +119,6 @@ export function KontoKopf({ store }) {
   );
 }
 
-function useAsync() {
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState('');
-  const [err, setErr] = useState('');
-  const run = async (fn, ok) => {
-    setBusy(true);
-    setErr('');
-    setMsg('');
-    try {
-      const r = await fn();
-      if (ok) setMsg(typeof ok === 'function' ? ok(r) : ok);
-      return r;
-    } catch (e) {
-      setErr(e.message || String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
-  return { busy, msg, err, run };
-}
-
-function Status({ a }) {
-  return (
-    <>
-      {a.err && <p className="error">{a.err}</p>}
-      {a.msg && <p className="okmsg">{a.msg}</p>}
-    </>
-  );
-}
-
 function Passwort({ store }) {
   const [alt, setAlt] = useState('');
   const [neu, setNeu] = useState('');
@@ -106,7 +128,6 @@ function Passwort({ store }) {
       <h2>
         <KeyRound size={18} /> Passwort ändern
       </h2>
-      <p className="muted">Für das Konto {store.konto.name}.</p>
       <form
         className="form"
         onSubmit={(e) => {
@@ -141,12 +162,11 @@ export function typName(t) {
   return t.type === 'mc' ? 'Auswahl' : t.type === 'open' ? 'Offen' : 'Karte';
 }
 
-// Aufgabenkatalog: alle Aufgaben auf dem Server mit fester ID. Admins und Uploader bearbeiten, alle anderen melden Fehler.
-function Katalog({ store, onEdit, admin }) {
+// Aufgabenkatalog: alle Aufgaben auf dem Server mit fester ID. Admins bearbeiten, alle anderen melden Fehler.
+function Katalog({ ctx, store, onEdit, admin }) {
   const [q, setQ] = useState('');
   const [lf, setLf] = useState('');
   const [typ, setTyp] = useState('');
-  const [nurMeine, setNurMeine] = useState(false);
   const [nurVerborgen, setNurVerborgen] = useState(false);
   const [seite, setSeite] = useState(0);
   const [melde, setMelde] = useState(null);
@@ -154,17 +174,21 @@ function Katalog({ store, onEdit, admin }) {
   const [meldungen, setMeldungen] = useState([]);
   const [exportMsg, setExportMsg] = useState('');
   useEffect(() => {
-    api('GET', '/api/lernen/meldungen').then((l) => setMeldungen(Array.isArray(l) ? l : []), () => {});
-  }, []);
+    if (admin) api('GET', '/api/lernen/meldungen').then((l) => setMeldungen(Array.isArray(l) ? l : []), () => {});
+  }, [store.offen]);
   const meldungenJe = new Map();
-  for (const m of meldungen) if (!m.erledigt) meldungenJe.set(m.aufgabe, (meldungenJe.get(m.aufgabe) || 0) + 1);
+  const wartet = new Set(); // Aufgaben mit einer Änderung, die noch auf die Freigabe wartet
+  for (const m of meldungen) {
+    if (m.erledigt || !m.aufgabe) continue;
+    if (m.art && m.art !== 'meldung') wartet.add(m.aufgabe);
+    else meldungenJe.set(m.aufgabe, (meldungenJe.get(m.aufgabe) || 0) + 1);
+  }
   const alle = store.tasks || [];
   const s = q.trim().toLowerCase();
   const hits = alle
     .filter((t) => !!t.verborgen === nurVerborgen)
     .filter((t) => !lf || t.lf === lf)
     .filter((t) => !typ || typName(t) === typ)
-    .filter((t) => !nurMeine || store.darfAendern(t))
     .filter((t) => passtSterne(t, sterne, meldungenJe))
     .filter((t) => !s || t.id.toLowerCase() === s || [t.q, t.a, t.topic, t.autor, t.agent, t.id].some((x) => String(x || '').toLowerCase().includes(s)))
     .sort((a, b) => (a.id.toLowerCase() === s ? -1 : b.id.toLowerCase() === s ? 1 : 0) || (sterne && sterne !== 'unbewertet' ? nachSternen(a, b) : 0) || String(a.lf).localeCompare(String(b.lf), 'de', { numeric: true }) || a.id.localeCompare(b.id, 'de', { numeric: true }));
@@ -175,7 +199,6 @@ function Katalog({ store, onEdit, admin }) {
     fn(e.target.type === 'checkbox' ? e.target.checked : e.target.value);
     setSeite(0);
   };
-  const eigene = alle.filter((t) => store.darfAendern(t)).length;
   // Treffer mit Sternen und Meldungen als Datei, zum Überarbeiten (selbst oder mit einem Agenten)
   function exportieren() {
     const ids = new Set(hits.map((t) => t.id));
@@ -196,10 +219,16 @@ function Katalog({ store, onEdit, admin }) {
   }
   return (
     <Card>
-      <h2>Aufgabenkatalog</h2>
+      <div className="kopf-zeile">
+        <h2>{admin ? 'Aufgaben' : 'Alle Aufgaben'}</h2>
+        {admin && (
+          <button className="primary small" onClick={() => onEdit(null)}>
+            <Plus size={16} /> Neue Aufgabe
+          </button>
+        )}
+      </div>
       <p className="muted">
-        {alle.length} Aufgaben, jede mit fester ID. Die ID steht auch unter jeder Aufgabe beim Lernen.{' '}
-        {admin ? 'Du kannst jede Aufgabe bearbeiten oder verbergen.' : eigene ? `${eigene} davon hast du hochgeladen und kannst sie bearbeiten. Bei den anderen meldest du Fehler mit einem Vorschlag.` : 'Findest du einen Fehler, melde ihn mit einem Vorschlag. Admins sehen ihn und übernehmen ihn.'}
+        {alle.length} Aufgaben
       </p>
       <div className="row katalog-filter">
         <input id="task-search" placeholder="Suchen: ID, Frage, Thema, Autor …" value={q} onChange={filter(setQ)} />
@@ -224,13 +253,7 @@ function Katalog({ store, onEdit, admin }) {
             </option>
           ))}
         </select>
-        {!admin && eigene > 0 && (
-          <label className="check">
-            <input type="checkbox" checked={nurMeine} onChange={filter(setNurMeine)} />
-            <span>nur meine</span>
-          </label>
-        )}
-        {(admin || eigene > 0) && (
+        {admin && (
           <label className="check">
             <input type="checkbox" checked={nurVerborgen} onChange={filter(setNurVerborgen)} />
             <span>verborgene</span>
@@ -258,11 +281,12 @@ function Katalog({ store, onEdit, admin }) {
                 {fieldById[t.lf] ? fieldLabel(fieldById[t.lf]) : t.lf} · {t.topic} · {typName(t)} · {t.autor || 'ohne Autor'}
                 {t.agent ? ` (${t.agent})` : ''} · Version {t.version}
                 {t.bewertungen ? ` · ★ ${String(t.sterne).replace('.', ',')} (${t.bewertungen})` : ''}
+                {wartet.has(t.id) && <b className="wartet"> · wartet auf Freigabe</b>}
                 {meldungenJe.get(t.id) ? ` · ${meldungenJe.get(t.id)} ${meldungenJe.get(t.id) === 1 ? 'Meldung' : 'Meldungen'} offen` : ''}
               </small>
               {melde === t.id && <MeldeForm store={store} task={t} onClose={() => setMelde(null)} />}
             </span>
-            {store.darfAendern(t) ? (
+            {admin ? (
               <button className="small" onClick={() => onEdit(t)}>
                 <Pencil size={15} /> Bearbeiten
               </button>
@@ -311,7 +335,7 @@ function GrafikKatalog({ store, onEdit }) {
   return (
     <Card>
       <h2>Grafik-Katalog</h2>
-      <p className="muted">{mitGrafik.length} Aufgaben mit Grafik. Dynamische Aufgaben zeigen die Standardwerte.</p>
+      <p className="muted">{mitGrafik.length} Aufgaben mit Grafik</p>
       {!offen ? (
         <button className="small" onClick={() => setOffen(true)}>
           Grafiken anzeigen
@@ -404,7 +428,7 @@ function MeldeForm({ store, task, onClose }) {
       <Status a={a} />
       {!a.msg && (
         <div className="row">
-          <button className="primary small" disabled={a.busy || (!text.trim() && !vorschlag)} onClick={() => a.run(() => store.melden(task, text.trim() || 'Korrekturvorschlag', vorschlag), 'Danke, die Meldung ist beim Admin.')}>
+          <button className="primary small" disabled={a.busy || (!text.trim() && !vorschlag)} onClick={() => a.run(() => store.melden(task, text.trim() || 'Korrekturvorschlag', vorschlag), 'Danke, die Meldung ist bei den Admins. Was daraus wird, siehst du unter Profil → Konto → Meine Meldungen.')}>
             <Flag size={15} /> Melden
           </button>
           <button className="link small" onClick={onClose}>
@@ -413,442 +437,6 @@ function MeldeForm({ store, task, onClose }) {
         </div>
       )}
     </div>
-  );
-}
-
-function Editor({ store, task, onClose }) {
-  const [f, setF] = useState({
-    q: task.q,
-    a: task.a,
-    falsch: (task.options || []).slice(1).join('\n'),
-    erkl: task.erkl || '',
-    quelle: task.quelle || '',
-    kontext: task.kontext || '',
-    lf: task.lf,
-    topic: task.topic,
-    ergWert: task.ergebnis ? String(task.ergebnis.wert).replace('.', ',') : '',
-    ergEinheit: task.ergebnis ? task.ergebnis.einheit || '' : '',
-    gArt: task.bild ? 'svg' : task.dd && schaubildVon(task) ? 'schaubild' : '',
-    gTyp: schaubildVon(task) || 'kreis',
-    gWerte: { ...(task.dd || {}) },
-    svg: task.bild || '',
-    svgLoesung: task.bildLoesung || '',
-    dyn: istDynamisch(task) ? JSON.stringify({ variablen: task.variablen, ...(task.berechnet ? { berechnet: task.berechnet } : {}), ...(task.bedingung ? { bedingung: task.bedingung } : {}) }, null, 1) : '',
-  });
-  const [notiz, setNotiz] = useState('');
-  const [reset, setReset] = useState(true);
-  const a = useAsync();
-  const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
-  const field = fieldById[f.lf];
-  useEffect(() => {
-    scrollTo(0, 0);
-  }, [task.id]);
-
-  const loesungOk = f.gArt !== 'svg' || !f.svgLoesung.trim() || !!safeSvg(f.svgLoesung.trim());
-  const svgOk = (f.gArt !== 'svg' || !!safeSvg(f.svg.trim())) && loesungOk;
-  const grafikFelder = () =>
-    f.gArt === 'svg'
-      ? { bild: safeSvg(f.svg.trim()), bildLoesung: f.svgLoesung.trim() ? safeSvg(f.svgLoesung.trim()) : null, diagram: null, dd: null }
-      : f.gArt === 'schaubild'
-        ? { bild: null, bildLoesung: null, diagram: f.gTyp, dd: Object.fromEntries(DIAGRAMME[f.gTyp].map((k) => [k, (f.gWerte[k] || '').trim()]).filter(([, v]) => v)) }
-        : { bild: null, bildLoesung: null, diagram: null, dd: null };
-  // Dynamik: JSON mit variablen, berechnet, bedingung
-  let dynFelder = { variablen: null, berechnet: null, bedingung: null };
-  let dynFehler = '';
-  if (f.dyn.trim()) {
-    try {
-      const d = leseDynamik(JSON.parse(f.dyn), () => {});
-      if (!d) throw new Error('variablen fehlen');
-      dynFelder = { variablen: d.variablen, berechnet: d.berechnet || null, bedingung: d.bedingung || null };
-    } catch (e) {
-      dynFehler = e.message;
-    }
-  }
-  const namen = new Set([...Object.keys(dynFelder.variablen || {}), ...Object.keys(dynFelder.berechnet || {})]);
-  const ergPlatz = /^\{\{\s*[A-Za-z][A-Za-z0-9_]*\s*\}\}$/.test(f.ergWert.trim());
-  const fremd = dynFehler
-    ? []
-    : [...new Set([f.q, f.a, f.erkl, f.kontext, f.falsch, f.gArt === 'svg' ? f.svg : '', ...Object.values(f.gWerte), f.ergWert].flatMap((t) => fremdePlatzhalter(t, namen)))];
-  const dynOk = !dynFehler && !fremd.length;
-  // Die Aufgabe so, wie sie nach dem Speichern aussähe, für die Vorschau
-  const entwurf = {
-    ...task,
-    q: f.q,
-    a: f.a,
-    erkl: f.erkl,
-    quelle: f.quelle,
-    kontext: f.kontext,
-    lf: f.lf,
-    topic: f.topic,
-    options: task.type === 'mc' ? [f.a, ...f.falsch.split('\n').map((x) => x.trim()).filter(Boolean)] : task.options,
-    ergebnis:
-      ergPlatz && namen.size
-        ? { ...(task.ergebnis || {}), wert: f.ergWert.trim(), einheit: f.ergEinheit.trim() }
-        : f.ergWert.trim() && Number.isFinite(parseZahl(f.ergWert))
-          ? { ...(task.ergebnis || {}), wert: parseZahl(f.ergWert), einheit: f.ergEinheit.trim() }
-          : task.calc
-            ? undefined
-            : task.ergebnis,
-    ...(svgOk ? grafikFelder() : { bild: task.bild || null, bildLoesung: task.bildLoesung || null, diagram: task.diagram || null, dd: task.dd || null }),
-    ...(dynOk ? dynFelder : { variablen: null, berechnet: null, bedingung: null }),
-  };
-  // Nur die Grafik geändert? Dann ist es keine Korrektur, der Lernstand bleibt.
-  const INHALT = ['q', 'a', 'erkl', 'quelle', 'kontext', 'lf', 'topic', 'options', 'ergebnis', 'variablen', 'berechnet', 'bedingung'];
-  const norm = (x) => (x === undefined || x === null || x === '' ? null : x);
-  const inhaltlich = INHALT.some((k) => JSON.stringify(norm(entwurf[k])) !== JSON.stringify(norm(task[k])));
-
-  function svgLaden(e) {
-    const file = e.target.files[0];
-    e.target.value = '';
-    if (file) file.text().then((t) => setF((x) => ({ ...x, gArt: 'svg', svg: t.trim() })));
-  }
-
-  function save() {
-    if (!svgOk)
-      return a.run(async () => {
-        throw new Error('Das SVG ist nicht sauber: keine Skripte, Links, eingebetteten Bilder oder Ereignisse.');
-      });
-    if (!dynOk)
-      return a.run(async () => {
-        throw new Error(dynFehler ? 'Dynamik: ' + dynFehler : `Platzhalter ohne Wert: ${fremd.map((n) => '{{' + n + '}}').join(', ')}`);
-      });
-    const aufgabe = { q: f.q.trim(), a: f.a.trim(), erkl: f.erkl.trim(), quelle: f.quelle.trim(), lf: f.lf, topic: f.topic, ...grafikFelder(), ...dynFelder };
-    if (task.kontext || f.kontext.trim()) aufgabe.kontext = f.kontext.trim();
-    if (task.type === 'mc') aufgabe.options = [aufgabe.a, ...f.falsch.split('\n').map((x) => x.trim()).filter(Boolean)];
-    if (task.calc && ergPlatz && namen.size) aufgabe.ergebnis = { ...(task.ergebnis || {}), wert: f.ergWert.trim(), einheit: f.ergEinheit.trim() };
-    else if (task.calc) {
-      const wert = parseZahl(f.ergWert);
-      if (f.ergWert.trim() && !Number.isFinite(wert)) return a.run(async () => {
-        throw new Error('Ergebnis muss eine Zahl sein, z. B. 7,25');
-      });
-      aufgabe.ergebnis = f.ergWert.trim() ? { ...(task.ergebnis || {}), wert, einheit: f.ergEinheit.trim() } : null;
-    }
-    a.run(() => store.korrigiere(task.id, aufgabe, { notiz: notiz.trim(), zuruecksetzen: reset && inhaltlich }), 'Gespeichert.').then((r) => r !== undefined && onClose());
-  }
-
-  const toggle = () =>
-    a.run(async () => {
-      await api(task.verborgen ? 'POST' : 'DELETE', '/api/lernen/aufgaben/' + encodeURIComponent(task.id) + (task.verborgen ? '/wiederherstellen' : ''));
-      await store.sync();
-      onClose();
-    });
-
-  return (
-    <Card className="edit">
-      <h2>
-        Aufgabe bearbeiten <code className="task-id">{task.id}</code>
-      </h2>
-      <div className="edit-grid">
-        <div className="edit-form">
-        <div className="row">
-          <label>
-            Lernfeld
-            <select value={f.lf} onChange={(e) => setF({ ...f, lf: e.target.value, topic: fieldById[e.target.value].topics[0] })}>
-              {FIELDS.map((x) => (
-                <option key={x.id} value={x.id}>
-                  {fieldLabel(x)} {x.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Thema
-            <select value={f.topic} onChange={set('topic')}>
-              {[...new Set([f.topic, ...(field ? field.topics : [])])].map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        {(task.kontext || f.kontext) && (
-          <label>
-            Ausgangslage (Szenario)
-            <textarea rows={3} value={f.kontext} onChange={set('kontext')} />
-          </label>
-        )}
-        <label>
-          Frage
-          <textarea rows={3} value={f.q} onChange={set('q')} />
-        </label>
-        <label>
-          {task.type === 'open' ? 'Musterlösung' : 'Richtige Antwort'}
-          <textarea rows={3} value={f.a} onChange={set('a')} />
-        </label>
-        {task.type === 'mc' && (
-          <label>
-            Falsche Antworten (eine pro Zeile, mindestens eine)
-            <textarea rows={3} value={f.falsch} onChange={set('falsch')} />
-          </label>
-        )}
-        {task.calc && (
-          <div className="row">
-            <label>
-              Ergebnis für das Eingabefeld
-              <input value={f.ergWert} onChange={set('ergWert')} placeholder="z. B. 7,25 (leer: aus der Lösung lesen)" inputMode="decimal" />
-            </label>
-            <label>
-              Einheit
-              <input value={f.ergEinheit} onChange={set('ergEinheit')} placeholder="z. B. A" />
-            </label>
-          </div>
-        )}
-        <fieldset className="grafik-edit">
-          <legend>Grafik</legend>
-          <div className="row">
-            <select value={f.gArt} onChange={set('gArt')} aria-label="Art der Grafik">
-              <option value="">keine Grafik</option>
-              <option value="schaubild">eingebautes Schaubild</option>
-              <option value="svg">eigenes SVG (auch animiert)</option>
-            </select>
-            {f.gArt === 'schaubild' && (
-              <select value={f.gTyp} onChange={set('gTyp')} aria-label="Schaubild">
-                {Object.keys(DIAGRAMME).map((k) => (
-                  <option key={k}>{k}</option>
-                ))}
-              </select>
-            )}
-          </div>
-          {f.gArt === 'schaubild' && (
-            <div className="row werte">
-              {DIAGRAMME[f.gTyp].map((k) => (
-                <label key={k}>
-                  {k}
-                  <input value={f.gWerte[k] || ''} onChange={(e) => setF({ ...f, gWerte: { ...f.gWerte, [k]: e.target.value } })} placeholder="leer = nicht zeigen" />
-                </label>
-              ))}
-            </div>
-          )}
-          {f.gArt === 'svg' && (
-            <>
-              <label>
-                SVG-Code
-                <textarea className="code" rows={6} value={f.svg} onChange={set('svg')} spellCheck={false} placeholder={'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 150">…</svg>'} />
-              </label>
-              <label className="file small">
-                <Upload size={15} /> SVG-Datei laden
-                <input type="file" accept=".svg,image/svg+xml" hidden onChange={svgLaden} />
-              </label>
-              {f.svg.trim() && !svgOk && <p className="error">Das SVG ist nicht sauber: keine Skripte, Links, eingebetteten Bilder oder Ereignisse.</p>}
-              {svgOk && istAnimiert(f.svg) && <p className="muted">Animiert. In der Vorschau läuft die Animation.</p>}
-              <label>
-                Lösungsfassung (optional): erscheint nach dem Aufdecken statt der Grafik oben
-                <textarea className="code" rows={3} value={f.svgLoesung} onChange={set('svgLoesung')} spellCheck={false} placeholder="leer = keine eigene Lösungsgrafik" />
-              </label>
-              {!loesungOk && <p className="error">Die Lösungsfassung ist kein sauberes SVG.</p>}
-            </>
-          )}
-          <p className="muted">Nur Werte aus der Frage zeigen, nie das Ergebnis.</p>
-        </fieldset>
-        <fieldset className="grafik-edit">
-          <legend>Wechselnde Werte (dynamische Aufgabe)</legend>
-          <textarea
-            className="code"
-            rows={f.dyn ? 7 : 2}
-            value={f.dyn}
-            onChange={set('dyn')}
-            spellCheck={false}
-            placeholder={'{ "variablen": { "F": { "min": 100, "max": 800, "schritt": 50 } }, "berechnet": { "M": { "formel": "F * 2", "runden": 1 } } }'}
-          />
-          {dynFehler && <p className="error">{dynFehler}</p>}
-          {!dynFehler && fremd.length > 0 && <p className="error">Platzhalter ohne Wert: {fremd.map((n) => '{{' + n + '}}').join(', ')}</p>}
-          <p className="muted">
-            In Frage, Antwort, Ergebnis und Grafik setzt {'{{F}}'} den Wert ein, im SVG für Längen {'{{F:zahl}}'}. Format: Aufgaben-Format, Abschnitt „Dynamische Aufgaben“.
-          </p>
-        </fieldset>
-        <label>
-          Erklärung
-          <textarea rows={2} value={f.erkl} onChange={set('erkl')} />
-        </label>
-        <label>
-          Quelle
-          <input value={f.quelle} onChange={set('quelle')} />
-        </label>
-        <label>
-          Notiz für den Hinweis an alle (optional)
-          <input value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. Grenzwert nach DGUV V 17 korrigiert" />
-        </label>
-        {inhaltlich ? (
-          <label className="check">
-            <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
-            <span>Inhaltliche Korrektur: Lernstand bei allen auf 0 und Hinweis zeigen (aus bei reinen Tippfehlern)</span>
-          </label>
-        ) : (
-          <p className="muted">Nur die Grafik ist geändert: alle sehen sie neu, der Lernstand bleibt.</p>
-        )}
-        <Status a={a} />
-        <div className="row">
-          <button className="primary" disabled={a.busy || !f.q.trim() || !f.a.trim()} onClick={save}>
-            <Check size={16} /> Speichern
-          </button>
-          <button disabled={a.busy} onClick={toggle}>
-            {task.verborgen ? <Eye size={16} /> : <EyeOff size={16} />} {task.verborgen ? 'Wieder zeigen' : 'Für alle verbergen'}
-          </button>
-          <button className="link" onClick={onClose}>
-            Abbrechen
-          </button>
-        </div>
-        </div>
-        <Vorschau it={entwurf} />
-      </div>
-    </Card>
-  );
-}
-
-// So sieht die Aufgabe beim Lernen aus: Frage mit Grafik, darunter die aufgedeckte Lösung.
-export function Vorschau({ it: vorlage }) {
-  const [env, setEnv] = useState(null);
-  const dyn = istDynamisch(vorlage);
-  let it = vorlage;
-  if (dyn) {
-    try {
-      const passt = env && Object.keys(vorlage.variablen).every((k) => k in env);
-      it = instanz(vorlage, passt ? { ...env, ...rechneNeu(vorlage, env) } : standardWerte(vorlage));
-    } catch (e) {
-      it = vorlage;
-    }
-  }
-  const field = fieldById[it.lf];
-  const erg = it.type === 'card' ? ergebnisAus(it) : null;
-  return (
-    <aside className="vorschau" aria-label="Vorschau">
-      <p className="vorschau-titel">Vorschau</p>
-      {dyn && it.werte && (
-        <div className="row werte-zeile">
-          <small className="muted">
-            Werte: {Object.keys(vorlage.variablen).map((k) => `${k} = ${String(Math.round(it.werte[k] * 1000) / 1000).replace('.', ',')}`).join(' · ')}
-          </small>
-          <button type="button" className="small" onClick={() => setEnv(ziehe(vorlage))}>
-            <Shuffle size={14} /> Neue Werte
-          </button>
-        </div>
-      )}
-      <div className="ctx">
-        <span className="ctx-lf">{field ? `${fieldLabel(field)} · ${field.title}` : it.lf}</span>
-        <span className="ctx-topic">Thema: {it.topic}</span>
-      </div>
-      {it.kontext && (
-        <div className="kontext">
-          <b>Ausgangslage</b>
-          <p className="pre">{fz(it.kontext)}</p>
-        </div>
-      )}
-      <h1 className="q">{it.q || '…'}</h1>
-      <Grafik it={it} />
-      {it.type === 'beschriften' && it.bild && it.felder && <Beschriften key={JSON.stringify(it.felder)} it={it} fertig loesungZeigen onPruefen={() => {}} />}
-      {it.type === 'mc' && (
-        <div className="mc">
-          {(it.options || []).map((o, i) => (
-            <button key={i} disabled className={o === it.a ? 'right' : 'dim'}>
-              <span className="key">{i + 1}</span> {fz(o)}
-            </button>
-          ))}
-        </div>
-      )}
-      {erg && (
-        <div className="ergebnis">
-          <label>
-            Dein Ergebnis{erg.groesse ? ` für ${erg.groesse}` : ''}
-            {erg.einheit ? ` in ${erg.einheit}` : ''}
-          </label>
-          <p className="muted">
-            Richtig ist {zeigeErgebnis(erg)} (±{Math.round((erg.toleranz ?? 0.02) * 100)} %)
-          </p>
-        </div>
-      )}
-      <div className="solution">
-        <b>{it.type === 'open' ? 'Musterlösung' : 'Lösung'}</b>
-        <p className="pre">{it.a || '…'}</p>
-        {it.bildLoesung && <Grafik it={it} loesung />}
-        {it.erkl && <p className="pre muted">{fz(it.erkl)}</p>}
-        {it.quelle && <p className="src">Quelle: {it.quelle}</p>}
-      </div>
-    </aside>
-  );
-}
-
-// Meldungen „Stimmt nicht“. Admins sehen alle, wer Aufgaben hochgeladen hat, die zu den eigenen.
-// Ein Korrekturvorschlag lässt sich mit einem Klick übernehmen: Lernstand bei allen auf 0 und Hinweis.
-function Meldungen({ store, onEdit, admin, immer }) {
-  const [list, setList] = useState(null);
-  const a = useAsync();
-  const load = () => api('GET', '/api/lernen/meldungen').then(setList, () => setList([]));
-  useEffect(() => {
-    load();
-  }, []);
-  const offen = (list || []).filter((m) => !m.erledigt).reverse();
-  if (!admin && !immer && !offen.length) return null;
-  const erledigt = (m) => api('PUT', '/api/lernen/meldungen/' + m.id, { erledigt: true });
-  const uebernehmen = (m, t) =>
-    a.run(async () => {
-      const v = m.vorschlag;
-      const patch = {};
-      for (const f of ['q', 'a', 'erkl', 'quelle']) if (v[f]) patch[f] = v[f];
-      if (t.type === 'mc') patch.options = v.options && v.options.length > 1 ? v.options : [patch.a || t.a, ...t.options.filter((o) => o !== t.a)];
-      await store.korrigiere(t.id, patch, { notiz: `Vorschlag von ${m.von}` + (m.text && m.text !== 'Korrekturvorschlag' ? `: ${m.text}` : ''), zuruecksetzen: true });
-      await erledigt(m);
-      await load();
-    }, 'Vorschlag übernommen. Alle fangen bei dieser Aufgabe wieder bei 0 an und sehen einen Hinweis.');
-  return (
-    <Card>
-      <h2>{admin ? 'Meldungen und Vorschläge' : 'Meldungen zu deinen Aufgaben'}</h2>
-      {list === null && <Loader2 className="spin" size={18} />}
-      {list && !offen.length && <p className="muted">Keine offenen Meldungen.</p>}
-      <ul className="admin-list meldungen">
-        {offen.map((m) => {
-          const t = (store.tasks || []).find((x) => x.id === m.aufgabe);
-          const v = m.vorschlag;
-          const darf = t && store.darfAendern(t);
-          return (
-            <li key={m.id}>
-              <span className="grow">
-                <code className="task-id">{m.aufgabe}</code> <b>{t ? mitStandard(t).q : m.q || 'Aufgabe gibt es nicht mehr'}</b>
-                <br />
-                {m.text && m.text !== 'Korrekturvorschlag' && <span className="pre">{m.text}</span>}
-                {v && (
-                  <span className="vorschlag">
-                    <b>Vorschlag:</b>
-                    {[
-                      ['Frage', 'q'],
-                      ['Antwort', 'a'],
-                      ['Erklärung', 'erkl'],
-                      ['Quelle', 'quelle'],
-                    ]
-                      .filter(([, f]) => v[f] && (!t || v[f] !== t[f]))
-                      .map(([name, f]) => (
-                        <span key={f} className="diff">
-                          <small className="muted">{name}</small>
-                          {t && t[f] && <del>{t[f]}</del>}
-                          <ins>{v[f]}</ins>
-                        </span>
-                      ))}
-                  </span>
-                )}
-                <small className="muted">
-                  {m.von}, {new Date(m.zeit).toLocaleString('de-DE')}
-                  {t && m.version && t.version !== m.version && ' · Die Aufgabe wurde seit der Meldung schon geändert.'}
-                </small>
-              </span>
-              <span className="stack-btn">
-                {darf && v && (
-                  <button className="small primary" disabled={a.busy} onClick={() => uebernehmen(m, t)}>
-                    <GitPullRequestArrow size={15} /> Vorschlag übernehmen
-                  </button>
-                )}
-                {darf && (
-                  <button className="small" onClick={() => onEdit(t)}>
-                    <Pencil size={15} /> Selbst bearbeiten
-                  </button>
-                )}
-                <button className="small" disabled={a.busy} onClick={() => a.run(() => erledigt(m)).then(load)}>
-                  <Check size={15} /> {v ? 'Ablehnen' : 'Erledigt'}
-                </button>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-      <Status a={a} />
-    </Card>
   );
 }
 
@@ -865,7 +453,6 @@ function Konten({ store }) {
   return (
     <Card>
       <h2>Benutzer verwalten</h2>
-      <p className="muted">Nur du als Admin legst Konten an. Gib Name und Passwort persönlich weiter; die Person kann das Passwort danach selbst ändern.</p>
       <form
         className="row"
         onSubmit={(e) => {
@@ -896,6 +483,18 @@ function Konten({ store }) {
             <span className="grow">
               <b>{k.name}</b> <small className="muted">{k.rolle === 'admin' ? 'Admin' : 'Lernkonto'}</small>
             </span>
+            <label className="check" title="Bereich „Moodle“ unter Lernen und Links zu den Kursen">
+              <input
+                type="checkbox"
+                checked={k.rolle === 'admin' || !!k.moodle}
+                disabled={a.busy || k.rolle === 'admin' || !store.freigabe}
+                onChange={(e) => {
+                  const an = e.target.checked;
+                  a.run(() => api('PUT', '/api/lernen/konten/' + k.id, { moodle: an }), `Moodle für ${k.name} ${an ? 'freigeschaltet' : 'abgeschaltet'}.`).then(load);
+                }}
+              />
+              <span>Moodle</span>
+            </label>
             <PwReset k={k} a={a} />
             {k.id !== store.konto.id && (
               <button
@@ -972,7 +571,7 @@ function Grundbestand({ store }) {
         <Database size={18} /> Grundbestand
       </h2>
       <p className="muted">
-        {BASIS_ITEMS.length} Aufgaben sind in die App eingebaut, {missing.length ? `${missing.length} davon fehlen noch auf dem Server` : 'alle liegen auf dem Server'}. Danach korrigierst du sie hier zentral.
+        {missing.length ? `${missing.length} von ${BASIS_ITEMS.length} eingebauten Aufgaben fehlen noch auf dem Server` : `Alle ${BASIS_ITEMS.length} eingebauten Aufgaben liegen auf dem Server`}
       </p>
       <button
         className="primary"
@@ -980,11 +579,11 @@ function Grundbestand({ store }) {
         onClick={() =>
           a.run(
             () => store.importieren(missing.map((t) => ({ ...t, autor: 'Grundbestand', agent: 'Claude' }))),
-            (r) => `${r.neu} Aufgaben eingespielt${r.fehlerhaft.length ? `, ${r.fehlerhaft.length} fehlerhaft` : ''}.`,
+            (r) => `${r.neu} Aufgaben liegen als Paket in den Meldungen und warten auf die Freigabe${r.fehlerhaft.length ? `, ${r.fehlerhaft.length} fehlerhaft` : ''}.`,
           )
         }
       >
-        <Upload size={16} /> Grundbestand einspielen
+        <Upload size={16} /> Grundbestand einreichen
       </button>
       <Status a={a} />
     </Card>
@@ -994,35 +593,20 @@ function Grundbestand({ store }) {
 // Neue App-Version für die Web-App unter /lernen hochladen.
 function MoodleVerwaltung({ ctx }) {
   return (
-    <Card>
-      <h2>Moodle-Links</h2>
-      <MoodleUpload ctx={ctx} />
-    </Card>
-  );
-}
-
-function NachschlagVerwaltung({ store }) {
-  const a = useAsync();
-  const n = useInhalt(store, 'nachschlagewerk');
-  return (
-    <Card>
-      <h2>Lexikon ergänzen</h2>
-      <p className="muted">
-        Eigene Einträge als JSON: {'{ "eintraege": [{ "id", "titel", "fach", "stichworte": [...], "text", "tabelle": { "kopf": [...], "zeilen": [[...]] }, "quelle" }] }'}. Gleiche id ersetzt einen
-        eingebauten Eintrag, {'"aus": true'} blendet ihn aus. Eine neue Datei ersetzt die alte.
-      </p>
-      <p>{n && n.eintraege ? `Gespeichert: ${n.eintraege.length} Einträge.` : 'Noch keine eigenen Einträge.'}</p>
-      <input
-        type="file"
-        accept=".json,application/json"
-        onChange={(e) => {
-          const f = e.target.files[0];
-          e.target.value = '';
-          if (f) a.run(async () => speichereInhalt('nachschlagewerk', pruefeNachschlag(JSON.parse(await f.text()))), () => 'Lexikon gespeichert.');
-        }}
-      />
-      <Status a={a} />
-    </Card>
+    <>
+      <Card>
+        <h2>Moodle-Katalog</h2>
+        <div className="actions">
+          <button className="small" onClick={() => ctx.go('moodle')}>
+            Katalog ansehen
+          </button>
+          <button className="small" onClick={() => ctx.go('verwaltung/konten')}>
+            Benutzer freischalten
+          </button>
+        </div>
+      </Card>
+      <KursLinks ctx={ctx} />
+    </>
   );
 }
 
@@ -1031,7 +615,7 @@ function WebApp() {
   return (
     <Card>
       <h2>Web-App auf dem Server</h2>
-      <p className="muted">Lade die gebaute Datei pruefungsplaner.html hoch. Danach ist genau diese Version unter /lernen erreichbar, am Handy auch als Symbol auf dem Startbildschirm.</p>
+      <p className="muted">pruefungsplaner.html wählen. Die Version gilt danach für alle unter /lernen.</p>
       <input
         type="file"
         accept=".html,text/html"
@@ -1059,8 +643,7 @@ function LernstandMitnehmen() {
         <ArrowRightLeft size={18} /> Lernstand mitnehmen
       </h2>
       <p className="muted">
-        Zieht der Prüfungsplaner auf einen anderen Server um, bringst du hier deinen Lernstand und deine Sterne zu deinem Konto dort. Was du dort schon geübt hast, bleibt; je Aufgabe gilt der zuletzt geübte
-        Stand.
+        Bringt Lernstand und Sterne zu deinem Konto auf einem anderen Server. Was du dort schon geübt hast, bleibt; je Aufgabe gilt der zuletzt geübte Stand.
       </p>
       <form
         className="row"

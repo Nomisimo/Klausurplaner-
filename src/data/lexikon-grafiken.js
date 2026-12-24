@@ -149,7 +149,7 @@ export const GRAFIKEN = {
       strich(40, 35, 380, 35, ROT) +
       strich(40, 105 - 70 * 0.707, 380, 105 - 70 * 0.707, GRUEN) +
       t(425, 31, 'Û Scheitelwert (325 V)', { s: 11, a: 'end', c: ROT }) +
-      t(425, 52, 'U eff = Û / √2 (230 V)', { s: 11, a: 'end', c: GRUEN }) +
+      t(425, 52, 'U_eff = Û / √2 (230 V)', { s: 11, a: 'end', c: GRUEN }) +
       pf2(40, 186, 360, 186, MU, 1.2) +
       t(140, 182, 'Periode T = 20 ms bei 50 Hz', { s: 11, c: MU }) +
       t(30, 109, '0', { s: 11, a: 'end', c: MU }) +

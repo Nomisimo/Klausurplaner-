@@ -28,7 +28,7 @@ export function genTask(f) {
     ...(g.e && Number.isFinite(g.e.wert) ? { ergebnis: { wert: g.e.wert, einheit: g.e.einheit || '' } } : {}),
     diagram: f.diagram,
     src: 'gen',
-    quelle: `${f.name}: ${f.f}, ${BOOK}`,
+    quelle: `${f.name}: ${f.f.replace(/\n/g, '; ')}, ${BOOK}`,
   };
 }
 
@@ -51,7 +51,7 @@ export function makeEndless(ctx, { noCalc }) {
   const ready = [];
 
   async function claudeBatch() {
-    const { data, items, store } = ctx;
+    const { data, lernItems: items, store } = ctx;
     const fs = fieldStats(items, data);
     const ids = Object.keys(fs).sort((a, b) => fs[a].ready - fs[b].ready);
     const lf = ids[Math.floor(Math.random() * Math.min(3, ids.length))];
@@ -71,7 +71,7 @@ export function makeEndless(ctx, { noCalc }) {
 
   return async function next() {
     batches++;
-    const { data, items } = ctx;
+    const { data, lernItems: items } = ctx;
     // Wiederholungen und Neues gemischt, nach Lernmodell (auswahl.js). Daten frisch aus dem Speicher.
     const cur = ctx.store ? ctx.store.data : data;
     // Was in den letzten drei Blöcken kam, pausiert; danach darf es wieder, wenn FSRS es fällig nennt.

@@ -9,6 +9,7 @@ import { setLocal } from '../server-api.js';
 import { mitStandard } from '../dynamisch.js';
 import { MoodleUpload, useMoodle } from './Moodle.jsx';
 import { BlattEinlesen, Auswertung } from './Arbeitsblatt.jsx';
+import { fx } from './Formel.jsx';
 
 const MAX_TEXT = 100000;
 const MAX_CHUNKS = 8;
@@ -19,16 +20,19 @@ const MAX_FILES = 25;
 
 // Moodle-Links laden und ein Arbeitsblatt einlesen
 export function MoodleBlaetter({ ctx }) {
+  const { store } = ctx;
   const moodle = useMoodle(ctx);
   const [eingelesen, setEingelesen] = useState(null);
   return (
     <>
       <Card>
-        <h2>Moodle und Arbeitsblätter</h2>
-        <details className="moodle-laden">
-          <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
-          <MoodleUpload ctx={ctx} knapp />
-        </details>
+        <h2>{store.mode === 'server' ? 'Arbeitsblatt einlesen' : 'Moodle und Arbeitsblätter'}</h2>
+        {store.mode !== 'server' && (
+          <details className="moodle-laden">
+            <summary>{moodle ? 'Moodle-Links ersetzen' : 'Moodle-Links laden'}</summary>
+            <MoodleUpload ctx={ctx} knapp />
+          </details>
+        )}
         <div className="actions">
           <BlattEinlesen ctx={ctx} onGelesen={(zeilen, titel) => setEingelesen({ zeilen, titel })} />
         </div>
@@ -48,7 +52,7 @@ export function MitServerVerbinden({ ctx }) {
   return (
     <Card>
       <h2>Mit Server verbinden</h2>
-      <p className="muted">Mit einem Konto auf dem Planer-Server hast du am Handy, im Browser und am PC denselben Stand und die gemeinsamen Aufgaben.</p>
+      <p className="muted">Derselbe Stand auf allen Geräten</p>
       <button
         className="primary"
         onClick={() => {
@@ -206,7 +210,7 @@ export function Lernzettel({ ctx }) {
       <Card>
         <h2>Lernzettel mit Claude auswerten</h2>
         <p className="muted">
-          Fotos, PDFs, Word-Dateien oder Text, auch viele auf einmal (z. B. alle Arbeitsblätter aus Moodle). Claude ordnet es einem Lernfeld zu, macht eine Lektion und Aufgaben daraus und prüft sie ein zweites Mal. Du bestätigst vor dem Speichern. Alles bleibt in deinem privaten Speicher dieser Seite.
+          Fotos, PDFs, Word oder Text. Claude macht Lektionen und Aufgaben daraus, du bestätigst vor dem Speichern. Alles bleibt in deinem privaten Speicher dieser Seite.
         </p>
         {hasAi === false && (
           <p className="error">
@@ -345,7 +349,7 @@ function Review({ drafts, sources, setDrafts, onSave, onCancel, busy }) {
           {d.punkte.length > 0 && (
             <ul className="points">
               {d.punkte.map((p, k) => (
-                <li key={k}>{p}</li>
+                <li key={k}>{fx(p)}</li>
               ))}
             </ul>
           )}
@@ -374,13 +378,13 @@ function Review({ drafts, sources, setDrafts, onSave, onCancel, busy }) {
                     <b>
                       {it.type === 'open' ? 'Offen: ' : it.type === 'mc' ? 'Auswahl: ' : ''}
                       {it.calc ? '(Rechnen) ' : ''}
-                      {mitStandard(it).q}
+                      {fx(mitStandard(it).q)}
                     </b>
                     <span className="muted">
-                      {it.a}
+                      {fx(mitStandard(it).a)}
                       {it.options ? ` (falsch: ${it.options.slice(1).join(' | ')})` : ''}
                     </span>
-                    {it.erkl && <small className="muted">{it.erkl}</small>}
+                    {it.erkl && <small className="muted">{fx(mitStandard(it).erkl)}</small>}
                     {it.quelle && <small className="muted">Stelle: {it.quelle}</small>}
                     {it.checkNote && <small className="fix">Korrigiert: {it.checkNote}</small>}
                   </span>

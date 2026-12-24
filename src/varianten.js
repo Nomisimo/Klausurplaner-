@@ -1,12 +1,10 @@
 // Ein Thema, eine Frage, unterschiedlich gestellt.
 //   1. Varianten vom Autor (Feld varianten): andere Formulierung derselben Frage, gleicher Lernstand.
-//   2. Formwechsel: Eine Karte kommt beim ersten Mal als Auswahl (wiedererkennen), danach frei.
-//      Eine Auswahlfrage, die lange sitzt, kommt ohne Antwortvorschläge (frei erinnern),
-//      außer die Frage bezieht sich auf die Vorschläge (brauchtVorschlaege).
+//   2. Formwechsel: Eine Auswahlfrage, die lange sitzt, kommt ohne Antwortvorschläge (frei erinnern).
+//      Karten werden nie zur Auswahl: Falsche Antworten schreibt immer der Autor der Aufgabe, denn
+//      Antworten anderer Karten passen nicht zur Frage und verraten die richtige.
 //   3. Dynamische Aufgaben ziehen jedes Mal neue Werte (dynamisch.js).
 import { istDynamisch } from './dynamisch.js';
-
-const sidOf = (it) => it.stateId || it.id;
 
 // Autor-Variante wählen, möglichst nicht dieselbe wie beim letzten Mal.
 // Gibt die Aufgabe mit ersetztem Text zurück; variante = Index (0 = Original).
@@ -23,56 +21,29 @@ export function waehleVariante(it, st, rnd = Math.random) {
   if (x.erkl) out.erkl = x.erkl;
   if (it.type === 'mc' && Array.isArray(x.options) && x.options.length >= 2) out.options = [out.a, ...x.options.filter((o) => o !== out.a)];
   else if (it.type === 'mc' && x.a) out.options = [x.a, ...it.options.filter((o) => o !== it.a)];
+  if (it.type === 'mc' && x.optionBilder) {
+    // Bilder als Antworten („Welches Zeichen steht für …?“): Die Grafik der Aufgabe wäre die Lösung
+    out.optionBilder = x.optionBilder;
+    for (const k of ['diagram', 'dd', 'bild', 'bildLoesung']) delete out[k];
+  } else if (out.options !== it.options) delete out.optionBilder;
   return out;
 }
 
-const kurz = (s) => String(s || '').length <= 90;
+// Lässt sich die Frage auch ohne Vorschläge beantworten? „Welche Aussage ist richtig?“ oder „Was
+// gehört nicht dazu?“ ergeben allein keinen Sinn, und bei „Welcher Stecker …?“ passen oft mehrere
+// Antworten. Deshalb nur, was klar offen gefragt ist; im Zweifel bleibt es bei der Auswahl.
+const OFFEN = /^(was (ist|sind|bedeutet|macht|bewirkt|zeigt|gibt|regelt)|wozu|wofür|warum|wodurch|womit|woran|wie|wann|wo|wer|ab w\S+|bis w\S+|bis zu w\S+|(in|nach) welche\S*|um wie) /i;
+const NUR_MIT_AUSWAHL = /\bnicht\b|auf keinen fall|aussage|richtig|stimmt|folgende/i;
+export const freiStellbar = (q) => OFFEN.test(q) && (/^warum /i.test(q) || !NUR_MIT_AUSWAHL.test(q));
 
-// Fragen, die sich auf die Vorschläge beziehen („Welche Aussage …?“, „Was stimmt?“, „Was gehört nicht …?“),
-// lassen sich ohne Vorschläge nicht beantworten. Sie bleiben immer Auswahl.
-const BRAUCHT_VORSCHLAEGE = /\b(welche[rs]?|was f(ü|ue)r eine)\s+(aussage|angabe|antwort|aussagen|angaben)\b|\bstimmt\s*\?|\btrifft\b|\bzutreffend|\bgeh(ö|oe)rt\s+nicht\b|\bfolgende|\bdavon\b|\bwelche[rs]?\s+reihenfolge\b[^?]*\brichtig\b/i;
-export const brauchtVorschlaege = (it) => BRAUCHT_VORSCHLAEGE.test(String((it && it.q) || ''));
-
-// Falsche Antworten aus anderen Aufgaben desselben Themas (Antworten ähnlicher Länge).
-export function ablenker(it, items, n = 3, rnd = Math.random) {
-  const len = String(it.a).length;
-  const passt = (x) =>
-    x !== it &&
-    sidOf(x) !== sidOf(it) &&
-    !x.calc &&
-    (x.type === 'card' || x.type === 'mc') &&
-    !istDynamisch(x) &&
-    kurz(x.a) &&
-    x.a !== it.a &&
-    String(x.a).length >= len * 0.4 &&
-    String(x.a).length <= Math.max(len * 2.5, 20);
-  let pool = items.filter((x) => x.lf === it.lf && x.topic === it.topic && passt(x));
-  if (pool.length < n) pool = items.filter((x) => x.lf === it.lf && passt(x));
-  const seen = new Set([it.a.trim().toLowerCase()]);
-  const out = [];
-  for (const x of pool.map((x) => [rnd(), x]).sort((a, b) => a[0] - b[0]).map((y) => y[1])) {
-    const k = x.a.trim().toLowerCase();
-    if (seen.has(k)) continue;
-    seen.add(k);
-    out.push(x.a);
-    if (out.length >= n) break;
-  }
-  return out.length >= n ? out : null;
-}
-
-// Form passend zum Lernstand wählen. Gibt eine Kopie mit form = 'auswahl' | 'frei' zurück
-// oder die Aufgabe unverändert.
-export function waehleForm(it, st, items, rnd = Math.random) {
-  if (it.calc || it.kontext || istDynamisch(it) || it.ergebnis) return it;
-  const reps = st && st.fsrs ? st.fsrs.reps || 0 : 0;
-  if (it.type === 'card' && reps === 0 && kurz(it.a)) {
-    const falsch = ablenker(it, items, 3, rnd);
-    if (falsch) return { ...it, type: 'mc', options: [it.a, ...falsch], form: 'auswahl', schwierigkeit: undefined };
-  }
-  if (it.type === 'mc' && !brauchtVorschlaege(it) && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6) {
+// Form passend zum Lernstand: Eine Auswahlfrage, die lange sitzt, kommt oft ohne Vorschläge,
+// wenn die Frage das hergibt (Kopie mit form = 'frei'). Sonst bleibt die Aufgabe unverändert.
+export function waehleForm(it, st, rnd = Math.random) {
+  if (it.calc || it.kontext || istDynamisch(it) || it.ergebnis || it.optionBilder) return it;
+  if (it.type === 'mc' && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6 && freiStellbar(it.q)) {
     return { ...it, type: 'card', options: undefined, form: 'frei', schwierigkeit: undefined };
   }
   return it;
 }
 
-export const FORM_TEXT = { auswahl: 'zum Einstieg als Auswahl', frei: 'frei erinnern, ohne Vorschläge' };
+export const FORM_TEXT = { frei: 'frei erinnern, ohne Vorschläge' };

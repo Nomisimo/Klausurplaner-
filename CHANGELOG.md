@@ -3,7 +3,61 @@
 ## [Unreleased]
 
 - Android-App: APK am Release (Capacitor, Ordner `android/`). Wie die PC-App mit Server-Adresse und Name/Passwort, dazu Anmeldung über Zitadel, wenn der Server sie anbietet; startet ohne Netz und meldet neue Versionen. Braucht einmal einen Signatur-Schlüssel in den Repo-Secrets (README, Android-App).
-- Auswahlfragen, die sich auf die Vorschläge beziehen („Welche Aussage …?“, „Was stimmt?“, „Was gehört nicht …?“, „Welche Reihenfolge … richtig?“), kommen nicht mehr als „frei erinnern, ohne Vorschläge“, auch wenn sie schon gut sitzen. Ohne Vorschläge waren sie nicht zu beantworten.
+
+## [0.12.0]
+
+Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fassungen zeigen die Bilder in den Fragen nicht. Bilder als Antworten direkt in einer Aufgabe brauchen Planer-Server 0.11.0 oder neuer.
+
+- Lexikon: Neuer Bereich „Symbole und Piktogramme“ mit 181 Zeichen in 12 Tafeln, die auch in den Moodle-Blättern abgebildet sind: Verbots-, Warn-, Gebots-, Rettungs- und Brandschutzzeichen, Symbole auf Geräten (Schutzklassen, RCD-Typen), Schaltzeichen, Installationsplan, Handzeichen, Fahrgerüst, Brandklassen und Richtcharakteristiken. Mit „Namen verdecken“ fragt man sich selbst ab, die Suche findet auch Nummern wie W012.
+- Kern und Zusatz: 64 wichtige Zeichen kommen in den Lernplan, die übrigen übt man freiwillig unter „Symbole“.
+- Auswahlfragen können Bilder als Antworten haben („Welches Symbol steht für Schutzklasse II?“), auch im Arbeitsblatt, im Druck und im ausfüllbaren PDF. Der Name steht erst nach dem Lösen unter dem Bild.
+- Üben: Neue Auswahl „Symbole“ für Fragen und Tafeln rund um Zeichen.
+- Aufgaben-Editor: Feld für Bilder statt Antworttext.
+- Beschriften: Lange Begriffe brechen um, und bei Fehlern steht die richtige Antwort lesbar unter der falschen.
+- Üben am PC: Die Auswahl war halb verdeckt und einige Knöpfe ließen sich nicht anklicken.
+- Truhen (Antje-Modus): Hast du das Tagesziel geschafft, kommt nach der Runde eine kleine. Alle 7 Tage Serie ist es stattdessen eine mittlere. Die große liegt am Ende jedes Lernfelds im Pfad, zum Öffnen tippst du sie an. Passend zu Antje sind das eine rote Werkzeugkiste, ein blaues Flightcase und ein Case mit Goldkanten und Stern. Sie fallen räumlich herein, und mit jedem Tippen fliegt eine Belohnung heraus.
+- XP gibt es immer. In der kleinen Truhe liegt etwa jedes zweite Mal noch etwas dazu, spätestens nach drei leeren. In der mittleren sind es zwei Sachen, in der großen drei, darunter eine Holo-Karte.
+- Drin sein können Sammelkarten, Outfits für Antje, Joker, doppelte Punkte für eine Runde und Serienschutz.
+- Sammelkarten mit Merkhilfen aus Foren und Fachseiten, jede mit Quelle. Vorne das Bild, hinten der Spruch. Seltene sind Holo-Karten: ganz aus schimmernder Folie, Antje nur als schwarze Linien darauf. Karten lassen sich mit dem Finger oder durch Neigen des Handys kippen, die Spiegelung wandert mit. Das Sammelheft zeigt sie genau so.
+- Joker streichen bei Auswahlfragen zwei falsche Antworten. Richtig mit Joker zählt nicht als gekonnt, die Aufgabe kommt ohne Hilfe wieder. Im Boss-Level gibt es keinen Joker.
+- Serienschutz springt von selbst ein, wenn du einen Tag verpasst.
+- Profil: Power-ups als Icons mit Anzahl. Doppelte Punkte dort antippen, dann zählt die nächste Runde. Neue Seite „Sammelheft“ mit Karten und Outfits zum Anziehen.
+- Behoben: Beim Öffnen einer Truhe stand „+25 XP“, gutgeschrieben wurden aber 50. Der Lernstand und die Einschätzung deines Könnens ändern sich durch Truhen nicht.
+- Weniger Text in der ganzen App: Erklärungen fallen weg oder sind kurz, wo Bild, Zahl oder Knopf für sich sprechen. Lernhinweise, Lösungen, Warnungen und Hinweise zum Datenschutz bleiben.
+
+## [0.11.0]
+
+Braucht keinen neuen Server, Planer-Server 0.10.0 oder neuer reicht.
+
+- Lernen: Neue Karteikarten erscheinen nicht mehr als Auswahlfrage mit zufälligen Antworten aus anderen Karten, sondern gleich als Karte. Falsche Antworten sind damit überall in der App eigens zur Frage geschrieben.
+- Lernen: Auswahlfragen, die du schon gut kannst, kommen nur noch dann ohne Vorschläge, wenn die Frage auch allein verständlich ist. „Welche Aussage ist richtig?“ und Ähnliches kommt immer mit Auswahl.
+- Einstufungstest: Es kommen nur noch rund 300 ausgewählte Auswahlfragen mit passenden falschen Antworten. Vorher bestand der Test fast nur aus Karteikarten, deren falsche Antworten zufällig aus anderen Karten stammten.
+- Das Ergebnis klebt nicht mehr bei etwa 36 % (das war der Startwert). Auch wer alles richtig hatte, kam vorher höchstens auf etwa 45 %. Jede Frage hat jetzt eine Schwierigkeitsstufe, Raten wird eingerechnet, und jede Antwort verbessert auch die Schätzung der anderen Lernfelder.
+- 24 bis 30 Fragen. Das Ergebnis zeigt je Lernfeld, wie sicher die Schätzung ist, und mit „Genauer messen“ kommen 12 Fragen dazu. Kürzlich beantwortete Aufgaben kommen im Test nicht noch einmal, solange es andere gibt.
+- Formeln sind jetzt überall richtig gesetzt: echte Brüche, tiefgestellte Indizes (R₁, I_Z, R_ges), Wurzeln und Potenzen. Das gilt für Fragen, Antworten, Erklärungen, Auswahlfragen, Rechenwege, Formelsammlung, Lexikon und Arbeitsblätter, auch offline.
+- Auch das ausfüllbare PDF der Arbeitsblätter zeigt echte Brüche, Indizes, Wurzeln und Zeichen wie Ω. Ausfüllen und Einlesen funktionieren wie bisher, auch mit älteren PDFs.
+- Arbeitsblatt-Lösungen (PDF und Druck): „Aufgabe 1“ als Überschrift auf einer Linie, darunter der Rechenweg.
+- Animierte Grafiken stehen auf Arbeitsblättern still, die wandernden Punkte werden nicht mehr mitgedruckt.
+- Formelkarte: jede Formel in eigener Zeile mit Bezeichnung („Zwei Widerstände“), darunter die Bedeutung aller Formelzeichen.
+- Lösungen mit mehreren Schritten stehen Zeile für Zeile untereinander.
+- „ / “ zwischen Wörtern („Spot / Flood“) wird nicht mehr als Geteilt-Zeichen angezeigt.
+
+## [0.10.0]
+
+- Arbeitsblätter aus Moodle direkt in der App: Unter Lernen, Moodle einmal das eigene Moodle-Konto verbinden, dann öffnen sich PDFs und Bilder mit Vorschau, Speichern und Drucken. Andere Dateien (Word, Excel …) lassen sich speichern. Jede Person sieht nur, was sie in Moodle auch sehen darf. Das Moodle-Passwort wird nicht gespeichert. Braucht Planer-Server 0.10.0.
+
+## [0.9.0]
+
+Braucht Planer-Server 0.9.0. Bitte zuerst den Server aktualisieren, dann diese Web-App hochladen.
+
+- Aufgaben, Lexikon und Moodle-Links verwaltet nur noch der Server-Bereich: Profil, Server-Einstellungen, Inhaltsverwaltung. „Material und Import“ gibt es im eigenen Konto nur noch ohne Server. „Welche Aufgaben nutzen?“ und Formelsammlung stehen unter Meine Einstellungen.
+- Nur Admins laden Aufgaben hoch und bearbeiten sie. Alle anderen melden Fehler, gern mit Korrekturvorschlag, und sehen unter Konto, Meine Meldungen, was daraus wurde.
+- Meldungen und Freigaben: Jede Änderung, auch von Admins, liegt erst im Pool, mit Vergleich alt gegen neu. Freigeben, vorher bearbeiten oder mit Grund ablehnen. Bei Aufgaben-Dateien lassen sich einzelne Aufgaben auswählen. Wurde der Inhalt inzwischen geändert, warnt der Pool.
+- Verlauf: Zu jeder Aufgabe und jedem Lexikon-Eintrag steht, wer was wann geändert und freigegeben hat. Im Editor lässt sich ein alter Stand zurückholen.
+- Neuer Editor für Aufgaben: Reiter für Inhalt, Grafik, wechselnde Werte, Quellen und Verlauf, Vorschau daneben, neue Aufgaben direkt anlegen, Stellen zum Beschriften ins Bild tippen, Quellen als Titel und Link.
+- Neuer Editor für das Lexikon, auch für die eingebauten Einträge.
+- Neu unter Lernen: „Moodle“ für freigeschaltete Konten. Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe suchen, öffnen und die Aufgaben dazu üben. Admins setzen den Haken unter Benutzer verwalten.
+- Behoben: Der Import schnitt Quellen nach 300 Zeichen ab, der letzte Link war dann kaputt. Aufgaben-Dateien mit langen Quellen bitte noch einmal hochladen, der Lernstand bleibt dabei.
 
 ## [0.8.7]
 

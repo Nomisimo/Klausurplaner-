@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { AntjeFigur } from './AntjeFigur.jsx';
+import { outfitMotiv } from '../truhen.js';
 import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
 import { localDay, daysUntil } from '../srs.js';
@@ -15,7 +16,7 @@ export function AntjeKopf({ ctx }) {
   return (
     <div className="antje-kopf">
       <button className="kopf-figur-btn" aria-label="Profil" onClick={() => ctx.go('profil')}>
-        <AntjeFigur className="antje-kopf-figur" pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
+        <AntjeFigur className="antje-kopf-figur" id={outfitMotiv(ctx.data.settings)} pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
       </button>
       <div className="antje-kopf-name">
         <b>Antje</b>
@@ -71,7 +72,7 @@ export function AntjeSeiten({ ctx }) {
     <aside className="antje-seite" aria-label="Antje">
       <div className="antje-seite-figur">
         <p className="antje-blase gross">{text}</p>
-        <AntjeFigur className="antje-seite-bild" pose={!heute.n ? 'pause' : xp >= TAGES_XP ? 'endeGut' : 'richtig'} sprechen={2000} data-text={text} />
+        <AntjeFigur className="antje-seite-bild" id={outfitMotiv(ctx.data.settings)} pose={!heute.n ? 'pause' : xp >= TAGES_XP ? 'endeGut' : 'richtig'} sprechen={2000} data-text={text} />
       </div>
       <div className="antje-seite-ziel">
         <Ring wert={xp / TAGES_XP} groesse={110} dicke={12} farbe={xp >= TAGES_XP ? '#59cd90' : '#f2b632'} label={`${xp} von ${TAGES_XP} XP heute`}>

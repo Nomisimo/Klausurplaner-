@@ -44,9 +44,10 @@ export const wantsLocal = () => !sameOrigin() && ls.get(LOCAL_KEY) === '1';
 export const setLocal = (on) => ls.set(LOCAL_KEY, on ? '1' : '');
 
 export class ApiError extends Error {
-  constructor(status, message) {
+  constructor(status, message, grund) {
     super(message);
     this.status = status;
+    this.grund = grund;
   }
 }
 
@@ -92,8 +93,40 @@ export async function anfrage(base, tok, method, path, body, { timeoutMs } = {})
     /* kein JSON */
   }
   if (status === 413) throw new ApiError(413, (data && data.error) || 'Zu groß für den Server (bei einem Reverse-Proxy davor das Upload-Limit erhöhen, nginx: client_max_body_size)');
-  if (status >= 400 || status === 0) throw new ApiError(status, (data && data.error) || `Fehler ${status}`);
+  if (status >= 400 || status === 0) throw new ApiError(status, (data && data.error) || `Fehler ${status}`, data && data.grund);
   return data;
+}
+
+// Datei vom Planer-Server holen: { bytes: ArrayBuffer, typ }. Große Dateien dürfen dauern, daher ohne Frist.
+export async function apiDatei(path, body) {
+  const base = serverUrl();
+  if (!base) throw new ApiError(0, 'Keine Server-Adresse eingetragen.');
+  const init = { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(body) };
+  let status, typ, bytes;
+  try {
+    if (desktop && desktop.fetch) {
+      const r = await desktop.fetch(base + path, { ...init, binaer: true });
+      if (r.fehler) throw new Error(r.fehler);
+      ({ status, typ, bytes } = r);
+    } else {
+      const r = await fetch(base + path, init);
+      status = r.status;
+      typ = r.headers.get('content-type') || '';
+      bytes = await r.arrayBuffer();
+    }
+  } catch (e) {
+    throw new ApiError(0, 'Server nicht erreichbar' + (e && e.message ? ` (${e.message})` : ''));
+  }
+  if (status >= 400) {
+    let data = null;
+    try {
+      data = JSON.parse(new TextDecoder().decode(bytes));
+    } catch (e) {
+      /* kein JSON */
+    }
+    throw new ApiError(status, (data && data.error) || `Fehler ${status}`, data && data.grund);
+  }
+  return { bytes, typ: typ.split(';')[0].trim() };
 }
 
 export async function login(url, name, passwort) {

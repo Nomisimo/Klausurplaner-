@@ -56,7 +56,7 @@ export function Beschriften({ it, fertig, onPruefen, loesungZeigen }) {
       </div>
       {!fertig && (
         <>
-          <p className="muted small-text">Ziehe die Begriffe auf die Nummern. Oder tippe erst einen Begriff und dann eine Nummer an. Tippen auf eine belegte Nummer leert sie.</p>
+          <p className="muted small-text">Erst Begriff, dann Nummer antippen. Oder ziehen.</p>
           <div className="b-begriffe">
             {begriffe.map((w) => (
               <button

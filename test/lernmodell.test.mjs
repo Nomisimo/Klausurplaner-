@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoBewertung, einstiegRest, EINSTIEG, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, einstiegFrage, einstiegAntwort, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
+import { autoBewertung, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
 import { planeRunde, naechsterBlock, neuProTag, empfehlungen } from '../src/auswahl.js';
-import { waehleVariante, waehleForm, ablenker, brauchtVorschlaege } from '../src/varianten.js';
+import { waehleVariante, waehleForm, freiStellbar } from '../src/varianten.js';
 import { review, Rating } from '../src/srs.js';
 import { parseImport } from '../src/importformat.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
@@ -118,19 +118,6 @@ test('Einfach lernen: fällige Wiederholungen kommen mit', () => {
   assert.ok(!ohne.some((x) => b.includes(x)));
 });
 
-test('Einstufungstest: Auswahlfragen, große Schritte', () => {
-  const m = modellAus({});
-  const f = einstiegFrage(BASIS_ITEMS, m, new Set(), rng(6));
-  assert.ok(f && f.type === 'mc');
-  const m2 = einstiegAntwort(m, f, true);
-  assert.ok(m2.theta[f.lf] - 1000 > 30);
-  const m3 = einstiegAntwort(m, f, false);
-  assert.ok(1000 - m3.theta[f.lf] > 60);
-  // nächste Frage aus einem anderen Lernfeld
-  const g = einstiegFrage(BASIS_ITEMS, m2, new Set([f.id]), rng(7));
-  assert.notEqual(g.lf, f.lf);
-});
-
 test('Startwerte aus bisherigem Verlauf', () => {
   const d = empty();
   const it = BASIS_ITEMS.find((x) => x.lf === 'lf8');
@@ -161,35 +148,19 @@ test('Varianten: anders gestellt, gleicher Lernstand', () => {
   assert.ok(q2.options.includes('Gase'));
 });
 
-test('Formwechsel: Karte zuerst als Auswahl, danach frei', () => {
-  const karte = BASIS_ITEMS.find((x) => x.type === 'card' && !x.calc && x.a.length < 60 && ablenker(x, BASIS_ITEMS, 3));
-  assert.ok(karte, 'passende Karte im Grundbestand');
-  const neu = waehleForm(karte, undefined, BASIS_ITEMS, rng(9));
-  assert.equal(neu.type, 'mc');
-  assert.equal(neu.form, 'auswahl');
-  assert.equal(neu.options.length, 4);
-  assert.equal(neu.options[0], karte.a);
-  const st = review(undefined, Rating.Good, '2027-05-11', {}, new Date(2027, 0, 1));
-  assert.equal(waehleForm(karte, st, BASIS_ITEMS, rng(9)).type, 'card');
+test('Formwechsel: Karten bleiben Karten, sitzende Auswahlfragen kommen auch frei', () => {
+  for (const it of BASIS_ITEMS.filter((x) => x.type === 'card')) assert.equal(waehleForm(it, undefined, () => 0), it);
+  const mc = BASIS_ITEMS.find((x) => x.type === 'mc' && freiStellbar(x.q));
+  assert.equal(waehleForm(mc, undefined, () => 0), mc);
+  assert.equal(waehleForm(mc, { fsrs: { stability: 10 } }, () => 0).form, 'frei');
+  assert.equal(waehleForm(mc, { fsrs: { stability: 2 } }, () => 0), mc);
 });
 
-test('Auswahlfragen, die sich auf die Vorschläge beziehen, kommen nie ohne Vorschläge', () => {
-  for (const q of [
-    'Welche Aussage zu AGB ist richtig?',
-    'Ein Tontechniker sagt: „+6 dB, jetzt ist es doppelt so laut.“ Was stimmt?',
-    'Laptops bekommen Adressen mit Subnetzmaske 255.255.0.0. Welche Aussage stimmt?',
-    'Welche Angabe beschreibt die Lichtstärke?',
-    'Welche Messung gehört nicht zur Errichtungsprüfung?',
-    'Was gehört NICHT zur Erstprüfung?',
-    'Welche Reihenfolge der Schutzmaßnahmen ist richtig (wirksamste zuerst)?',
-  ]) assert.ok(brauchtVorschlaege({ q }), q);
-  for (const q of ['Wer ist für die Ladungssicherung verantwortlich?', 'In welcher Reihenfolge wird ein Lkw beladen?', 'Was bestimmt die Attack-Zeit beim Kompressor?'])
-    assert.ok(!brauchtVorschlaege({ q }), q);
-  const st = { fsrs: { reps: 5, stability: 30 } };
-  const mc = { type: 'mc', lf: 'lf1', topic: 'x', q: 'Welche Aussage ist richtig?', a: 'A', options: ['A', 'B', 'C', 'D'] };
-  for (let i = 1; i < 30; i++) assert.equal(waehleForm(mc, st, [], rng(i)).type, 'mc');
-  const frei = { ...mc, q: 'Was bestimmt der Q-Faktor?' };
-  assert.ok([...Array(30)].some((_, i) => waehleForm(frei, st, [], rng(i + 1)).form === 'frei'));
+test('Ohne Vorschläge nur, was allein verständlich ist', () => {
+  for (const q of ['Was ist ein RCBO?', 'Wie viele Kanäle hat ein DMX-Universe?', 'Ab welcher Höhe brauchen Szenenflächen eine Absturzsicherung?', 'Warum darf eine Stehleiter nicht als Anlegeleiter benutzt werden?']) assert.ok(freiStellbar(q), q);
+  for (const q of ['Welche Aussage zu AGB ist richtig?', 'Was gehört nicht in ein Angebot?', 'Welches Rechtsgeschäft ist einseitig?', 'Womit darf ein Safety am Scheinwerfer NICHT geschlossen werden?', 'Ein Azubi hat morgen Prüfung. Was gilt?']) assert.ok(!freiStellbar(q), q);
+  const mc = { type: 'mc', q: 'Welche Aussage zu AGB ist richtig?', a: 'A', options: ['A', 'B', 'C'] };
+  assert.equal(waehleForm(mc, { fsrs: { stability: 30 } }, () => 0), mc);
 });
 
 test('Import: varianten und niveau', () => {
@@ -246,29 +217,4 @@ test('Automatische Bewertung aus Ergebnis und Zeit', () => {
   assert.equal(autoBewertung({ urteil: 'richtig', sek: 60, ziel: 20 }), Rating.Hard);
   assert.equal(autoBewertung({ punkte: 3 }), Rating.Again);
   assert.equal(autoBewertung({ punkte: 8, sek: 100, ziel: 150 }), Rating.Good);
-});
-
-test('Einstufungstest passt die Länge an und fragt nahe am Stand', () => {
-  let m = { ...modellAus({}), sigma: {} };
-  const r = rng(21);
-  const gefragt = new Set();
-  let n = 0;
-  // Person, die alles weiß: Schätzungen steigen, Fragen werden schwerer
-  const d0 = [];
-  while (!einstiegRest(BASIS_ITEMS, m, n).fertig) {
-    const f = einstiegFrage(BASIS_ITEMS, m, gefragt, r);
-    if (!f) break;
-    assert.equal(f.type, 'mc');
-    d0.push(startSchwierigkeit(f));
-    m = einstiegAntwort(m, f, true);
-    gefragt.add(f.id);
-    n++;
-  }
-  assert.ok(n >= EINSTIEG.min && n <= EINSTIEG.max, `${n} Fragen`);
-  const lfMitTest = Object.keys(m.sigma);
-  assert.ok(lfMitTest.length >= 10, 'fast alle Lernfelder getestet');
-  assert.ok(lfMitTest.every((lf) => m.theta[lf] > 1000));
-  // Wer schon viele Antworten hat, wird kürzer getestet
-  const erfahren = { ...modellAus({}), sigma: {}, n: Object.fromEntries(lfMitTest.map((lf) => [lf, 30])) };
-  assert.ok(einstiegRest(BASIS_ITEMS, erfahren, 0).rest <= EINSTIEG.min);
 });

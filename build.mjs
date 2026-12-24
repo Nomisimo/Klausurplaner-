@@ -6,9 +6,22 @@ const watch = process.argv.includes('--watch');
 // Versionsnummer aus package.json: steht in der HTML-Datei (Kommentar und meta) und in der App.
 const version = JSON.parse(await readFile('package.json', 'utf8')).version;
 
+// KaTeX setzt die Formeln. Nur die Schriften, die Formel.jsx braucht, kommen als data-URL in die Datei.
+const KATEX_SCHRIFTEN = ['Main-Regular', 'Math-Italic', 'Size1-Regular', 'Size2-Regular', 'Size3-Regular', 'Size4-Regular'];
+async function katexCss() {
+  const ordner = 'node_modules/katex/dist/';
+  let css = (await readFile(ordner + 'katex.min.css', 'utf8')).replace(/@font-face\{[^}]*\}/g, (f) => (KATEX_SCHRIFTEN.some((n) => f.includes(`KaTeX_${n}.woff2`)) ? f : ''));
+  for (const n of KATEX_SCHRIFTEN) {
+    const daten = (await readFile(`${ordner}fonts/KaTeX_${n}.woff2`)).toString('base64');
+    css = css.replace(new RegExp(`src:[^;}]*KaTeX_${n}\\.woff2[^;}]*`), () => `src:url(data:font/woff2;base64,${daten}) format("woff2")`);
+  }
+  if (/url\((?!data:)/.test(css)) throw new Error('KaTeX-CSS verweist noch auf eine Datei');
+  return '/* KaTeX, MIT-Lizenz, (c) 2013-2020 Khan Academy and other contributors, https://katex.org */\n' + css;
+}
+
 async function assemble(result) {
   const js = result.outputFiles.find((f) => f.path.endsWith('.js')).text;
-  const css = await readFile('src/styles.css', 'utf8');
+  const css = (await katexCss()) + '\n' + (await readFile('src/styles.css', 'utf8'));
   const tpl = await readFile('src/index.html', 'utf8');
   // Spaltenbeschriftung für mobile Tabellen (.stack) automatisch setzen.
   const labels = "new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});";

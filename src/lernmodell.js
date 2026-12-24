@@ -1,14 +1,13 @@
 // Lernmodell: Kompetenz je Lernfeld und Thema (multivariates Elo) plus Schwierigkeit je Aufgabe.
 // Grundlage: Pelánek 2016 (Elo in adaptiven Lernsystemen), Abdi u. a. 2019 (multivariates Elo),
 // Pavlik u. a. 2009 (PFA: Antwortqualität aus Korrektheit, Zeit und Selbsteinschätzung).
+// Der Einstufungstest für die Startwerte steht in einstufung.js.
 // Das Wann der Wiederholung bleibt bei FSRS (srs.js); hier geht es um das Was.
 //
 // Gespeichert in settings.modell (klein, wird mit dem Lernstand synchronisiert):
 //   { v: 1, theta: { 'lf2': 1000, 'lf2|Schutzmaßnahmen': 1040 }, n: { 'lf2': 12, ... },
 //     selbst: { lf2: 3 }, einstieg: { zeit, fragen } | undefined, teilen: bool }
 import { FIELDS } from './data/curriculum.js';
-import { istDynamisch } from './dynamisch.js';
-import { ablenker } from './varianten.js';
 
 export const START = 1000;
 export const ZIEL_P = 0.72; // angestrebte Lösungswahrscheinlichkeit für neue Aufgaben
@@ -130,74 +129,6 @@ export function selbstStart(selbst) {
     if (s) theta[f.id] = s.elo;
   }
   return theta;
-}
-
-// Einstufungstest, adaptiv (wie ein computerisierter adaptiver Test): Jedes Lernfeld hat eine
-// Unsicherheit (sigma, Start 200, weniger, wenn es schon Antworten gibt). Gefragt wird im Lernfeld
-// mit der größten Unsicherheit, und zwar die Aufgabe, die du mit etwa 50 % löst (Schwierigkeit
-// nahe an der Schätzung). Jede Antwort verschiebt die Schätzung um K = 0,8 · sigma und senkt sigma.
-// Karten mit kurzer Antwort werden dafür zu Auswahlfragen (falsche Antworten aus demselben Thema).
-export const EINSTIEG = { min: 12, max: 24, ziel: 125 };
-
-export function startSigma(m, lf) {
-  if (m.sigma && Number.isFinite(m.sigma[lf])) return m.sigma[lf];
-  const n = (m.n && m.n[lf]) || 0;
-  return n >= 20 ? 110 : n >= 8 ? 150 : 200;
-}
-
-function testbar(it, items, rnd) {
-  if (istDynamisch(it) || it.kontext) return null;
-  if (it.type === 'mc') return it;
-  if (it.type === 'card' && !it.calc && String(it.a || '').length <= 90) {
-    const falsch = ablenker(it, items, 3, rnd);
-    if (falsch) return { ...it, type: 'mc', options: [it.a, ...falsch], form: 'auswahl' };
-  }
-  return null;
-}
-
-export function einstiegFrage(items, m, gefragt, rnd = Math.random) {
-  const lfs = [...new Set(items.map((it) => it.lf))];
-  lfs.sort((a, b) => startSigma(m, b) - startSigma(m, a) || rnd() - 0.5);
-  for (const lf of lfs) {
-    const theta = m.theta[lf] ?? START;
-    const pool = items.filter((it) => it.lf === lf && !gefragt.has(it.id));
-    // nahe an der Schätzung zuerst; wenige Kandidaten prüfen, ob sie als Auswahl gehen
-    pool.sort((a, b) => Math.abs(schwierigkeit(a) - theta) - Math.abs(schwierigkeit(b) - theta) || rnd() - 0.5);
-    const nah = [];
-    for (const it of pool) {
-      const t = testbar(it, items, rnd);
-      if (t) nah.push(t);
-      if (nah.length >= 4) break;
-    }
-    if (nah.length) return nah[Math.floor(rnd() * nah.length)];
-  }
-  return null;
-}
-
-export function einstiegAntwort(m, it, richtig) {
-  const out = { ...m, theta: { ...m.theta }, n: { ...m.n }, sigma: { ...(m.sigma || {}) } };
-  const sigma = startSigma(m, it.lf);
-  const theta = out.theta[it.lf] ?? START;
-  const delta = 0.8 * sigma * ((richtig ? 1 : 0) - p(theta, schwierigkeit(it)));
-  out.theta[it.lf] = Math.round(theta + delta);
-  const tk = themaKey(it);
-  out.theta[tk] = Math.round((out.theta[tk] ?? theta) + delta);
-  out.sigma[it.lf] = Math.max(60, Math.round(sigma * 0.78));
-  out.n[it.lf] = (out.n[it.lf] || 0) + 1;
-  return out;
-}
-
-// Wie viele Fragen noch, bis alle Lernfelder genau genug sind (geschätzt), und ob Schluss ist.
-export function einstiegRest(items, m, gestellt) {
-  const lfs = [...new Set(items.map((it) => it.lf))];
-  let rest = 0;
-  for (const lf of lfs) {
-    let s = startSigma(m, lf);
-    while (s > EINSTIEG.ziel) (s *= 0.78), rest++;
-  }
-  rest = Math.min(rest, EINSTIEG.max - gestellt);
-  if (gestellt < EINSTIEG.min) rest = Math.max(rest, EINSTIEG.min - gestellt);
-  return { rest: Math.max(0, rest), fertig: gestellt >= EINSTIEG.max || (gestellt >= EINSTIEG.min && rest <= 0) };
 }
 
 // Bewertung ohne Selbsteinschätzung: aus richtig/falsch (oder Punkten) und der Zeit.
