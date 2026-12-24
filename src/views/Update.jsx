@@ -75,7 +75,7 @@ function Banner() {
       <span>{u.status || `Neue Version ${u.update.tag} verfügbar.`}</span>
       {!u.update.macOffen && (
         <button className="small" onClick={u.install}>
-          <Download size={15} /> {u.update.bereit ? 'Neu starten' : u.mac ? 'Laden' : u.auto ? 'Installieren' : 'Download-Seite'}
+          <Download size={15} /> {u.update.bereit ? 'Neu starten' : u.mac ? 'Laden' : u.auto ? 'Installieren' : desktop.android ? 'Laden' : 'Download-Seite'}
         </button>
       )}
     </div>
@@ -100,8 +100,11 @@ function VersionInner() {
   const u = useUpdate();
   return (
     <Card>
-      <h2>PC-App</h2>
-      <p className="muted">Version {u.version || '…'}</p>
+      <h2>{desktop.android ? 'Android-App' : 'PC-App'}</h2>
+      <p className="muted">
+        Version {u.version || '…'}
+        {desktop.android ? '. „Laden“ holt die neue APK, danach antippen und installieren.' : ''}
+      </p>
       <button className="small" onClick={() => u.check(true)}>
         <RefreshCw size={15} /> Nach Updates suchen
       </button>

@@ -19,6 +19,7 @@ Was drankommt, entscheidet ein Lernmodell nach Elo (Kompetenz je Lernfeld und Th
 | --- | --- | --- |
 | **Web-App** vom [Planer-Server](https://github.com/Nomisimo/Planer-Server) unter `https://<server>/lernen` (Handy, Browser, als Symbol auf dem Startbildschirm) | Konto auf dem Server: Aufgaben und Lernstand zentral, alle Geräte gleich | aus |
 | **PC-App** (Electron, `npm run desktop`, Installer mit `npm run dist:win` / `dist:mac`) | wie Web-App, Server-Adresse beim ersten Anmelden | aus |
+| **Android-App** (Capacitor, APK am Release, `npm run dist:android`) | wie PC-App | aus |
 | **Claude-Seite** | privater Speicher der Claude-Seite | an (Bewerten, Material auswerten, Einfach lernen mit neuen Aufgaben) |
 
 Mit Server gilt:
@@ -36,6 +37,25 @@ Mit Server gilt:
 ## PC-App: Release und Updates
 
 Wie bei Netzwerkplaner und Stromplaner: Version in `package.json` und `CHANGELOG.md` erhöhen, dann einen Tag `v<version>` pushen (oder Actions → Release → „Run workflow“). Der Workflow baut die Installer für Windows und macOS, hängt die Web-App `pruefungsplaner.html` an und veröffentlicht das Release. Die PC-App prüft beim Start die Releases: Unter Windows lädt sie das Update im Hintergrund und installiert es nach Bestätigung, am Mac lädt sie das DMG und öffnet es. Tags mit Bindestrich (`v0.2.0-beta.1`) sind Betas und gehen nur an Beta-Versionen.
+
+## Android-App
+
+Die Android-App (Ordner `android/`, [Capacitor](https://capacitorjs.com)) enthält dieselbe `pruefungsplaner.html` wie die Web-App und läuft wie die PC-App: Server-Adresse beim ersten Anmelden, startet auch ohne Netz. `scripts/android-web.mjs` setzt vor die App die Brücke aus `scripts/android-bruecke.js` (`window.ppDesktop` mit `android: true`); die App-Version kommt aus `package.json`.
+
+- **Anmeldung über Zitadel:** Bietet der Server sie an (Planer-Server mit Zitadel, `GET /lernen/app-info`), zeigt die Anmeldeseite einen Knopf. Er öffnet die Zitadel-Anmeldung im Browser-Fenster, danach springt der Server mit einem Einmal-Code zurück (`dev.pruefungsplaner://anmeldung`), und die App tauscht ihn zusammen mit ihrem Geheimnis gegen das Token (`scripts/android-bruecke.js`). Name und Passwort gehen weiter.
+- **Bauen:** Node 24, JDK 21 und Android-SDK, dann `npm run dist:android` → `android/app/build/outputs/apk/release/app-release.apk`. `npm run android` bringt nur `android/` auf den Stand der Web-App (z. B. für Android Studio).
+- **Release:** Der Release-Workflow baut die APK mit, `Pruefungsplaner-<version>-android.apk`. Bei jedem Pull Request baut die CI eine Test-APK (Artefakt `pruefungsplaner-android-test`, Wegwerf-Schlüssel).
+- **Updates:** Die App sieht beim Start auf GitHub nach. „Laden“ holt die neue APK im Browser, antippen installiert sie über die alte (Daten bleiben).
+- **Signatur:** Android nimmt ein Update nur an, wenn es mit demselben Schlüssel signiert ist. Den Schlüssel einmal erzeugen und gut aufheben (geht er verloren, müssen alle die App neu installieren):
+
+  ```bash
+  keytool -genkeypair -v -keystore pruefungsplaner.keystore -alias pruefungsplaner \
+    -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Pruefungsplaner"
+  base64 -w0 pruefungsplaner.keystore   # Ausgabe → Secret ANDROID_KEYSTORE_BASE64
+  ```
+
+  Unter Settings → Secrets and variables → Actions anlegen: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`pruefungsplaner`), bei abweichendem Schlüssel-Passwort `ANDROID_KEY_PASSWORD`. Ohne diese Secrets veröffentlicht der Release-Workflow keine APK.
+- Icons und Startbild in `android/app/src/main/res` sind aus `src/icons/icon-512.png` erzeugt.
 
 ## Daten und Privatsphäre
 

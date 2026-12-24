@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- Android-App: APK am Release (Capacitor, Ordner `android/`). Wie die PC-App mit Server-Adresse und Name/Passwort, dazu Anmeldung über Zitadel, wenn der Server sie anbietet; startet ohne Netz und meldet neue Versionen. Braucht einmal einen Signatur-Schlüssel in den Repo-Secrets (README, Android-App).
+
 ## [0.12.0]
 
 Erst App und Server aktualisieren, dann die neuen Aufgaben hochladen: Ältere Fassungen zeigen die Bilder in den Fragen nicht. Bilder als Antworten direkt in einer Aufgabe brauchen Planer-Server 0.11.0 oder neuer.
