@@ -3,6 +3,7 @@
 // Knoten: Grundlagen je Thema, Praxis-Check, Meilenstein-Truhe, Boss-Level.
 import { FIELDS, fieldById, fieldLabel } from './data/curriculum.js';
 import { recall } from './srs.js';
+import { schwierigkeit } from './lernmodell.js';
 
 const sid = (it) => it.stateId || it.id;
 export const BOSS_GRENZE = 0.7; // ab so viel richtig gilt ein Knoten als geschafft
@@ -93,21 +94,34 @@ export function naechsterKnoten(abschnitte) {
   return null;
 }
 
-// Aufgaben für eine Runde an einem Knoten
+// Aufgaben für eine Runde an einem Knoten.
+// Neue Aufgaben kommen von leicht nach schwer: Erst die Grundlagen, dann die Aufgaben, die darauf aufbauen.
+// Schwere neue Aufgaben rücken nach hinten und werden eher in einer späteren Runde gezogen.
+// Der Boss-Level ist ein Test über alles und bleibt zufällig.
 export function knotenRunde(k, data, n = 10, zufall = Math.random) {
   const now = new Date();
+  const neu = (it) => {
+    const st = data.state[sid(it)];
+    return !st || !st.fsrs;
+  };
   const wert = (it) => {
     const st = data.state[sid(it)];
-    if (!st || !st.fsrs) return 0.5 + zufall() * 0.3;
+    if (!st || !st.fsrs) return 0.5 + (schwierigkeit(it) - 800) / 1000 + zufall() * 0.1;
     return recall(st, now) + (new Date(st.fsrs.due) <= now ? -1 : 0) + zufall() * 0.2;
   };
   const anzahl = k.art === 'boss' ? 12 : n;
-  return [...k.items]
+  const runde = [...k.items]
     .map((it) => [k.art === 'boss' ? zufall() : wert(it), it])
     .sort((a, b) => a[0] - b[0])
     .slice(0, anzahl)
     .map((x) => x[1])
     .sort(() => zufall() - 0.5);
+  if (k.art === 'boss') return runde;
+  // Gemischt bleibt gemischt, nur die neuen Aufgaben tauschen ihre Plätze: leichte zuerst
+  const plaetze = runde.map((it, i) => (neu(it) ? i : -1)).filter((i) => i >= 0);
+  const neue = plaetze.map((i) => runde[i]).sort((a, b) => schwierigkeit(a) - schwierigkeit(b));
+  plaetze.forEach((i, j) => (runde[i] = neue[j]));
+  return runde;
 }
 
 // Ergebnis einer Knoten-Runde: geschafft ab 70 % richtig (Boss) bzw. 60 % (sonst)
