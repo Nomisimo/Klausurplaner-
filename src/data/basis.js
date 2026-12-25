@@ -232,7 +232,7 @@ const OPEN = [
   ['lf8', 'Lautsprechersysteme und Lärmschutz', 'Bei einem Konzert beschweren sich Gäste über die Lautstärke. Welche Vorschriften gelten, und was tust du?',
     'DIN 15905-5 nennen: 99 dB(A) über 30 min, 135 dB(C) Spitze (3 P). Pegel messen und protokollieren am lautesten Publikumsplatz (2 P). Pegel senken bzw. Lautsprecher anders ausrichten (2 P). Gehörschutz anbieten, Hinweis an Publikum (2 P). Ruhezone (1 P).'],
   ['lf10', 'Spannungsfall', 'Ein Bühnenverteiler wird über 80 m Leitung mit 16 mm² Kupfer an Drehstrom 63 A versorgt. Berechne den Spannungsfall und bewerte ihn.',
-    'Formel mit √3 (2 P). ΔU = √3 · 80 · 63 / (56 · 16) ≈ 9,74 V (3 P). Prozent auf 400 V: ≈ 2,4 % (3 P). Bewertung: unter üblichem Planungswert von 3 %, also zulässig; Grenzwert im Tabellenbuch prüfen (2 P).'],
+    'Formel mit √3 (2 P). ΔU = √3 · 80 · 63 / (56 · 16) ≈ 9,74 V (3 P). Prozent auf 400 V: ≈ 2,4 % (3 P). Bewertung: unter dem Grenzwert von 5 % für mobile Anlagen, also zulässig (2 P).'],
   ['lf10', 'Drehstrom und Lastverteilung', 'Verteile 12 Scheinwerfer mit je 1 kW (230 V) auf einen 32-A-Drehstromanschluss. Wie viel Strom fließt je Außenleiter?',
     'Gleichmäßig: 4 Scheinwerfer je Außenleiter (3 P). 4000 W / 230 V ≈ 17,4 A je Außenleiter (3 P). Unter 32 A, passt (2 P). Bei symmetrischer Last fließt im Neutralleiter nahezu kein Strom (2 P).'],
   ['lf11', 'Gefährdungsbeurteilung', 'Für einen Aufbau mit Arbeiten auf der Hubarbeitsbühne sollst du eine Gefährdungsbeurteilung erstellen. Nenne Gefährdungen und Maßnahmen nach STOP.',
