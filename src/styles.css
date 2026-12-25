@@ -584,11 +584,11 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .karten-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
 .karten-raster .fehlt { aspect-ratio: 5 / 7; display: grid; place-content: center; justify-items: center; border: 2px dashed var(--line); border-radius: 10px; color: var(--mute); font-size: 13px; }
 .karten-raster .fehlt span { font-size: 32px; line-height: 1.2; }
-.karte-buehne { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; background: rgba(8, 11, 20, 0.86); animation: overlay-rein 0.2s ease-out; }
+.karte-buehne { position: fixed; inset: 0; z-index: 80; overflow: clip; overscroll-behavior: none; touch-action: none; display: grid; place-content: center; background: rgba(8, 11, 20, 0.86); animation: overlay-rein 0.2s ease-out; }
 .karte-buehne .holo-szene { width: min(330px, 80vw, 50vh); }
 
 /* Truhe öffnen, ganzer Bildschirm */
-.buehne { --licht: #f2b632; --grund: #5a3a1c; position: fixed; inset: 0; z-index: 60; overflow: hidden; display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center; background: radial-gradient(circle at 50% 62%, var(--grund), #0a0d16 72%); padding: calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom)); animation: overlay-rein 0.2s ease-out; user-select: none; -webkit-user-select: none; }
+.buehne { --licht: #f2b632; --grund: #5a3a1c; position: fixed; inset: 0; z-index: 60; overflow: clip; overscroll-behavior: none; touch-action: none; display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center; background: radial-gradient(circle at 50% 62%, var(--grund), #0a0d16 72%); padding: calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom)); animation: overlay-rein 0.2s ease-out; user-select: none; -webkit-user-select: none; }
 .buehne.g-mittel { --licht: #58c8ff; --grund: #174a86; }
 .buehne.g-gross { --licht: #d98cff; --grund: #56208a; }
 .buehne > * { position: relative; }
@@ -615,9 +615,10 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .beute.klein b { font-size: 14px; }
 .buehne-rest { position: absolute !important; z-index: 4; bottom: 120px; right: max(24px, calc(50% - 170px)); min-width: 46px; height: 46px; display: grid; place-items: center; font-size: 22px; font-weight: 800; border-radius: 14px; background: #10131ce6; border: 2px solid var(--licht); }
 .buehne-tippen { position: absolute !important; z-index: 4; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); border: 0; border-radius: 999px; white-space: nowrap; background: #0009; color: #fff; font-weight: 700; padding: 12px 22px; animation: tippen-puls 1.4s ease-in-out infinite; }
-.buehne.fertig { justify-content: center; gap: 26px; overflow: auto; }
+.buehne.fertig { justify-content: center; gap: 26px; }
 .buehne-alles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 520px; }
-.buehne-alles li { width: min(128px, 38vw); animation: beute-landet 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v) both; }
+.buehne-alles li { width: min(128px, 38vw, (100dvh - 250px) / 2 * 5 / 7); animation: beute-landet 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v) both; }
+@media (orientation: landscape) and (max-height: 520px) { .buehne-alles { max-width: none; flex-wrap: nowrap; } .buehne-alles li { width: min(110px, 20vw, (100dvh - 200px) * 5 / 7); } }
 .buehne-tippen.still:not(:focus-visible) { opacity: 0; animation: none; }
 @keyframes strahlen-drehen { to { transform: rotate(360deg); } }
 @keyframes tippen-puls { 50% { opacity: 0.55; } }
