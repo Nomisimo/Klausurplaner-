@@ -135,7 +135,7 @@ export const ERGAENZUNG = [
     fach: 'elektro',
     themen: ['Spannungsfall', 'Leitungsdimensionierung'],
     stichworte: ['Spannungsfall', 'Spannungsabfall', 'Leitungslänge', 'Leitfähigkeit'],
-    text: 'Jede Leitung hat einen Widerstand. Bei langen Leitungen und hohen Strömen kommt am Verbraucher weniger Spannung an.\n\n- Wechselstrom: ΔU = 2 · l · I · cos φ / (κ · A)\n- Drehstrom: ΔU = √3 · l · I · cos φ / (κ · A)\n- κ Kupfer = 56 m/(Ω · mm²)\n- Richtwert: höchstens 3 % (bei 230 V: 6,9 V)\n- Abhilfe: größerer Querschnitt, kürzere Leitung, Einspeisung näher an die Last',
+    text: 'Jede Leitung hat einen Widerstand. Bei langen Leitungen und hohen Strömen kommt am Verbraucher weniger Spannung an.\n\n- Wechselstrom: ΔU = 2 · l · I · cos φ / (κ · A)\n- Drehstrom: ΔU = √3 · l · I · cos φ / (κ · A)\n- κ Kupfer = 56 m/(Ω · mm²)\n- Grenzwert in mobilen Anlagen: höchstens 5 % (bei 230 V: 11,5 V, bei 400 V: 20 V)\n- Abhilfe: größerer Querschnitt, kürzere Leitung, Einspeisung näher an die Last',
     grafik: G.spannungsfall,
     bildtext: 'Spannungsfall auf einer Wechselstromleitung',
     siehe: ['leitungsbezeichnung'],

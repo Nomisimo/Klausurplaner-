@@ -974,7 +974,7 @@ export const GRAFIKEN = {
       t(230, 134, 'Länge l (Hin- und Rückleiter: 2 · l)', { s: 11, c: MU }) +
       t(230, 60, 'Leitung wirkt als Widerstand', { s: 11, c: MU }) +
       t(230, 172, 'ΔU = 2 · l · I · cos φ / (κ · A)', { s: 13, b: true }) +
-      t(230, 190, 'κ Kupfer = 56 m/(Ω·mm²) · Grenze meist 3 %', { s: 11, c: MU }),
+      t(230, 190, 'κ Kupfer = 56 m/(Ω·mm²) · Grenze mobil 5 %', { s: 11, c: MU }),
   ),
 
   ladungssicherung: svg(

@@ -606,7 +606,7 @@ export const RECHENWEGE_ALLE = [
     topic: 'Spannungsfall',
     formel: 'In Volt: ΔU = 2 · l · I · cos φ / (κ · A)\nIn Prozent: Δu = ΔU / U · 100 %',
     zeichen: 'ΔU Spannungsfall in V, l einfache Länge in m, I Strom in A, κ Leitfähigkeit (Kupfer 56 m/(Ω·mm²)), A Querschnitt in mm², U = 230 V',
-    idee: 'Auf einer langen Leitung geht Spannung verloren. Beim Wechselstrom fließt der Strom hin und zurück, daher die 2. Am Ende wird geprüft, ob der Spannungsfall unter der erlaubten Grenze bleibt (oft 3 %).',
+    idee: 'Auf einer langen Leitung geht Spannung verloren. Beim Wechselstrom fließt der Strom hin und zurück, daher die 2. Am Ende wird geprüft, ob der Spannungsfall unter der erlaubten Grenze bleibt (in mobilen Anlagen 5 %).',
     vorgehen: ['Werte einsetzen: 2 · l · I · cos φ.', 'Durch κ · A teilen: ergibt ΔU in V.', 'In Prozent: ΔU / 230 V · 100.'],
     fehler: ['Die 2 für Hin- und Rückleiter vergessen.', 'Mit 400 V statt 230 V ins Verhältnis gesetzt.'],
     merke: 'Längere Leitung oder mehr Strom: mehr Spannungsfall. Größerer Querschnitt: weniger.',
