@@ -32,6 +32,7 @@ import {
   Globe,
   Inbox,
   History,
+  Bell,
 } from 'lucide-react';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { Ring, Kalender } from '../components/Fortschritt.jsx';
@@ -63,6 +64,7 @@ import {
   VerwaltungUmzug,
 } from './Konto.jsx';
 import { WochenStreifen } from '../components/AntjeOverlay.jsx';
+import { EinstellungenMitteilungen } from './Mitteilungen.jsx';
 import { Sammelheft } from './Sammelheft.jsx';
 import { outfitMotiv, vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
 import { KARTEN } from '../data/sammelkarten.js';
@@ -120,6 +122,18 @@ const BEREICHE = [
         farbe: '#f2b632',
         info: (ctx) => `Antje ${ctx.data.settings.antje ? 'an' : 'aus'} · Töne ${ctx.data.settings.toene !== false ? 'an' : 'aus'}${ctx.data.settings.onTheGo ? ' · unterwegs' : ''}`,
         View: EinstellungenAntje,
+      },
+      {
+        id: 'mitteilungen',
+        titel: 'Mitteilungen',
+        icon: Bell,
+        farbe: '#e5484d',
+        wenn: server,
+        info: (ctx) => {
+          const aus = ((ctx.data.settings.mitteilungen || {}).aus || []).length;
+          return aus ? `${aus} ausgeschaltet` : 'Erinnerungen ans Lernen';
+        },
+        View: EinstellungenMitteilungen,
       },
       { id: 'lernmodell', titel: 'Lernmodell', icon: Gauge, farbe: '#3fa7d6', View: EinstellungenLernmodell },
       {

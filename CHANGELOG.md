@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.13.0]
+
+Braucht für Mitteilungen Planer-Server 0.12.0 oder neuer. Alles andere geht auch mit älteren Servern.
+
+- Mitteilungen: Der Prüfungsplaner erinnert dich ans Lernen, warnt abends, wenn deine Serie wackelt, und zählt die Tage bis zur Prüfung herunter. Einschalten unter Profil → Meine Einstellungen → Mitteilungen. Dort wählst du auch, welche Mitteilungen du willst und um wie viel Uhr. Höchstens zwei am Tag, nie zwischen 22 und 7 Uhr.
+- Am iPhone und iPad gehen Mitteilungen nur mit der App vom Home-Bildschirm (ab iOS 16.4). Die Einstellungen zeigen, wie das geht.
+- Tippst du auf eine Mitteilung, öffnet sich die passende Seite. Eine laufende Runde bleibt dabei offen.
+- Abmelden meldet auch das Gerät bei den Mitteilungen ab.
+- PC-App und Android-App bekommen Mitteilungen später.
+
 ## [0.12.1]
 
 - PC-App: Anmeldung über Zitadel, wenn der Server sie anbietet. Der Knopf erscheint, sobald die Server-Adresse eingetragen ist. Die Anmeldung läuft im normalen Browser, danach geht es von selbst zurück in die App. Braucht Planer-Server 0.11.0 oder neuer, Name und Passwort gehen weiter.

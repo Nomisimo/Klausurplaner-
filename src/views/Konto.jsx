@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Download, LogOut, UserPlus, Trash2, KeyRound, Upload, Database, Check, Pencil, Loader2, Flag, ChevronLeft, ChevronRight, ArrowRightLeft, Plus } from 'lucide-react';
 import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
 import { api, logout, serverUrl, token } from '../server-api.js';
+import { ausschalten as mitteilungenAus } from '../mitteilungen.js';
 import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, sicherungHolen, ohnePasswort, zuordnungSenden, lernstandMitnehmen } from '../sicherung.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
@@ -108,7 +109,9 @@ export function KontoKopf({ store }) {
       </div>
       <button
         onClick={async () => {
-          await logout();
+          // Erst dieses Gerät bei den Mitteilungen abmelden (Server und Browser), dann das Token löschen
+          const geraet = await mitteilungenAus().catch(() => '');
+          await logout(geraet ? { geraet } : undefined);
           store.clearCache();
           location.reload();
         }}
