@@ -4,6 +4,10 @@
 
 - Tagesrunde: Verwandte Aufgaben kommen zusammen. War der Ellipsenspiegel dran, folgen die anderen Spiegel in den nächsten Tagen, statt irgendwann. Dafür sind 562 Aufgaben in 131 Gruppen sortiert. Die Zahl neuer Aufgaben pro Tag bleibt gleich.
 - Behoben (iPhone, iOS 26): Beim Scrollen im Pfad blieb die untere Tab-Leiste mitten auf dem Bildschirm hängen. Bei Karten und offenen Fragen rutschte die Leiste mit „Antwort zeigen“ bzw. „Musterlösung“ aus dem Bild, sodass man nicht weiterkam. Beide Leisten kleben jetzt unten am Bildschirmrand, statt fixiert zu sein (umgeht WebKit-Fehler 297779).
+- Lernpfad: Neue Aufgaben kommen von leicht nach schwer. Das Boss-Level bleibt gemischt.
+- Spannungsfall: Für mobile Anlagen gilt durchgehend der Grenzwert 5 %, in Aufgaben, Lexikon, Grafik und Rechenweg.
+- Truhe: Auf dem Truhen-Bildschirm scrollt nichts mehr, alle Belohnungen passen auf den Bildschirm.
+- Android-App (Capacitor, Ordner `android/`): wie die PC-App mit Server-Adresse und Name/Passwort, dazu Anmeldung über Zitadel, wenn der Server sie anbietet. Startet ohne Netz und meldet neue Versionen. Die APK hängt nur am Release, wenn der Signatur-Schlüssel in den Repo-Secrets liegt (README, Android-App).
 
 ## [0.12.1]
 

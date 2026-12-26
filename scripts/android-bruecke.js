@@ -1,0 +1,103 @@
+// Brücke der Android-App (Capacitor), läuft vor der App. scripts/android-web.mjs setzt sie in
+// dist/android/index.html ein und ersetzt __VERSION__. Die App sieht window.ppDesktop wie bei der
+// PC-App (Server-Adresse beim ersten Anmelden, Hinweis auf neue Versionen) und dazu android: true.
+// HTTP geht direkt per fetch (der Planer-Server erlaubt CORS), Links nach außen öffnet Android im Browser.
+//
+// Anmeldung über Zitadel (wenn der Server sie anbietet, GET <server>/lernen/app-info):
+//  1. Die App merkt sich ein Zufalls-Geheimnis und öffnet <server>/lernen/anmelden?app=<SHA-256 davon>
+//     in einem Browser-Fenster (Custom Tab).
+//  2. Nach der Anmeldung springt der Server zurück: dev.pruefungsplaner://anmeldung?code=…
+//  3. Die App tauscht Code + Geheimnis bei POST <server>/lernen/app-token gegen ihr Token.
+(function () {
+  var VERSION = '__VERSION__';
+  var RELEASES = 'https://github.com/Nomisimo/Klausurplaner-/releases';
+  var K = { server: 'pruefungsplaner:server', token: 'pruefungsplaner:token', lokal: 'pruefungsplaner:ohne-server', offen: 'pruefungsplaner:app-anmeldung' };
+  var cap = function () { return window.Capacitor; };
+
+  var b64url = function (bytes) {
+    var s = '';
+    for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+  var basis = function (u) {
+    var s = String(u || '').trim().replace(/\/+$/, '').replace(/\/lernen$/, '');
+    if (s && !/^https?:\/\//i.test(s)) s = 'https://' + s;
+    return s;
+  };
+  var mitZeit = function (ms, p) {
+    return Promise.race([p, new Promise(function (_, rej) { setTimeout(function () { rej(new Error('Zeitüberschreitung')); }, ms); })]);
+  };
+
+  // Rücksprung aus dem Browser: Code gegen Token tauschen, dann App neu laden
+  var erledigt = {};
+  function ruecksprung(url) {
+    var m = /^dev\.pruefungsplaner:\/\/anmeldung\?(?:.*&)?code=([\w-]+)/.exec(String(url || ''));
+    if (!m || erledigt[m[1]]) return;
+    erledigt[m[1]] = true;
+    try { cap().nativePromise('Browser', 'close', {}).catch(function () {}); } catch (e) { /* schon zu */ }
+    var offen = null;
+    try { offen = JSON.parse(localStorage.getItem(K.offen) || 'null'); } catch (e) { /* kaputt */ }
+    localStorage.removeItem(K.offen);
+    if (!offen || !offen.server || !offen.geheim || Date.now() - offen.zeit > 30 * 60 * 1000) {
+      alert('Die Anmeldung ist abgelaufen. Bitte nochmal „Anmelden“ antippen.');
+      return;
+    }
+    mitZeit(20000, fetch(offen.server + '/lernen/app-token', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code: m[1], geheim: offen.geheim }),
+    }).then(function (r) { return r.json().then(function (d) { if (!r.ok || !d.token) throw new Error(d.error || 'Fehler ' + r.status); return d; }); }))
+      .then(function (d) {
+        localStorage.setItem(K.server, offen.server);
+        localStorage.setItem(K.token, d.token);
+        localStorage.removeItem(K.lokal);
+        location.reload();
+      })
+      .catch(function (e) { alert('Anmeldung fehlgeschlagen: ' + e.message); });
+  }
+
+  setTimeout(function warte() {
+    var c = cap();
+    if (!c || !c.addListener) return setTimeout(warte, 50);
+    c.addListener('App', 'appUrlOpen', function (d) { ruecksprung(d && d.url); });
+    c.nativePromise('App', 'getLaunchUrl', {}).then(function (d) { ruecksprung(d && d.url); }).catch(function () {});
+  }, 0);
+
+  var releases = null;
+  window.ppDesktop = {
+    desktop: true,
+    android: true,
+    version: function () { return Promise.resolve(VERSION); },
+    fetchReleases: function () {
+      return fetch('https://api.github.com/repos/Nomisimo/Klausurplaner-/releases?per_page=20', { headers: { Accept: 'application/vnd.github+json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (l) { releases = l; return l; })
+        .catch(function () { return null; });
+    },
+    checkForUpdates: function () { return Promise.resolve({ auto: false, mac: false }); },
+    // Lädt die APK der neuesten Version im Browser (danach antippen und installieren), sonst die Release-Seite.
+    installUpdate: function () {
+      var l = (releases || []).filter(function (r) { return !r.draft && !r.prerelease; });
+      var a = l.length && (l[0].assets || []).find(function (x) { return /android\.apk$/i.test(x.name); });
+      location.href = a ? a.browser_download_url : RELEASES;
+    },
+    onUpdateStatus: function () { return function () {}; },
+
+    // Bietet der Server die Anmeldung über Zitadel an? → Text für den Knopf oder null
+    zitadelInfo: function (url) {
+      var s = basis(url);
+      if (!s) return Promise.resolve(null);
+      return mitZeit(8000, fetch(s + '/lernen/app-info').then(function (r) { return r.ok ? r.json() : null; }))
+        .then(function (d) { return d && d.zitadel ? String(d.knopf || 'Mit Zitadel anmelden') : null; })
+        .catch(function () { return null; });
+    },
+    // Öffnet die Zitadel-Anmeldung im Browser-Fenster; zurück geht es über ruecksprung()
+    zitadelAnmelden: function (url) {
+      var s = basis(url);
+      var geheim = b64url(crypto.getRandomValues(new Uint8Array(32)));
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode(geheim)).then(function (h) {
+        localStorage.setItem(K.offen, JSON.stringify({ server: s, geheim: geheim, zeit: Date.now() }));
+        return cap().nativePromise('Browser', 'open', { url: s + '/lernen/anmelden?app=' + b64url(new Uint8Array(h)) });
+      });
+    },
+  };
+})();
