@@ -584,11 +584,11 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .karten-raster { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 12px; }
 .karten-raster .fehlt { aspect-ratio: 5 / 7; display: grid; place-content: center; justify-items: center; border: 2px dashed var(--line); border-radius: 10px; color: var(--mute); font-size: 13px; }
 .karten-raster .fehlt span { font-size: 32px; line-height: 1.2; }
-.karte-buehne { position: fixed; inset: 0; z-index: 80; display: grid; place-content: center; background: rgba(8, 11, 20, 0.86); animation: overlay-rein 0.2s ease-out; }
+.karte-buehne { position: fixed; inset: 0; z-index: 80; overflow: clip; overscroll-behavior: none; touch-action: none; display: grid; place-content: center; background: rgba(8, 11, 20, 0.86); animation: overlay-rein 0.2s ease-out; }
 .karte-buehne .holo-szene { width: min(330px, 80vw, 50vh); }
 
 /* Truhe öffnen, ganzer Bildschirm */
-.buehne { --licht: #f2b632; --grund: #5a3a1c; position: fixed; inset: 0; z-index: 60; overflow: hidden; display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center; background: radial-gradient(circle at 50% 62%, var(--grund), #0a0d16 72%); padding: calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom)); animation: overlay-rein 0.2s ease-out; user-select: none; -webkit-user-select: none; }
+.buehne { --licht: #f2b632; --grund: #5a3a1c; position: fixed; inset: 0; z-index: 60; overflow: clip; overscroll-behavior: none; touch-action: none; display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center; background: radial-gradient(circle at 50% 62%, var(--grund), #0a0d16 72%); padding: calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom)); animation: overlay-rein 0.2s ease-out; user-select: none; -webkit-user-select: none; }
 .buehne.g-mittel { --licht: #58c8ff; --grund: #174a86; }
 .buehne.g-gross { --licht: #d98cff; --grund: #56208a; }
 .buehne > * { position: relative; }
@@ -615,9 +615,10 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .beute.klein b { font-size: 14px; }
 .buehne-rest { position: absolute !important; z-index: 4; bottom: 120px; right: max(24px, calc(50% - 170px)); min-width: 46px; height: 46px; display: grid; place-items: center; font-size: 22px; font-weight: 800; border-radius: 14px; background: #10131ce6; border: 2px solid var(--licht); }
 .buehne-tippen { position: absolute !important; z-index: 4; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); border: 0; border-radius: 999px; white-space: nowrap; background: #0009; color: #fff; font-weight: 700; padding: 12px 22px; animation: tippen-puls 1.4s ease-in-out infinite; }
-.buehne.fertig { justify-content: center; gap: 26px; overflow: auto; }
+.buehne.fertig { justify-content: center; gap: 26px; }
 .buehne-alles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; max-width: 520px; }
-.buehne-alles li { width: min(128px, 38vw); animation: beute-landet 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v) both; }
+.buehne-alles li { width: min(128px, 38vw, (100dvh - 250px) / 2 * 5 / 7); animation: beute-landet 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) var(--v) both; }
+@media (orientation: landscape) and (max-height: 520px) { .buehne-alles { max-width: none; flex-wrap: nowrap; } .buehne-alles li { width: min(110px, 20vw, (100dvh - 200px) * 5 / 7); } }
 .buehne-tippen.still:not(:focus-visible) { opacity: 0; animation: none; }
 @keyframes strahlen-drehen { to { transform: rotate(360deg); } }
 @keyframes tippen-puls { 50% { opacity: 0.55; } }
@@ -1034,12 +1035,14 @@ input.ios-schalter:checked::after { transform: translateX(20px); }
 .ergebnis input { border-radius: 14px; border-width: 2px; min-height: 50px; font-size: 18px; }
 .flag { margin-top: 4px; }
 
-.s-fuss, .s-feedback { position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; padding: 12px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left)); }
+/* Klebt unten statt fixiert: iOS 26 verschiebt fixierte Leisten beim Scrollen (WebKit-Fehler 297779), dann fehlte der Knopf zum Weiterkommen */
+.s-fuss, .s-feedback { position: sticky; bottom: 0; z-index: 15; padding: 12px max(16px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom, 0px) + 12px) max(16px, env(safe-area-inset-left)); }
 .s-fuss { background: var(--glas); -webkit-backdrop-filter: blur(22px) saturate(1.8); backdrop-filter: blur(22px) saturate(1.8); border-top: 1px solid var(--glas-rand); }
 .s-fuss-innen { max-width: 760px; margin: 0 auto; display: flex; gap: 10px; flex-wrap: wrap; }
 .s-fuss-innen > button { flex: 1 1 140px; }
 .s-fuss-innen.zwei > button:first-child { flex: 0 1 140px; }
 .s-fuss.fest { position: sticky; bottom: 0; width: 100%; margin-top: 10px; }
+.session > .s-body { flex: 1 0 auto; }
 .s-feedback { border-top: 0; border-radius: 22px 22px 0 0; background: var(--panel); box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35); animation: blatt-hoch 0.38s var(--feder); }
 .s-feedback .s-fuss-innen { display: grid; gap: 10px; }
 .s-feedback.u-richtig { background: color-mix(in srgb, var(--gruen) 16%, var(--panel)); }
@@ -1389,3 +1392,15 @@ input.falsch { border-color: var(--rot); }
 .b-feld.wrong { display: inline-grid; grid-template-columns: auto minmax(0, 1fr); gap: 1px 6px; z-index: 1; }
 .b-feld.wrong b { grid-row: 1 / span 2; }
 .b-feld.wrong span { grid-column: 2; overflow-wrap: anywhere; hyphens: auto; }
+
+/* Tab-Leiste am Handy: klebt unten statt fixiert. iOS 26 verschiebt fixierte Leisten beim Scrollen
+   (WebKit-Fehler 297779), dann hing die Leiste mitten im Pfad. Sie steht als letztes Element im Fluss,
+   main füllt den Rest, damit sie auch bei kurzen Seiten unten sitzt. */
+@media (max-width: 899.98px) {
+  .app { min-height: 100dvh; }
+  main { flex: 1 0 auto; padding-bottom: 24px; }
+  .tabs {
+    position: sticky; left: auto; right: auto;
+    margin: 0 max(12px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom, 0px) + 10px) max(12px, env(safe-area-inset-left));
+  }
+}

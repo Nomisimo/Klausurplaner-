@@ -40,3 +40,17 @@ test('Knoten-Ring: geschafft ist immer voll, vorher nie ganz voll', async () => 
   assert.equal(knotenFortschritt({ art: 'grundlagen', fertig: false, stand: { total: 10, seen: 4, ready: 0.3 } }), 0.5);
   assert.equal(knotenFortschritt({ art: 'truhe', fertig: false, stand: {} }, [{ fertig: true }, { fertig: false }]), 0.5);
 });
+
+test('Knoten-Runde: neue Aufgaben von leicht nach schwer, schwere neue rücken nach hinten', () => {
+  const its = [];
+  for (let i = 0; i < 8; i++) its.push({ id: 's' + i, lf: 'lf1', topic: 'T', type: 'open', q: 'q', a: 'a', niveau: 4 });
+  for (let i = 0; i < 6; i++) its.push({ id: 'l' + i, lf: 'lf1', topic: 'T', type: 'mc', q: 'q', a: 'a', options: ['a', 'b'], niveau: 1 });
+  const k = { art: 'grundlagen', items: its };
+  for (let r = 0; r < 20; r++) {
+    const runde = knotenRunde(k, data);
+    assert.equal(runde.length, 10);
+    // alle sechs leichten sind dabei und stehen vor den schweren
+    assert.equal(runde.filter((it) => it.niveau === 1).length, 6);
+    assert.deepEqual(runde.map((it) => it.niveau), [1, 1, 1, 1, 1, 1, 4, 4, 4, 4]);
+  }
+});

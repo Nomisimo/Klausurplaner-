@@ -162,8 +162,8 @@ export const FORMULAS = [
         () => {
           const I = pick([10, 13, 16]);
           const A = pick([1.5, 2.5]);
-          const l = (0.03 * 230 * K_CU * A) / (2 * I);
-          return { q: `Wie lang darf eine Verlängerung mit ${n(A)} mm² Cu bei ${I} A und cos φ = 1 höchstens sein, damit der Spannungsfall unter 3 % (6,9 V) bleibt?`, a: `l = ΔU · κ · A / (2 · I) = 6,9 · 56 · ${n(A)} / (2 · ${I}) ≈ ${n(l, 1)} m`, d: { I: `${I} A`, A: `${n(A)} mm²` }, e: { wert: l, einheit: 'm' } };
+          const l = (0.05 * 230 * K_CU * A) / (2 * I);
+          return { q: `Wie lang darf eine Verlängerung mit ${n(A)} mm² Cu bei ${I} A und cos φ = 1 höchstens sein, damit der Spannungsfall unter dem Grenzwert für mobile Anlagen von 5 % (11,5 V) bleibt?`, a: `l = ΔU · κ · A / (2 · I) = 11,5 · 56 · ${n(A)} / (2 · ${I}) ≈ ${n(l, 1)} m`, d: { I: `${I} A`, A: `${n(A)} mm²` }, e: { wert: l, einheit: 'm' } };
         },
       ])();
     },
