@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, tagesTruhe, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, TRUHEN, REGELN } from '../src/truhen.js';
 import { KARTEN, OUTFITS } from '../src/data/sammelkarten.js';
+import { STICKER } from '../src/data/sticker.js';
 import { fieldById } from '../src/data/curriculum.js';
 import { pfadAbschnitte } from '../src/pfad.js';
 import { aktuelleSerie } from '../src/gamification.js';
@@ -87,7 +88,10 @@ test('Anzahl je Truhe: klein höchstens eine Sache, mittel zwei, groß drei mit 
     if (!k) leer++;
     assert.equal(auslosen('mittel').length, 3);
   }
-  assert.ok(leer > 850 && leer < 1250, String(leer));
+  // Solange es keine Sticker gibt, fällt ihr Los weg und leere Truhen sind häufiger. Erlaubt sind 6 Standardabweichungen.
+  const los = Object.entries(TRUHEN.klein.los).filter(([art]) => art !== 'sticker' || STICKER.length);
+  const p = TRUHEN.klein.los.nichts / los.reduce((s, [, n]) => s + n, 0);
+  assert.ok(Math.abs(leer - 2000 * p) < 6 * Math.sqrt(2000 * p * (1 - p)), String(leer));
   for (const lf of Object.keys(fieldById)) {
     const g = auslosen('gross', {}, { lf });
     assert.equal(g.length, 4);
