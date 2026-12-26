@@ -5,14 +5,19 @@
 //   - Neue Aufgaben: Elo schätzt, wie wahrscheinlich du sie löst. Am liebsten um 72 %
 //     (fordernd, aber machbar). Wer besser wird, bekommt schwerere (Auswahl → Karte → offen → Rechnen).
 //   - Inhaltlich sortiert: kleine Themenblöcke (leicht → schwer), Grundlagen vor Aufbauthemen.
+//   - Verwandtes (data/gruppen.js): Kam der Ellipsenspiegel dran, folgen die anderen Spiegel in den
+//     nächsten Tagen. Das zählt zu den neuen Aufgaben des Tages, es werden nicht mehr.
 //   - Abdeckung: so viele neue pro Tag, dass alles drei Wochen vor der Prüfung einmal dran war.
 import { FIELDS, fieldById, fieldWeight } from './data/curriculum.js';
 import { recall, quality, State, daysUntil, localDay, parseDay } from './srs.js';
+import { gruppeVon } from './data/gruppen.js';
 import { modellAus, kompetenz, pAufgabe, niveau, themaKey, ZIEL_P, START } from './lernmodell.js';
 
 const DAY = 86400000;
 const PUFFER_TAGE = 21; // die letzten drei Wochen nur wiederholen
 const BLOCK = 3; // Aufgaben je Themenblock
+const JE_GRUPPE = 2; // verwandte neue Aufgaben je Gruppe und Runde
+const ANTEIL_GRUPPEN = 0.5; // höchstens dieser Anteil der neuen Aufgaben setzt Gruppen fort
 
 // Grundlagen vor Aufbau: Lernfelder, die ein anderes voraussetzen.
 export const VORAUSSETZUNG = { lf2: ['lf1'], lf5: ['lf1'], lf8: ['lf1'], lf10: ['lf1', 'lf2'], lf7: ['lf4'], lf11: ['lf3'] };
@@ -117,6 +122,38 @@ function neueInBloecken(fresh, k, m, ts, rnd) {
   return bloecke;
 }
 
+// Angefangene Gruppen fortsetzen: neue Aufgaben, zu denen schon eine verwandte bekannt ist.
+// Zuletzt geübte Gruppen zuerst, je Gruppe von leicht nach schwer. Je Gruppe ein Block.
+export function verwandteNeue(items, fresh, k, data, m) {
+  const zuletzt = new Map();
+  for (const it of items) {
+    const g = gruppeVon(it);
+    const st = g && data.state[sidOf(it)];
+    if (!gesehen(st)) continue;
+    const t = new Date(st.last || st.fsrs.last_review || 0).getTime() || 0;
+    zuletzt.set(g, Math.max(zuletzt.get(g) || 0, t));
+  }
+  const offen = new Map();
+  for (const it of fresh) {
+    const g = gruppeVon(it);
+    if (!zuletzt.has(g)) continue;
+    if (!offen.has(g)) offen.set(g, []);
+    offen.get(g).push(it);
+  }
+  const bloecke = [];
+  let rest = k;
+  for (const g of [...offen.keys()].sort((a, b) => zuletzt.get(b) - zuletzt.get(a))) {
+    if (rest <= 0) break;
+    const block = offen
+      .get(g)
+      .sort((a, b) => pAufgabe(m, b) - pAufgabe(m, a))
+      .slice(0, Math.min(JE_GRUPPE, rest));
+    bloecke.push(block);
+    rest -= block.length;
+  }
+  return bloecke;
+}
+
 // Reihenfolge der Runde: zum Aufwärmen zwei sichere Wiederholungen, dann Themenblöcke mit
 // Wiederholungen dazwischen (Interleaving), am Ende etwas Sicheres.
 function mische(wdh, bloecke, data, now) {
@@ -166,7 +203,9 @@ export function planeRunde(items, data, opts = {}, now = new Date(), rnd = Math.
   // Mindestens 30 % neue, solange das Tagesziel nicht erreicht ist, damit ein Rückstau
   // nicht alles Neue verdrängt.
   const nNeu = Math.min(newLeft, fresh.length, Math.max(Math.ceil(max * 0.3), max - due.length));
-  const bloecke = neueInBloecken(fresh, nNeu, m, ts, rnd);
+  const verwandt = verwandteNeue(items, fresh, Math.ceil(nNeu * ANTEIL_GRUPPEN), data, m);
+  const schon = new Set(verwandt.flat());
+  const bloecke = [...verwandt, ...neueInBloecken(fresh.filter((it) => !schon.has(it)), nNeu - schon.size, m, ts, rnd)];
   const nNeuEcht = bloecke.reduce((s, b) => s + b.length, 0);
   const wdh = ziehe(due, (it) => gewichtFaellig(it, data.state[sidOf(it)], m, now), Math.max(0, max - nNeuEcht), rnd);
   const round = mische(wdh, bloecke, data, now);
