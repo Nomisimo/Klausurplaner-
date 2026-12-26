@@ -138,9 +138,9 @@ export async function login(url, name, passwort) {
   return r;
 }
 
-export async function logout() {
+export async function logout(body) {
   try {
-    await api('POST', '/api/lernen/abmelden');
+    await api('POST', '/api/lernen/abmelden', body);
   } catch (e) {
     /* auch offline abmelden */
   }

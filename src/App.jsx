@@ -22,6 +22,7 @@ import { PfadView } from './views/PfadView.jsx';
 import { Rechenwege } from './views/Rechenwege.jsx';
 import { Haftung, haftungOffen } from './views/Haftung.jsx';
 import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.jsx';
+import { auffrischen, zielAusNachricht } from './mitteilungen.js';
 
 // Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur, Profil.
 // Material, Einstellungen und Konto liegen im Profil.
@@ -83,6 +84,27 @@ export function App({ store }) {
     const patch = schutzAnwenden(data.settings);
     if (patch) store.putSettings(patch);
   }, [store.version]);
+
+  // Mitteilungen: angemeldetes Gerät bei jedem Start neu melden (Zeitzone, neues Abo)
+  const angemeldet = store.mode === 'server' && !!store.konto;
+  useEffect(() => {
+    if (angemeldet) auffrischen();
+  }, [angemeldet]);
+
+  // Mitteilung angetippt, während die App offen ist: zur Seite springen. Eine laufende Runde bleibt offen.
+  const offeneRunde = useRef(false);
+  offeneRunde.current = !!session;
+  useEffect(() => {
+    const sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
+    if (!sw) return;
+    const on = (e) => {
+      const ziel = zielAusNachricht(e.data);
+      if (!ziel || offeneRunde.current) return;
+      if (location.hash.slice(1) !== ziel) location.hash = ziel;
+    };
+    sw.addEventListener('message', on);
+    return () => sw.removeEventListener('message', on);
+  }, []);
 
   useEffect(() => {
     const on = () => {
