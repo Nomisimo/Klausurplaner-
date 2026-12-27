@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.13.1]
+
+- „Lokal prüfen“ mit Sprachmodell ist strenger: Punkte gibt es nur noch für die Aussagen der Musterlösung, die in der Antwort stecken. Bisher reichte es, das Thema zu treffen, so kamen vage Antworten auf 8 von 10 Punkten.
+- Begriffe, die schon in der Frage stehen, zählen nicht mehr als Treffer.
+- „Nennen Sie fünf …“: Fünf richtige Punkte reichen für die volle Punktzahl, auch wenn die Musterlösung mehr aufzählt.
+
 ## [0.13.0]
 
 Braucht für Mitteilungen Planer-Server 0.12.0 oder neuer. Alles andere geht auch mit älteren Servern.
