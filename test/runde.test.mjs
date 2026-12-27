@@ -139,6 +139,7 @@ test('Tipps verraten die Lösung nicht', () => {
   const e = { id: 'e', titel: 'Fehlerstrom', text: 'Der Schutz bei Fehlerstrom heißt RCD und löst bei 30 mA innerhalb kurzer Zeit zuverlässig aus.' };
   const t = verdecke(e.text, it).text;
   assert.ok(!/RCD|30/.test(t) && /Fehlerstrom/.test(t));
+  assert.ok(!/dB/.test(verdecke('+6 dB: doppelter Schalldruck', { q: 'Welche Einheit?', a: 'Pegel in dB' }).text));
   const l = tipps(it, [e]);
   assert.equal(l[0].art, 'lexikon');
   assert.equal(l[1].art, 'streichen');

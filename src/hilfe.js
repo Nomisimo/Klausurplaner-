@@ -21,11 +21,14 @@ export function verdecke(text, it) {
   const loesung = woerter(it.a).filter((w) => !kommtVor(w, it.q));
   const zahlen = new Set(String(it.a || '').match(/\d+(?:[.,]\d+)*/g) || []);
   const inFrage = new Set(String(it.q || '').match(/\d+(?:[.,]\d+)*/g) || []);
+  // Kurze Einheiten und Abkürzungen wie dB, PE oder L1
+  const kurz = (x) => String(x || '').match(/(?<![\p{L}\d])[\p{L}\d]{2}(?![\p{L}\d])/gu) || [];
+  const kuerzel = new Set(kurz(it.a).filter((w) => /[\p{L}]/u.test(w) && /[\p{Lu}\d]/u.test(w) && !FUELL.has(norm(w)) && !kurz(it.q).includes(w)));
   let n = 0;
   const t = text.replace(/[\p{L}][\p{L}\d-]*|\d+(?:[.,]\d+)*/gu, (w) => {
     const zu = /^\d/.test(w)
       ? zahlen.has(w) && !inFrage.has(w)
-      : w.length >= 3 && loesung.some((l) => (l.length < 5 ? norm(l) === norm(w) : kommtVor(l, w) || (norm(w).length >= 5 && norm(l).includes(norm(w)))));
+      : kuerzel.has(w) || (w.length >= 3 && loesung.some((l) => (l.length < 5 ? norm(l) === norm(w) : kommtVor(l, w) || (norm(w).length >= 5 && norm(l).includes(norm(w))))));
     if (zu) n++;
     return zu ? LUECKE : w;
   });
