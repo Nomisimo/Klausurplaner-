@@ -281,6 +281,10 @@ export function EinstellungenLernplan({ ctx }) {
           />
         </label>
       )}
+      <label className="schalter-zeile">
+        <span>Kurze Einführung vor neuen Themen</span>
+        <input type="checkbox" className="ios-schalter" role="switch" id="set-einfuehrungen" checked={!!s.einfuehrungen} onChange={(e) => ctx.store.putSettings({ einfuehrungen: e.target.checked })} />
+      </label>
       <p className="muted">Hamburg: 11./12. Mai 2027, Anmeldeschluss 1. Februar 2027</p>
     </div>
   );

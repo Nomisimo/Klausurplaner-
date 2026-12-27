@@ -294,6 +294,8 @@ Unter der Erklärung zeigt die App bis zu vier passende Lexikon-Einträge:
 2. Einträge, deren Titel oder Stichwort in Frage, Antwort, Erklärung, Ausgangslage oder Antwortmöglichkeiten vorkommt (in der Frage zählt es am meisten),
 3. wenn sonst kaum etwas passt: Einträge zum Thema der Aufgabe.
 
+Der erste Eintrag aus dem Feld `lexikon` ist auch die kurze Einführung vor der Aufgabe, wenn der Inhalt für den Nutzer neu ist und er Einführungen eingeschaltet hat. Deshalb gehört der wichtigste Eintrag nach vorne. Gezeigt werden der erste Absatz, bis zu vier Stichpunkte und das Bild (ohne Bild die Tabelle).
+
 Jedes Standardthema hat mindestens einen festen Eintrag, viele mit Schaubild (z. B. Ohm-Dreieck, Leistungsdreieck, Drehstrom, RCD, DMX-Kette, OSI-Modell, Hebel, Bridle, Gantt, Konjunktur). Die ids stehen in `src/data/nachschlagewerk.js` und `src/data/lexikon-ergaenzung.js`.
 
 Verweise in eine Aufgaben-Datei eintragen lassen (vorhandene bleiben vorne stehen):
