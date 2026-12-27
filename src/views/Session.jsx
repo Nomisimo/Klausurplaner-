@@ -22,7 +22,7 @@ import { tipps as tippsZu } from '../hilfe.js';
 import { wiederEinreihen, sicheresVorziehen, geschafft, geplant, etappen, bilanz, MAX_WIEDERHOLUNG, ETAPPE } from '../runde.js';
 import { Luecken } from './Luecken.jsx';
 import { spielstand, antwort, neueMeilensteine, serieAktualisieren, combo0 } from '../gamification.js';
-import { einloesen, vorratVon, jokerStreichen, tagesTruhe, oeffnen } from '../truhen.js';
+import { einloesen, vorratVon, jokerStreichen, rundenTruhen } from '../truhen.js';
 import { TruheDialog } from '../components/Truhe.jsx';
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
@@ -927,12 +927,13 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
   const ok = b.ersterVersuch;
   const [feier, setFeier] = useState(null);
   const [pfadErgebnis, setPfadErgebnis] = useState(null);
-  const [truhe, setTruhe] = useState(null); // Tages- oder Serientruhe, kommt nach der Feier
+  const [truhen, setTruhen] = useState([]); // Tages- oder Serientruhe und Level-Truhen, kommen nacheinander nach der Feier
   // Rundenende: Serie fürs Tagesziel zählen und Meilensteine prüfen
   useEffect(() => {
     if (!ctx || !results.length) return;
     const { store } = ctx;
     let g = combo0(spielstand(store.data.settings, store.data.days));
+    const xpVorher = g.xp - spiel.xp;
     const s = serieAktualisieren(g, { rundeFertig: title === 'Tagesrunde' });
     g = s.g;
     const fs = fieldStats(ctx.lernItems || [], store.data);
@@ -958,12 +959,11 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     const m = neueMeilensteine(g, { reife, labels });
     store.putSettings({ gamification: m.g });
     setPfadErgebnis(pfad && pfad.knoten ? { geschafft: !!pfadNeu, richtig: richtigErst, gesamt: erste.size, art: pfad.art } : null);
-    // Tagesziel mit dieser Runde geschafft: Truhe. Der Inhalt ist gleich gespeichert, Schließen verliert nichts.
-    const t = antje && tagesTruhe(store.data.settings, store.data.days);
-    const auf = t && oeffnen(t, store.data.settings, store.data.days);
-    if (auf) {
+    // Tagesziel geschafft oder neues Level: Truhen. Der Inhalt ist gleich gespeichert, Schließen verliert nichts.
+    if (antje) {
+      const auf = rundenTruhen(store.data.settings, store.data.days, { xpVorher });
       store.putSettings(auf.patch);
-      setTruhe({ groesse: t.groesse, titel: t.titel, eintrag: auf.eintrag, neu: true });
+      setTruhen(auf.truhen);
     }
     const gefeiert = [...(pfadNeu && pfadNeu.art === 'boss' ? [{ id: 'boss', titel: `${title} besiegt`, xp: 100 }] : []), ...m.neu];
     if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak, g: m.g });
@@ -1009,7 +1009,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
           </p>
         )}
         {feier && <AntjeOverlay {...feier} onClose={() => setFeier(null)} />}
-        {truhe && !feier && <TruheDialog {...truhe} settings={ctx.store.data.settings} onClose={() => setTruhe(null)} />}
+        {truhen[0] && !feier && <TruheDialog key={truhen[0].id} {...truhen[0]} neu settings={ctx.store.data.settings} onClose={() => setTruhen((x) => x.slice(1))} />}
         {Object.keys(causes).length > 0 && (
           <div className="card">
             <h3>Fehlerursachen</h3>

@@ -1,8 +1,9 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.15.0]
 
 - Neues Startbild: Beim Öffnen denkt Antje nach oder schenkt sich Tee ein, in der Denkblase laufen die Ladepunkte. Am Handy steht Antje mitten auf dem Bildschirm. In der PC-App ist nur Antje zu sehen, freigestellt ohne Fenster dahinter, bis die App geladen ist.
+- Level-Truhen (Antje-Modus): Für jedes neue Level gibt es nach der Runde eine lila Truhe mit 20 XP und immer einer Sache dazu, alle 10 Level eine große mit Holo-Karte. Schon erreichte Level zählen nicht nachträglich.
 
 ## [0.14.0]
 
