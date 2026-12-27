@@ -12,6 +12,56 @@ const RELEASES_URL = 'https://github.com/Nomisimo/Klausurplaner-/releases';
 const RELEASES_API = 'https://api.github.com/repos/Nomisimo/Klausurplaner-/releases?per_page=20';
 let mainWin = null;
 
+/* ── Startbild ─────────────────────────────────────────────────────────────
+   Kleines Fenster ohne Rahmen und Hintergrund, zu sehen ist nur Antje. Das Hauptfenster lädt
+   unsichtbar und erscheint, wenn die App sich meldet (start-fertig), spätestens nach START_FRIST. */
+const START_MINDESTENS = 1200;
+const START_FRIST = 10000;
+
+function mitStartbild(win) {
+  let seit = 0;
+  let wartet = false;
+  const start = new BrowserWindow({
+    width: 340,
+    height: 330,
+    show: false,
+    frame: false,
+    transparent: true,
+    backgroundColor: '#00000000',
+    hasShadow: false,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    title: 'Prüfungsplaner',
+    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  start.once('ready-to-show', () => {
+    if (win.isDestroyed() || win.isVisible()) return;
+    seit = Date.now();
+    start.show();
+  });
+  start.loadFile(path.join(__dirname, '..', 'dist', 'start.html'));
+
+  const zeigen = () => !win.isDestroyed() && !win.isVisible() && win.show();
+  const fertig = (e) => {
+    if (win.isDestroyed() || e.sender !== win.webContents || wartet) return;
+    wartet = true;
+    setTimeout(zeigen, seit ? Math.max(0, START_MINDESTENS - (Date.now() - seit)) : 0);
+  };
+  const frist = setTimeout(zeigen, START_FRIST);
+  const zu = () => {
+    clearTimeout(frist);
+    ipcMain.removeListener('start-fertig', fertig);
+    if (!start.isDestroyed()) start.destroy();
+  };
+  ipcMain.on('start-fertig', fertig);
+  win.webContents.once('did-fail-load', zeigen);
+  win.webContents.once('render-process-gone', zeigen);
+  win.once('show', zu); // auch, wenn die Anmeldung oder ein zweiter Start das Fenster früher holt
+  win.once('closed', zu);
+}
+
 function createWindow() {
   mainWin = new BrowserWindow({
     width: 1200,
@@ -19,10 +69,12 @@ function createWindow() {
     minWidth: 380,
     minHeight: 500,
     title: 'Prüfungsplaner',
+    show: false,
     backgroundColor: '#14161a',
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });
+  mitStartbild(mainWin);
   mainWin.loadFile(path.join(__dirname, '..', 'dist', 'pruefungsplaner.html'));
   // Links nach außen im Browser öffnen, nie in der App
   mainWin.webContents.setWindowOpenHandler(({ url }) => {
