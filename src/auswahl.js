@@ -7,10 +7,12 @@
 //   - Inhaltlich sortiert: kleine Themenblöcke (leicht → schwer), Grundlagen vor Aufbauthemen.
 //   - Verwandtes (data/gruppen.js): Kam der Ellipsenspiegel dran, folgen die anderen Spiegel in den
 //     nächsten Tagen. Das zählt zu den neuen Aufgaben des Tages, es werden nicht mehr.
+//   - Feste Stufen (stufen.js): Eine neue schwere Aufgabe wartet, bis die leichtere dazu gelöst ist.
 //   - Abdeckung: so viele neue pro Tag, dass alles drei Wochen vor der Prüfung einmal dran war.
 import { FIELDS, fieldById, fieldWeight } from './data/curriculum.js';
 import { recall, quality, State, daysUntil, localDay, parseDay } from './srs.js';
 import { gruppeVon } from './data/gruppen.js';
+import { wartetIn } from './stufen.js';
 import { modellAus, kompetenz, pAufgabe, niveau, themaKey, ZIEL_P, START } from './lernmodell.js';
 
 const DAY = 86400000;
@@ -200,12 +202,14 @@ export function planeRunde(items, data, opts = {}, now = new Date(), rnd = Math.
     if (!gesehen(st)) fresh.push(it);
     else if (new Date(st.fsrs.due).getTime() < endOfDay) due.push(it);
   }
+  const wartet = wartetIn(items, data.state);
+  const bereit = fresh.filter((it) => !wartet(it));
   // Mindestens 30 % neue, solange das Tagesziel nicht erreicht ist, damit ein Rückstau
   // nicht alles Neue verdrängt.
-  const nNeu = Math.min(newLeft, fresh.length, Math.max(Math.ceil(max * 0.3), max - due.length));
-  const verwandt = verwandteNeue(items, fresh, Math.ceil(nNeu * ANTEIL_GRUPPEN), data, m);
+  const nNeu = Math.min(newLeft, bereit.length, Math.max(Math.ceil(max * 0.3), max - due.length));
+  const verwandt = verwandteNeue(items, bereit, Math.ceil(nNeu * ANTEIL_GRUPPEN), data, m);
   const schon = new Set(verwandt.flat());
-  const bloecke = [...verwandt, ...neueInBloecken(fresh.filter((it) => !schon.has(it)), nNeu - schon.size, m, ts, rnd)];
+  const bloecke = [...verwandt, ...neueInBloecken(bereit.filter((it) => !schon.has(it)), nNeu - schon.size, m, ts, rnd)];
   const nNeuEcht = bloecke.reduce((s, b) => s + b.length, 0);
   const wdh = ziehe(due, (it) => gewichtFaellig(it, data.state[sidOf(it)], m, now), Math.max(0, max - nNeuEcht), rnd);
   const round = mische(wdh, bloecke, data, now);
@@ -230,9 +234,11 @@ export function naechsterBlock(items, data, { groesse = 8, ausser = new Set(), n
     if (!gesehen(st)) fresh.push(it);
     else if (new Date(st.fsrs.due) <= now) due.push(it);
   }
-  const nWdh = Math.min(due.length, Math.max(Math.ceil(groesse / 2), groesse - fresh.length));
+  const wartet = wartetIn(items, data.state);
+  const bereit = fresh.filter((it) => !wartet(it));
+  const nWdh = Math.min(due.length, Math.max(Math.ceil(groesse / 2), groesse - bereit.length));
   const wdh = ziehe(due, (it) => gewichtFaellig(it, data.state[sidOf(it)], m, now), nWdh, rnd);
-  const bloecke = neueInBloecken(fresh, groesse - wdh.length, m, ts, rnd);
+  const bloecke = neueInBloecken(bereit, groesse - wdh.length, m, ts, rnd);
   let out = mische(wdh, bloecke, data, now);
   // Alles gesehen und nichts fällig: die unsichersten Aufgaben vorziehen.
   if (out.length < groesse) {
