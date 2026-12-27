@@ -1464,3 +1464,4 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .fortschritt-zeilen ul { display: grid; gap: 6px; text-align: left; margin: 0; }
 .fortschritt-zeilen li { padding: 0; border: 0; }
 .ende { align-content: start; }
+.s-body.rein { align-content: start; } /* kurze Aufgaben: Abstände nicht aufziehen */
