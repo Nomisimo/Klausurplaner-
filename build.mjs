@@ -1,6 +1,9 @@
 // Baut die App als eine einzige HTML-Datei: dist/pruefungsplaner.html
 import * as esbuild from 'esbuild';
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { inflateSync } from 'node:zlib';
+import { ANTJE_CSS, MOTIVE } from './src/antje/motive.js';
+import { startMarkup, START_WAHL } from './src/antje/startbild.js';
 
 const watch = process.argv.includes('--watch');
 // Versionsnummer aus package.json: steht in der HTML-Datei (Kommentar und meta) und in der App.
@@ -19,24 +22,50 @@ async function katexCss() {
   return '/* KaTeX, MIT-Lizenz, (c) 2013-2020 Khan Academy and other contributors, https://katex.org */\n' + css;
 }
 
+// Kleines, durchsichtiges Startfenster der PC-App (electron/main.cjs): nur Antje, freigestellt
+const startFenster = (markup, css) => `<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Prüfungsplaner</title>
+<style>${ANTJE_CSS}</style>
+<style>html, body { margin: 0; background: transparent; overflow: hidden; }
+${css}
+.start-antje { --s: 270px; }</style>
+</head>
+<body>
+<div id="start" class="fenster" role="status" aria-label="Prüfungsplaner wird geladen">${markup}</div>
+<script>${START_WAHL}</script>
+</body>
+</html>
+`;
+
 async function assemble(result) {
   const js = result.outputFiles.find((f) => f.path.endsWith('.js')).text;
-  const css = (await katexCss()) + '\n' + (await readFile('src/styles.css', 'utf8'));
+  const startCss = await readFile('src/start.css', 'utf8');
+  const start = startMarkup((id) => inflateSync(Buffer.from(MOTIVE[id], 'base64')).toString('utf8'));
+  const css = (await katexCss()) + '\n' + (await readFile('src/styles.css', 'utf8')) + '\n' + startCss;
   const tpl = await readFile('src/index.html', 'utf8');
   // Spaltenbeschriftung für mobile Tabellen (.stack) automatisch setzen.
   const labels = "new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});";
-  const safeJs = (labels + js).replace(/<\/script/gi, '<\\/script');
+  // Erst das Startbild zeichnen lassen, dann die App starten (im Hintergrund kommt kein Bild, darum die Frist).
+  const nachStartbild = `(()=>{let an=0;const los=()=>{if(an)return;an=1;\n${labels + js}\n};requestAnimationFrame(()=>setTimeout(los));setTimeout(los,250)})();`;
+  const safeJs = nachStartbild.replace(/<\/script/gi, '<\\/script');
   // Antje als Favicon und App-Symbol (Startbildschirm), direkt in die Datei eingebettet
   const bild = async (f) => 'data:image/png;base64,' + (await readFile('src/icons/' + f)).toString('base64');
   const html = tpl
     .replace('/*FAVICON*/', await bild('favicon.png'))
     .replace('/*TOUCHICON*/', await bild('apple-touch-icon.png'))
     .replace('/*STYLES*/', () => css)
+    .replace('/*ANTJECSS*/', () => ANTJE_CSS)
+    .replace('<!--START-->', () => start)
+    .replace('/*STARTWAHL*/', () => START_WAHL)
     .replace('/*SCRIPT*/', () => safeJs)
     .replace('<!DOCTYPE html>', `<!DOCTYPE html>\n<!-- Prüfungsplaner ${version} -->`)
     .replace('<meta charset="utf-8">', `<meta charset="utf-8">\n<meta name="version" content="${version}">`);
   await mkdir('dist', { recursive: true });
   await writeFile('dist/pruefungsplaner.html', html);
+  await writeFile('dist/start.html', startFenster(start, startCss));
   console.log(`dist/pruefungsplaner.html (${version}) ${(html.length / 1024).toFixed(0)} KB`);
 }
 

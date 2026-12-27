@@ -57,6 +57,10 @@ Die Android-App (Ordner `android/`, [Capacitor](https://capacitorjs.com)) enthä
   Unter Settings → Secrets and variables → Actions anlegen: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`pruefungsplaner`), bei abweichendem Schlüssel-Passwort `ANDROID_KEY_PASSWORD`. Ohne diese Secrets veröffentlicht der Release-Workflow keine APK.
 - Icons und Startbild in `android/app/src/main/res` sind aus `src/icons/icon-512.png` erzeugt.
 
+## Startbild
+
+Beim Öffnen zeigt die App Antje mit Ladepunkten in der Denkblase (zufällig nachdenklich oder beim Teeeinschenken). `src/antje/startbild.js` baut das Bild aus den Antje-Motiven, `build.mjs` schreibt es fest in die Seite, damit es vor dem Skript zu sehen ist; `src/start.js` blendet es aus. Die PC-App zeigt dafür ein eigenes durchsichtiges Fenster (`dist/start.html`, `electron/main.cjs`). Das kurze Standbild davor (App-Symbol) kommt vom Handy-System.
+
 ## Daten und Privatsphäre
 
 Eigene Lernzettel und Klausuren kommen **nie** ins Repo (siehe `.gitignore`). Auf der Claude-Seite liegen sie im privaten Speicher (`data/users/<id>/…`), mit Server im eigenen Lernstand auf dem Server, den nur das eigene Konto liest.

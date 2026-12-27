@@ -1,0 +1,32 @@
+/* Startbild: Antje freigestellt, denkt nach oder schenkt Tee ein, in der Denkblase laufen die Ladepunkte.
+   Gilt für die App (src/index.html) und das kleine Startfenster der PC-App (dist/start.html).
+   Bewegt werden nur HTML-Ebenen mit transform und opacity: Das läuft flüssig weiter, während das Skript startet. */
+#start { position: fixed; inset: 0; z-index: 1000; display: grid; place-content: center; justify-items: center; background: var(--bg, #121212); transition: opacity .28s ease, visibility 0s .28s; }
+#start.weg { opacity: 0; visibility: hidden; pointer-events: none; }
+#start.aus { display: none; }
+#start.fenster { background: transparent; }
+.start-antje { --s: min(68vw, 46vh, 300px); position: relative; width: var(--s); height: var(--s); animation: start-rein .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+#start:not([data-motiv='tee']) .start-tee, #start[data-motiv='tee'] .start-denken { display: none; }
+.start-figur { position: absolute; inset: 0; transform-origin: 50% 94%; will-change: transform; animation: start-wiegen 3.6s ease-in-out infinite; }
+.start-figur svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.start-figur .schatten { display: none; }
+.start-blase { position: absolute; top: -3%; width: 41%; aspect-ratio: 100 / 84; will-change: transform; animation: start-schweben 2.8s ease-in-out infinite; }
+.start-denken .start-blase { left: 3%; }
+.start-tee .start-blase { right: -3%; }
+.start-blase svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.start-tee .start-blase svg { transform: scaleX(-1); }
+.start-punkte { position: absolute; left: 0; right: 0; top: 38%; display: flex; justify-content: center; gap: 7%; }
+.start-punkte i { width: 13%; aspect-ratio: 1; border-radius: 50%; background: #f46e49; will-change: transform, opacity; animation: start-punkt 1.2s ease-in-out infinite; }
+.start-punkte i:nth-child(2) { animation-delay: .16s; }
+.start-punkte i:nth-child(3) { animation-delay: .32s; }
+.start-text { margin: 18px 0 0; color: var(--mute, #a3a3a3); opacity: 0; animation: start-text .4s ease 4s forwards; }
+@keyframes start-rein { from { transform: translateY(5%) scale(.9); } }
+@keyframes start-wiegen { 0%, 100% { transform: rotate(-1.3deg); } 50% { transform: rotate(1.3deg) scaleY(1.012); } }
+@keyframes start-schweben { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5%); } }
+@keyframes start-punkt { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-55%); opacity: 1; } }
+@keyframes start-text { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .start-antje, .start-figur, .start-blase { animation: none; }
+  .start-punkte i { animation-name: start-punkt-ruhig; }
+}
+@keyframes start-punkt-ruhig { 0%, 60%, 100% { opacity: .35; } 30% { opacity: 1; } }

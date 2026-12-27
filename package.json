@@ -48,7 +48,8 @@
     ],
     "files": [
       "electron/**",
-      "dist/pruefungsplaner.html"
+      "dist/pruefungsplaner.html",
+      "dist/start.html"
     ],
     "directories": {
       "output": "release"

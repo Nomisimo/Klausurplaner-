@@ -14,11 +14,15 @@
 <link rel="manifest" href="/lernen/manifest.webmanifest">
 <meta name="claude:search" content="Lern-App für die schriftliche Abschlussprüfung zur Fachkraft für Veranstaltungstechnik. Man lernt mit Karteikarten und offenen Prüfungsfragen in elf Lernfeldern plus WiSo, mit verteilten Wiederholungen bis zum Prüfungstag und Fortschritt je Prüfungsbereich. Lernzettel lassen sich als Foto, PDF oder Text importieren. Dunkles Design mit rotem Akzent, ähnlich einem Karteikarten-Trainer wie Anki.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<!-- Schrift nachladen, ohne das Startbild aufzuhalten -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<style id="antje-svg-css">/*ANTJECSS*/</style>
 <style>/*STYLES*/</style>
 </head>
 <body>
-<div id="root"><div class="boot"><div class="logo">Prüfungsplaner</div><p>Wird geladen …</p></div></div>
+<div id="start" role="status" aria-label="Prüfungsplaner wird geladen"><!--START--><p class="start-text">Wird geladen …</p></div>
+<script>/*STARTWAHL*/</script>
+<div id="root"></div>
 <script>/*SCRIPT*/</script>
 </body>
 </html>
