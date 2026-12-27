@@ -1419,3 +1419,30 @@ input.falsch { border-color: var(--rot); }
 /* Einführung vor einem neuen Inhalt: kurze Karten oben halten, nicht auf die Höhe verteilen */
 .einfuehrung .s-body { align-content: start; }
 .einfuehrung .eintrag .q { margin: 0 0 10px; }
+
+/* Rundführung für neue Nutzer: Schleier mit Ausschnitt um das erklärte Element, daneben die Karte */
+.rundgang { position: fixed; inset: 0; z-index: 70; overflow: clip; touch-action: none; overscroll-behavior: none; animation: overlay-rein 0.25s ease-out; }
+.rundgang-licht { position: absolute; border-radius: 18px; box-shadow: 0 0 0 200vmax rgba(8, 11, 20, 0.72), 0 0 0 3px var(--acc2); pointer-events: none; }
+.rundgang-licht.aus { top: 50%; left: 50%; width: 0; height: 0; box-shadow: 0 0 0 200vmax rgba(8, 11, 20, 0.72); }
+.rundgang-karte {
+  position: absolute; width: min(380px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  /* Abstand zu Statusleiste und Home-Balken, liest Rundfuehrung.jsx beim Platzieren aus */
+  scroll-margin-top: env(safe-area-inset-top, 0px); scroll-margin-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 22px; padding: 18px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45); display: grid; gap: 12px;
+}
+.rundgang-karte h2 { font-size: 20px; margin-bottom: 4px; }
+.rundgang-karte p { margin: 0; }
+.rundgang-antje { width: 120px; height: 120px; justify-self: center; }
+.rundgang-knoepfe { display: grid; gap: 8px; }
+.rundgang-knoepfe button { justify-content: center; min-height: 46px; }
+.rundgang-fuss { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.rundgang-fuss button { justify-self: start; min-height: 40px; }
+.rundgang-fuss > :last-child { justify-self: end; }
+.rundgang-home { margin: 0; padding-left: 22px; display: grid; gap: 6px; }
+.rundgang-home svg { vertical-align: -2px; }
+.rundgang-tasten { margin: 0; display: grid; gap: 8px; }
+.rundgang-tasten div { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: 12px; }
+.rundgang-tasten dd { margin: 0; }
+.rundgang-tasten kbd { font: inherit; font-size: 14px; font-weight: 600; padding: 3px 9px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 8px; background: var(--panel2); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .rundgang { animation: none; } }

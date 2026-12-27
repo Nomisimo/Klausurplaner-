@@ -90,7 +90,7 @@ function Pfad({ ctx }) {
           <LevelRing xp={g.xp} groesse={72} />
         </div>
         <div className="antje-kopf-aktionen">
-          <button className="primary big" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
+          <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
             <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})${data.settings.doppelAktiv ? ' ✨ 2×' : ''}` : 'Tagesrunde erledigt'}
           </button>
           {naechster && naechster.art !== 'truhe' && (
