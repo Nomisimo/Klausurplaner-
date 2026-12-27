@@ -1415,3 +1415,7 @@ input.falsch { border-color: var(--rot); }
 .mitteilung-geraete li { display: flex; align-items: center; gap: 10px; }
 .mitteilungen-ios ol { margin: 8px 0 0; padding-left: 22px; display: grid; gap: 6px; }
 .mitteilungen-ios svg { vertical-align: -2px; }
+
+/* Einführung vor einem neuen Inhalt: kurze Karten oben halten, nicht auf die Höhe verteilen */
+.einfuehrung .s-body { align-content: start; }
+.einfuehrung .eintrag .q { margin: 0 0 10px; }

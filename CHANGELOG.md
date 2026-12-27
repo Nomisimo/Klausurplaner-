@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Einführungen: Bevor ein neues Thema zum ersten Mal drankommt, zeigt die App auf Wunsch eine kurze Karte mit Bild und dem Wichtigsten aus dem Lexikon. Jedes Thema wird einmal eingeführt, im Boss-Level nie. Einschalten unter Profil → Meine Einstellungen → Lernplan.
+
 ## [0.13.0]
 
 Braucht für Mitteilungen Planer-Server 0.12.0 oder neuer. Alles andere geht auch mit älteren Servern.

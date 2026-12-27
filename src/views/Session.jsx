@@ -26,6 +26,8 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
 import { klang } from '../klang.js';
 import { vielleichtUmformulieren } from '../umformulieren.js';
+import { Einfuehrung } from './Einfuehrung.jsx';
+import { einfuehrungVor, alsEingefuehrt } from '../einfuehrung.js';
 import { autoBewertung, modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 
 const RATINGS = [
@@ -80,14 +82,19 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
   const st = it ? data.state[sid] : null;
+  // Kurze Einführung vor einem neuen Inhalt, wenn eingeschaltet. Nicht im Boss-Level, das ist die Mini-Prüfung.
+  const einfuehrung = useMemo(
+    () => (done || (pfad && pfad.art === 'boss') ? null : einfuehrungVor(roh, lexikon, ctx.items, data)),
+    [roh, idx, done, data.settings.einfuehrungen, data.settings.eingefuehrt],
+  );
 
-  // Antwortzeit: vom Zeigen der Frage bis zur Antwort (oder zum Aufdecken).
+  // Antwortzeit: vom Zeigen der Frage (nach der Einführung) bis zur Antwort (oder zum Aufdecken).
   const gezeigt = useRef(Date.now());
   const beantwortet = useRef(null);
   useEffect(() => {
     gezeigt.current = Date.now();
     beantwortet.current = null;
-  }, [it]);
+  }, [it, einfuehrung]);
   useEffect(() => {
     if (phase !== 'ask' && beantwortet.current === null) beantwortet.current = Date.now();
   }, [phase]);
@@ -271,7 +278,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   useEffect(() => {
     const on = (e) => {
-      if (done || !it || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (done || !it || einfuehrung || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
       if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
       else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
@@ -302,6 +309,19 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           <button onClick={() => setStopped(true)}>Beenden</button>
         </div>
       </div>
+    );
+
+  const beenden = () => (results.length ? setStopped(true) : onClose());
+  if (einfuehrung)
+    return (
+      <Einfuehrung
+        ctx={ctx}
+        eintrag={einfuehrung}
+        eintraege={lexikon}
+        anteil={moreItems ? 1 : idx / queue.length}
+        onWeiter={() => (store.putSettings(alsEingefuehrt(store.data.settings, einfuehrung.id)), scrollTo(0, 0))}
+        onClose={beenden}
+      />
     );
 
   const field = fieldById[it.lf];
@@ -355,7 +375,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       )}
       <NachschlagPanel eintrag={nach} ctx={ctx} eintraege={lexikon} onClose={() => setNach(null)} />
       <header className="s-top">
-        <button className="icon-btn" aria-label="Runde beenden" onClick={() => (results.length ? setStopped(true) : onClose())}>
+        <button className="icon-btn" aria-label="Runde beenden" onClick={beenden}>
           <X size={22} />
         </button>
         <div className="s-prog">
