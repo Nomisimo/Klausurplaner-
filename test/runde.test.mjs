@@ -127,9 +127,12 @@ test('Tagesrunde passt in die Lernzeit', () => {
   const now = new Date(2027, 0, 20, 10);
   const d = leer();
   for (const it of BASIS_ITEMS) d.state[it.id] = review(undefined, Rating.Hard, EXAM, {}, new Date(2027, 0, 10));
-  for (const minuten of [10, 20]) {
-    const { round, sekunden } = planeRunde(BASIS_ITEMS, d, { minuten, examDay: EXAM }, now);
-    assert.ok(sekunden <= minuten * 60 * 1.15 && sekunden >= minuten * 60 * 0.75, `${minuten} Min.: ${sekunden} s`);
+  for (let seed = 1; seed <= 40; seed++) {
+    const minuten = seed % 2 ? 10 : 20;
+    let x = seed * 7919;
+    const rnd = () => (x = (x * 48271) % 2147483647) / 2147483647;
+    const { round, sekunden } = planeRunde(BASIS_ITEMS, d, { minuten, examDay: EXAM }, now, rnd);
+    assert.ok(sekunden <= minuten * 60 * 1.2 && sekunden >= minuten * 60 * 0.8, `${minuten} Min.: ${sekunden} s`);
     assert.equal(Math.round(round.reduce((s, it) => s + zeitbedarf(it, d.state[it.id], modellAus({})), 0)), Math.round(sekunden));
   }
 });

@@ -190,17 +190,18 @@ export function planeRunde(items, data, opts = {}, now = new Date(), rnd = Math.
   const dauer = (it) => zeitbedarf(it, data.state[sidOf(it)], m);
   const budget = opts.minuten * 60;
   let max = Math.min(80, Math.max(5, Math.round(budget / 40)));
-  let plan;
-  for (let i = 0; i < 4; i++) {
-    plan = rundeBis(items, data, { ...opts, max }, now, rnd);
+  let beste = null;
+  // Die Auswahl ist zufällig, deshalb ein paar Versuche: Der Plan, der der Zeit am nächsten kommt, gilt.
+  for (let i = 0; i < 6; i++) {
+    const plan = rundeBis(items, data, { ...opts, max }, now, rnd);
     plan.sekunden = plan.round.reduce((s, it) => s + dauer(it), 0);
-    const zuKurz = plan.sekunden < budget * 0.9 && plan.round.length >= max && max < 80;
-    if (!zuKurz && plan.sekunden <= budget * 1.1) break;
-    const neu = Math.max(5, Math.min(80, Math.round((max * budget) / Math.max(1, plan.sekunden))));
-    if (neu === max) break;
-    max = Math.min(neu, zuKurz ? 80 : plan.round.length - 1 || 5);
+    const daneben = Math.abs(plan.sekunden - budget);
+    if (!beste || daneben < Math.abs(beste.sekunden - budget)) beste = plan;
+    // passt, oder mehr gibt es heute nicht
+    if (daneben <= budget * 0.1 || (plan.sekunden < budget && (plan.round.length < max || max === 80))) break;
+    max = Math.max(5, Math.min(80, Math.round((max * budget) / Math.max(1, plan.sekunden))));
   }
-  return plan;
+  return beste;
 }
 
 function rundeBis(items, data, opts = {}, now = new Date(), rnd = Math.random) {
