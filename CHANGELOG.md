@@ -6,6 +6,12 @@
 - Einführungen: Bevor ein neues Thema zum ersten Mal drankommt, zeigt die App auf Wunsch eine kurze Karte mit Bild und dem Wichtigsten aus dem Lexikon. Jedes Thema wird einmal eingeführt, im Boss-Level nie. Einschalten unter Profil → Meine Einstellungen → Lernplan.
 - Rundführung für neue Nutzer: Nach der Einrichtung zeigt die App kurz, wo was ist, mit eigenen Schritten fürs Handy und für den PC. Sie fragt auch, ob du vor neuen Themen eine kurze Einführung möchtest, und am Handy, ob sie dich ans Lernen erinnern darf. Jederzeit noch mal unter Profil → Meine Einstellungen → Rundführung.
 
+## [0.13.1]
+
+- „Lokal prüfen“ mit Sprachmodell ist strenger: Punkte gibt es nur noch für die Aussagen der Musterlösung, die in der Antwort stecken. Bisher reichte es, das Thema zu treffen, so kamen vage Antworten auf 8 von 10 Punkten.
+- Begriffe, die schon in der Frage stehen, zählen nicht mehr als Treffer.
+- „Nennen Sie fünf …“: Fünf richtige Punkte reichen für die volle Punktzahl, auch wenn die Musterlösung mehr aufzählt.
+
 ## [0.13.0]
 
 Braucht für Mitteilungen Planer-Server 0.12.0 oder neuer. Alles andere geht auch mit älteren Servern.
