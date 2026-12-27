@@ -513,6 +513,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 
 /* Schatztruhe (components/TruheBild.jsx) */
 .truhe-bild { --t-farbe: #f46e49; --t-rand: #8a9fb5; display: block; width: 100%; height: auto; overflow: visible; }
+.truhe-bild.g-level { --t-farbe: #a77de8; --t-rand: #cdd9e5; }
 .truhe-bild.g-mittel { --t-farbe: #61ace3; --t-rand: #cdd9e5; }
 .truhe-bild.g-gross { --t-farbe: #2f5288; --t-rand: #f8ca57; }
 .truhe-bild.t-zu { filter: grayscale(0.9) brightness(0.75); }
@@ -589,6 +590,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 
 /* Truhe öffnen, ganzer Bildschirm */
 .buehne { --licht: #f2b632; --grund: #5a3a1c; position: fixed; inset: 0; z-index: 60; overflow: clip; overscroll-behavior: none; touch-action: none; display: flex; flex-direction: column; align-items: center; color: #fff; text-align: center; background: radial-gradient(circle at 50% 62%, var(--grund), #0a0d16 72%); padding: calc(18px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom)); animation: overlay-rein 0.2s ease-out; user-select: none; -webkit-user-select: none; }
+.buehne.g-level { --licht: #c9a6ff; --grund: #43288a; }
 .buehne.g-mittel { --licht: #58c8ff; --grund: #174a86; }
 .buehne.g-gross { --licht: #d98cff; --grund: #56208a; }
 .buehne > * { position: relative; }

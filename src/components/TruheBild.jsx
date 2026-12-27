@@ -2,7 +2,7 @@ import React from 'react';
 import { truheFoto } from '../truhe3d.js';
 
 // Truhe als Bild, im Stil von Antjes Cases. zustand: zu (verschlossen, grau) | bereit (geschlossen, darf geöffnet werden) | offen
-// groesse: klein | mittel | gross, jede sieht anders aus. Ohne WebGL gibt es die gezeichnete Fassung.
+// groesse: klein | level | mittel | gross, jede sieht anders aus. Ohne WebGL gibt es die gezeichnete Fassung.
 export function TruheBild({ zustand = 'zu', groesse = 'gross', className = '' }) {
   const foto = truheFoto(groesse, zustand === 'offen');
   if (foto) return <img className={`truhe-bild t-${zustand} ${className}`} src={foto} alt="" draggable="false" />;

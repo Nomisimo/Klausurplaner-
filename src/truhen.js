@@ -1,11 +1,12 @@
 // Truhen: wann es eine gibt, was drin ist, öffnen und einlösen.
 // Gespeichert in den Einstellungen, alles in eigenen Schlüsseln, damit beim Umzug zwischen Servern
 // Eintrag für Eintrag zusammengeführt wird (einstellungen-mischen.js und Planer-Server):
-//   truhen[<id>] = { am, groesse, inhalt }   t:<lf> Lernfeld, d:<Tag> Tagesziel, s:<Beginn>:<Tage> Serie
+//   truhen[<id>] = { am, groesse, inhalt }   t:<lf> Lernfeld, d:<Tag> Tagesziel, s:<Beginn>:<Tage> Serie, l:<Level> neues Level
+//   levelTruhenAb = Level                    ab hier zählen neue Level, ältere geben nachträglich keine Truhe
 //   sammlung[<art>:<id>] = Tag               Sammelheft (karte, outfit, sticker)
 //   vorrat = { joker, doppel, schutz }       zum Einlösen
 // Belohnungen ändern nur den Spielstand. Lernstand (FSRS), Lernmodell und Tagesziel bleiben unberührt.
-import { spielstand, aktuelleSerie, TAGES_XP } from './gamification.js';
+import { spielstand, aktuelleSerie, level, TAGES_XP } from './gamification.js';
 import { localDay } from './srs.js';
 import { KARTEN, OUTFITS, karteVon, outfitVon } from './data/sammelkarten.js';
 import { STICKER } from './data/sticker.js';
@@ -13,13 +14,16 @@ import { STICKER } from './data/sticker.js';
 // ---- Hier drehen: Häufigkeit und Inhalt ----
 export const REGELN = {
   serieAlle: 7, // alle so viele Tage Serie kommt die mittlere Truhe statt der kleinen
+  grossesLevel: 10, // alle so viele Level gibt es die große Truhe
+  levelJeRunde: 3, // mehr Level-Truhen auf einmal nicht, der Rest kommt nach der nächsten Runde
   sicherNach: 3, // nach so vielen Tagestruhen nur mit XP ist in der nächsten sicher etwas drin
   maxVorrat: { joker: 5, doppel: 3, schutz: 2 },
 };
 // xp: immer drin. fest: immer dazu. los: eine Ziehung, Zahlen sind Gewichte (nichts = keine Sache dazu).
-// klein: XP und in der Hälfte der Fälle eine Sache, mittel: XP und zwei, gross: XP und drei, dabei eine Holo-Karte.
+// klein: XP und in der Hälfte der Fälle eine Sache, level: XP und immer eine Sache, mittel: XP und zwei, gross: XP und drei, dabei eine Holo-Karte.
 export const TRUHEN = {
   klein: { name: 'Tagestruhe', rang: 'Gewöhnlich', xp: 10, fest: [], los: { nichts: 50, sticker: 17, karte: 17, joker: 10, doppel: 6 }, holo: false },
+  level: { name: 'Level-Truhe', rang: 'Level-up', xp: 20, fest: [], los: { karte: 30, joker: 30, doppel: 20, sticker: 10, outfit: 10 }, holo: false },
   mittel: { name: 'Serientruhe', rang: 'Selten', xp: 30, fest: ['schutz'], los: { karte: 55, outfit: 30, sticker: 15 }, holo: false },
   gross: { name: 'Meilenstein-Truhe', rang: 'Legendär', xp: 50, fest: ['karte', 'outfit'], los: { sticker: 40, joker: 35, doppel: 25 }, holo: true },
 };
@@ -121,6 +125,36 @@ export function tagesTruhe(settings = {}, days = {}, heute = new Date()) {
   const id = `s:${plus(g.lastStreakDate || k, 1 - serie)}:${stufe}`;
   if (stufe && !truhen[id]) return { id, groesse: 'mittel', titel: `Truhe für ${stufe} Tage Serie` };
   return { id: `d:${k}`, groesse: 'klein', titel: 'Tagestruhe' };
+}
+
+// Die Truhe für das nächste neue Level, für jedes Level genau eine
+export function levelTruhe(settings = {}, days = {}, heute = new Date()) {
+  const ab = settings.levelTruhenAb;
+  if (!(ab >= 1)) return null;
+  const jetzt = level(spielstand(settings, days, heute).xp).level;
+  for (let l = ab + 1; l <= jetzt; l++) {
+    const id = `l:${l}`;
+    if (!geoeffnet(settings, id)) return { id, groesse: l % REGELN.grossesLevel ? 'level' : 'gross', titel: `Level ${l} erreicht!` };
+  }
+  return null;
+}
+
+// Alle Truhen am Rundenende öffnen: erst Tages- oder Serientruhe, dann eine je neuem Level.
+// xpVorher: XP vor der Runde. Beim ersten Mal legt es fest, ab welchem Level gezählt wird.
+export function rundenTruhen(settings = {}, days = {}, { xpVorher = 0, heute = new Date(), zufall } = {}) {
+  const patch = settings.levelTruhenAb >= 1 ? {} : { levelTruhenAb: level(Math.max(0, xpVorher)).level };
+  const truhen = [];
+  const auf = (t) => {
+    const r = t && oeffnen(t, { ...settings, ...patch }, days, { heute, zufall });
+    if (!r) return false;
+    Object.assign(patch, r.patch);
+    truhen.push({ id: t.id, groesse: t.groesse, titel: t.titel, eintrag: r.eintrag });
+    return true;
+  };
+  auf(tagesTruhe(settings, days, heute));
+  // Die XP aus einer Truhe können gleich das nächste Level bringen, deshalb jedes Mal neu nachsehen
+  for (let i = 0; i < REGELN.levelJeRunde && auf(levelTruhe({ ...settings, ...patch }, days, heute)); i++);
+  return { patch, truhen };
 }
 
 // Truhe öffnen: truhe = { id, groesse, lf }. Gibt die Änderung an den Einstellungen und den Eintrag zurück,
