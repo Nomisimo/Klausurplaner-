@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Rundführung für neue Nutzer: Nach der Einrichtung zeigt die App kurz, wo was ist, mit eigenen Schritten fürs Handy und für den PC. Sie fragt auch, ob du vor neuen Themen eine kurze Einführung möchtest, und am Handy, ob sie dich ans Lernen erinnern darf. Jederzeit noch mal unter Profil → Meine Einstellungen → Rundführung.
+
 ## [0.13.0]
 
 Braucht für Mitteilungen Planer-Server 0.12.0 oder neuer. Alles andere geht auch mit älteren Servern.

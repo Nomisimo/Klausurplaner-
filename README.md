@@ -85,6 +85,7 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
 | `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität |
 | `src/einstufung.js`, `src/data/einstufung.js` | Einstufungstest: Schätzung je Lernfeld, Fragenauswahl; ausgewählte Fragen mit Stufe 1 bis 4 |
+| `src/rundfuehrung.js`, `src/views/Rundfuehrung.jsx` | Rundführung für neue Nutzer: Schritte für Handy und PC, Anzeige über der App |
 | `src/auswahl.js` | adaptive Auswahl: Tagesrunde, „Einfach lernen“, Abdeckungsplan, Empfehlungen |
 | `src/varianten.js` | Varianten und Formwechsel (Auswahl → frei) |
 | `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |

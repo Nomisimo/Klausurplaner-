@@ -6,6 +6,7 @@ import { EINSTIEG, neuerTest, naechsteFrage, antwort, stand, ergebnis, uebernehm
 import { review, Rating } from '../srs.js';
 import { pct } from './ui.jsx';
 import { Antje } from './Antje.jsx';
+import { vormerken } from '../rundfuehrung.js';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { fx } from './Formel.jsx';
 
@@ -75,6 +76,7 @@ export function Einstieg({ ctx, onDone }) {
       minuten,
       antje,
       toene,
+      ...vormerken(data.settings), // beim ersten Mal folgt die Rundführung
       modell: { ...mod, teilen, einstieg: { zeit: new Date().toISOString(), fragen: n, ...zusatz } },
     });
     onDone();

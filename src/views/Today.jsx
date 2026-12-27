@@ -51,10 +51,10 @@ export function Today({ ctx }) {
             {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
           </div>
           <div className="round-btns">
-            <button className="primary big" disabled={!plan.round.length && !rwAnzahl} onClick={() => ctx.startSession('Tagesrunde', tagesrunde())}>
+            <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length && !rwAnzahl} onClick={() => ctx.startSession('Tagesrunde', tagesrunde())}>
               <Play size={20} /> Tagesrunde
             </button>
-            <button className="ghost-btn" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
+            <button className="ghost-btn" data-rundgang="endlos" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
               <Endless size={20} /> Einfach lernen
             </button>
           </div>
