@@ -14,6 +14,7 @@ import { AufgabenEditor } from './AufgabenEditor.jsx';
 import { Pool, MeineMeldungen, VerlaufSeite } from './Pool.jsx';
 import { LexikonVerwaltung } from './LexikonEditor.jsx';
 import { ImportCard } from './Aufgaben.jsx';
+import { WebAppKarte } from './WebAppUpdate.jsx';
 import { STERNE_FILTER, passtSterne, nachSternen, feedbackExport } from '../feedback.js';
 
 // Konto und Verwaltung (nur im Server-Modus). Jeder Teil ist eine eigene Unterseite im Profil
@@ -94,7 +95,7 @@ export const KontoMitnehmen = () => <LernstandMitnehmen />;
 export const VerwaltungKonten = ({ ctx }) => <Konten store={ctx.store} />;
 export const VerwaltungGrundbestand = ({ ctx }) => <Grundbestand store={ctx.store} />;
 export const VerwaltungMoodle = ({ ctx }) => <MoodleVerwaltung ctx={ctx} />;
-export const VerwaltungWebApp = () => <WebApp />;
+export const VerwaltungWebApp = () => <WebAppKarte />;
 export const VerwaltungUmzug = ({ ctx }) => <Umzug store={ctx.store} />;
 
 // Kopf der Konto-Seite: wer angemeldet ist, und Abmelden.
@@ -593,7 +594,6 @@ function Grundbestand({ store }) {
   );
 }
 
-// Neue App-Version für die Web-App unter /lernen hochladen.
 function MoodleVerwaltung({ ctx }) {
   return (
     <>
@@ -610,26 +610,6 @@ function MoodleVerwaltung({ ctx }) {
       </Card>
       <KursLinks ctx={ctx} />
     </>
-  );
-}
-
-function WebApp() {
-  const a = useAsync();
-  return (
-    <Card>
-      <h2>Web-App auf dem Server</h2>
-      <p className="muted">pruefungsplaner.html wählen. Die Version gilt danach für alle unter /lernen.</p>
-      <input
-        type="file"
-        accept=".html,text/html"
-        onChange={(e) => {
-          const f = e.target.files[0];
-          e.target.value = '';
-          if (f) a.run(async () => api('PUT', '/api/lernen/app', { html: await f.text() }), (r) => `Hochgeladen (${Math.round(r.bytes / 1024)} KB).`);
-        }}
-      />
-      <Status a={a} />
-    </Card>
   );
 }
 

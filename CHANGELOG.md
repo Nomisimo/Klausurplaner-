@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Web-App per Knopf aktualisieren (Admins): Gibt es ein neues Release, zeigt die Web-App oben einen Hinweis. Ein Tipp, und der Server holt die neue Version selbst von GitHub. Suchen und von Hand hochladen geht unter Profil → Server-Einstellungen → Web-App auf dem Server. Dort steht auch, ob es eine neue Version des Planer-Servers gibt. Braucht Planer-Server 0.13.0 oder neuer.
+
 ## [0.15.0]
 
 - Neues Startbild: Beim Öffnen denkt Antje nach oder schenkt sich Tee ein, in der Denkblase laufen die Ladepunkte. Am Handy steht Antje mitten auf dem Bildschirm. In der PC-App ist nur Antje zu sehen, freigestellt ohne Fenster dahinter, bis die App geladen ist.
