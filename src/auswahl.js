@@ -2,7 +2,7 @@
 //   - Wiederholungen: FSRS sagt, was fällig ist. Gezogen wird gewichtet nach Vergessen,
 //     Prüfungsgewicht und Schwäche, mit Zufall, damit ein Rückstau rotiert statt immer
 //     dieselben Aufgaben oben zu lassen.
-//   - Neue Aufgaben: Elo schätzt, wie wahrscheinlich du sie löst. Am liebsten um 72 %
+//   - Neue Aufgaben: Elo schätzt, wie wahrscheinlich du sie löst. Am liebsten um 80 %
 //     (fordernd, aber machbar). Wer besser wird, bekommt schwerere (Auswahl → Karte → offen → Rechnen).
 //   - Inhaltlich sortiert: kleine Themenblöcke (leicht → schwer), Grundlagen vor Aufbauthemen.
 //   - Verwandtes (data/gruppen.js): Kam der Ellipsenspiegel dran, folgen die anderen Spiegel in den
@@ -13,7 +13,7 @@ import { FIELDS, fieldById, fieldWeight } from './data/curriculum.js';
 import { recall, quality, State, daysUntil, localDay, parseDay } from './srs.js';
 import { gruppeVon } from './data/gruppen.js';
 import { wartetIn } from './stufen.js';
-import { modellAus, kompetenz, pAufgabe, niveau, themaKey, ZIEL_P, START } from './lernmodell.js';
+import { modellAus, kompetenz, pNeu, niveau, themaKey, zeitbedarf, ZIEL_P, START } from './lernmodell.js';
 
 const DAY = 86400000;
 const PUFFER_TAGE = 21; // die letzten drei Wochen nur wiederholen
@@ -81,13 +81,16 @@ function ziehe(list, gewicht, k, rnd) {
 }
 
 export function gewichtNeu(it, m, ts) {
-  const pr = pAufgabe(m, it);
-  const passt = Math.exp(-(((pr - ZIEL_P) / 0.2) ** 2)); // Zone knapp über dem Können
+  const pr = pNeu(m, it);
+  // Zu leicht: fällt sanft ab. Zu schwer: je schwerer, desto seltener, und zwar im Verhältnis. So bekommen
+  // auch Anfänger, für die noch fast alles zu schwer ist, zuerst das Leichteste statt irgendetwas.
+  const zuSchwer = 400 * Math.log10(ZIEL_P / (1 - ZIEL_P) / (pr / (1 - pr)));
+  const passt = pr >= ZIEL_P ? Math.exp(-(((pr - ZIEL_P) / 0.12) ** 2)) : 10 ** (-zuSchwer / 250);
   const t = ts[themaKey(it)];
   const abdeckung = 0.5 + (t ? 1 - t.seen / t.total : 1); // kaum gesehene Themen zuerst
   const pruefung = Math.sqrt(fieldWeight(it.lf));
   const sterne = Math.sqrt(quality(it) / 3);
-  return 0.02 + passt * abdeckung * pruefung * sterne * grundlagenFaktor(it, m, ts);
+  return 0.002 + passt * abdeckung * pruefung * sterne * grundlagenFaktor(it, m, ts);
 }
 
 export function gewichtFaellig(it, st, m, now) {
@@ -117,7 +120,7 @@ function neueInBloecken(fresh, k, m, ts, rnd) {
   for (const key of reihenfolge) {
     if (n >= k) break;
     const nimm = ziehe(byTopic.get(key), (x) => w.get(x), Math.min(BLOCK, k - n), rnd);
-    nimm.sort((a, b) => pAufgabe(m, b) - pAufgabe(m, a));
+    nimm.sort((a, b) => pNeu(m, b) - pNeu(m, a));
     bloecke.push(nimm);
     n += nimm.length;
   }
@@ -148,7 +151,7 @@ export function verwandteNeue(items, fresh, k, data, m) {
     if (rest <= 0) break;
     const block = offen
       .get(g)
-      .sort((a, b) => pAufgabe(m, b) - pAufgabe(m, a))
+      .sort((a, b) => pNeu(m, b) - pNeu(m, a))
       .slice(0, Math.min(JE_GRUPPE, rest));
     bloecke.push(block);
     rest -= block.length;
@@ -179,8 +182,29 @@ function mische(wdh, bloecke, data, now) {
   return out.filter((it) => !seen.has(sidOf(it)) && seen.add(sidOf(it)));
 }
 
-// Tagesrunde.
+// Tagesrunde. Mit opts.minuten so viele Aufgaben, wie in die Zeit passen (nach Zielzeit je Aufgabe),
+// sonst bis opts.max Aufgaben.
 export function planeRunde(items, data, opts = {}, now = new Date(), rnd = Math.random) {
+  if (!opts.minuten) return rundeBis(items, data, opts, now, rnd);
+  const m = modellAus(data.settings);
+  const dauer = (it) => zeitbedarf(it, data.state[sidOf(it)], m);
+  const budget = opts.minuten * 60;
+  let max = Math.min(80, Math.max(5, Math.round(budget / 40)));
+  let beste = null;
+  // Die Auswahl ist zufällig, deshalb ein paar Versuche: Der Plan, der der Zeit am nächsten kommt, gilt.
+  for (let i = 0; i < 6; i++) {
+    const plan = rundeBis(items, data, { ...opts, max }, now, rnd);
+    plan.sekunden = plan.round.reduce((s, it) => s + dauer(it), 0);
+    const daneben = Math.abs(plan.sekunden - budget);
+    if (!beste || daneben < Math.abs(beste.sekunden - budget)) beste = plan;
+    // passt, oder mehr gibt es heute nicht
+    if (daneben <= budget * 0.1 || (plan.sekunden < budget && (plan.round.length < max || max === 80))) break;
+    max = Math.max(5, Math.min(80, Math.round((max * budget) / Math.max(1, plan.sekunden))));
+  }
+  return beste;
+}
+
+function rundeBis(items, data, opts = {}, now = new Date(), rnd = Math.random) {
   const max = opts.max ?? 40;
   if (opts.noCalc) items = items.filter((it) => !it.calc);
   const m = modellAus(data.settings);

@@ -54,39 +54,87 @@ export function punkteAus({ anteil }) {
   return Math.max(0, Math.min(10, Math.round(p)));
 }
 
+const woerterVon = (s) => norm(s).match(/[a-z0-9]{3,}/g) || [];
+
+// Kommt das Wort schon in der Frage vor (auch gebeugt)? Solche Wörter abzuschreiben ist keine Leistung.
+const inFrage = (wort, frage) => {
+  const n = norm(wort);
+  const stamm = n.slice(0, Math.max(4, n.length - 2));
+  return woerterVon(frage).some((w) => w.startsWith(stamm));
+};
+
+// Vorspann wie „5 Punkte, z. B.:“ oder „Zum Beispiel:“ ist keine Aussage
+const VORSPANN = /^\s*(?:\d+\s+Punkte\b,?\s*)?(?:z\.\s?B\.|zum Beispiel|Beispiele?)?\s*:\s*/i;
+// Nebensätze gehören zur Aussage davor
+const NEBENSATZ =
+  '(?!(?:wenn|weil|dass|damit|falls|sodass|sobald|solange|bevor|nachdem|obwohl|während|indem|sondern|um)\\s' +
+  '|(?:der|die|das|den|dem|denen|dessen|deren)\\s(?:der|die|das|den|dem|ein|eine|einen|einem|einer|sich|im|in|am|an|auf|aus|bei|mit|von|zum|zur|nicht|man|es)\\s)';
+// In Klammern wird nicht getrennt
+const KLAMMER = '(?![^(]*\\))';
+const TRENNER = new RegExp(`(?:,\\s+${NEBENSATZ}|;\\s+|(?<!-)\\s+(?:und|sowie|oder|außerdem)\\s+)${KLAMMER}`, 'i');
+
 // Text in Aussagen zerlegen: Sätze, Aufzählungen und mit „und“, „sowie“, Komma verbundene Teile.
 // Abkürzungen wie „bzw.“ oder „z. B.“ beenden keinen Satz. Zu kurze Stücke hängen am vorigen.
-export function teile(text, max = 10) {
+// Überschriften wie „Sampling:“ sind keine eigene Aussage: Steht das Wort schon in der Frage, fällt
+// es weg, sonst gehört es zur Aussage dahinter. Bei „Nennen Sie fünf …“ zählt auch ein einzelnes Wort.
+export function teile(text, max = 10, frage = '') {
   const saetze = String(text || '')
+    .replace(VORSPANN, '')
     .split(/\n+|\s*[•·]\s*|(?<=(?<!\b(?:bzw|ca|usw|evtl|ggf|inkl|vgl|etc|Nr|max|min|[A-Za-zÄÖÜäöü]))[.!?;:])\s+/)
     .map((x) => x.trim())
     .filter(Boolean);
   const out = [];
+  const liste = verlangt(frage) > 0;
+  let titel = '';
   for (const satz of saetze) {
-    for (const stueck of satz.split(/,\s+|;\s+|(?<!-)\s+(?:und|sowie|oder|außerdem)\s+/i)) {
-      const t = stueck.replace(/[.!?;:,\s]+$/, '').trim();
-      if (!t) continue;
+    if (/^[^,;]+:$/.test(satz) && satz.split(/\s+/).length <= 3) {
+      const ws = woerterVon(satz);
+      if (!ws.length || !ws.every((w) => inFrage(w, frage))) titel += satz.slice(0, -1) + ' ';
+      continue;
+    }
+    for (const stueck of satz.split(TRENNER)) {
+      const rest = stueck.replace(/[.!?;:,\s]+$/, '').trim();
+      if (!rest) continue;
+      const t = titel + rest;
+      titel = '';
+      // Ein Beispiel am Ende ist keine verlangte Aussage
+      if (out.length && /^(?:zum )?Beispiel\b/i.test(t)) continue;
       const woerter = t.split(/\s+/).filter((w) => /[A-Za-zÄÖÜäöüß0-9]{2}/.test(w)).length;
-      if (out.length && (woerter < 2 || t.length < 8)) out[out.length - 1] += ' ' + t;
+      if (out.length && !liste && (woerter < 2 || t.length < 8)) out[out.length - 1] += ' ' + t;
       else out.push(t);
     }
   }
+  if (titel) out.push(titel.trim());
   return out.slice(0, max);
 }
 
+// „Nennen Sie fünf …“: So viele Punkte reichen, auch wenn die Musterlösung mehr aufzählt.
+// Verlangt die Frage danach noch etwas anderes („… und erklären Sie …“), zählt alles (0).
+const ZAHLEN = ['zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn'];
+export function verlangt(frage) {
+  const m = String(frage || '').match(new RegExp(`\\bnennen?(?: sie)?(?: mindestens)? (${ZAHLEN.join('|')}|\\d+)\\s(.*)`, 'is'));
+  if (!m || /\b(?:und|sowie)\b.*\b(?:erkl|beschreib|begründ|erläuter|nenn|gib|geben|ordne|wie|was|warum|wozu)/is.test(m[2])) return 0;
+  const i = ZAHLEN.indexOf(m[1].toLowerCase());
+  return i >= 0 ? i + 2 : Number(m[1]);
+}
+
 // Ab welcher Ähnlichkeit (Kosinus, Satz-Modell) eine Aussage als getroffen zählt: darunter 0, darüber voll.
-export const TEIL_VON = 0.35;
+// Sätze zum selben Thema liegen schon ohne gemeinsamen Inhalt bei etwa 0,3 bis 0,45.
+export const TEIL_VON = 0.45;
 export const TEIL_BIS = 0.65;
-export const GANZ_VON = 0.3;
-export const GANZ_BIS = 0.75;
+// Die Gesamtähnlichkeit misst vor allem das Thema. Sie zählt nur, wenn die Antwort fast der Lösung entspricht.
+export const GANZ_VON = 0.8;
+export const GANZ_BIS = 0.95;
 const skala = (x, von, bis) => Math.max(0, Math.min(1, (x - von) / (bis - von)));
 
-// Punkte mit Sprachmodell: Die Bedeutung führt. Jede Aussage der Musterlösung zählt so viel, wie die
-// Antwort sie trifft (Modell), oder so viel, wie ihre Fachbegriffe vorkommen, je nachdem was höher ist.
-// Fehlende Stichwörter ziehen nie runter. teilAehnlich: je Aussage die beste Ähnlichkeit zur Antwort.
-export function modellPunkte({ ganz, teilAehnlich = [], teilStichworte = [] }) {
+// Punkte mit Sprachmodell: Jede Aussage der Musterlösung zählt so viel, wie die Antwort sie trifft (Modell),
+// oder so viel, wie ihre Fachbegriffe vorkommen, je nachdem was höher ist. Fehlende Aussagen kosten Punkte,
+// fehlende Stichwörter nicht. teilAehnlich: je Aussage die beste Ähnlichkeit zur Antwort.
+// noetig: so viele Aussagen reichen für volle Punkte (0 = alle).
+export function modellPunkte({ ganz, teilAehnlich = [], teilStichworte = [], noetig = 0 }) {
   const werte = teilAehnlich.map((x, i) => Math.max(skala(x, TEIL_VON, TEIL_BIS), teilStichworte[i] || 0));
-  const abdeckung = werte.length ? werte.reduce((s, x) => s + x, 0) / werte.length : 0;
+  const beste = noetig ? [...werte].sort((a, b) => b - a).slice(0, noetig) : werte;
+  const abdeckung = beste.length ? beste.reduce((s, x) => s + x, 0) / beste.length : 0;
   const gesamt = Math.max(abdeckung, skala(ganz, GANZ_VON, GANZ_BIS));
   return { punkte: Math.round(gesamt * 10), werte, abdeckung };
 }
@@ -170,8 +218,8 @@ export async function bewerteLokal(antwort, it, { modell = false, wartenMs = MOD
 // Lösung bekommt die beste Ähnlichkeit zur Antwort (ganz oder zu einem ihrer Teile).
 async function mitModell(p, antwort, it, kw) {
   const loesung = String(it.a);
-  const lt = teile(loesung);
-  const at = teile(antwort).filter((x) => x !== antwort);
+  const lt = teile(loesung, 10, it.q);
+  const at = teile(antwort, 10, it.q).filter((x) => x !== antwort);
   const texte = [antwort, loesung, ...at, ...lt];
   const out = await p(texte, { pooling: 'mean', normalize: true });
   const v = out.tolist();
@@ -179,18 +227,20 @@ async function mitModell(p, antwort, it, kw) {
   const lv = v.slice(2 + at.length);
   const ganz = cosinus(v[0], v[1]);
   const teilAehnlich = lv.map((x) => Math.max(...ant.map((y) => cosinus(x, y))));
-  // Fachbegriffe je Aussage, die in der Antwort vorkommen, zählen als Treffer (z. B. bei sehr knappen Antworten)
+  // Fachbegriffe je Aussage, die in der Antwort vorkommen, zählen als Treffer (z. B. bei sehr knappen Antworten).
+  // Wörter aus der Frage zählen nicht.
   const teilStichworte = lt.map((t) => {
-    const ws = schluesselwoerter(t, 4);
+    const ws = schluesselwoerter(t, 4).filter((w) => !inFrage(w, it.q));
     return ws.length ? stichwortCheck(antwort, t, ws).anteil : 0;
   });
-  const { punkte, werte, abdeckung } = modellPunkte({ ganz, teilAehnlich, teilStichworte });
+  const noetig = Math.min(verlangt(it.q) || lt.length, lt.length);
+  const { punkte, werte, abdeckung } = modellPunkte({ ganz, teilAehnlich, teilStichworte, noetig });
   const getroffen = werte.filter((x) => x >= 0.5).length;
   const begruendung =
-    (lt.length > 1 ? `${getroffen} von ${lt.length} Aussagen der Musterlösung getroffen` : `Bedeutung ${Math.round(abdeckung * 100)} % getroffen`) +
+    (lt.length > 1 ? `${Math.min(getroffen, noetig)} von ${noetig} ${noetig < lt.length ? 'verlangten Punkten' : 'Aussagen der Musterlösung'} getroffen` : `Bedeutung ${Math.round(abdeckung * 100)} % getroffen`) +
     ` (Sprachmodell, Gesamtähnlichkeit ${Math.round(Math.max(0, ganz) * 100)} %). Lokaler Abgleich: bitte mit der Musterlösung vergleichen und selbst entscheiden.`;
   const kurz = (t) => (t.length > 90 ? t.slice(0, 87).trimEnd() + ' …' : t);
-  const fehlt = lt.length > 1 ? lt.filter((_, i) => werte[i] < 0.5).slice(0, 4).map((t) => `Fehlt noch: „${kurz(t)}“`) : [];
+  const fehlt = lt.length > 1 && getroffen < noetig ? lt.filter((_, i) => werte[i] < 0.5).slice(0, 4).map((t) => `Fehlt noch: „${kurz(t)}“`) : [];
   // Fehlende Fachbegriffe nur als Empfehlung, sie kosten keine Punkte
   const tipp = kw.fehlend.length ? `Tipp: In der Prüfung lohnt es sich, Fachbegriffe wie ${kw.fehlend.slice(0, 4).map((w) => `„${w}“`).join(', ')} zu nennen.` : '';
   return { punkte, begruendung, fehlt, tipp, ursache: null, lokal: 'modell' };

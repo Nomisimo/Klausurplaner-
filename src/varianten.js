@@ -5,6 +5,8 @@
 //      Antworten anderer Karten passen nicht zur Frage und verraten die richtige.
 //   3. Dynamische Aufgaben ziehen jedes Mal neue Werte (dynamisch.js).
 import { istDynamisch } from './dynamisch.js';
+import { lueckentext, ablenker, mitStufen, FREI } from './luecken.js';
+import { modellAus, formStufe, formSchwierigkeit } from './lernmodell.js';
 
 // Autor-Variante wählen, möglichst nicht dieselbe wie beim letzten Mal.
 // Gibt die Aufgabe mit ersetztem Text zurück; variante = Index (0 = Original).
@@ -46,4 +48,44 @@ export function waehleForm(it, st, rnd = Math.random) {
   return it;
 }
 
-export const FORM_TEXT = { frei: 'frei erinnern, ohne Vorschläge' };
+// Offene Frage als Lückentext. Ohne Fachwort zum Verdecken bleibt die Frage, wie sie ist.
+function alsLuecke(it, stufe, items, rnd) {
+  const luecke = lueckentext(it.a, it.q);
+  if (!luecke) return null;
+  const auswahl = stufe === 0 ? [...luecke.woerter, ...ablenker(it, items, luecke, rnd)] : null;
+  if (auswahl && auswahl.length < 2) return null;
+  return {
+    ...it,
+    type: 'luecke',
+    form: stufe === 0 ? 'luecke0' : 'luecke1',
+    luecke,
+    auswahl: auswahl && auswahl.sort(() => rnd() - 0.5),
+    schwierigkeit: formSchwierigkeit(it, stufe),
+    zielzeit: undefined,
+  };
+}
+
+// Die Aufgabe so, wie sie jetzt gestellt wird.
+//   Offene Fragen: Lücken mit Auswahl → Lücken ausfüllen → frei, je nach Lernstand (stufe im Ergebnis).
+//   Wiederholung in derselben Runde (it.wdh): leichter als beim ersten Mal.
+//   pruefung: Boss-Level, immer wie in der Prüfung.
+export function stelle(it, st, { settings, items = [], pruefung = false, rnd = Math.random } = {}) {
+  if (pruefung) return it;
+  if (it.wdh) {
+    if (it.type === 'mc') {
+      const falsch = it.options.filter((o) => o !== it.a);
+      const weniger = falsch.length > 1 ? falsch.sort(() => rnd() - 0.5).slice(0, falsch.length - 1) : falsch;
+      return { ...it, options: [it.a, ...weniger] };
+    }
+    if ((it.type === 'open' || it.type === 'card') && !it.calc && !it.ergebnis && !it.kontext) return alsLuecke(it, 0, items, rnd) || it;
+    return it;
+  }
+  if (mitStufen(it)) {
+    const stufe = formStufe(modellAus(settings), it, st);
+    const l = stufe < FREI ? alsLuecke(it, stufe, items, rnd) : null;
+    return { ...(l || it), stufe: l ? stufe : FREI };
+  }
+  return waehleForm(it, st, rnd);
+}
+
+export const FORM_TEXT = { frei: 'frei erinnern, ohne Vorschläge', luecke0: 'Lücken füllen', luecke1: 'Lücken ausfüllen, ohne Auswahl' };

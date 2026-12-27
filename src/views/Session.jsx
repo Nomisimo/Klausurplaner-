@@ -1,6 +1,6 @@
 import { fx, FormelBlock, groesse } from './Formel.jsx';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark } from 'lucide-react';
+import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark, HelpCircle } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
@@ -15,8 +15,13 @@ import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { useTastatur } from '../tastatur.js';
 import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet, seiteVon } from '../rechenwege.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
-import { waehleVariante, waehleForm, FORM_TEXT } from '../varianten.js';
-import { spielstand, antwort, neueMeilensteine, serieAktualisieren, MAX_WIEDERHOLUNG, combo0 } from '../gamification.js';
+import { waehleVariante, stelle, FORM_TEXT } from '../varianten.js';
+import { naechsteStufe } from '../luecken.js';
+import { punkteUrteil } from '../punkte.js';
+import { tipps as tippsZu } from '../hilfe.js';
+import { wiederEinreihen, sicheresVorziehen, geschafft, geplant, etappen, bilanz, MAX_WIEDERHOLUNG, ETAPPE } from '../runde.js';
+import { Luecken } from './Luecken.jsx';
+import { spielstand, antwort, neueMeilensteine, serieAktualisieren, combo0 } from '../gamification.js';
 import { einloesen, vorratVon, jokerStreichen, tagesTruhe, oeffnen } from '../truhen.js';
 import { TruheDialog } from '../components/Truhe.jsx';
 import { fieldStats } from '../srs.js';
@@ -64,6 +69,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const [wartetModell, setWartetModell] = useState(false); // Bewertung wartet aufs lokale Sprachmodell
   const [stopped, setStopped] = useState(false);
   const [gestrichen, setGestrichen] = useState(null); // vom Joker gestrichene Antworten
+  const [tippStufe, setTippStufe] = useState(0); // so viele Tipps sind offen
+  const [gepasst, setGepasst] = useState(false); // „Weiß ich nicht“
+  const [etappe, setEtappe] = useState(null); // Pause nach einer Etappe: { nr, von }
+  const nichtGewusst = useRef(0); // in Folge, für „etwas Sicheres dazwischen“
   const doppelt = useRef(null); // zählt diese Runde doppelt? Entscheidet sich bei der ersten Antwort
 
   useEffect(() => {
@@ -73,11 +82,12 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   // Jedes Auftauchen kann anders aussehen: Autor-Variante, neue Werte bei dynamischen Aufgaben
   // (roh = Vorlage mit Platzhaltern) und Form passend zum Lernstand (Auswahl oder frei).
+  const boss = !!(pfad && pfad.art === 'boss'); // Mini-Prüfung: ohne Tipps und immer in Prüfungsform
   const roh = queue[idx];
   const it = useMemo(() => {
     if (!roh) return roh;
     const s0 = data.state[roh.stateId || roh.id];
-    return waehleForm(instanz(vielleichtUmformulieren(waehleVariante(roh, s0), s0)), s0);
+    return stelle(instanz(vielleichtUmformulieren(waehleVariante(roh, s0), s0)), s0, { settings: data.settings, items: ctx.items, pruefung: boss });
   }, [roh, idx]);
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
@@ -94,7 +104,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   useEffect(() => {
     gezeigt.current = Date.now();
     beantwortet.current = null;
-  }, [it, einfuehrung]);
+  }, [it, einfuehrung, etappe]);
+  const tippListe = useMemo(() => (it && !boss ? tippsZu(it, lexikon) : []), [it, lexikon]);
+  const offeneTipps = tippListe.slice(0, tippStufe);
+  const ohne = offeneTipps.filter((t) => t.art === 'streichen').map((t) => t.option);
   useEffect(() => {
     if (phase !== 'ask' && beantwortet.current === null) beantwortet.current = Date.now();
   }, [phase]);
@@ -111,6 +124,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   function next() {
     setIdx((i) => i + 1);
+    window.scrollTo(0, 0);
     setPhase('ask');
     setAnswer('');
     setGrade(null);
@@ -119,10 +133,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     setPicked(null);
     setEingabe('');
     setCheck(null);
-    setFormelHilfe(false);
     setMore('');
     setBeschr(null);
     setGestrichen(null);
+    setTippStufe(0);
+    setGepasst(false);
+    // Bei einer Wiederholung steht der Ansatz gleich da
+    setFormelHilfe(!!(queue[idx + 1] && queue[idx + 1].wdh));
   }
 
   // Antwortmöglichkeiten einmal je Aufgabe mischen.
@@ -138,9 +155,15 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   }
 
   function pick(o) {
-    if (gestrichen && gestrichen.includes(o)) return;
+    if ((gestrichen && gestrichen.includes(o)) || ohne.includes(o)) return;
     setPicked(o);
     setPhase('shown');
+  }
+
+  function passen() {
+    setGepasst(true);
+    setPhase('shown');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   async function askMore() {
@@ -158,7 +181,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   // Lernmodell (Elo je Thema) nachziehen und, wenn gewünscht, anonym zur Kalibrierung melden.
   function lernmodell(r) {
     const sek = Math.min(900, ((beantwortet.current || Date.now()) - gezeigt.current) / 1000);
-    const richtig = picked ? picked === it.a : check ? !!check.ok : undefined;
+    const richtig = gepasst ? false : picked ? picked === it.a : check ? !!check.ok : undefined;
     const ziel = zielzeit(it, st);
     const q = qualitaet({ rating: r, punkte: grade ? grade.punkte : undefined, richtig, sek, ziel });
     const m = modellAus(store.data.settings);
@@ -166,14 +189,16 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       const vorher = kompetenz(m, it.lf, it.topic);
       const { modell } = aktualisiere(m, it, q, { tempo: sek / ziel });
       store.putSettings({ modell });
-      if (m.teilen && it.server && !it.form && store.kalibrieren) store.kalibrieren({ aufgabe: it.id, q, sek: Math.round(sek), elo: Math.round(vorher), start: startSchwierigkeit(roh) });
+      if (m.teilen && it.server && !it.form && !tippStufe && store.kalibrieren) store.kalibrieren({ aufgabe: it.id, q, sek: Math.round(sek), elo: Math.round(vorher), start: startSchwierigkeit(roh) });
     }
-    const zeiten = q >= 0.6 && sek > 1 ? [...((st && st.zeiten) || []), Math.round(sek)].slice(-5) : (st && st.zeiten) || undefined;
+    // Zeiten nur aus der eigentlichen Form, sonst wirkt freies Antworten später langsam
+    const zeiten = q >= 0.6 && sek > 1 && it.type !== 'luecke' && !tippStufe ? [...((st && st.zeiten) || []), Math.round(sek)].slice(-5) : (st && st.zeiten) || undefined;
     return { zeiten, ...(it.variante !== undefined ? { variante: it.variante } : {}) };
   }
 
   function rate(r) {
     const isNew = !st || !st.fsrs;
+    if (gepasst) r = Rating.Again;
     if (doppelt.current === null) {
       doppelt.current = !!store.data.settings.doppelAktiv;
       if (doppelt.current) store.putSettings({ doppelAktiv: false });
@@ -181,25 +206,46 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     // Mit Joker richtig: zählt nicht als gekonnt. Lernstand und Lernmodell bleiben, die Aufgabe kommt wie geplant wieder.
     const mitHilfe = !!gestrichen && picked === it.a;
     if (mitHilfe) r = Rating.Hard;
-    const extra = mitHilfe ? null : { ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
+    // Mit Tipp oder als leichtere Wiederholung gelöst: höchstens „teilweise“
+    else r = hoechstens(r);
+    const stufe = it.stufe === undefined ? {} : { stufe: naechsteStufe(it.stufe, r) };
+    const wackelt = r === Rating.Again || !!(st && (st.wackelt ?? st.lastRating === Rating.Again) && r < Rating.Good);
+    const extra = mitHilfe ? null : { ...stufe, wackelt: wackelt || undefined, ...(grade ? { lastPoints: grade.punkte, lastCause: grade.ursache || null } : {}), ...lernmodell(r) };
     if (!mitHilfe) store.put('state', sid, review(st, r, examDay, extra));
     const k = localDay();
     const d = data.days[k] || {};
-    store.put('days', k, { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew && !mitHilfe ? 1 : 0) });
-    setResults((x) => [...x, { id: it.id, r, cause: grade && grade.ursache }]);
+    // „Weiß ich nicht“ ist kein Fehler: zählt nicht in „x von y richtig“
+    store.put('days', k, { ...(d.passe || gepasst ? { passe: (d.passe || 0) + (gepasst ? 1 : 0) } : {}), n: (d.n || 0) + (gepasst ? 0 : 1), ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew && !mitHilfe ? 1 : 0) });
+    const ergebnis = { id: roh.id, r, neu: isNew, wackelte: !!(st && (st.wackelt ?? st.lastRating === Rating.Again)), gepasst, cause: grade && grade.ursache };
+    setResults((x) => [...x, ergebnis]);
     // Spielstand zählt immer mit, angezeigt wird er nur im Antje-Modus
-    const sp = antwort(spielstand(store.data.settings, store.data.days), { rating: r, punkte: grade ? grade.punkte : undefined });
+    const g0 = spielstand(store.data.settings, store.data.days);
+    const sp = gepasst ? { g: g0, wertung: 'falsch', xp: 0, combo: g0.combo } : antwort(g0, { rating: r, punkte: grade && !geholfen ? grade.punkte : undefined });
     // Doppelte Punkte zählen fürs Level, nicht fürs Tagesziel
     const bonus = doppelt.current ? sp.xp : 0;
     store.putSettings({ gamification: bonus ? { ...sp.g, xp: sp.g.xp + bonus } : sp.g });
     if ([3, 5, 10, 15, 20, 25].includes(sp.combo)) klang('combo', store.data.settings);
     setSpiel((x) => ({ ...x, xp: x.xp + sp.xp + bonus, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, xp: sp.xp + bonus, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
-    // Falsch: im Antje-Modus kommt die Aufgabe wieder, bis sie sitzt (höchstens dreimal), sonst einmal
-    const schon = requeued.current.get(it.id) || 0;
-    const nochmal = antjeAn(ctx) ? sp.wertung === 'falsch' && schon < MAX_WIEDERHOLUNG : r === Rating.Again && !schon;
-    if (nochmal) {
-      requeued.current.set(it.id, schon + 1);
-      setQueue((q) => [...q, roh]);
+    // Nicht gewusst: kommt nach ein paar anderen Aufgaben in leichterer Form wieder, höchstens zweimal.
+    // Nach zwei Aufgaben in Folge kommt zuerst etwas, das sitzt.
+    const schon = requeued.current.get(roh.id) || 0;
+    let q = queue;
+    nichtGewusst.current = r === Rating.Again ? nichtGewusst.current + 1 : 0;
+    if (r === Rating.Again && schon < MAX_WIEDERHOLUNG) {
+      requeued.current.set(roh.id, schon + 1);
+      q = wiederEinreihen(q, idx, roh);
+    }
+    if (nichtGewusst.current >= 2 && !boss) {
+      nichtGewusst.current = 0;
+      q = sicheresVorziehen(q, idx, ctx.lernItems || [], store.data, { noCalc: !!store.data.settings.onTheGo });
+    }
+    if (q !== queue) setQueue((alt) => [...q, ...alt.slice(queue.length)]);
+    // Etappe geschafft? Nur nach geplanten Aufgaben, nicht nach Wiederholungen
+    if (!roh.wdh && !roh.extra && !pfad) {
+      const n = geschafft(queue, idx + 1);
+      const grenzen = moreItems ? null : etappen(geplant(queue));
+      const nr = grenzen ? grenzen.indexOf(n) + 1 : n % ETAPPE === 0 ? n / ETAPPE : 0;
+      if (nr) setEtappe({ nr, von: grenzen ? grenzen.length + 1 : 0, n });
     }
     next();
   }
@@ -278,14 +324,14 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   useEffect(() => {
     const on = (e) => {
-      if (done || !it || einfuehrung || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (done || !it || einfuehrung || etappe || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
       if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
       else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         setPhase('shown');
       } else if (phase === 'shown' && store.data.settings.bewertung4 && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key));
       else if (phase === 'shown' && !store.data.settings.bewertung4) {
-        const u = urteilVon({ it, picked, check, beschr, grade });
+        const u = urteilVon({ it, picked, check, beschr, grade, gepasst });
         if (u === 'offen' && (e.key === '1' || e.key === '2')) rate(autoBewertung({ urteil: e.key === '2' ? 'richtig' : 'falsch', sek: ((beantwortet.current || Date.now()) - gezeigt.current) / 1000, ziel: zielzeit(it, st) }));
         else if (u !== 'offen' && e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
           e.preventDefault();
@@ -312,13 +358,24 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     );
 
   const beenden = () => (results.length ? setStopped(true) : onClose());
+  if (etappe)
+    return (
+      <EtappenPause
+        antje={antjeAn(ctx)}
+        etappe={etappe}
+        results={results}
+        rest={moreItems ? 0 : geplant(queue) - etappe.n}
+        onWeiter={() => (setEtappe(null), scrollTo(0, 0))}
+        onEnde={() => (setEtappe(null), setStopped(true))}
+      />
+    );
   if (einfuehrung)
     return (
       <Einfuehrung
         ctx={ctx}
         eintrag={einfuehrung}
         eintraege={lexikon}
-        anteil={moreItems ? 1 : idx / queue.length}
+        anteil={moreItems ? 1 : geschafft(queue, idx) / geplant(queue)}
         onWeiter={() => (store.putSettings(alsEingefuehrt(store.data.settings, einfuehrung.id)), scrollTo(0, 0))}
         onClose={beenden}
       />
@@ -335,9 +392,15 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const iv = phase === 'shown' ? preview(st, examDay) : null;
   const erg = it.type === 'card' ? ergebnisAus(it) : null;
   // Bewertung ohne Selbsteinschätzung: aus richtig/falsch bzw. Punkten und der Antwortzeit.
-  const auto = (u) =>
-    autoBewertung({ urteil: u, punkte: grade ? grade.punkte : undefined, sek: ((beantwortet.current || Date.now()) - gezeigt.current) / 1000, ziel: zielzeit(it, st) });
-  const suggested = grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : check ? (check.ok ? Rating.Good : Rating.Again) : null;
+  const geholfen = tippStufe > 0 || !!roh.wdh;
+  // Mit Hilfe höchstens „teilweise“. Ein schnell gefüllter Lückentext heißt noch nicht „leicht“.
+  const hoechstens = (r) => Math.min(r, geholfen ? Rating.Hard : it.type === 'luecke' ? Rating.Good : Rating.Easy);
+  const auto = (u) => {
+    const r = autoBewertung({ urteil: u, punkte: grade ? grade.punkte : undefined, sek: ((beantwortet.current || Date.now()) - gezeigt.current) / 1000, ziel: zielzeit(it, st) });
+    return hoechstens(r);
+  };
+  const vorschlag = gepasst ? Rating.Again : grade ? grade10ToRating(grade.punkte) : picked ? (picked === it.a ? Rating.Good : Rating.Again) : check ? (check.ok ? Rating.Good : Rating.Again) : beschr ? (beschr.richtig === beschr.gesamt ? Rating.Good : beschr.richtig ? Rating.Hard : Rating.Again) : null;
+  const suggested = vorschlag && hoechstens(vorschlag);
   function pruefen(e) {
     e.preventDefault();
     const r = pruefe(eingabe, erg);
@@ -354,10 +417,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const srcName = it.materialId && data.materials[it.materialId] ? data.materials[it.materialId].name : '';
 
   const antje = antjeAn(ctx);
-  const urteil = phase === 'shown' ? urteilVon({ it, picked, check, beschr, grade }) : null;
-  const wiederholt = (requeued.current.get(it.id) || 0) > 0 && results.some((r) => r.id === it.id);
+  const urteil = phase === 'shown' ? urteilVon({ it, picked, check, beschr, grade, gepasst }) : null;
+  const wiederholt = !!roh.wdh;
   const seitenAnlass =
-    phase === 'shown' ? antjeAnlass({ it, picked, check, beschr, grade }) : wiederholt ? 'wieder' : [3, 5, 10, 15, 20, 25].includes(spiel.combo) ? 'combo' : idx === 0 ? 'start' : null;
+    phase === 'shown' ? antjeAnlass({ it, picked, check, beschr, grade, gepasst }) : wiederholt ? 'wieder' : [3, 5, 10, 15, 20, 25].includes(spiel.combo) ? 'combo' : idx === 0 ? 'start' : null;
   return (
     <div className={'session' + (antje ? ' antje-session' : '')}>
       {antje && (
@@ -379,9 +442,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           <X size={22} />
         </button>
         <div className="s-prog">
-          <i style={{ width: moreItems ? '100%' : (idx / queue.length) * 100 + '%' }} />
+          <i style={{ width: moreItems ? '100%' : (geschafft(queue, idx) / geplant(queue)) * 100 + '%' }} />
         </div>
-        <span className="muted">{moreItems ? `${results.length} geschafft` : `${idx + 1}/${queue.length}`}</span>
+        <span className="muted">{moreItems ? `${geschafft(queue, idx)} geschafft` : roh.wdh ? 'Wiederholung' : roh.extra ? 'Zwischendurch' : `${geschafft(queue, idx) + 1}/${geplant(queue)}`}</span>
         {antjeAn(ctx) && <ComboAnzeige spiel={spiel} />}
         {it && it.src !== 'gen' && (
           <button
@@ -440,13 +503,25 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           />
         )}
 
+        {it.type === 'luecke' && (
+          <Luecken
+            key={'l' + idx}
+            it={it}
+            fertig={phase === 'shown'}
+            onPruefen={(r) => {
+              setBeschr(r);
+              setPhase('shown');
+            }}
+          />
+        )}
+
         {it.type === 'mc' && (
           <div className={mcKlasse(it)}>
             {options.map((o, i) => (
               <button
                 key={o}
-                disabled={phase !== 'ask' || !!(gestrichen && gestrichen.includes(o))}
-                className={phase === 'ask' ? (gestrichen && gestrichen.includes(o) ? 'gestrichen' : '') : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
+                disabled={phase !== 'ask' || !!(gestrichen && gestrichen.includes(o)) || ohne.includes(o)}
+                className={phase === 'ask' ? ((gestrichen && gestrichen.includes(o)) || ohne.includes(o) ? 'gestrichen' : '') : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
                 onClick={() => pick(o)}
               >
                 <span className="key">{i + 1}</span> <OptionInhalt it={it} o={o} geloest={phase !== 'ask'} />
@@ -501,6 +576,29 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           </p>
         )}
 
+        {offeneTipps
+          .filter((t) => t.text)
+          .map((t) => (
+            <div className="tipp" key={t.art} role="status">
+              <b>
+                <Lightbulb size={15} /> {t.titel}
+              </b>
+              <p>{fx(t.text)}</p>
+            </div>
+          ))}
+        {phase === 'ask' && (
+          <div className="hilfe-zeile">
+            {tippStufe < tippListe.length && (
+              <button type="button" className="small" id="tipp" onClick={() => setTippStufe((n) => n + 1)}>
+                <Lightbulb size={16} /> {tippStufe ? 'Noch ein Tipp' : 'Tipp'}
+              </button>
+            )}
+            <button type="button" className="small" id="weiss-nicht" onClick={passen}>
+              <HelpCircle size={16} /> Weiß ich nicht
+            </button>
+          </div>
+        )}
+
         {phase === 'grading' && (
           <p className="muted">
             <Loader2 className="spin" size={18} /> {wartetModell ? 'Sprachmodell wird gestartet, gleich geht es los …' : 'Deine Antwort wird bewertet …'}
@@ -537,7 +635,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               </p>
             )}
             <div className="solution">
-              <h3>{it.type === 'open' ? 'Musterlösung' : 'Antwort'}</h3>
+              <h3>{it.type === 'open' || it.type === 'luecke' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{fx(it.a, { schritte: true })}</p>
               {rw && !formula && (
                 <div className="formula">
@@ -596,11 +694,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       </div>
 
       {phase === 'shown' ? (
-        <Feedback key={'f' + idx} urteil={urteil} it={it} picked={picked} check={check} beschr={beschr} grade={grade} antje={antje} settings={store.data.settings}>
+        <Feedback key={'f' + idx} urteil={urteil} it={it} picked={picked} check={check} beschr={beschr} grade={grade} gepasst={gepasst} geholfen={geholfen} kommtNoch={(requeued.current.get(roh.id) || 0) < MAX_WIEDERHOLUNG} antje={antje} settings={store.data.settings}>
           {store.data.settings.bewertung4 ? (
             <div className="rate">
               {RATINGS.map((x) => (
-                <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} onClick={() => rate(x.r)}>
+                <button key={x.r} className={x.cls + (suggested === x.r ? ' sug' : '')} disabled={x.r > hoechstens(x.r) || (gepasst && x.r > Rating.Again)} onClick={() => rate(x.r)}>
                   <b>{x.label}</b>
                   <small>{fmtInterval(iv[x.r])}</small>
                 </button>
@@ -623,7 +721,12 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 <b>Weiter</b>
                 <small>{gestrichen && urteil === 'richtig' ? '🃏 zählt nicht als gekonnt' : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
-              {urteil === 'richtig' && !gestrichen && (
+              {it.form === 'luecke1' && urteil !== 'richtig' && !gepasst && (
+                <button className="link" id="sinngemaess" onClick={() => rate(Rating.Hard)} title="Anderes Wort, gleiche Bedeutung: zählt als teilweise">
+                  War sinngemäß richtig
+                </button>
+              )}
+              {urteil === 'richtig' && !gestrichen && !geholfen && (
                 <button className="link" id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">
                   Nur geraten
                 </button>
@@ -634,6 +737,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       ) : (
         it.type !== 'mc' &&
         it.type !== 'beschriften' &&
+        it.type !== 'luecke' &&
         phase === 'ask' && (
           <div className="s-fuss">
             {erg && (
@@ -681,18 +785,21 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   );
 }
 
-const URTEIL_TEXT = { richtig: 'Richtig!', teilweise: 'Fast!', falsch: 'Leider falsch', offen: 'Wie gut wusstest du es?' };
+const URTEIL_TEXT = { richtig: 'Richtig!', teilweise: 'Fast!', falsch: 'Leider falsch', offen: 'Wie gut wusstest du es?', gepasst: 'Kein Problem' };
 
 // Leiste unten nach der Antwort, wie bei Duolingo: grün oder rot, Antje sagt was dazu, darunter die Bewertung.
-function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, children }) {
-  const anlass = antjeAnlass({ it, picked, check, beschr, grade });
+function Feedback({ urteil, it, picked, check, beschr, grade, gepasst, geholfen, kommtNoch, antje, settings, children }) {
+  const anlass = antjeAnlass({ it, picked, check, beschr, grade, gepasst });
   const text = useMemo(() => spruch(anlass), [anlass]);
   useEffect(() => {
     if (urteil === 'richtig' || urteil === 'falsch') klang(urteil, settings);
   }, []);
-  const zusatz =
-    beschr && urteil !== 'richtig'
-      ? `${beschr.richtig} von ${beschr.gesamt} richtig beschriftet.`
+  const zusatz = gepasst
+    ? 'Lies kurz die Erklärung.' + (kommtNoch ? ' Gleich kommt die Aufgabe noch mal.' : '')
+    : geholfen && urteil === 'richtig'
+      ? 'Mit Hilfe gelöst, zählt als teilweise.'
+      : beschr && urteil !== 'richtig'
+      ? `${beschr.richtig} von ${beschr.gesamt} ${it.type === 'luecke' ? 'Lücken richtig' : 'richtig beschriftet'}.`
       : grade
         ? `${grade.punkte} von 10 Punkten.`
         : '';
@@ -704,7 +811,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, c
             <AntjeFigur className="feedback-antje" pose={anlass} zustand={urteil === 'richtig' ? 'ist-froh' : urteil === 'falsch' ? 'ist-traurig' : 'ist-staunend'} sprechen={1400} />
           ) : (
             <span className="feedback-zeichen" aria-hidden="true">
-              {urteil === 'richtig' ? '✓' : urteil === 'falsch' ? '✕' : urteil === 'teilweise' ? '~' : '?'}
+              {urteil === 'richtig' ? '✓' : urteil === 'falsch' ? '✕' : urteil === 'teilweise' ? '~' : urteil === 'gepasst' ? '→' : '?'}
             </span>
           )}
           <div className="feedback-text">
@@ -719,11 +826,12 @@ function Feedback({ urteil, it, picked, check, beschr, grade, antje, settings, c
   );
 }
 
-function urteilVon({ it, picked, check, beschr, grade }) {
+function urteilVon({ it, picked, check, beschr, grade, gepasst }) {
+  if (gepasst) return 'gepasst';
   if (picked) return picked === it.a ? 'richtig' : 'falsch';
   if (check) return check.ok ? 'richtig' : 'falsch';
   if (beschr) return beschr.richtig === beschr.gesamt ? 'richtig' : beschr.richtig > 0 ? 'teilweise' : 'falsch';
-  if (grade) return grade.punkte >= 7 ? 'richtig' : grade.punkte >= 4 ? 'teilweise' : 'falsch';
+  if (grade) return punkteUrteil(grade.punkte);
   return 'offen';
 }
 
@@ -815,7 +923,8 @@ function ComboAnzeige({ spiel }) {
 }
 
 function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, bestCombo: 0 } }) {
-  const ok = results.filter((r) => r.r >= Rating.Good).length;
+  const b = bilanz(results);
+  const ok = b.ersterVersuch;
   const [feier, setFeier] = useState(null);
   const [pfadErgebnis, setPfadErgebnis] = useState(null);
   const [truhe, setTruhe] = useState(null); // Tages- oder Serientruhe, kommt nach der Feier
@@ -866,7 +975,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     <div className="session">
       <div className="s-body center ende">
         {antje && results.length > 0 ? (
-          <Antje anlass={ok / results.length >= 0.8 ? 'endeGut' : ok / results.length >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: results.length }} />
+          <Antje anlass={ok / b.gesamt >= 0.8 ? 'endeGut' : ok / b.gesamt >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: b.gesamt }} />
         ) : null}
         <h1 className="ende-titel">{title} geschafft!</h1>
         {results.length > 0 && (
@@ -877,18 +986,21 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
                 +<Hochzaehlen bis={spiel.xp} />
               </b>
             </div>
-            <div className={'ende-kachel ' + (ok / results.length >= 0.8 ? 'gruen' : 'blau')} style={{ '--v': '0.3s' }}>
-              <small>Gewusst</small>
+            <div className="ende-kachel gruen" style={{ '--v': '0.3s' }}>
+              <small>Neu gelernt</small>
               <b>
-                <Hochzaehlen bis={ok} />/{results.length}
+                <Hochzaehlen bis={b.neuGelernt} />
               </b>
             </div>
-            <div className="ende-kachel rot" style={{ '--v': '0.45s' }}>
-              <small>Beste Combo</small>
-              <b>🔥 {spiel.bestCombo}</b>
+            <div className="ende-kachel blau" style={{ '--v': '0.45s' }}>
+              <small>Sitzt jetzt</small>
+              <b>
+                <Hochzaehlen bis={b.sitztJetzt} />
+              </b>
             </div>
           </div>
         )}
+        {results.length > 0 && <Fortschrittszeilen b={b} combo={spiel.bestCombo} />}
         {pfadErgebnis && (
           <p className={pfadErgebnis.geschafft ? 'okmsg pfad-ergebnis' : 'error pfad-ergebnis'}>
             {pfadErgebnis.geschafft
@@ -914,6 +1026,59 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
           <div className="s-fuss-innen">
             <button className="primary big" onClick={onClose}>
               Weiter
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const dinge = (n) => (n === 1 ? '1 Aufgabe' : `${n} Aufgaben`);
+
+// Was die Runde gebracht hat, in Worten. Nur, was es wirklich gab.
+function Fortschrittszeilen({ b, combo = 0 }) {
+  const zeilen = [
+    b.neuGelernt && `🌱 ${dinge(b.neuGelernt)} neu gelernt`,
+    b.sitztJetzt && `💪 ${dinge(b.sitztJetzt)} gewusst, die vorher nicht saß${b.sitztJetzt === 1 ? '' : 'en'}`,
+    b.zweiterAnlauf && `🔁 ${dinge(b.zweiterAnlauf)} im zweiten Anlauf geschafft`,
+    combo >= 3 && `🔥 ${combo} richtige am Stück`,
+    b.kommtWieder && `📅 ${dinge(b.kommtWieder)} ${b.kommtWieder === 1 ? 'kommt' : 'kommen'} morgen noch mal`,
+  ].filter(Boolean);
+  return (
+    <div className="fortschritt-zeilen">
+      <ul className="plain">
+        {zeilen.map((z) => (
+          <li key={z}>{z}</li>
+        ))}
+      </ul>
+      {b.ersterVersuch > 0 && (
+        <small className="muted">
+          {b.ersterVersuch} von {b.gesamt} beim ersten Versuch
+        </small>
+      )}
+    </div>
+  );
+}
+
+// Kurze Pause nach etwa zehn Aufgaben. Alles ist schon gespeichert, Aufhören verliert nichts.
+function EtappenPause({ antje, etappe, results, rest, onWeiter, onEnde }) {
+  return (
+    <div className="session">
+      <div className="s-body center ende">
+        {antje && <Antje anlass="etappe" />}
+        <h1 className="ende-titel">
+          Etappe {etappe.nr}
+          {etappe.von ? ` von ${etappe.von}` : ''} geschafft!
+        </h1>
+        <Fortschrittszeilen b={bilanz(results)} />
+        <div className="s-fuss fest">
+          <div className="s-fuss-innen">
+            <button className="big" id="etappe-ende" onClick={onEnde}>
+              Für heute genug
+            </button>
+            <button className="primary big" id="etappe-weiter" autoFocus onClick={onWeiter}>
+              {rest ? `Weiter, noch ${rest}` : 'Weiter'}
             </button>
           </div>
         </div>
@@ -964,10 +1129,11 @@ function Herkunft({ it, srcName, page }) {
 }
 
 // Wie Antje auf die Antwort reagiert
-function antjeAnlass({ it, picked, check, beschr, grade }) {
+function antjeAnlass({ it, picked, check, beschr, grade, gepasst }) {
+  if (gepasst) return 'gepasst';
   if (picked) return picked === it.a ? 'richtig' : 'falsch';
   if (check) return check.ok ? 'richtig' : 'falsch';
   if (beschr) return beschr.richtig === beschr.gesamt ? 'richtig' : 'falsch';
-  if (grade) return grade.punkte >= 7 ? 'richtig' : 'falsch';
+  if (grade) return punkteUrteil(grade.punkte) === 'richtig' ? 'richtig' : 'falsch';
   return 'aufgedeckt';
 }

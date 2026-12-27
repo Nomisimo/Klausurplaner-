@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cosinus, stichwortCheck, punkteAus, bewerteLokal, teile, modellPunkte } from '../src/local-ai.js';
+import { cosinus, stichwortCheck, punkteAus, bewerteLokal, teile, modellPunkte, verlangt } from '../src/local-ai.js';
 
 const it = { q: 'Warum braucht man einen RCD?', a: 'Der Fehlerstromschutzschalter vergleicht hin- und zurückfließenden Strom und schaltet bei Differenzstrom ab. Er schützt Personen bei indirektem Berühren.' };
 
@@ -92,10 +92,60 @@ test('Mit Modell: knappe richtige Antwort bekommt viele Punkte, Stichwörter nur
   const frage = { q: 'Welche zwei Unterlagen?', a: 'Ein Blockschaltbild (bzw. Übersichtsschaltplan) der Anlage und die ausgefüllten Messprotokolle der Errichtungsprüfung.' };
   const g = await bewerteLokal('Den Übersichtsschaltplan der Anlage und Messprotokolle', frage, { modell: true, laden: () => wortModell });
   assert.equal(g.lokal, 'modell');
-  assert.ok(g.punkte >= 8, JSON.stringify(g));
+  assert.ok(g.punkte >= 7, JSON.stringify(g)); // ab 7 „Richtig!“
   assert.ok(!g.fehlt.some((f) => f.startsWith('Begriff')), JSON.stringify(g.fehlt));
   assert.match(g.tipp, /Blockschaltbild/);
   const h = await bewerteLokal('Eine Gefährdungsbeurteilung', frage, { modell: true, laden: () => wortModell });
   assert.ok(h.punkte <= 2, JSON.stringify(h));
   assert.equal(h.fehlt.length, 2);
+});
+
+// Gemeldet am 27.12.: vage Antwort bekam 8/10, weil die Gesamtähnlichkeit (65 %) die fehlenden Aussagen überstimmt hat
+const sampling = {
+  q: 'Was ist der Unterschied zwischen Sampling und Quantisierung?',
+  a: 'Sampling: Das analoge Signal wird in festen Zeitabständen abgetastet. Quantisierung: Jedem Abtastwert wird ein digitaler Zahlenwert zugeordnet, die Auflösung bestimmt die Bittiefe (z. B. 16 bit bei der CD).',
+};
+
+test('Überschriften aus der Frage sind keine eigene Aussage', () => {
+  assert.deepEqual(teile(sampling.a, 10, sampling.q), [
+    'Das analoge Signal wird in festen Zeitabständen abgetastet',
+    'Jedem Abtastwert wird ein digitaler Zahlenwert zugeordnet',
+    'die Auflösung bestimmt die Bittiefe (z. B. 16 bit bei der CD)',
+  ]);
+  // nicht in der Frage: die Überschrift gehört zur Aussage dahinter
+  assert.deepEqual(teile('H: harmonisierte Norm; 07: Nennspannung 450/750 V'), ['H: harmonisierte Norm', '07 Nennspannung 450/750 V']);
+  assert.deepEqual(teile('5 Punkte, z. B.: schließt durch Eigengewicht; rauchdicht und feuerfest', 10, 'Nennen Sie fünf Anforderungen an den Vorhang.'), ['schließt durch Eigengewicht', 'rauchdicht', 'feuerfest']);
+});
+
+test('Nebensätze bleiben bei ihrer Aussage', () => {
+  assert.deepEqual(teile('Geräte kommunizieren direkt, wenn die ersten drei Oktette gleich sind.'), ['Geräte kommunizieren direkt, wenn die ersten drei Oktette gleich sind']);
+  assert.deepEqual(teile('Innenleiter, umgeben von einem Außenleiter, der den Innenleiter abschirmt. Beispiel: RG 58.'), ['Innenleiter', 'umgeben von einem Außenleiter, der den Innenleiter abschirmt']);
+  assert.deepEqual(teile('Reflexion (in alle Richtungen, ideal für Leinwände und Wände), gerichtete Reflexion'), ['Reflexion (in alle Richtungen, ideal für Leinwände und Wände)', 'gerichtete Reflexion']);
+});
+
+test('Hohe Gesamtähnlichkeit überstimmt fehlende Aussagen nicht', () => {
+  // Werte wie im Screenshot: gesamt 65 %, zwei Aussagen unter 0,5. Selbst mit voll getroffener erster Aussage nicht „Richtig“.
+  assert.ok(modellPunkte({ ganz: 0.65, teilAehnlich: [1, 0.5, 0.5], teilStichworte: [0, 0, 0] }).punkte <= 5);
+  // fast wörtlich die Musterlösung
+  assert.equal(modellPunkte({ ganz: 0.96, teilAehnlich: [0.6, 0.6] }).punkte, 10);
+});
+
+test('Begriffe aus der Frage abschreiben gibt keine Punkte, die richtige Antwort schon', async () => {
+  const opt = { modell: true, laden: () => wortModell };
+  const vage = await bewerteLokal('Sampling über die Zeit gemessen\nQuantifizierung in der amplitude', sampling, opt);
+  assert.ok(vage.punkte <= 3, JSON.stringify(vage));
+  assert.equal(vage.fehlt.length, 3);
+  const gut = await bewerteLokal('Beim Sampling wird das Signal in festen Zeitabständen abgetastet. Bei der Quantisierung bekommt jeder Abtastwert einen Zahlenwert, die Bittiefe ist die Auflösung.', sampling, opt);
+  assert.ok(gut.punkte >= 7, JSON.stringify(gut));
+});
+
+test('„Nennen Sie zwei …“: zwei richtige Punkte reichen', async () => {
+  assert.equal(verlangt('Nennen Sie fünf Anforderungen an den Eisernen Vorhang.'), 5);
+  assert.equal(verlangt('Nenne 3 Schutzklassen.'), 3);
+  assert.equal(verlangt('Nennen Sie zwei Nachteile von Gantt-Diagrammen und erklären Sie das Kanban-Board.'), 0);
+  assert.equal(verlangt(sampling.q), 0);
+  const frage = { q: 'Nennen Sie zwei Anforderungen an den Vorhang.', a: '2 Punkte, z. B.: schließt durch Eigengewicht; rauchdicht; akustisches Warnsignal beim Fahren; berieselt durch Löschanlage' };
+  const g = await bewerteLokal('Warnsignal akustisch beim Fahren, schließt durch Eigengewicht', frage, { modell: true, laden: () => wortModell });
+  assert.equal(g.punkte, 10, JSON.stringify(g));
+  assert.equal(g.fehlt.length, 0);
 });

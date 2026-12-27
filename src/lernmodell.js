@@ -8,9 +8,11 @@
 //   { v: 1, theta: { 'lf2': 1000, 'lf2|Schutzmaßnahmen': 1040 }, n: { 'lf2': 12, ... },
 //     selbst: { lf2: 3 }, einstieg: { zeit, fragen } | undefined, teilen: bool }
 import { FIELDS } from './data/curriculum.js';
+import { RICHTIG_AB, TEILWEISE_AB } from './punkte.js';
+import { mitStufen, FREI, stufeAus } from './luecken.js';
 
 export const START = 1000;
-export const ZIEL_P = 0.72; // angestrebte Lösungswahrscheinlichkeit für neue Aufgaben
+export const ZIEL_P = 0.8; // angestrebte Lösungswahrscheinlichkeit für neue Aufgaben
 const ANTEIL_THEMA = 0.7; // Thema zählt 70 %, Lernfeld 30 % (Q-Matrix)
 
 // Selbsteinschätzung 1..5 → Startkompetenz
@@ -45,14 +47,30 @@ export function startSchwierigkeit(it) {
     const schritte = it.berechnet ? Object.keys(it.berechnet).length : it.formula ? 1 : 2;
     d += schritte >= 3 ? 200 : 100;
   } else if (String(it.a || '').length > 160) d += 100; // lange Antwort: mehr zu wissen
-  if (it.niveau >= 1 && it.niveau <= 4) d = 800 + [0, 100, 200, 350][it.niveau - 1] + (it.calc ? 100 : 0);
+  // Frei antworten ist schwerer als erkennen, auch bei gleichem Niveau
+  if (it.niveau >= 1 && it.niveau <= 4) d = 800 + [0, 100, 200, 350][it.niveau - 1] + (it.calc ? 100 : 0) + (it.type === 'open' ? 200 : 0);
   return d;
 }
 
 // Schwierigkeit: vom Server kalibriert (alle Antworten anonym), sonst geschätzt.
 export function schwierigkeit(it) {
-  if (Number.isFinite(it.schwierigkeit)) return it.schwierigkeit;
-  return startSchwierigkeit(it);
+  const start = startSchwierigkeit(it);
+  if (!Number.isFinite(it.schwierigkeit)) return start;
+  // Frühere Karten sind jetzt offene Fragen: Messwerte von damals machen sie nicht wieder leicht
+  return it.type === 'open' ? Math.max(it.schwierigkeit, start - 100) : it.schwierigkeit;
+}
+
+// Offene Fragen beginnen als Lückentext und werden erst mit der Zeit frei beantwortet
+const FORM_ABZUG = [200, 100, 0];
+export const formSchwierigkeit = (it, stufe) => schwierigkeit(it) - FORM_ABZUG[stufe];
+// Chance, eine neue Aufgabe in der Form zu lösen, in der sie zuerst kommt
+export const pNeu = (m, it) => p(kompetenz(m, it.lf, it.topic), mitStufen(it) ? formSchwierigkeit(it, 0) : schwierigkeit(it));
+
+// Form einer offenen Frage: 0 Lücken mit Auswahl, 1 Lücken ausfüllen, 2 frei.
+// Wer das Thema schon gut kann, antwortet gleich frei.
+export function formStufe(m, it, st) {
+  if (!mitStufen(it)) return FREI;
+  return !(st && st.fsrs) && pAufgabe(m, it) >= ZIEL_P ? FREI : stufeAus(st);
 }
 
 // Kompetenz für ein Thema: Thema und Lernfeld gemischt; ungesehenes Thema erbt das Lernfeld.
@@ -72,7 +90,15 @@ export function zielzeit(it, st) {
   if (it.calc) return 90;
   if (it.type === 'open') return 150;
   if (it.type === 'mc') return 20;
+  if (it.type === 'luecke') return it.auswahl ? 30 : 45;
+  if (it.type === 'beschriften') return 60;
   return 25;
+}
+
+// Zeit bis zur nächsten Aufgabe: beantworten, Lösung lesen und ein Anteil für Wiederholungen
+export function zeitbedarf(it, st, m) {
+  const luecke = m && mitStufen(it) ? formStufe(m, it, st) : FREI;
+  return (luecke < FREI ? zielzeit({ type: 'luecke', auswahl: luecke === 0 }) : zielzeit(it, st)) * 1.15 + 10;
 }
 
 // Antwortqualität Q (0..1) aus Selbstbewertung/Ergebnis, Teilpunkten und Zeit.
@@ -135,8 +161,8 @@ export function selbstStart(selbst) {
 //   urteil: 'richtig' | 'teilweise' | 'falsch'; gewusst: bei Karten das eigene Ja/Nein
 export function autoBewertung({ urteil, punkte, sek, ziel }) {
   if (Number.isFinite(punkte)) {
-    if (punkte <= 4) return 1;
-    if (punkte <= 6) return 2;
+    if (punkte < TEILWEISE_AB) return 1;
+    if (punkte < RICHTIG_AB) return 2;
     return punkte >= 9 && sek && ziel && sek < ziel ? 4 : 3;
   }
   if (urteil === 'falsch') return 1;

@@ -1,10 +1,20 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.14.0]
 
+- „Weiß ich nicht“ bei jeder Aufgabe: zeigt die Erklärung und zählt nicht als Fehler. Dazu Tipps in zwei Schritten: erst ein Satz aus dem Lexikon, dann der Anfang der Lösung (bei Auswahlfragen fällt eine falsche Antwort weg). Mit Tipp gelöst zählt als teilweise. Im Boss-Level gibt es keine Tipps.
+- Nach einem Fehler geht es leichter weiter: Die Aufgabe kommt nach drei bis fünf anderen wieder, als Lückentext oder mit weniger Antworten, höchstens zweimal. Nach zwei Fehlern in Folge kommt etwas, das du schon kannst.
+- Offene Fragen lernst du in Schritten: Lücken mit Auswahl, dann Lücken selbst ausfüllen, dann frei antworten. Wer ein Thema schon gut kann, antwortet gleich frei. Szenarien und Boss-Level bleiben frei.
+- Offene Fragen gelten jetzt als schwerer als Ankreuzen, auch die 330 früheren Karten. Bei neuen Aufgaben zielt die Auswahl darauf, dass du etwa 8 von 10 lösen kannst.
+- Die Tagesrunde passt zur eingestellten Lernzeit und ist in Etappen von etwa zehn Aufgaben geteilt, nach jeder kannst du aufhören. Fehler machen den Balken nicht mehr länger.
+- Am Ende der Runde steht, was du neu gelernt hast und was jetzt sitzt.
+- Offene Antworten mit 4 von 10 Punkten zeigen nicht mehr „Fast!“, sie galten schon immer als nicht gekonnt.
 - Erst leicht, dann schwer: Eine neue schwere Aufgabe wartet, bis du die leichtere zum selben Inhalt einmal gelöst hast. So kommt die Grafik zum Zuordnen immer vor der offenen Frage. Gilt in Tagesrunde, Lernpfad und „Einfach lernen“. Schon bekannte Aufgaben wiederholst du wie bisher.
 - Einführungen: Bevor ein neues Thema zum ersten Mal drankommt, zeigt die App auf Wunsch eine kurze Karte mit Bild und dem Wichtigsten aus dem Lexikon. Jedes Thema wird einmal eingeführt, im Boss-Level nie. Einschalten unter Profil → Meine Einstellungen → Lernplan.
 - Rundführung für neue Nutzer: Nach der Einrichtung zeigt die App kurz, wo was ist, mit eigenen Schritten fürs Handy und für den PC. Sie fragt auch, ob du vor neuen Themen eine kurze Einführung möchtest, und am Handy, ob sie dich ans Lernen erinnern darf. Jederzeit noch mal unter Profil → Meine Einstellungen → Rundführung.
+- „Lokal prüfen“ mit Sprachmodell ist strenger: Punkte gibt es nur noch für die Aussagen der Musterlösung, die in der Antwort stecken. Bisher reichte es, das Thema zu treffen, so kamen vage Antworten auf 8 von 10 Punkten.
+- Begriffe, die schon in der Frage stehen, zählen nicht mehr als Treffer.
+- „Nennen Sie fünf …“: Fünf richtige Punkte reichen für die volle Punktzahl, auch wenn die Musterlösung mehr aufzählt.
 
 ## [0.13.0]
 

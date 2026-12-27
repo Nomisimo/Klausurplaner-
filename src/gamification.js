@@ -2,9 +2,10 @@
 // Zählt immer mit, auch wenn der Antje-Modus aus ist. Gespeichert in settings.gamification,
 // damit er mit dem Lernstand synchronisiert wird. Die Lernplanung (FSRS) bleibt davon unberührt.
 
+import { punkteUrteil } from './punkte.js';
+
 export const GRUND_XP = 10;
 export const TAGES_XP = 50; // ab so vielen XP an einem Tag zählt der Tag für die Serie
-export const MAX_WIEDERHOLUNG = 3; // so oft kommt eine falsche Aufgabe in derselben Runde wieder
 
 const tagKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const tagDavor = (key) => {
@@ -39,7 +40,7 @@ export function spielstand(settings = {}, days = {}, heute = new Date()) {
 
 // Einordnung einer Antwort. punkte (0 bis 10) gehen vor, sonst die Bewertung (1 bis 4).
 export function wertung(rating, punkte) {
-  if (typeof punkte === 'number') return punkte >= 7 ? 'richtig' : punkte >= 5 ? 'teilweise' : 'falsch';
+  if (typeof punkte === 'number') return punkteUrteil(punkte);
   return rating >= 3 ? 'richtig' : rating === 2 ? 'teilweise' : 'falsch';
 }
 

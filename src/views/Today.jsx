@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { Play, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { Antje, antjeAn } from './Antje.jsx';
@@ -19,8 +19,8 @@ export function Today({ ctx }) {
   const { data, lernItems: items, examDay } = ctx;
   const days = daysUntil(examDay);
   const onTheGo = !!data.settings.onTheGo;
-  const max = Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2));
-  const plan = planeRunde(items, data, { examDay, max, noCalc: onTheGo });
+  // Nur neu planen, wenn sich etwas geändert hat, sonst springt die Zahl bei jedem Zeichnen
+  const plan = useMemo(() => planeRunde(items, data, { examDay, minuten: data.settings.minuten || 20, noCalc: onTheGo }), [items, ctx.store.version, examDay]);
   // Fällige Rechenwege kommen dazu, auch unterwegs (dann höchstens zwei)
   const rwMax = onTheGo ? 2 : 3;
   const rwAnzahl = Math.min(rwMax, heuteDran(data.settings).length);
@@ -45,7 +45,7 @@ export function Today({ ctx }) {
             <h2>Heutige Runde</h2>
             <p>
               {plan.round.length || rwAnzahl
-                ? `${plan.round.length + rwAnzahl} Aufgaben${plan.newCount ? `, ${plan.newCount} neu` : ''}`
+                ? `${plan.round.length + rwAnzahl} Aufgaben${plan.newCount ? `, ${plan.newCount} neu` : ''}, etwa ${Math.max(1, Math.round((plan.sekunden + rwAnzahl * 100) / 60))} Min.`
                 : 'Für heute fertig 🎉'}
             </p>
             {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
