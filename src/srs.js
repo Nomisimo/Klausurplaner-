@@ -2,6 +2,7 @@
 import { fsrs, generatorParameters, createEmptyCard, Rating, State } from 'ts-fsrs';
 import { FIELDS, AREAS, fieldWeight, fieldById } from './data/curriculum.js';
 import { istZeichenAufgabe } from './zeichenbild.js';
+import { RICHTIG_AB, TEILWEISE_AB } from './punkte.js';
 
 export { Rating, State };
 
@@ -79,8 +80,8 @@ export function recall(stateDoc, now = new Date()) {
 }
 
 export function grade10ToRating(p) {
-  if (p <= 4) return Rating.Again;
-  if (p <= 6) return Rating.Hard;
+  if (p < TEILWEISE_AB) return Rating.Again;
+  if (p < RICHTIG_AB) return Rating.Hard;
   if (p <= 8) return Rating.Good;
   return Rating.Easy;
 }

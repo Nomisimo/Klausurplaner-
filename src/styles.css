@@ -1446,3 +1446,21 @@ input.falsch { border-color: var(--rot); }
 .rundgang-tasten dd { margin: 0; }
 .rundgang-tasten kbd { font: inherit; font-size: 14px; font-weight: 600; padding: 3px 9px; border: 1px solid var(--line); border-bottom-width: 3px; border-radius: 8px; background: var(--panel2); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .rundgang { animation: none; } }
+
+/* Tipps, „Weiß ich nicht“, Lückentext und Rundenbilanz */
+.hilfe-zeile { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.hilfe-zeile button { min-height: 44px; }
+.tipp { margin-top: 12px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--panel2); }
+.tipp b { display: flex; align-items: center; gap: 6px; }
+.tipp p { margin: 4px 0 0; }
+.luecken-text { font-size: 18px; line-height: 2.3; white-space: pre-line; }
+.luecke { display: inline-block; min-width: 72px; min-height: 40px; padding: 2px 10px; margin: 0 2px; border-radius: 10px; border: 2px dashed var(--line); background: var(--panel2); color: var(--mute); font: inherit; line-height: 1.4; text-align: center; vertical-align: middle; }
+input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid; }
+.luecke.dran { border-color: var(--acc2); }
+.luecke.voll { border-style: solid; color: inherit; opacity: 1; }
+.luecke.right { border-color: var(--gruen); border-style: solid; color: inherit; opacity: 1; }
+.luecke.wrong { border-color: #e5484d; border-style: solid; color: inherit; opacity: 1; }
+.fortschritt-zeilen { display: grid; gap: 8px; justify-items: center; }
+.fortschritt-zeilen ul { display: grid; gap: 6px; text-align: left; margin: 0; }
+.fortschritt-zeilen li { padding: 0; border: 0; }
+.ende { align-content: start; }

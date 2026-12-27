@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { autoBewertung, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
+import { autoBewertung, formSchwierigkeit, formStufe, p, startSchwierigkeit, aktualisiere, qualitaet, modellAus, ausVerlauf, kompetenz, zaehltFuerKompetenz } from '../src/lernmodell.js';
 import { planeRunde, naechsterBlock, neuProTag, empfehlungen } from '../src/auswahl.js';
 import { waehleVariante, waehleForm, freiStellbar } from '../src/varianten.js';
 import { review, Rating } from '../src/srs.js';
@@ -100,11 +100,12 @@ test('Neue Aufgaben: Anfänger bekommen eher leichte, Fortgeschrittene eher schw
     let n = 0;
     for (let k = 0; k < 20; k++) {
       const r = planeRunde(items, d, { max: 12, newPerDay: 12, examDay: '2027-05-11' }, new Date(2027, 0, 5), rng(k + 10)).round;
-      for (const it of r) (s += startSchwierigkeit(it)), n++;
+      // so schwer, wie sie gestellt wird: Offene Fragen beginnen bei Anfängern als Lückentext
+      for (const it of r) (s += formSchwierigkeit(it, formStufe(d.settings.modell, it, undefined))), n++;
     }
     return s / n;
   };
-  assert.ok(schnitt(1300) > schnitt(800) + 40, `${schnitt(800)} / ${schnitt(1300)}`);
+  assert.ok(schnitt(1300) > schnitt(800) + 25, `${schnitt(800)} / ${schnitt(1300)}`);
 });
 
 test('Einfach lernen: fällige Wiederholungen kommen mit', () => {

@@ -33,7 +33,7 @@ function Pfad({ ctx }) {
   const naechster = naechsterKnoten(abschnitte);
   const [wahl, setWahl] = useState(null);
   const [truhe, setTruhe] = useState(null); // { titel, eintrag, neu }
-  const plan = planeRunde(items, data, { examDay, max: Math.max(10, Math.min(80, (data.settings.minuten || 20) * 2)), noCalc: !!data.settings.onTheGo });
+  const plan = useMemo(() => planeRunde(items, data, { examDay, minuten: data.settings.minuten || 20, noCalc: !!data.settings.onTheGo }), [items, ctx.store.version, examDay]);
   const heute = data.days[localDay()] || {};
   const ziel = Math.max(1, (heute.n || 0) + plan.round.length);
   const serie = aktuelleSerie(g);

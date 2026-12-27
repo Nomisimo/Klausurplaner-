@@ -10,7 +10,8 @@ const IST_VORSTUFE = new Set(Object.values(VORSTUFEN));
 
 // Einmal richtig (auch langsam oder teilweise) genügt. „zeiten“ entstehen nur bei richtigen
 // Antworten und bleiben, wenn die Aufgabe später wieder falsch war.
-export const geloest = (st) => !!(st && st.fsrs && (st.lastRating >= 2 || (st.zeiten || []).length));
+// Bei Lückentexten steht dafür die Stufe.
+export const geloest = (st) => !!(st && st.fsrs && (st.lastRating >= 2 || st.stufe > 0 || (st.zeiten || []).length));
 
 // Prüfer für eine Auswahl: wartet(aufgabe) → true, solange die leichtere noch fehlt.
 // Zählt nur, was in items vorkommt: Ausgeblendete oder abgewählte Aufgaben halten nichts auf.
