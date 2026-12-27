@@ -51,10 +51,10 @@ export function Today({ ctx }) {
             {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
           </div>
           <div className="round-btns">
-            <button className="primary big" disabled={!plan.round.length && !rwAnzahl} onClick={() => ctx.startSession('Tagesrunde', tagesrunde())}>
+            <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length && !rwAnzahl} onClick={() => ctx.startSession('Tagesrunde', tagesrunde())}>
               <Play size={20} /> Tagesrunde
             </button>
-            <button className="ghost-btn" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
+            <button className="ghost-btn" data-rundgang="endlos" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
               <Endless size={20} /> Einfach lernen
             </button>
           </div>
@@ -281,6 +281,10 @@ export function EinstellungenLernplan({ ctx }) {
           />
         </label>
       )}
+      <label className="schalter-zeile">
+        <span>Kurze Einführung vor neuen Themen</span>
+        <input type="checkbox" className="ios-schalter" role="switch" id="set-einfuehrungen" checked={!!s.einfuehrungen} onChange={(e) => ctx.store.putSettings({ einfuehrungen: e.target.checked })} />
+      </label>
       <p className="muted">Hamburg: 11./12. Mai 2027, Anmeldeschluss 1. Februar 2027</p>
     </div>
   );

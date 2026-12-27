@@ -148,8 +148,27 @@ export const GRUPPEN = {
   urlaub: ['mw-wug-005', 'mw-wug-012', 'mw-wug-006'],
 };
 
+// Vorstufen: schwere Aufgabe → leichtere zum selben Inhalt, meist die Grafik zum Beschriften.
+// Die schwere kommt erst dran, wenn die leichtere einmal gelöst ist (stufen.js).
+export const VORSTUFEN = {
+  'b1-el-001': 'b1-el-001-b',
+  'b1-licht-005': 'b1-licht-005-b',
+  'b3-suk-001': 'b3-suk-001-b',
+  'b3-suk-003': 'b3-suk-003-b',
+  'b5-gbu-006': 'b5-gbu-006-b',
+  'ls04-el-002': 'ls04-el-002-b',
+  'ls07-med-004': 'ls07-med-004-b',
+  'ls09-net-001': 'ls09-net-001-b',
+  'mw-ls01-001': 'mw-ls01-001-b',
+  'mw-ls03-017': 'mw-ls03-017-b',
+  'mw-ls05-001': 'mw-ls05-001-b',
+  'mw-wug-038': 'mw-wug-038-b',
+  'vt-rig-04': 'vt-rig-04-b',
+};
+
 const PER_ID = {};
 for (const [k, ids] of Object.entries(GRUPPEN)) for (const id of ids) PER_ID[id] = k;
 
 // Vom Server kommen Ids wie „x.momo.ax-lf1-o06“.
-export const gruppeVon = (it) => PER_ID[String((it && it.id) || '').split('.').pop()] || null;
+export const rohId = (it) => String((it && it.id) || '').split('.').pop();
+export const gruppeVon = (it) => PER_ID[rohId(it)] || null;

@@ -33,6 +33,7 @@ import {
   Inbox,
   History,
   Bell,
+  Compass,
 } from 'lucide-react';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { Ring, Kalender } from '../components/Fortschritt.jsx';
@@ -97,6 +98,7 @@ const LERNZETTEL = {
 };
 const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', View: FormulaBook, titelImInhalt: true };
 
+// tun statt View: Der Punkt öffnet keine Seite, sondern startet etwas.
 // Bereiche des Profils. Jeder Bereich ist eine kurze Liste, jeder Punkt darin eine eigene Seite,
 // damit man nicht lang scrollen muss. Adressen: #einstellungen, #einstellungen/lernplan …
 // titelImInhalt: Die Karte bringt ihre Überschrift selbst mit.
@@ -146,6 +148,7 @@ const BEREICHE = [
       },
       { ...AUSWAHL, wenn: server },
       { ...FORMELN, wenn: server },
+      { id: 'rundfuehrung', titel: 'Rundführung', icon: Compass, farbe: '#3fa7d6', info: () => 'Die App noch mal zeigen lassen', tun: (ctx) => ctx.zeigeRundfuehrung() },
       { id: 'version', titel: 'App-Version', icon: Info, farbe: '#8e8e93', info: () => APP_VERSION, View: VersionCard, titelImInhalt: true },
     ],
   },
@@ -216,7 +219,7 @@ const BEREICHE = [
 const sichtbar = (ctx, e) => !e.wenn || e.wenn(ctx);
 
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
-export const PROFIL_SEITEN = ['profil', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.map((k) => `${b.id}/${k.id}`)])];
+export const PROFIL_SEITEN = ['profil', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => !k.tun).map((k) => `${b.id}/${k.id}`)])];
 
 // Eine Zeile in einer Liste: Symbol, Titel, Kurzinfo, Pfeil
 function Liste({ ctx, zeilen }) {
@@ -227,7 +230,7 @@ function Liste({ ctx, zeilen }) {
         const zahl = z.zahl ? z.zahl(ctx) : 0;
         return (
           <li key={z.ziel}>
-            <button onClick={() => ctx.go(z.ziel)}>
+            <button onClick={() => (z.tun ? z.tun(ctx) : ctx.go(z.ziel))}>
               <span className="ios-icon" style={z.farbe ? { background: z.farbe } : undefined}>
                 <z.icon size={18} />
               </span>

@@ -22,6 +22,8 @@ import { PfadView } from './views/PfadView.jsx';
 import { Rechenwege } from './views/Rechenwege.jsx';
 import { Haftung, haftungOffen } from './views/Haftung.jsx';
 import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.jsx';
+import { Rundfuehrung } from './views/Rundfuehrung.jsx';
+import { variante, offen as rundfuehrungOffen } from './rundfuehrung.js';
 import { auffrischen, zielAusNachricht } from './mitteilungen.js';
 
 // Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur, Profil.
@@ -68,6 +70,8 @@ export function App({ store }) {
   const [tab, setTab] = useState(tabFromHash);
   const [session, setSession] = useState(null); // { title, items, more }
   const [einstieg, setEinstieg] = useState(false);
+  const [rundfuehrung, setRundfuehrung] = useState(false); // aus dem Profil gestartet
+  const [art] = useState(() => variante()); // Rundführung für Handy oder PC
   const richtung = useRef('');
   const vorher = useRef(tab);
 
@@ -148,6 +152,8 @@ export function App({ store }) {
     allItems,
     examDay: data.settings.examDay || EXAM_DEFAULT,
     zeigeEinstieg: () => setEinstieg(true),
+    zeigeRundfuehrung: () => setRundfuehrung(true),
+    tab,
     startSession: (title, list, more, pfad) => (list.length || more) && setSession({ title, items: list, more, pfad }),
     go: (t) => {
       const ziel = t === 'lernen' ? letzterLernTab() : t;
@@ -209,6 +215,9 @@ export function App({ store }) {
           </button>
         ))}
       </nav>
+      {(rundfuehrung || (settingsDa && rundfuehrungOffen(data.settings, art))) && (
+        <Rundfuehrung ctx={ctx} art={art} manuell={rundfuehrung} onClose={() => setRundfuehrung(false)} />
+      )}
     </div>
   );
 }

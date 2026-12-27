@@ -40,7 +40,7 @@ export const zeichenEintrag = (z) => ({
 const findeEintrag = (liste, id) => (id.startsWith('zeichen:') ? zeichenById[id.slice(8)] && zeichenEintrag(zeichenById[id.slice(8)]) : liste.find((x) => x.id === id));
 
 // Tafel mit Zeichen: Bild, Nummer und Name. Zum Üben lassen sich die Namen verdecken.
-function ZeichenTafel({ zeichen, onOpen, abdecken = true }) {
+export function ZeichenTafel({ zeichen, onOpen, abdecken = true }) {
   const [verdeckt, setVerdeckt] = useState(false);
   const [offen, setOffen] = useState(() => new Set());
   // In einer Tafel zuerst der Kern, dann der Rest. In den Suchtreffern ohne Überschriften.
@@ -75,9 +75,66 @@ function ZeichenTafel({ zeichen, onOpen, abdecken = true }) {
   );
 }
 
+export function LexBild({ e }) {
+  return (
+    <figure className="diagram lex-bild">
+      <img src={svgUrl(e.grafik)} alt={e.bildtext || 'Schaubild: ' + e.titel} />
+      {e.bildtext && <figcaption>{e.bildtext}</figcaption>}
+    </figure>
+  );
+}
+
+// Text eines Eintrags: Absätze mit Leerzeile, Zeilen mit „- “ werden Aufzählung
+export function Absaetze({ text }) {
+  return String(text || '')
+    .split(/\n\s*\n/)
+    .map((a, i) => {
+      const zeilen = a.split('\n');
+      if (zeilen.every((z) => /^\s*- /.test(z)))
+        return (
+          <ul key={i}>
+            {zeilen.map((z, j) => (
+              <li key={j}>
+                <MitLinks text={z.replace(/^\s*- /, '')} />
+              </li>
+            ))}
+          </ul>
+        );
+      return (
+        <p key={i} className="pre">
+          <MitLinks text={a} />
+        </p>
+      );
+    });
+}
+
+export function LexTabelle({ tabelle }) {
+  return (
+    <div className="tabelle-wrap">
+      <table className="tabelle">
+        <thead>
+          <tr>
+            {tabelle.kopf.map((k, i) => (
+              <th key={i}>{k}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {tabelle.zeilen.map((z, i) => (
+            <tr key={i}>
+              {z.map((c, j) => (
+                <td key={j}>{fx(c)}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
   const verwandt = useMemo(() => (!ctx || e.kennung ? [] : aufgabenZu(e, ctx.items, e.zeichen ? 500 : 50)), [e, ctx && ctx.items]);
-  const absaetze = String(e.text || '').split(/\n\s*\n/);
   const liste = eintraege || NACHSCHLAGEWERK;
   const siehe = (e.siehe || []).map((id) => findeEintrag(liste, id)).filter(Boolean);
   const zeichen = (e.zeichen || []).map((id) => zeichenById[id]).filter(Boolean);
@@ -90,58 +147,15 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
           {e.themen && e.themen.length && !zeichen.length ? ' · ' + e.themen.join(', ') : ''}
         </p>
       )}
-      {e.grafik && (
-        <figure className="diagram lex-bild">
-          <img src={svgUrl(e.grafik)} alt={e.bildtext || 'Schaubild: ' + e.titel} />
-          {e.bildtext && <figcaption>{e.bildtext}</figcaption>}
-        </figure>
-      )}
-      {absaetze.map((a, i) => {
-        const zeilen = a.split('\n');
-        if (zeilen.every((z) => /^\s*- /.test(z)))
-          return (
-            <ul key={i}>
-              {zeilen.map((z, j) => (
-                <li key={j}>
-                  <MitLinks text={z.replace(/^\s*- /, '')} />
-                </li>
-              ))}
-            </ul>
-          );
-        return (
-          <p key={i} className="pre">
-            <MitLinks text={a} />
-          </p>
-        );
-      })}
+      {e.grafik && <LexBild e={e} />}
+      <Absaetze text={e.text} />
       {zeichen.length > 0 && <ZeichenTafel key={e.id} zeichen={zeichen} onOpen={onOpen} />}
       {e.kennung && (
         <p className="muted small-text">
           Kennung für Aufgaben: <code>{e.kennung}</code>
         </p>
       )}
-      {e.tabelle && (
-        <div className="tabelle-wrap">
-          <table className="tabelle">
-            <thead>
-              <tr>
-                {e.tabelle.kopf.map((k, i) => (
-                  <th key={i}>{k}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {e.tabelle.zeilen.map((z, i) => (
-                <tr key={i}>
-                  {z.map((c, j) => (
-                    <td key={j}>{fx(c)}</td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      {e.tabelle && <LexTabelle tabelle={e.tabelle} />}
       {siehe.length > 0 && onOpen && (
         <div className="nach-links">
           <BookMarked size={15} /> Siehe auch:

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Erst leicht, dann schwer: Eine neue schwere Aufgabe wartet, bis du die leichtere zum selben Inhalt einmal gelöst hast. So kommt die Grafik zum Zuordnen immer vor der offenen Frage. Gilt in Tagesrunde, Lernpfad und „Einfach lernen“. Schon bekannte Aufgaben wiederholst du wie bisher.
+- Einführungen: Bevor ein neues Thema zum ersten Mal drankommt, zeigt die App auf Wunsch eine kurze Karte mit Bild und dem Wichtigsten aus dem Lexikon. Jedes Thema wird einmal eingeführt, im Boss-Level nie. Einschalten unter Profil → Meine Einstellungen → Lernplan.
+- Rundführung für neue Nutzer: Nach der Einrichtung zeigt die App kurz, wo was ist, mit eigenen Schritten fürs Handy und für den PC. Sie fragt auch, ob du vor neuen Themen eine kurze Einführung möchtest, und am Handy, ob sie dich ans Lernen erinnern darf. Jederzeit noch mal unter Profil → Meine Einstellungen → Rundführung.
+
 ## [0.13.0]
 
 Braucht für Mitteilungen Planer-Server 0.12.0 oder neuer. Alles andere geht auch mit älteren Servern.

@@ -4,6 +4,7 @@
 import { FIELDS, fieldById, fieldLabel } from './data/curriculum.js';
 import { recall } from './srs.js';
 import { schwierigkeit } from './lernmodell.js';
+import { wartetIn } from './stufen.js';
 
 const sid = (it) => it.stateId || it.id;
 export const BOSS_GRENZE = 0.7; // ab so viel richtig gilt ein Knoten als geschafft
@@ -97,6 +98,7 @@ export function naechsterKnoten(abschnitte) {
 // Aufgaben für eine Runde an einem Knoten.
 // Neue Aufgaben kommen von leicht nach schwer: Erst die Grundlagen, dann die Aufgaben, die darauf aufbauen.
 // Schwere neue Aufgaben rücken nach hinten und werden eher in einer späteren Runde gezogen.
+// Gibt es zum selben Inhalt eine leichtere Aufgabe, wartet die schwere, bis diese gelöst ist (stufen.js).
 // Der Boss-Level ist ein Test über alles und bleibt zufällig.
 export function knotenRunde(k, data, n = 10, zufall = Math.random) {
   const now = new Date();
@@ -110,7 +112,9 @@ export function knotenRunde(k, data, n = 10, zufall = Math.random) {
     return recall(st, now) + (new Date(st.fsrs.due) <= now ? -1 : 0) + zufall() * 0.2;
   };
   const anzahl = k.art === 'boss' ? 12 : n;
-  const runde = [...k.items]
+  const wartet = wartetIn(k.items, data.state);
+  const runde = k.items
+    .filter((it) => k.art === 'boss' || !neu(it) || !wartet(it))
     .map((it) => [k.art === 'boss' ? zufall() : wert(it), it])
     .sort((a, b) => a[0] - b[0])
     .slice(0, anzahl)
