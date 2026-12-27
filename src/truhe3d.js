@@ -21,7 +21,8 @@ const DUNKEL = hex('#1b3355');
 export const SKINS = {
   klein: { art: 'werkzeugkiste', farbe: hex('#f46e49'), rand: GRAU },
   mittel: { art: 'case', farbe: hex('#61ace3'), rand: SILBER },
-  gross: { art: 'case', farbe: hex('#2f5288'), rand: GOLD, stern: true },
+  level: { art: 'case', farbe: hex('#a77de8'), rand: SILBER, zeichen: 'pfeil' },
+  gross: { art: 'case', farbe: hex('#2f5288'), rand: GOLD, zeichen: 'stern' },
 };
 
 const norm = (v) => {
@@ -103,6 +104,7 @@ class Netz {
 
 const kreis = (r, N = 24) => Array.from({ length: N }, (_, i) => [Math.cos((i / N) * 2 * Math.PI) * r, Math.sin((i / N) * 2 * Math.PI) * r]);
 const stern = (r) => Array.from({ length: 10 }, (_, i) => [Math.sin((i / 5) * Math.PI) * r * (i % 2 ? 0.52 : 1), Math.cos((i / 5) * Math.PI) * r * (i % 2 ? 0.52 : 1)]);
+const PFEIL = [[0, 0.28], [0.27, 0], [0.12, 0], [0.12, -0.24], [-0.12, -0.24], [-0.12, 0], [-0.27, 0]];
 
 // Was herausschaut: Gaffa-Rollen, Schraubenschlüssel und Wasserwaage. Teil 2 liegt tief im Kasten und hebt sich mit dem Deckel.
 function werkzeug(n) {
@@ -167,7 +169,7 @@ function baue(s) {
   }
   schnapper(-0.62);
   schnapper(0.62);
-  if (s.stern) n.form([0, 0.43, t + 0.02], stern(0.27), 0.06, s.rand, 0);
+  if (s.zeichen) n.form([0, 0.43, t + 0.02], s.zeichen === 'pfeil' ? PFEIL : stern(0.27), 0.06, GOLD, 0);
   return new Float32Array(n.d);
 }
 

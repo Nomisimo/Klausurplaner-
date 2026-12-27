@@ -11,7 +11,7 @@ import { klang } from '../klang.js';
 
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-const FUNKEN = { klein: [1, 0.75, 0.3], mittel: [0.35, 0.8, 1], gross: [1, 0.8, 0.3] };
+const FUNKEN = { klein: [1, 0.75, 0.3], level: [0.8, 0.6, 1], mittel: [0.35, 0.8, 1], gross: [1, 0.8, 0.3] };
 // Die Karte kommt zuletzt, XP zuerst
 const RANG = { xp: 0, joker: 1, doppel: 1, schutz: 2, sticker: 3, outfit: 4, karte: 5 };
 

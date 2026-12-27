@@ -1,6 +1,6 @@
 {
   "name": "pruefungsplaner",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "private": true,
   "description": "Lern-App für die Abschlussprüfung Fachkraft für Veranstaltungstechnik",
   "scripts": {
@@ -48,7 +48,8 @@
     ],
     "files": [
       "electron/**",
-      "dist/pruefungsplaner.html"
+      "dist/pruefungsplaner.html",
+      "dist/start.html"
     ],
     "directories": {
       "output": "release"

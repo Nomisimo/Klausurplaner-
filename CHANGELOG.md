@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.15.0]
+
+- Neues Startbild: Beim Öffnen denkt Antje nach oder schenkt sich Tee ein, in der Denkblase laufen die Ladepunkte. Am Handy steht Antje mitten auf dem Bildschirm. In der PC-App ist nur Antje zu sehen, freigestellt ohne Fenster dahinter, bis die App geladen ist.
+- Level-Truhen (Antje-Modus): Für jedes neue Level gibt es nach der Runde eine lila Truhe mit 20 XP und immer einer Sache dazu, alle 10 Level eine große mit Holo-Karte. Schon erreichte Level zählen nicht nachträglich.
+
 ## [0.14.0]
 
 - „Weiß ich nicht“ bei jeder Aufgabe: zeigt die Erklärung und zählt nicht als Fehler. Dazu Tipps in zwei Schritten: erst ein Satz aus dem Lexikon, dann der Anfang der Lösung (bei Auswahlfragen fällt eine falsche Antwort weg). Mit Tipp gelöst zählt als teilweise. Im Boss-Level gibt es keine Tipps.

@@ -25,6 +25,7 @@ import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.js
 import { Rundfuehrung } from './views/Rundfuehrung.jsx';
 import { variante, offen as rundfuehrungOffen } from './rundfuehrung.js';
 import { auffrischen, zielAusNachricht } from './mitteilungen.js';
+import { startbild } from './start.js';
 
 // Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur, Profil.
 // Material, Einstellungen und Konto liegen im Profil.
@@ -74,6 +75,10 @@ export function App({ store }) {
   const [art] = useState(() => variante()); // Rundführung für Handy oder PC
   const richtung = useRef('');
   const vorher = useRef(tab);
+
+  // Startbild mit Antje, bis der Lernstand da ist
+  const laedt = store.mode === 'loading' || (store.mode === 'server' && !store.konto);
+  useLayoutEffect(() => startbild(laedt), [laedt]);
 
   // Lokales Sprachmodell gleich beim Start laden (aus dem Browser-Cache), wenn es eingeschaltet ist.
   // Sonst ist es nach jedem Neustart der Homescreen-App (iOS beendet sie oft) erst mal weg.
@@ -165,14 +170,7 @@ export function App({ store }) {
 
   if (store.mode === 'login') return <Login store={store} />;
 
-  if (store.mode === 'loading' || (store.mode === 'server' && !store.konto)) {
-    return (
-      <div className="boot">
-        <div className="logo">Prüfungsplaner</div>
-        <p>Lernstand wird geladen …</p>
-      </div>
-    );
-  }
+  if (laedt) return null; // darüber liegt das Startbild mit Antje
 
   if (session) return <Session ctx={ctx} {...session} onClose={() => setSession(null)} />;
 

@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, tagesTruhe, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, TRUHEN, REGELN } from '../src/truhen.js';
+import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, tagesTruhe, levelTruhe, rundenTruhen, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, TRUHEN, REGELN } from '../src/truhen.js';
 import { KARTEN, OUTFITS } from '../src/data/sammelkarten.js';
 import { STICKER } from '../src/data/sticker.js';
 import { fieldById } from '../src/data/curriculum.js';
 import { pfadAbschnitte } from '../src/pfad.js';
-import { aktuelleSerie } from '../src/gamification.js';
+import { aktuelleSerie, xpFuerLevel } from '../src/gamification.js';
 import { einstellungenMischen } from '../src/einstellungen-mischen.js';
 
 const heute = new Date(2026, 11, 22, 12);
@@ -58,6 +58,35 @@ test('Eine Truhe am Tag: klein fürs Tagesziel, alle 7 Tage Serie die mittlere s
   assert.equal(tagesTruhe(s, {}, tag(21)), null); // keine kleine dazu
   assert.equal(tagesTruhe(stand(8, 22, s), {}, tag(22)).groesse, 'klein');
   assert.equal(tagesTruhe(stand(14, 28, s), {}, tag(28)).id, 's:2026-12-15:14');
+});
+
+test('Jedes neue Level bringt genau eine Truhe, alle 10 Level die große', () => {
+  const stand = (xp, rest = {}) => ({ ...rest, gamification: { xp, xpTage: {} } });
+  // Erstes Mal: schon erreichte Level zählen nicht nach
+  const alt = rundenTruhen(stand(xpFuerLevel(7) + 30), {}, { xpVorher: xpFuerLevel(7) + 10, heute });
+  assert.deepEqual([alt.truhen, alt.patch], [[], { levelTruhenAb: 7 }]);
+  assert.equal(levelTruhe(stand(5000), {}, heute), null);
+  // Level in dieser Runde erreicht
+  const s = stand(xpFuerLevel(8) + 5);
+  const r = rundenTruhen(s, {}, { xpVorher: xpFuerLevel(8) - 20, heute });
+  assert.deepEqual(r.truhen.map((t) => [t.id, t.groesse, t.eintrag.inhalt.length]), [['l:8', 'level', 2]]);
+  assert.equal(r.patch.gamification.xp, s.gamification.xp + TRUHEN.level.xp);
+  const danach = { ...s, ...r.patch };
+  assert.deepEqual(rundenTruhen(danach, {}, { heute }), { patch: {}, truhen: [] });
+  assert.equal(levelTruhe(stand(xpFuerLevel(10), { levelTruhenAb: 9 }), {}, heute).groesse, 'gross');
+});
+
+test('Mehrere Truhen am Rundenende: Tagestruhe zuerst, höchstens drei Level, der Rest später', () => {
+  let s = { levelTruhenAb: 1, gamification: { xp: xpFuerLevel(6), xpTage: { '2026-12-22': 60 } } };
+  const r = rundenTruhen(s, {}, { heute });
+  assert.deepEqual(r.truhen.map((t) => t.id), ['d:2026-12-22', 'l:2', 'l:3', 'l:4']);
+  s = { ...s, ...r.patch };
+  assert.equal(s.gamification.xp, xpFuerLevel(6) + TRUHEN.klein.xp + 3 * TRUHEN.level.xp);
+  assert.equal(Object.keys(s.truhen).length, 4);
+  assert.deepEqual(rundenTruhen(s, {}, { heute }).truhen.map((t) => t.id), ['l:5', 'l:6']);
+  // XP aus der Truhe bringen gleich das nächste Level
+  const knapp = { levelTruhenAb: 1, gamification: { xp: xpFuerLevel(2) - 5, xpTage: { '2026-12-22': 60 } } };
+  assert.deepEqual(rundenTruhen(knapp, {}, { heute }).truhen.map((t) => t.id), ['d:2026-12-22', 'l:2']);
 });
 
 test('Fertige Tagesrunde bringt die Truhe auch ohne XP', () => {
