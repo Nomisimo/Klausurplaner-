@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Erst leicht, dann schwer: Eine neue schwere Aufgabe wartet, bis du die leichtere zum selben Inhalt einmal gelöst hast. So kommt die Grafik zum Zuordnen immer vor der offenen Frage. Gilt in Tagesrunde, Lernpfad und „Einfach lernen“. Schon bekannte Aufgaben wiederholst du wie bisher.
+
 ## [0.13.0]
 
 Braucht für Mitteilungen Planer-Server 0.12.0 oder neuer. Alles andere geht auch mit älteren Servern.
