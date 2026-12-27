@@ -12,7 +12,7 @@
 .start-figur .schatten { display: none; }
 .start-blase { position: absolute; top: -3%; width: 41%; aspect-ratio: 100 / 84; will-change: transform; animation: start-schweben 2.8s ease-in-out infinite; }
 .start-denken .start-blase { left: 3%; }
-.start-tee .start-blase { right: -3%; }
+.start-tee .start-blase { right: 6.5%; top: -4.5%; } /* sitzt am Kopf wie bei der nachdenklichen Antje */
 .start-blase svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .start-tee .start-blase svg { transform: scaleX(-1); }
 .start-punkte { position: absolute; left: 0; right: 0; top: 38%; display: flex; justify-content: center; gap: 7%; }
