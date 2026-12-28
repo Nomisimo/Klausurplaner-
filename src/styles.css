@@ -291,6 +291,7 @@ label.pg input { width: 64px; padding: 8px; }
 .import-res { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
 details textarea { margin: 8px 0; }
 .banner.update { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.befehl { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 13px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: all; }
 .ergebnis { margin: 4px 0 12px; display: flex; flex-direction: column; gap: 6px; }
 .ergebnis label { font-size: 14px; color: var(--mute); }
 .ergebnis .row input { flex: 1; min-width: 160px; }

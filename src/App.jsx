@@ -16,7 +16,10 @@ import { Session } from './views/Session.jsx';
 import { Login } from './views/Login.jsx';
 import { Profil, PROFIL_SEITEN } from './views/Profil.jsx';
 import { filterItems } from './importformat.js';
+import { desktop } from './server-api.js';
 import { UpdateBanner } from './views/Update.jsx';
+import { WebAppBanner } from './views/WebAppUpdate.jsx';
+import { istAdmin } from './views/Konto.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
 import { PfadView } from './views/PfadView.jsx';
 import { Rechenwege } from './views/Rechenwege.jsx';
@@ -200,6 +203,7 @@ export function App({ store }) {
       <Kopf antje={antje} ctx={ctx} />
       {store.note && <div className="banner">{store.note}</div>}
       <UpdateBanner />
+      {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
       {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
       <main key={tab} className={'ansicht ' + richtung.current}>
         {inhalt}

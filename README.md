@@ -32,7 +32,7 @@ Mit Server gilt:
 - **Moodle:** Unter Lernen → Moodle finden Admins und freigeschaltete Konten (Haken unter Benutzer verwalten) Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe. Der Katalog entsteht aus den Links in den Quellen der Aufgaben.
 - **Korrekturen:** Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
 - **Offline:** Ab Planer-Server 0.6 speichert ein Service Worker die Web-App selbst, sie startet also auch ohne Netz. Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
-- **Web-App aktualisieren:** `npm run build`, dann `dist/pruefungsplaner.html` unter Profil → Server-Einstellungen → Web-App auf dem Server hochladen.
+- **Web-App aktualisieren:** Ab Planer-Server 0.13.0 sehen Admins in der Web-App einen Hinweis, sobald es ein neues Release gibt. Der Knopf dort oder unter Profil → Server-Einstellungen → Web-App auf dem Server lässt den Server die neue Version von GitHub holen. Eigene Fassungen: `npm run build`, dann `dist/pruefungsplaner.html` an derselben Stelle hochladen.
 
 ## PC-App: Release und Updates
 
