@@ -3,6 +3,8 @@
 ## [Unveröffentlicht]
 
 - Android: Die App bleibt hochkant und dreht sich nicht mehr mit. Für die Web-App unter Android braucht es dazu Planer-Server 0.13.1. iPhones lassen das bei Web-Apps nicht zu.
+- Lexikon-Einträge passen zur Aufgabe: Unter der Erklärung stehen nur noch Einträge, die beim Beantworten helfen. Oft ist das einer statt drei. Bisher füllte die App mit irgendeinem Eintrag aus dem Thema auf und suchte auch in den falschen Antworten.
+- Rund 60 neue Lexikon-Einträge, wo bisher etwas Passendes fehlte, zum Beispiel zum Leiterwiderstand.
 
 ## [0.16.0]
 

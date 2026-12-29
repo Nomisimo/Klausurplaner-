@@ -115,36 +115,45 @@ export function passendeEintraege(eintraege, text) {
   return eintraege.filter((e) => woerterVon(e).some((w) => wortRe(w).test(t)));
 }
 
+// Wörter, die in vielen Themen nebenbei vorkommen. Sie zählen nur, wenn der Eintrag zum Thema der Aufgabe gehört.
+const ALLERWELT = new Set(
+  ['Leistung', 'Spannung', 'Widerstand', 'Stromstärke', 'Watt', 'Traverse', 'Kettenzug', 'Kettenzüge', 'symmetrisch', 'unsymmetrisch', 'Phasen', 'CEE', 'Schutzleiter', 'Neutralleiter', 'Außenleiter', 'Wartung', 'Verbesserung', 'Ratio', 'Release', 'Gain', 'Kugel', 'Niere', 'Acht', 'Delay', 'Pegel', 'dB', 'Unterweisung', 'Einweisung', 'Puffer', 'Vorgang', 'Premiere', 'Soundcheck', 'Get-in', 'Betreiber', 'Besitz', 'Eigentum', 'Urlaub', 'Rampe', 'Dunst', 'Node', 'Kontrast', 'Güte', 'LE', 'Insert', 'Schuko', 'Lautsprecher', 'Lautsprechern', 'Mischpult', 'Mbit/s', 'Gbit/s', 'Duplex', 'Zufriedenheit', 'Leuchtmittel', 'Kurzschluss', 'Überlast', 'Appell', 'S3', 'C1', 'IHK', 'Leitern', 'Fettbrand', 'Beleuchtungsstärke', 'Klinke', 'XLR', 'Multicore', 'Traversen', 'DIN VDE 0100', 'Kündigung', 'Betriebsstrom', 'Dispo'].map((w) => w.toLowerCase()),
+);
+
 // Lexikon-Einträge zu einer Aufgabe, bester zuerst:
-// 1. ausdrücklich verlinkt (Feld „lexikon“ der Aufgabe, Liste von ids),
-// 2. Stichwort kommt vor (in der Frage zählt es mehr als in Antwort, Erklärung oder Ausgangslage),
-// 3. wenn sonst kaum etwas passt: Einträge zum Thema der Aufgabe.
-export function eintraegeFuerAufgabe(eintraege, it, max = 4) {
+// 1. Hat die Aufgabe eigene Verweise (Feld „lexikon“, Liste von ids), gelten nur diese.
+// 2. Sonst Einträge zum Thema der Aufgabe, deren Stichwort in Frage, Antwort oder Erklärung steht, und Einträge
+//    anderer Themen nur bei einem eindeutigen Stichwort in der Frage. Falsche Antworten zählen nie.
+// 3. Passt nichts davon, ein einzelner Eintrag zum Thema.
+export function eintraegeFuerAufgabe(eintraege, it, max = 3) {
   if (!it) return [];
   const byId = new Map(eintraege.map((e) => [e.id, e]));
-  const out = [];
-  const add = (e) => e && !out.includes(e) && out.push(e);
-  for (const id of it.lexikon || []) add(byId.get(id));
+  const verlinkt = [...new Set((it.lexikon || []).map((id) => byId.get(id)).filter(Boolean))];
+  if (verlinkt.length) return verlinkt.slice(0, max);
   const felder = [
     [it.q, 3],
     [it.a, 2],
-    [it.erkl, 2],
+    [it.erkl, 1],
     [it.kontext, 1],
-    [(it.options || []).join(' '), 1],
   ].filter(([t]) => t);
+  const zumThema = (e) => !!(e.themen && e.themen.includes(it.topic));
   const treffer = [];
   for (const e of eintraege) {
-    if (out.includes(e)) continue;
+    const thema = zumThema(e);
     let best = 0;
     for (const w of woerterVon(e)) {
+      if (!thema && ALLERWELT.has(String(w).toLowerCase())) continue;
       const re = wortRe(w);
-      for (const [t, g] of felder) if (g > best && re.test(t)) best = g + Math.min(String(w).length, 30) / 60;
+      for (const [t, g] of thema ? felder : felder.filter(([, g]) => g === 3)) {
+        const punkte = g + Math.min(String(w).length, 30) / 60;
+        if (punkte > best && re.test(t)) best = punkte;
+      }
     }
-    if (best) treffer.push([e, best + (e.themen && e.themen.includes(it.topic) ? 0.5 : 0)]);
+    if (best) treffer.push([e, best + (thema ? 0.5 : 0)]);
   }
-  treffer.sort((a, b) => b[1] - a[1]).forEach(([e]) => add(e));
-  if (out.length < 2 && it.topic) for (const e of eintraege) if (out.length < 2 && e.themen && e.themen.includes(it.topic)) add(e);
-  return out.slice(0, max);
+  if (treffer.length) return treffer.sort((a, b) => b[1] - a[1]).slice(0, max).map(([e]) => e);
+  const ersatz = eintraege.find((e) => zumThema(e) && !e.zeichen);
+  return ersatz ? [ersatz] : [];
 }
 
 // Einträge eines Themas (für Übersichten)

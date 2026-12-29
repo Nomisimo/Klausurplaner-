@@ -1,14 +1,17 @@
 // Trägt in einer Aufgaben-Datei (Standard-Format) zu jeder Aufgabe passende Lexikon-Einträge ein (Feld „lexikon“).
 //   node scripts/lexikon-verlinken.mjs aufgaben.json            → nur Bericht
 //   node scripts/lexikon-verlinken.mjs aufgaben.json neu.json   → Datei mit Verweisen schreiben
-// Schon vorhandene Verweise bleiben stehen und kommen zuerst.
+//   … --neu                                                 → vorhandene Verweise verwerfen und neu suchen
+// Ohne --neu bleiben vorhandene Verweise unverändert, nur leere werden gefüllt.
+// Das ist nur ein Vorschlag nach Stichworten: Neue Verweise danach durchlesen, ob sie wirklich helfen.
 import fs from 'node:fs';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { eintraegeFuerAufgabe } from '../src/lexikon.js';
 
-const [, , ein, aus] = process.argv;
+const neu = process.argv.includes('--neu');
+const [ein, aus] = process.argv.slice(2).filter((x) => x !== '--neu');
 if (!ein) {
-  console.error('Aufruf: node scripts/lexikon-verlinken.mjs <aufgaben.json> [ausgabe.json]');
+  console.error('Aufruf: node scripts/lexikon-verlinken.mjs <aufgaben.json> [ausgabe.json] [--neu]');
   process.exit(1);
 }
 const d = JSON.parse(fs.readFileSync(ein, 'utf8'));
@@ -23,7 +26,7 @@ const alsItem = (a, eltern = {}) => ({
   kontext: eltern.ausgangslage || '',
   options: a.falsch || [],
   topic: eltern.thema || a.thema,
-  lexikon: (a.lexikon || []).filter((id) => ids.has(id)),
+  lexikon: neu ? [] : (a.lexikon || []).filter((id) => ids.has(id)),
 });
 const verlinke = (a, eltern) => {
   const l = eintraegeFuerAufgabe(NACHSCHLAGEWERK, alsItem(a, eltern), MAX).map((e) => e.id);
