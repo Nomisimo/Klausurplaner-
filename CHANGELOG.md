@@ -2,7 +2,7 @@
 
 ## [Unveröffentlicht]
 
-- Am Handy bleibt die App hochkant. Unter Android dreht sie sich nicht mehr mit (Web-App: mit dem nächsten Planer-Server). iPhones lassen das bei Web-Apps nicht zu, dort steht quer ein Hinweis statt der App. Am PC und am iPad ändert sich nichts.
+- Android: Die App bleibt hochkant und dreht sich nicht mehr mit. Für die Web-App unter Android braucht es dazu Planer-Server 0.13.1. iPhones lassen das bei Web-Apps nicht zu.
 
 ## [0.16.0]
 
