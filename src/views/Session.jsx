@@ -26,6 +26,7 @@ import { einloesen, vorratVon, jokerStreichen, rundenTruhen } from '../truhen.js
 import { TruheDialog } from '../components/Truhe.jsx';
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
+import { abhaken, tagesaufgaben } from '../tagesplan.js';
 import { AntjeOverlay, Hochzaehlen } from '../components/AntjeOverlay.jsx';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
@@ -223,7 +224,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     const sp = gepasst ? { g: g0, wertung: 'falsch', xp: 0, combo: g0.combo } : antwort(g0, { rating: r, punkte: grade && !geholfen ? grade.punkte : undefined });
     // Doppelte Punkte zählen fürs Level, nicht fürs Tagesziel
     const bonus = doppelt.current ? sp.xp : 0;
-    store.putSettings({ gamification: bonus ? { ...sp.g, xp: sp.g.xp + bonus } : sp.g });
+    store.putSettings({ gamification: bonus ? { ...sp.g, xp: sp.g.xp + bonus } : sp.g, ...abhaken(store.data.settings, roh) });
     if ([3, 5, 10, 15, 20, 25].includes(sp.combo)) klang('combo', store.data.settings);
     setSpiel((x) => ({ ...x, xp: x.xp + sp.xp + bonus, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, xp: sp.xp + bonus, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
     // Nicht gewusst: kommt nach ein paar anderen Aufgaben in leichterer Form wieder, höchstens zweimal.
@@ -969,6 +970,8 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     if (antje && (gefeiert.length || s.neu || spiel.serieNeu)) setFeier(gefeiert.length ? { art: 'milestone', meilensteine: gefeiert } : { art: 'streak', serie: m.g.streak, g: m.g });
     else klang('fertig', store.data.settings);
   }, []);
+  // Tagesrunde vorher beendet: sagen, wie viele heute noch bleiben
+  const tag = title === 'Tagesrunde' && results.length ? tagesaufgaben(ctx.lernItems || [], ctx.data, { examDay: ctx.examDay }) : null;
   const causes = {};
   for (const r of results) if (r.cause) causes[r.cause] = (causes[r.cause] || 0) + 1;
   return (
@@ -977,7 +980,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
         {antje && results.length > 0 ? (
           <Antje anlass={ok / b.gesamt >= 0.8 ? 'endeGut' : ok / b.gesamt >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: b.gesamt }} />
         ) : null}
-        <h1 className="ende-titel">{title} geschafft!</h1>
+        <h1 className="ende-titel">{!tag ? `${title} geschafft!` : tag.fertig ? 'Tagesziel geschafft!' : `${tag.erledigt} von ${tag.gesamt} geschafft!`}</h1>
         {results.length > 0 && (
           <div className="ende-kacheln">
             <div className="ende-kachel gold" style={{ '--v': '0.15s' }}>

@@ -1,12 +1,12 @@
 import React, { useState, useMemo } from 'react';
-import { Play, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
+import { Play, CheckCircle2, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { Antje, antjeAn } from './Antje.jsx';
 import { makeEndless } from '../endless.js';
 import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
-import { planeRunde, neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
+import { neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
-import { heuteDran, rechenwegAufgaben, einstreuen } from '../rechenwege.js';
+import { tagesaufgaben, festhalten } from '../tagesplan.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
@@ -15,19 +15,29 @@ import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
 
+// Startet die übrigen Tagesaufgaben. Beim ersten Mal am Tag wird die Auswahl festgehalten.
+export function tagesrundeStarten(ctx, plan) {
+  const patch = festhalten(ctx.store.data.settings, plan.round);
+  if (patch) ctx.store.putSettings(patch);
+  ctx.startSession('Tagesrunde', plan.round);
+}
+
 export function Today({ ctx }) {
   const { data, lernItems: items, examDay } = ctx;
   const days = daysUntil(examDay);
   const onTheGo = !!data.settings.onTheGo;
   // Nur neu planen, wenn sich etwas geändert hat, sonst springt die Zahl bei jedem Zeichnen
-  const plan = useMemo(() => planeRunde(items, data, { examDay, minuten: data.settings.minuten || 20, noCalc: onTheGo }), [items, ctx.store.version, examDay]);
   // Fällige Rechenwege kommen dazu, auch unterwegs (dann höchstens zwei)
-  const rwMax = onTheGo ? 2 : 3;
-  const rwAnzahl = Math.min(rwMax, heuteDran(data.settings).length);
-  const tagesrunde = () => einstreuen(plan.round, rechenwegAufgaben(items, data.settings, rwMax));
+  const plan = useMemo(() => tagesaufgaben(items, data, { examDay, rechenwege: onTheGo ? 2 : 3 }), [items, ctx.store.version, examDay]);
   const tipps = empfehlungen(items, data).slice(0, 2);
   const today = data.days[localDay()] || {};
   const examDate = parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+
+  const endlos = (
+    <button className="ghost-btn" data-rundgang="endlos" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
+      <Endless size={20} /> Einfach lernen
+    </button>
+  );
 
   // Am Handy passt die Startseite auf einen Bildschirm: Countdown, Tagesrunde, zwei Tipps.
   // Statistik und Einstellungen liegen im Profil.
@@ -40,26 +50,35 @@ export function Today({ ctx }) {
           <b>{days > 0 ? days : 0}</b>
           <span>Tage bis zum {examDate}</span>
         </div>
-        <div className="round">
-          <div>
-            <h2>Heutige Runde</h2>
-            <p>
-              {plan.round.length || rwAnzahl
-                ? `${plan.round.length + rwAnzahl} Aufgaben${plan.newCount ? `, ${plan.newCount} neu` : ''}, etwa ${Math.max(1, Math.round((plan.sekunden + rwAnzahl * 100) / 60))} Min.`
-                : 'Für heute fertig 🎉'}
-            </p>
-            {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
+        {plan.fertig ? (
+          <div className="ziel-geschafft" data-rundgang="tagesrunde">
+            <b>
+              <CheckCircle2 size={20} /> Tagesziel geschafft
+            </b>
+            {endlos}
           </div>
-          <div className="round-btns">
-            <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length && !rwAnzahl} onClick={() => ctx.startSession('Tagesrunde', tagesrunde())}>
-              <Play size={20} /> Tagesrunde
-            </button>
-            <button className="ghost-btn" data-rundgang="endlos" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
-              <Endless size={20} /> Einfach lernen
-            </button>
+        ) : (
+          <div className="round">
+            <div>
+              <h2>{plan.angefangen ? `Noch ${plan.round.length || plan.zurueckgestellt} von ${plan.gesamt}` : 'Heutige Runde'}</h2>
+              <p>
+                {plan.round.length
+                  ? `${plan.angefangen ? '' : `${plan.round.length} ${plan.round.length === 1 ? 'Aufgabe' : 'Aufgaben'}, `}${plan.neu ? `${plan.neu} neu, ` : ''}etwa ${Math.max(1, Math.round(plan.sekunden / 60))} Min.`
+                  : plan.zurueckgestellt
+                    ? 'Nur noch Rechenaufgaben. Schalte „Unterwegs“ aus, um sie zu machen.'
+                    : 'Noch keine Aufgaben da.'}
+              </p>
+              {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
+            </div>
+            <div className="round-btns">
+              <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
+                <Play size={20} /> {plan.angefangen ? 'Weiter' : 'Tagesrunde'}
+              </button>
+              {endlos}
+            </div>
+            <UnterwegsSchalter ctx={ctx} />
           </div>
-          <UnterwegsSchalter ctx={ctx} />
-        </div>
+        )}
       </Card>
 
       <SerieKarte ctx={ctx} />

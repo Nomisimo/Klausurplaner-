@@ -935,6 +935,9 @@ input.ios-schalter:checked::after { transform: translateX(20px); }
 .heute .hero .round { padding: 14px; gap: 12px; }
 .heute .hero .round h2 { margin-bottom: 4px; }
 .heute .hero .round p { margin-bottom: 4px; font-size: 15px; }
+.ziel-geschafft { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+.ziel-geschafft b { display: inline-flex; gap: 8px; align-items: center; font-size: 18px; }
+.antje-modus .ziel-geschafft .ghost-btn { color: inherit; }
 .heute .round-btns { flex-direction: row; width: 100%; }
 .heute .round-btns button { flex: 1; }
 .heute .hero .primary { box-shadow: 0 4px 0 rgba(0, 0, 0, 0.25); }

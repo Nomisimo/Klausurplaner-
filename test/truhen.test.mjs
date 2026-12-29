@@ -159,7 +159,7 @@ test('Karten und Outfits: Quelle, Lernfeld und Motiv stimmen', async () => {
   assert.equal(new Set(KARTEN.map((k) => k.id)).size, KARTEN.length);
   for (const x of [...KARTEN, ...OUTFITS]) assert.ok(motive.includes(`"${x.motiv}"`), x.motiv);
   for (const k of KARTEN) {
-    assert.match(k.url, /^https:\/\//);
+    if (k.url) assert.match(k.url, /^https:\/\//); // ohne Link: Idee aus der Community
     assert.ok(k.quelle && k.spruch && k.heisst);
     for (const lf of k.lf) assert.ok(fieldById[lf]);
   }
