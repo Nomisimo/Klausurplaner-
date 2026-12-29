@@ -286,19 +286,27 @@ Regeln:
 - Bei `auswahl` können die falschen Antworten typische Fehler sein, z. B. `"{{M_falsch}} Nm"` mit `"M_falsch": { "formel": "F / a" }`.
 - Der Lernstand gilt für die Aufgabe, nicht für eine Zahl: Wer sie dreimal mit verschiedenen Werten richtig hat, beherrscht den Rechenweg.
 
+## Fragen, die beim Lernen helfen
+
+- `erklaerung` und `antwort` müssen zusammenpassen: gleiche Reihenfolge, gleiche Werte, gleiche Begriffe. Die Erklärung sagt, warum die Antwort stimmt, und beginnt nicht mit „Außerdem“.
+- Die Antwort ist nicht nur eine Formel. Besser eine Lage schildern, in der man die Formel braucht, und nach dem Warum fragen. Die Formel steht dann in der Erklärung.
+- Bei „Wie viele … höchstens/mindestens?“ ist das Ergebnis die gerundete ganze Zahl: abrunden mit `round(x-0.4999)`, aufrunden mit `round(x+0.4999)`, `toleranz` 0.
+
 ## Lexikon (Nachschlagewerk)
 
-Unter der Erklärung zeigt die App bis zu vier passende Lexikon-Einträge:
+Unter der Erklärung zeigt die App bis zu drei passende Lexikon-Einträge:
 
-1. die Einträge aus dem Feld `lexikon` der Aufgabe,
-2. Einträge, deren Titel oder Stichwort in Frage, Antwort, Erklärung, Ausgangslage oder Antwortmöglichkeiten vorkommt (in der Frage zählt es am meisten),
-3. wenn sonst kaum etwas passt: Einträge zum Thema der Aufgabe.
+1. Hat die Aufgabe ein Feld `lexikon`, nur diese Einträge.
+2. Sonst Einträge zum Thema der Aufgabe, deren Titel oder Stichwort in Frage, Antwort, Erklärung oder Ausgangslage vorkommt (in der Frage zählt es am meisten). Einträge anderer Themen nur, wenn ein eindeutiges Stichwort in der Frage steht. Falsche Antworten zählen nie.
+3. Passt nichts davon: ein Eintrag zum Thema.
+
+Verweise nur auf Einträge, die beim Beantworten genau dieser Frage helfen. Ein guter Eintrag ist besser als drei ungefähre, nicht auffüllen.
 
 Der erste Eintrag aus dem Feld `lexikon` ist auch die kurze Einführung vor der Aufgabe, wenn der Inhalt für den Nutzer neu ist und er Einführungen eingeschaltet hat. Deshalb gehört der wichtigste Eintrag nach vorne. Gezeigt werden der erste Absatz, bis zu vier Stichpunkte und das Bild (ohne Bild die Tabelle).
 
-Jedes Standardthema hat mindestens einen festen Eintrag, viele mit Schaubild (z. B. Ohm-Dreieck, Leistungsdreieck, Drehstrom, RCD, DMX-Kette, OSI-Modell, Hebel, Bridle, Gantt, Konjunktur). Die ids stehen in `src/data/nachschlagewerk.js` und `src/data/lexikon-ergaenzung.js`.
+Jedes Standardthema hat mindestens einen festen Eintrag, viele mit Schaubild (z. B. Ohm-Dreieck, Leistungsdreieck, Drehstrom, RCD, DMX-Kette, OSI-Modell, Hebel, Bridle, Gantt, Konjunktur). Die ids stehen in `src/data/nachschlagewerk.js`, `src/data/lexikon-ergaenzung.js` und `src/data/lexikon-praxis.js`.
 
-Verweise in eine Aufgaben-Datei eintragen lassen (vorhandene bleiben vorne stehen):
+Verweise in eine Aufgaben-Datei eintragen lassen (vorhandene bleiben unverändert, mit `--neu` werden sie neu gesucht). Das Ergebnis danach durchlesen:
 
 ```
 node scripts/lexikon-verlinken.mjs aufgaben.json            # nur Bericht

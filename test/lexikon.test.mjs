@@ -47,8 +47,15 @@ test('Einträge zu einer Aufgabe: verlinkt, Stichwort, sonst Thema', async () =>
     { id: 'rcd', titel: 'RCD', stichworte: ['Fehlerstrom'], themen: ['Fehlerstromschutz (RCD)'] },
     { id: 'dmx', titel: 'DMX', stichworte: [], themen: ['DMX und Steuerung'] },
   ];
-  // ausdrücklich verlinkt kommt zuerst, Stichwort in der Frage zählt
-  assert.deepEqual(eintraegeFuerAufgabe(E, { q: 'Wann löst ein RCD aus?', lexikon: ['dmx'] }).map((e) => e.id), ['dmx', 'rcd']);
+  const ids = (it) => eintraegeFuerAufgabe(E, it).map((e) => e.id);
+  // eigene Verweise gelten allein, Stichworte kommen nicht dazu
+  assert.deepEqual(ids({ q: 'Wann löst ein RCD aus?', lexikon: ['dmx'] }), ['dmx']);
+  assert.deepEqual(ids({ q: 'Wann löst ein RCD aus?', lexikon: ['gibt-es-nicht'] }), ['rcd']);
+  // falsche Antworten zählen nicht, andere Themen nur mit Stichwort in der Frage
+  assert.deepEqual(ids({ q: 'Was steuert das Licht?', a: 'DMX', options: ['DMX', 'RCD'], topic: 'DMX und Steuerung' }), ['dmx']);
+  assert.deepEqual(ids({ q: 'Was steuert das Licht?', a: 'Kein RCD', topic: 'DMX und Steuerung' }), ['dmx']);
+  // Allerweltswort eines anderen Themas zählt nicht
+  assert.deepEqual(ids({ q: 'Welcher Widerstand sitzt am Ende?', topic: 'DMX und Steuerung' }), ['dmx']);
   // nichts passt: Einträge zum Thema
   assert.deepEqual(eintraegeFuerAufgabe(E, { q: 'Wie heißt das?', topic: 'DMX und Steuerung' }).map((e) => e.id), ['dmx']);
   // ganzes Wort, nicht Teilwort
@@ -65,4 +72,16 @@ test('Lexikon-Verweise im Aufgaben-Format', async () => {
   assert.deepEqual(r.items[0].lexikon, ['rcd']);
   assert.ok(r.hinweise.some((h) => /lexikon/.test(h)));
   assert.deepEqual(r.items[1].lexikon, ['schutzklassen']);
+});
+
+test('Leiterwiderstand-Frage bekommt den passenden Eintrag', async () => {
+  const { eintraegeFuerAufgabe } = await import('../src/lexikon.js');
+  const { NACHSCHLAGEWERK } = await import('../src/data/nachschlagewerk.js');
+  const l = eintraegeFuerAufgabe(NACHSCHLAGEWERK, {
+    q: 'Wie hängen spezifischer Widerstand ρ und spezifischer Leitwert γ (κ) zusammen?',
+    a: 'γ = 1 / ρ',
+    topic: 'Leitungen und Steckverbinder',
+  }).map((e) => e.id);
+  assert.equal(l[0], 'leiterwiderstand');
+  assert.ok(!l.includes('ip-schutzarten'));
 });

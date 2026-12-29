@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Lexikon-Einträge passen zur Aufgabe: Unter der Erklärung stehen nur noch Einträge, die beim Beantworten helfen. Oft ist das einer statt drei. Bisher füllte die App mit irgendeinem Eintrag aus dem Thema auf und suchte auch in den falschen Antworten.
+- Rund 60 neue Lexikon-Einträge, wo bisher etwas Passendes fehlte, zum Beispiel zum Leiterwiderstand.
+
 ## [0.16.0]
 
 - Web-App per Knopf aktualisieren (Admins): Gibt es ein neues Release, zeigt die Web-App oben einen Hinweis. Ein Tipp, und der Server holt die neue Version selbst von GitHub. Suchen und von Hand hochladen geht unter Profil → Server-Einstellungen → Web-App auf dem Server. Dort steht auch, ob es eine neue Version des Planer-Servers gibt. Braucht Planer-Server 0.13.0 oder neuer.
