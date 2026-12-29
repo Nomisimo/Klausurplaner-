@@ -1466,3 +1466,14 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .fortschritt-zeilen li { padding: 0; border: 0; }
 .ende { align-content: start; }
 .s-body.rein { align-content: start; } /* kurze Aufgaben: Abstände nicht aufziehen */
+
+/* App bleibt hochkant. Android sperrt die Drehung selbst (AndroidManifest.xml, Web-App-Manifest im Planer-Server).
+   iOS kennt weder „orientation“ im Manifest noch eine Sperre per Skript: Dort verdeckt dieser Hinweis die quer gehaltene App.
+   Handy = kurze Bildschirmseite höchstens 500 px. iOS meldet device-width immer hochkant, Android dreht sie mit, darum beide Abfragen.
+   min-width: Eine offene Tastatur macht den Bildschirm auch hochkant breiter als hoch. */
+#hochkant { display: none; }
+@media screen and (orientation: landscape) and (pointer: coarse) and (min-width: 560px) and (max-device-width: 500px),
+  screen and (orientation: landscape) and (pointer: coarse) and (min-width: 560px) and (max-device-height: 500px) {
+  #hochkant { position: fixed; inset: 0; z-index: 2000; display: grid; place-content: center; justify-items: center; gap: 14px; background: var(--bg); color: var(--ink); touch-action: none; }
+  #hochkant p { margin: 0; font-size: 18px; font-weight: 600; }
+}
