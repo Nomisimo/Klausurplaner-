@@ -1,0 +1,68 @@
+// Tagesaufgaben: Beim Start der Tagesrunde wird festgehalten, was heute dran ist. Danach bleiben bis zum
+// nächsten Tag nur die übrigen, statt dass nach jeder Runde wieder eine volle geplant wird.
+// settings.tagesplan = { tag, ids: [...], fertig: [...], unterwegs }
+import { localDay } from './srs.js';
+import { planeRunde } from './auswahl.js';
+import { zeitbedarf, modellAus } from './lernmodell.js';
+import { rechenwegAufgaben, einstreuen, genItem, rechenwegByKey } from './rechenwege.js';
+
+// Erzeugte Rechenaufgaben haben jedes Mal eine neue id, dort zählt der Rechenweg
+const idVon = (it) => (it.src === 'gen' ? it.stateId || it.id : it.id);
+const heutiger = (settings, now) => {
+  const p = settings && settings.tagesplan;
+  return p && p.tag === localDay(now) && Array.isArray(p.ids) ? p : null;
+};
+
+// Stand der Tagesaufgaben: { round (übrige), gesamt, erledigt, neu, sekunden, fertig, angefangen }
+// rechenwege: so viele fällige Rechenwege kommen beim Planen dazu
+export function tagesaufgaben(items, data, { examDay, rechenwege = 0 } = {}, now = new Date(), rnd = Math.random) {
+  const s = data.settings;
+  const noCalc = !!s.onTheGo;
+  const p = heutiger(s, now);
+  let round;
+  let erledigt = 0;
+  let zurueckgestellt = 0; // Rechenaufgaben, solange „Unterwegs“ an ist
+  if (p) {
+    const fertig = new Set(p.fertig || []);
+    const nachId = new Map(items.map((it) => [it.id, it]));
+    erledigt = p.ids.filter((id) => fertig.has(id)).length;
+    round = [];
+    for (const id of p.ids) {
+      if (fertig.has(id)) continue;
+      const rw = !nachId.has(id) && id.startsWith('rw-') ? rechenwegByKey[id.slice(3)] : null;
+      const it = rw ? genItem(rw) : nachId.get(id);
+      if (!it) continue; // inzwischen gelöscht oder ausgeblendet
+      if (noCalc && it.calc && !p.unterwegs) zurueckgestellt++;
+      else round.push(it);
+    }
+  } else {
+    round = planeRunde(items, data, { examDay, minuten: s.minuten || 20, noCalc }, now, rnd).round;
+    if (rechenwege) round = einstreuen(round, rechenwegAufgaben(items, s, rechenwege, now, rnd), rnd);
+  }
+  const m = modellAus(s);
+  const st = (it) => data.state[it.stateId || it.id];
+  return {
+    round,
+    gesamt: erledigt + round.length + zurueckgestellt,
+    erledigt,
+    zurueckgestellt,
+    neu: round.filter((it) => it.src !== 'gen' && !(st(it) || {}).fsrs).length,
+    sekunden: round.reduce((sum, it) => sum + zeitbedarf(it, st(it), m), 0),
+    angefangen: erledigt > 0,
+    fertig: !round.length && !zurueckgestellt && (!!p || items.length > 0),
+  };
+}
+
+// Beim Start festhalten. Gibt es für heute schon einen Plan, bleibt er: null
+export function festhalten(settings, round, now = new Date()) {
+  if (heutiger(settings, now) || !round.length) return null;
+  return { tagesplan: { tag: localDay(now), ids: round.map(idVon), fertig: [], ...(settings.onTheGo ? { unterwegs: true } : {}) } };
+}
+
+// Aufgabe beantwortet, egal in welcher Runde: Änderung für die Einstellungen oder {}
+export function abhaken(settings, it, now = new Date()) {
+  const p = heutiger(settings, now);
+  const id = idVon(it);
+  if (!p || !p.ids.includes(id) || (p.fertig || []).includes(id)) return {};
+  return { tagesplan: { ...p, fertig: [...(p.fertig || []), id] } };
+}

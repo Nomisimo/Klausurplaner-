@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Tagesaufgaben gehen jetzt wirklich zu Ende: Was heute dran ist, steht fest, sobald du die Tagesrunde startest. Hörst du nach 12 von 20 auf, bleiben die übrigen 8. Hast du alle, verschwindet der Knopf, und es bleibt „Tagesziel geschafft“. Bisher stand danach wieder eine volle Runde da. Eine neue Lernzeit gilt ab der nächsten Tagesrunde.
+
 ## [0.16.0]
 
 - Web-App per Knopf aktualisieren (Admins): Gibt es ein neues Release, zeigt die Web-App oben einen Hinweis. Ein Tipp, und der Server holt die neue Version selbst von GitHub. Suchen und von Hand hochladen geht unter Profil → Server-Einstellungen → Web-App auf dem Server. Dort steht auch, ob es eine neue Version des Planer-Servers gibt. Braucht Planer-Server 0.13.0 oder neuer.
