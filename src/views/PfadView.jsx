@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Star, Dumbbell, Crown, Lock, Check, Play, X, RotateCcw } from 'lucide-react';
 import * as auswahl from '../auswahl.js';
-import { planeRunde } from '../auswahl.js';
+import { tagesaufgaben } from '../tagesplan.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
 import { spielstand, aktuelleSerie, heuteXp, TAGES_XP } from '../gamification.js';
 import { daysUntil, localDay } from '../srs.js';
@@ -11,7 +11,7 @@ import { TruheBild } from '../components/TruheBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
 import { truheOeffnen, geoeffnet, outfitMotiv } from '../truhen.js';
 import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
-import { EinstufungErinnerung, KorrekturHinweis } from './Today.jsx';
+import { EinstufungErinnerung, KorrekturHinweis, tagesrundeStarten } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { Bar } from './ui.jsx';
 
@@ -33,9 +33,8 @@ function Pfad({ ctx }) {
   const naechster = naechsterKnoten(abschnitte);
   const [wahl, setWahl] = useState(null);
   const [truhe, setTruhe] = useState(null); // { titel, eintrag, neu }
-  const plan = useMemo(() => planeRunde(items, data, { examDay, minuten: data.settings.minuten || 20, noCalc: !!data.settings.onTheGo }), [items, ctx.store.version, examDay]);
-  const heute = data.days[localDay()] || {};
-  const ziel = Math.max(1, (heute.n || 0) + plan.round.length);
+  const plan = useMemo(() => tagesaufgaben(items, data, { examDay }), [items, ctx.store.version, examDay]);
+  const geuebt = !!(data.days[localDay()] || {}).n || plan.angefangen;
   const serie = aktuelleSerie(g);
   const tage = Math.max(0, daysUntil(examDay));
   const hinRef = useRef(null);
@@ -49,10 +48,10 @@ function Pfad({ ctx }) {
   }, []);
 
   const gruss = useMemo(() => {
-    if (!heute.n) return spruch('pause');
+    if (!geuebt) return spruch('pause');
     if (serie > 1) return spruch('streak', { n: serie });
     return spruch('start', { name: ctx.store.konto ? ctx.store.konto.name : '', thema: naechster ? naechster.titel : '' });
-  }, [heute.n > 0, serie]);
+  }, [geuebt, serie]);
 
   function starten(k) {
     if (k.art === 'truhe') {
@@ -73,26 +72,28 @@ function Pfad({ ctx }) {
     <div className="stack-v pfad-seite">
       <KorrekturHinweis ctx={ctx} />
       <div className="antje-kopf-karte">
-        <AntjeFigur className="antje-kopf-bild" id={outfit} pose={heute.n ? 'richtig' : 'pause'} sprechen={1600} />
+        <AntjeFigur className="antje-kopf-bild" id={outfit} pose={geuebt ? 'richtig' : 'pause'} sprechen={1600} />
         <div className="antje-kopf-text">
           <p className="antje-blase gross">{gruss}</p>
-          <div className="tagesziel-balken" title="Tagesziel für die Serie">
+          <div className="tagesziel-balken" title={plan.fertig ? undefined : 'XP für die Serie'} data-rundgang={plan.fertig ? 'tagesrunde' : undefined}>
             <div className="balken">
-              <i style={{ width: Math.min(100, (heuteXp(g) / TAGES_XP) * 100) + '%' }} />
+              <i style={{ width: (plan.fertig ? 100 : Math.min(100, (heuteXp(g) / TAGES_XP) * 100)) + '%' }} />
             </div>
             <small>
-              {heuteXp(g) >= TAGES_XP ? 'Tagesziel geschafft 🔥' : `${heuteXp(g)}/${TAGES_XP} XP`} · 🎯 {tage} Tage
+              {plan.fertig ? 'Tagesziel geschafft 🔥' : heuteXp(g) >= TAGES_XP ? 'Serie gesichert 🔥' : `${heuteXp(g)}/${TAGES_XP} XP`} · 🎯 {tage} Tage
             </small>
           </div>
         </div>
         <div className="antje-kopf-ringe">
-          <TageszielRing erledigt={Math.min(heute.n || 0, 999)} ziel={ziel} groesse={96} />
+          {!plan.fertig && <TageszielRing erledigt={plan.erledigt} ziel={plan.gesamt} groesse={96} />}
           <LevelRing xp={g.xp} groesse={72} />
         </div>
         <div className="antje-kopf-aktionen">
-          <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => ctx.startSession('Tagesrunde', plan.round)}>
-            <Play size={18} /> {plan.round.length ? `Tagesrunde (${plan.round.length})${data.settings.doppelAktiv ? ' ✨ 2×' : ''}` : 'Tagesrunde erledigt'}
-          </button>
+          {!plan.fertig && (
+            <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
+              <Play size={18} /> {plan.zurueckgestellt && !plan.round.length ? `Noch ${plan.zurueckgestellt} Rechenaufgaben, „Unterwegs“ ist an` : `${plan.angefangen ? 'Noch' : 'Tagesrunde'} ${plan.angefangen ? `${plan.round.length} Tagesaufgabe${plan.round.length === 1 ? '' : 'n'}` : `(${plan.round.length})`}${data.settings.doppelAktiv ? ' ✨ 2×' : ''}`}
+            </button>
+          )}
           {naechster && naechster.art !== 'truhe' && (
             <button className="big weiter-btn" onClick={() => starten(naechster)}>
               Weiter: {naechster.titel}
