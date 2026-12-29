@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Neue Holo-Karte „Verbogene Löffel“ mit einer Merkhilfe zum ohmschen Gesetz. Sie liegt in den großen Truhen.
+
 ## [0.16.0]
 
 - Web-App per Knopf aktualisieren (Admins): Gibt es ein neues Release, zeigt die Web-App oben einen Hinweis. Ein Tipp, und der Server holt die neue Version selbst von GitHub. Suchen und von Hand hochladen geht unter Profil → Server-Einstellungen → Web-App auf dem Server. Dort steht auch, ob es eine neue Version des Planer-Servers gibt. Braucht Planer-Server 0.13.0 oder neuer.

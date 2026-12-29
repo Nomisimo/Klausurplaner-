@@ -104,9 +104,13 @@ export function HoloKarte({ karte, neigen = true }) {
             <small>{karte.titel}</small>
             <p className={'holo-spruch' + (karte.spruch.length < 14 ? ' kurz' : karte.spruch.length > 60 ? ' lang' : '')}>{karte.spruch}</p>
             <p className="holo-heisst">{karte.heisst}</p>
-            <a className="holo-quelle" href={karte.url} target="_blank" rel="noreferrer" tabIndex={hinten ? 0 : -1}>
-              {karte.quelle} <ExternalLink size={12} />
-            </a>
+            {karte.url ? (
+              <a className="holo-quelle" href={karte.url} target="_blank" rel="noreferrer" tabIndex={hinten ? 0 : -1}>
+                {karte.quelle} <ExternalLink size={12} />
+              </a>
+            ) : (
+              <span className="holo-quelle">{karte.quelle}</span>
+            )}
             <span className="holo-glanz" aria-hidden="true" />
           </div>
         </div>
