@@ -1,9 +1,11 @@
 // Sammelkarten mit Merkhilfen aus dem Netz. Nicht selbst ausgedacht: spruch ist wörtlich aus der Quelle,
-// heisst erklärt nur, was gemeint ist und wo die Merkhilfe an Grenzen stößt.
+// oder eine Idee aus der Community (dann ohne url). heisst erklärt nur, was gemeint ist und wo die Merkhilfe an Grenzen stößt.
 // selten: Holo-Karte, liegt nur in mittleren und großen Truhen. lf: passt zur Truhe dieses Lernfelds.
 export const KARTEN = [
   { id: 'uri', titel: 'Ohmsches Gesetz', lf: ['lf1'], motiv: 'antje_110_vt_ohmsches_gesetz_formel', selten: true,
     spruch: 'URI', heisst: 'U = R · I. Spannung ist Widerstand mal Strom.', quelle: 'karrierebibel.de', url: 'https://karrierebibel.de/eselsbruecken/' },
+  { id: 'loeffel', titel: 'Verbogene Löffel', lf: ['lf1'], motiv: 'antje_201_verbogene_loeffel', selten: true,
+    spruch: 'Uri Geller', heisst: 'Uri wie U\u00a0=\u00a0R\u00a0·\u00a0I: Spannung ist Widerstand mal Strom. Uri Geller ist der mit den verbogenen Löffeln.', quelle: 'Idee aus der Community' },
   { id: 'pui', titel: 'Elektrische Leistung', lf: ['lf1', 'lf10'], motiv: 'antje_152_stromverteiler_fisch',
     spruch: 'PUI', heisst: 'P = U · I. Leistung ist Spannung mal Strom, so direkt bei Gleichstrom und ohmscher Last.', quelle: 'karrierebibel.de', url: 'https://karrierebibel.de/eselsbruecken/' },
   { id: 'oehmchen', titel: 'Widerstand und Strom', lf: ['lf1', 'lf2'], motiv: 'antje_089_vt_elektrischer_funke',
