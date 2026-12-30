@@ -11,6 +11,7 @@
 (function () {
   var VERSION = '__VERSION__';
   var RELEASES = 'https://github.com/Nomisimo/Klausurplaner-/releases';
+  var API = 'https://api.github.com/repos/Nomisimo/Klausurplaner-/releases';
   var K = { server: 'pruefungsplaner:server', token: 'pruefungsplaner:token', lokal: 'pruefungsplaner:ohne-server', offen: 'pruefungsplaner:app-anmeldung' };
   var cap = function () { return window.Capacitor; };
 
@@ -62,24 +63,46 @@
     c.nativePromise('App', 'getLaunchUrl', {}).then(function (d) { ruecksprung(d && d.url); }).catch(function () {});
   }, 0);
 
-  var releases = null;
+  // Neuestes Release ohne die GitHub-API: github.com/…/releases/latest leitet auf …/releases/tag/v<version> um.
+  // Die Seite erlaubt kein fetch aus der App (CORS), deshalb über das native HTTP von Capacitor.
+  function umleitung(url) {
+    return mitZeit(15000, cap().nativePromise('CapacitorHttp', 'request', { url: url, method: 'GET', disableRedirects: true, connectTimeout: 10000, readTimeout: 10000 }))
+      .then(function (r) {
+        var h = r.headers || {};
+        var k = Object.keys(h).find(function (x) { return /^location$/i.test(x); });
+        return { status: r.status, ziel: k ? String(h[k]) : '' };
+      });
+  }
+  function ohneApi() {
+    return umleitung(RELEASES + '/latest').then(function (r) {
+      var m = /\/releases\/tag\/(v[\w.-]+)$/.exec(r.ziel);
+      if (!m) throw new Error('GitHub: ' + r.status);
+      var name = 'Pruefungsplaner-' + m[1].slice(1) + '-android.apk';
+      var url = RELEASES + '/download/' + m[1] + '/' + name;
+      // Gibt es die APK, leitet GitHub zum Download weiter, sonst 404
+      return umleitung(url).then(function (a) {
+        if (a.status !== 404 && !a.ziel) throw new Error('GitHub: ' + a.status);
+        return [{ tag_name: m[1], html_url: RELEASES + '/tag/' + m[1], assets: a.ziel ? [{ name: name, browser_download_url: url }] : [] }];
+      });
+    });
+  }
+
   window.ppDesktop = {
     desktop: true,
     android: true,
     version: function () { return Promise.resolve(VERSION); },
+    // Release-Liste oder null. Ohne Anmeldung erlaubt die GitHub-API nur 60 Anfragen je Stunde und IP-Adresse,
+    // und im Mobilfunk teilen sich viele Handys eine. Klappt sie nicht, geht es ohne API weiter.
     fetchReleases: function () {
-      return fetch('https://api.github.com/repos/Nomisimo/Klausurplaner-/releases?per_page=20', { headers: { Accept: 'application/vnd.github+json' } })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (l) { releases = l; return l; })
+      return mitZeit(15000, fetch(API + '?per_page=20', { headers: { Accept: 'application/vnd.github+json' } })
+        .then(function (r) { if (!r.ok) throw new Error('GitHub-API: ' + r.status); return r.json(); })
+        .then(function (l) { if (!Array.isArray(l)) throw new Error('GitHub-API: keine Liste'); return l; }))
+        .catch(ohneApi)
         .catch(function () { return null; });
     },
     checkForUpdates: function () { return Promise.resolve({ auto: false, mac: false }); },
-    // Lädt die APK der neuesten Version im Browser (danach antippen und installieren), sonst die Release-Seite.
-    installUpdate: function () {
-      var l = (releases || []).filter(function (r) { return !r.draft && !r.prerelease; });
-      var a = l.length && (l[0].assets || []).find(function (x) { return /android\.apk$/i.test(x.name); });
-      location.href = a ? a.browser_download_url : RELEASES;
-    },
+    // Lädt die APK (Adresse aus der Release-Liste) im Browser, danach antippen und installieren. Sonst die Release-Seite.
+    installUpdate: function (apk) { location.href = apk || RELEASES; },
     onUpdateStatus: function () { return function () {}; },
 
     // Bietet der Server die Anmeldung über Zitadel an? → Text für den Knopf oder null

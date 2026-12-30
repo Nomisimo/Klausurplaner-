@@ -1,7 +1,7 @@
 import React, { useEffect, useSyncExternalStore } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { desktop } from '../server-api.js';
-import { neuesteVersion, compareVersions, RELEASES_URL } from '../update.js';
+import { sucheErgebnis, apkVon, RELEASES_URL } from '../update.js';
 import { Card } from './ui.jsx';
 
 // Updates der PC-App wie in der Planer-Familie: beim Start auf GitHub nachsehen,
@@ -20,11 +20,12 @@ async function check(manuell) {
   if (!version || version === 'dev') return manuell && set((c) => ({ ...c, status: 'Entwicklungsversion: keine Updates.' }));
   if (manuell) set((c) => ({ ...c, status: 'Suche …' }));
   const list = await desktop.fetchReleases();
-  if (!list) return manuell && set((c) => ({ ...c, status: 'GitHub nicht erreichbar.' }));
-  const n = neuesteVersion(list, version);
-  if (n && compareVersions(n.tag_name, version) > 0) {
-    set((c) => ({ ...c, update: { ...(c.update || {}), tag: n.tag_name.replace(/^v/, ''), url: n.html_url || RELEASES_URL }, status: /geladen|bereit/.test(c.status) ? c.status : `Neue Version ${n.tag_name} verfügbar.` }));
-  } else if (manuell) set((c) => ({ ...c, status: `Du nutzt die neueste Version (${version}).` }));
+  if (!list) return manuell && set((c) => ({ ...c, status: navigator.onLine === false ? 'Kein Internet.' : 'GitHub antwortet gerade nicht. Versuch es später noch mal.' }));
+  const { neu: n, ohneApk } = sucheErgebnis(list, version, !!desktop.android);
+  if (n) {
+    set((c) => ({ ...c, update: { ...(c.update || {}), tag: n.tag_name.replace(/^v/, ''), url: n.html_url || RELEASES_URL, apk: apkVon(n) }, status: /geladen|bereit/.test(c.status) ? c.status : `Neue Version ${n.tag_name} verfügbar.` }));
+  } else if (manuell && ohneApk) set((c) => ({ ...c, status: `Version ${ohneApk.tag_name.replace(/^v/, '')} gibt es noch nicht als Android-App.` }));
+  else if (manuell) set((c) => ({ ...c, status: `Du nutzt die neueste Version (${version}).` }));
   if (manuell) desktop.checkForUpdates();
 }
 
@@ -50,7 +51,7 @@ function install() {
     if (!state.update.macOffen) desktop.macUpdateLaden(state.update.tag).then((r) => !(r && r.ok) && set((c) => ({ ...c, status: 'Download läuft schon oder ist nicht möglich. Download-Seite nutzen.' })));
     return;
   }
-  desktop.installUpdate();
+  desktop.installUpdate(state.update && state.update.apk);
 }
 
 function useUpdate() {

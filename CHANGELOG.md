@@ -24,6 +24,7 @@
 - Lexikon: höchstens drei Links je Eintrag statt bis zu elf, dazu nicht mehr alle Moodle-Kurse des Fachs. Die Kurse stehen weiter bei den Themen, alles andere im Moodle-Tab. Eine gekürzte `moodle-links.json` gehört dazu, die ein Admin hochlädt und freigibt.
 - Lexikon-Einträge sind gegliedert: Zwischenüberschriften, kürzere Listen und fette Begriffe. Die Einträge „Thema: …“ zeigen sechs kurze Fragen mit Antwort statt Rechnungen ohne Zusammenhang. Im Editor macht „## “ eine Zwischenüberschrift.
 - Ist ein Lexikon-Eintrag offen, scrollt die Liste dahinter nicht mehr mit.
+- Android-App: Die Suche nach Updates klappt auch, wenn GitHub die erste Anfrage ablehnt, etwa im Mobilfunk. Angeboten werden nur Versionen, die es für Android gibt.
 
 ## [0.18.0]
 

@@ -35,3 +35,15 @@ export const neuesteVersion = (releases = [], eigene = '') =>
   releases
     .filter((r) => !r.draft && parseVersion(r.tag_name) && (istBeta(eigene) || !r.prerelease))
     .sort((a, b) => compareVersions(b.tag_name, a.tag_name))[0] || null;
+
+// Android-App: Adresse der APK an einem Release. Ohne Signaturschlüssel entsteht ein Release ohne APK.
+export const apkVon = (release) => ((release && release.assets) || []).find((a) => /android\.apk$/i.test(a.name))?.browser_download_url || null;
+
+// Was die Suche ergibt: { neu } = Release zum Laden, { ohneApk } = neuere Version, die es für Android nicht gibt.
+export const sucheErgebnis = (releases, eigene, android = false) => {
+  const neuer = (r) => (r && compareVersions(r.tag_name, eigene) > 0 ? r : null);
+  const neueste = neuer(neuesteVersion(releases, eigene));
+  if (!android) return { neu: neueste, ohneApk: null };
+  const neu = neuer(neuesteVersion(releases.filter(apkVon), eigene));
+  return { neu, ohneApk: neu ? null : neueste };
+};
