@@ -124,12 +124,14 @@ export function areaStats(fstats) {
   return AREAS.map((a) => {
     let tot = 0;
     let rec = 0;
+    let seen = 0;
     for (const f of FIELDS) {
       if (!f.areas.includes(a.id)) continue;
       tot += fstats[f.id].total;
       rec += fstats[f.id].recall;
+      seen += fstats[f.id].seen;
     }
-    return { ...a, ready: tot ? rec / tot : 0, total: tot };
+    return { ...a, ready: tot ? rec / tot : 0, total: tot, seen };
   });
 }
 
