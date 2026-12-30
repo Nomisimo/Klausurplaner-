@@ -96,9 +96,6 @@ button.link { background: none; border: 0; color: var(--acc2); padding: 8px 0; }
 .bar { height: 10px; background: var(--panel2); border-radius: 6px; overflow: hidden; }
 .bar i { display: block; height: 100%; background: var(--ok); border-radius: 6px; transition: width 0.3s; }
 .bar.hot i { background: var(--acc2); }
-.hist { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; height: 90px; align-items: end; margin-top: 10px; }
-.hist div { height: 100%; display: flex; align-items: flex-end; background: var(--panel2); border-radius: 4px; }
-.hist i { display: block; width: 100%; background: var(--acc2); border-radius: 4px; min-height: 2px; }
 ul.plain { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
 
 .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
@@ -658,20 +655,40 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .ring-innen b { font-size: 1.15em; }
 .ring-innen small { font-size: 11px; color: var(--mute); }
 .tagesziel .ring-innen b { font-size: 26px; }
-.ring-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px; }
-.ring-zelle { flex-direction: column; background: none; border: 0; padding: 4px; gap: 4px; font-size: 12px; color: var(--mute); }
-.ring-zelle:disabled { opacity: 1; }
-.ring-zelle .ring-innen b { font-size: 15px; color: var(--ink); }
-.verlauf { width: 100%; height: auto; display: block; }
-.verlauf-linie { stroke-dasharray: 2000; animation: linie-zeichnen 1.4s ease-out; }
-@keyframes linie-zeichnen { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
-.kalender { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; gap: 3px; margin-top: 6px; }
+.kalender { display: grid; grid-template-rows: auto repeat(7, auto); gap: 3px; margin-top: 6px; }
 .kalender i { aspect-ratio: 1; border-radius: 3px; background: var(--panel2); }
-.kalender i.aktiv { background: #59cd90; }
+.kalender i[data-tag] { cursor: pointer; }
+.kalender i.aktiv { background: color-mix(in srgb, #59cd90 var(--staerke), var(--panel2)); }
 .kalender i.zukunft { background: transparent; border: 1px dashed var(--line); }
+.kalender i.heute { box-shadow: 0 0 0 1.5px var(--mute); }
+.kalender i.gewaehlt { box-shadow: 0 0 0 2px var(--ink); }
+.kal-monat, .kal-tag { font-size: 11px; line-height: 1.2; color: var(--mute); }
+.kal-monat { grid-row: 1; white-space: nowrap; pointer-events: none; }
+.kal-tag { grid-column: 1; align-self: center; padding-right: 4px; }
+.ablesen { margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.lerntage h3 { margin: 18px 0 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
+.lerntage h2 + h3 { margin-top: 0; }
+.lerntage .kalender { max-width: 460px; }
+.kal-legende { margin: 2px 0 0; font-size: 13px; }
+
+/* Statistik: Aufgaben je Tag und Stand mit Balken */
+.tage-balken { display: grid; gap: 2px; margin-top: 6px; }
+.tage-balken button { display: grid; justify-items: stretch; gap: 0; padding: 0; min-height: 0; border: 0; border-radius: 6px; background: none; text-align: center; cursor: pointer; }
+.tb-flaeche { height: 110px; box-sizing: content-box; padding-top: 18px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; border-bottom: 1px solid var(--line); }
+.tb-flaeche b { font-size: 12px; line-height: 16px; flex: none; }
+.tb-flaeche i { display: block; width: 70%; max-width: 24px; min-height: 3px; flex: none; border-radius: 4px 4px 0 0; background: #59cd90; }
+.tage-balken small { font-size: 11px; line-height: 1.35; color: var(--mute); font-weight: 400; }
+.tage-balken .tb-flaeche + small { margin-top: 4px; }
+.tage-balken .gewaehlt small { color: var(--ink); font-weight: 700; }
+.stand { list-style: none; margin: 12px 0; padding: 0; display: grid; gap: 16px; }
+.stand-zeile { display: grid; gap: 6px; }
+.stand-kopf { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; line-height: 1.3; }
+.stand-kopf span { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stand-fuss { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.stand-fuss button { flex: none; }
 .combo-gross { display: inline-flex; align-items: baseline; gap: 4px; font-size: 18px; }
 .combo-gross.heiss b { color: #f2b632; }
-@media (prefers-reduced-motion: reduce) { .ring-fuellung, .verlauf-linie { transition: none; animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ring-fuellung { transition: none; } }
 
 /* Antje-Kopf statt rotem Logo */
 .antje-top { align-items: center; }

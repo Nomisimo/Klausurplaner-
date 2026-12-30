@@ -4,13 +4,12 @@ import { instanz } from '../dynamisch.js';
 import { Antje, antjeAn } from './Antje.jsx';
 import { makeEndless } from '../endless.js';
 import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
-import { neuProTag, naechsterBlock, empfehlungen, kompetenzen } from '../auswahl.js';
+import { neuProTag, naechsterBlock, empfehlungen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
 import { tagesaufgaben, festhalten } from '../tagesplan.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
-import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
-import { spielstand } from '../gamification.js';
+import { Kalender, TageBalken } from '../components/Fortschritt.jsx';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
@@ -112,7 +111,7 @@ export function Today({ ctx }) {
         </Card>
       )}
       <button className="link mehr-link" onClick={() => ctx.go('statistik')}>
-        Statistik und Prüfungsreife <ChevronRight size={16} />
+        Statistik <ChevronRight size={16} />
       </button>
     </div>
   );
@@ -178,84 +177,75 @@ function MarkiertZeile({ ctx }) {
   );
 }
 
-// Statistik im Profil: Stand je Lernfeld, Prüfungsreife, Verlauf, Lerntage
+// Eine Zeile der Statistik: Name, Balken, Prozent, darunter was die Zahl heißt
+function StandZeile({ titel, info, wert, children }) {
+  return (
+    <li className="stand-zeile">
+      <div className="stand-kopf">
+        <b>{titel}</b>
+        <span>{pct(wert)}</span>
+      </div>
+      <Bar value={wert} />
+      <div className="stand-fuss">
+        <small className="muted">{info}</small>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+const zahl = (n) => n.toLocaleString('de-DE');
+const geuebtText = (s) => `${zahl(s.seen)} von ${zahl(s.total)} Aufgaben geübt`;
+
+// Statistik im Profil: Lerntage, Stand je Prüfungsbereich, Lernfelder zum Üben
 export function Statistik({ ctx }) {
   const { data, lernItems: items, examDay } = ctx;
-  const komp = kompetenzen(data);
+  const [alle, setAlle] = useState(false);
   const fstats = fieldStats(items, data);
   const areas = areaStats(fstats);
-  const hist = [];
-  for (let i = 13; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const k = localDay(d);
-    hist.push({ k, n: (data.days[k] || {}).n || 0 });
-  }
-  const maxN = Math.max(10, ...hist.map((h) => h.n));
-  const weakest = FIELDS.filter((f) => fstats[f.id].seen > 0)
+  const felder = FIELDS.filter((f) => fstats[f.id].total);
+  const schwach = felder
+    .filter((f) => fstats[f.id].seen > 0)
     .sort((a, b) => fstats[a.id].ready - fstats[b.id].ready)
     .slice(0, 3);
+  const tage = daysUntil(examDay);
   return (
     <>
-      <Card>
-        <h2>Prüfungsreife</h2>
-        <RingRaster groesse={84} eintraege={areas.map((a) => ({ id: a.id, wert: a.ready, label: `${a.short} (${a.weight} %)`, kurz: a.short }))} />
-        <h3>Je Lernfeld</h3>
-        <RingRaster
-          groesse={60}
-          eintraege={FIELDS.filter((f) => fstats[f.id].total).map((f) => ({ id: f.id, wert: fstats[f.id].ready, label: `${fieldLabel(f)} ${f.title}`, kurz: fieldLabel(f) }))}
-        />
-        <h3>Verlauf bis zur Prüfung</h3>
-        <Verlauf
-          punkte={Object.entries(spielstand(data.settings, data.days).reifeTage || {})
-            .sort()
-            .slice(-60)
-            .map(([tag, wert]) => ({ tag, wert }))}
-          ziel={{ tag: examDay, wert: 0.85 }}
-          label="Prüfungsreife der letzten Tage mit Ziellinie bis zur Prüfung"
-        />
+      <Card className="lerntage">
+        <h2>Lerntage</h2>
+        <h3>Aufgaben pro Tag, letzte 2 Wochen</h3>
+        <TageBalken days={data.days} />
+        <h3>Letzte 14 Wochen</h3>
+        <Kalender days={data.days} wochen={14} />
+        <p className="muted kal-legende">Je kräftiger das Grün, desto mehr Aufgaben an dem Tag.</p>
       </Card>
-      {komp.length > 0 && (
-        <Card>
-          <h2>Chance auf eine mittelschwere Prüfungsaufgabe</h2>
-          <div className="rows">
-            {komp.map((k) => (
-              <div className="row" key={k.id}>
-                <span className="lbl">{fieldLabel(FIELDS.find((f) => f.id === k.id))}</span>
-                <Bar value={k.niveau} />
-                <span className="num">{pct(k.niveau)}</span>
-              </div>
-            ))}
-          </div>
-        </Card>
-      )}
-      <div className="grid2">
-        <Card>
-          <h2>Lerntage</h2>
-          <Kalender days={data.days} wochen={14} />
-          <div className="hist" aria-label="Beantwortete Aufgaben je Tag, letzte 14 Tage">
-            {hist.map((h) => (
-              <div key={h.k} title={`${h.k}: ${h.n}`}>
-                <i style={{ height: (h.n / maxN) * 100 + '%' }} />
-              </div>
-            ))}
-          </div>
-        </Card>
-        <Card>
-          <h2>Schwächste Lernfelder</h2>
-          {weakest.length ? (
-            <ul className="plain">
-              {weakest.map((f) => (
-                <li key={f.id}>
-                  <b>{fieldLabel(f)}</b> {f.title} <span className="muted">{pct(fstats[f.id].ready)}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted">Zeigt sich nach den ersten Runden.</p>
-          )}
-        </Card>
-      </div>
+      <Card>
+        <h2>Wie viel sitzt für die Prüfung?</h2>
+        <p className="muted">
+          100 % heißt: Du hast alle Aufgaben des Bereichs geübt und weißt sie noch.{tage > 0 ? ` Noch ${tage} ${tage === 1 ? 'Tag' : 'Tage'} bis zur Prüfung.` : ''}
+        </p>
+        <ul className="stand">
+          {areas.map((a) => (
+            <StandZeile key={a.id} titel={a.name} wert={a.ready} info={`${geuebtText(a)} · zählt ${a.weight} % der Note`} />
+          ))}
+        </ul>
+      </Card>
+      <Card>
+        <h2>{alle ? 'Alle Lernfelder' : 'Hier lohnt sich Üben'}</h2>
+        {!alle && <p className="muted">{schwach.length ? 'Von den Lernfeldern, die du schon geübt hast, sitzen diese am wenigsten.' : 'Zeigt sich nach den ersten Runden.'}</p>}
+        <ul className="stand">
+          {(alle ? felder : schwach).map((f) => (
+            <StandZeile key={f.id} titel={f.nr ? `${fieldLabel(f)} ${f.title}` : f.title} wert={fstats[f.id].ready} info={geuebtText(fstats[f.id])}>
+              <button className="small" aria-label={`${fieldLabel(f)} üben`} onClick={() => ctx.startSession(fieldLabel(f), naechsterBlock(items.filter((it) => it.lf === f.id), data, { groesse: 10 }))}>
+                <Play size={16} /> Üben
+              </button>
+            </StandZeile>
+          ))}
+        </ul>
+        <button className="link" aria-expanded={alle} onClick={() => setAlle(!alle)}>
+          {alle ? 'Nur die schwächsten zeigen' : 'Alle Lernfelder zeigen'}
+        </button>
+      </Card>
     </>
   );
 }
