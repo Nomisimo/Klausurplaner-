@@ -126,7 +126,7 @@ export function LexikonEditor({ ctx, eintrag, meldung, onClose }) {
               <label>
                 Text
                 <textarea id="lex-text" rows={10} value={f.text} onChange={set('text')} />
-                <small className="muted">Leerzeile = neuer Absatz. Zeilen mit „- “ am Anfang werden zur Aufzählung.</small>
+                <small className="muted">Leerzeile = neuer Absatz. Zeilen mit „- “ am Anfang werden zur Aufzählung, mit „- 1. “ zur nummerierten Liste, „## “ macht eine Zwischenüberschrift.</small>
               </label>
               <label>
                 Stichworte, mit Komma getrennt

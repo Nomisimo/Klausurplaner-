@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { fx } from './Formel.jsx';
 
@@ -35,6 +35,23 @@ export function MitLinks({ text }) {
 
 export const host = (u) => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
 
+
+// Solange aktiv, scrollt die Seite hinter einem Fenster nicht mit. Die Stelle auf der Seite bleibt erhalten.
+export function useOhneScrollen(aktiv = true) {
+  useEffect(() => {
+    if (!aktiv) return undefined;
+    const el = [document.documentElement, document.body];
+    const alt = el.map((e) => e.style.overflow);
+    const rand = document.body.style.paddingRight;
+    const leiste = innerWidth - document.documentElement.clientWidth; // Platz der Scrollleiste halten, sonst springt die Seite
+    el.forEach((e) => (e.style.overflow = 'hidden'));
+    if (leiste > 0) document.body.style.paddingRight = leiste + 'px';
+    return () => {
+      el.forEach((e, i) => (e.style.overflow = alt[i]));
+      document.body.style.paddingRight = rand;
+    };
+  }, [aktiv]);
+}
 
 // Eine Aktion mit Warten, Fehler und Erfolgsmeldung
 export function useAsync() {

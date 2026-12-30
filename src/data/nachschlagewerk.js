@@ -1,7 +1,8 @@
 // Nachschlagewerk: kurze Einträge zum schnellen Nachlesen. Admins ergänzen oder ersetzen Einträge
 // über den Server (Konto → Nachschlagewerk, gleiche Felder). Format je Eintrag:
 // { id, titel, fach, stichworte: [...], text, tabelle?: { kopf: [...], zeilen: [[...]] }, quelle }
-// text: Absätze mit Leerzeile, Zeilen mit „- “ werden Aufzählung.
+// text: Absätze mit Leerzeile, Zeilen mit „- “ werden Aufzählung, „- 1. “ nummeriert, „## “ ist eine Zwischenüberschrift.
+// Steht in einem Punkt vorn ein kurzer Begriff mit Doppelpunkt, zeigt die App ihn fett.
 // Dazu optional: themen (Themen der Lernfelder), grafik (SVG-Schaubild), bildtext, siehe (ids verwandter Einträge),
 // zeichen (ids aus zeichen.js: der Eintrag zeigt sie als Tafel).
 
@@ -110,7 +111,7 @@ const GRUNDEINTRAEGE = [
     titel: 'DMX512',
     fach: 'licht',
     stichworte: ['DMX', 'DMX512', 'Universe', 'Startadresse', 'Abschlusswiderstand'],
-    text: 'Digitales Steuerprotokoll für Licht. Ein Universe hat 512 Kanäle mit je 8 Bit (Werte 0 bis 255).\n\n- Übertragung nach RS-485 mit 250 kbit/s, nur in eine Richtung.\n- Stecker: XLR 5-polig (Pin 1 Masse, 2 Daten −, 3 Daten +).\n- Linie, keine Sterne: mit Splitter aufteilen.\n- Am Ende der Linie ein Abschlusswiderstand von 120 Ω.\n- Höchstens 32 Geräte je Linie ohne Verstärker.\n- Startadresse des nächsten Geräts = Startadresse + Kanalzahl.',
+    text: 'Digitales Steuerprotokoll für Licht. Ein Universe hat 512 Kanäle mit je 8 Bit (Werte 0 bis 255).\n\n## Signal und Stecker\n\n- Übertragung nach RS-485 mit 250 kbit/s, nur in eine Richtung.\n- Stecker: XLR 5-polig (Pin 1 Masse, 2 Daten −, 3 Daten +).\n\n## Verkabelung\n\n- Linie, keine Sterne: mit Splitter aufteilen.\n- Am Ende der Linie ein Abschlusswiderstand von 120 Ω.\n- Höchstens 32 Geräte je Linie ohne Verstärker.\n\n## Adressieren\n\n- Startadresse des nächsten Geräts = Startadresse + Kanalzahl.',
     quelle: 'DIN 56930-2; ANSI E1.11 (DMX512-A)',
   },
   {
@@ -136,7 +137,7 @@ const GRUNDEINTRAEGE = [
     titel: 'Pegel: Faustregeln',
     fach: 'ton',
     stichworte: ['Schallpegel', 'Pegelerhöhung', 'Bewertungskurven', 'Frequenzbewertung', 'Pegel', 'Dezibel', 'dB', 'Schalldruckpegel', 'Abstandsgesetz'],
-    text: '- +3 dB: doppelte Leistung\n- +6 dB: doppelter Schalldruck (doppelte Spannung)\n- +10 dB: wird etwa doppelt so laut empfunden\n- Abstand verdoppeln bei einer Punktquelle im Freien: −6 dB\n- Zwei gleich laute, nicht korrelierte Quellen: +3 dB\n- Aufnahme wie das Ohr: dB(A) senkt Bässe stark ab, dB(C) kaum (für Spitzenpegel)',
+    text: '## Was dB-Schritte bedeuten\n\n- +3 dB: doppelte Leistung\n- +6 dB: doppelter Schalldruck (doppelte Spannung)\n- +10 dB: wird etwa doppelt so laut empfunden\n\n## Abstand und mehrere Quellen\n\n- Abstand verdoppeln bei einer Punktquelle im Freien: −6 dB\n- Zwei gleich laute, nicht korrelierte Quellen: +3 dB\n\n## Bewertung\n\n- Aufnahme wie das Ohr: dB(A) senkt Bässe stark ab, dB(C) kaum (für Spitzenpegel)',
     quelle: 'Akustik-Grundlagen (Pegelrechnung)',
   },
   {

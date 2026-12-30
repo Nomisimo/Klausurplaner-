@@ -1,5 +1,6 @@
 import { fx } from './Formel.jsx';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { ersterAbsatz, textBloecke } from '../lexikon.js';
 import { createPortal } from 'react-dom';
 import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck, SlidersHorizontal, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { Antje, antjeAn } from './Antje.jsx';
@@ -200,7 +201,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
             <b>Zum Nachschlagen</b>
             {merk.map((e) => (
               <div key={e.id}>
-                <i>{e.titel}:</i> {String(e.text || '').split(/\n\s*\n/)[0].slice(0, 400)}
+                <i>{e.titel}:</i> {(ersterAbsatz(e.text) || textBloecke(e.text).flatMap((b) => b.punkte || []).join('; ')).slice(0, 400)}
               </div>
             ))}
           </aside>

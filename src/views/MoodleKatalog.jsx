@@ -41,7 +41,8 @@ export function ImKurs({ ctx, ...blatt }) {
 
 // Öffnet ein Dokument in der App (über das verbundene Moodle-Konto), alles andere und ohne Server direkt im Browser.
 // Daneben geht es an die Stelle im Kurs, an der es liegt. blatt: { url, titel, kurs, bereich, seite?, kursUrl? }
-export function BlattOeffnen({ ctx, blatt }) {
+// knapp: nur „Öffnen“, der Weg zum Kurs steht dann im geöffneten Blatt
+export function BlattOeffnen({ ctx, blatt, knapp }) {
   const [auf, setAuf] = useState(false);
   const kurs = <ImKurs ctx={ctx} {...blatt} />;
   return (
@@ -55,7 +56,7 @@ export function BlattOeffnen({ ctx, blatt }) {
           {istMoodle(blatt.url) ? 'In Moodle öffnen' : 'Öffnen'}
         </MoodleKnopf>
       )}
-      {kurs}
+      {!knapp && kurs}
       {auf && <MoodleDatei url={blatt.url} titel={blatt.titel} kurs={kurs} onClose={() => setAuf(false)} />}
     </>
   );
