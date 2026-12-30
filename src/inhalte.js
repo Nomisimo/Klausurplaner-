@@ -43,7 +43,8 @@ export function useInhalt(store, name) {
 
 export const sichereUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : null);
 
-// Moodle-Links prüfen: { faecher: { id: [{ titel, url }] }, themen: { Thema: [{ titel, url }] } }
+// Moodle-Links prüfen: { faecher: { id: [{ titel, url }] }, themen: { Thema: [{ titel, url }] },
+//   lexikon?: { <eintrag-id>: [{ titel, url, kurs?, bereich? }] } } (Infoblätter zu Lexikon-Einträgen)
 export function pruefeMoodle(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) throw new Error('Erwartet ein Objekt mit faecher und/oder themen.');
   const out = { faecher: {}, themen: {} };
@@ -57,6 +58,18 @@ export function pruefeMoodle(x) {
         .filter((l) => l && sichereUrl(l.url))
         .map((l) => ({ titel: String(l.titel || l.url).slice(0, 200), url: sichereUrl(l.url) }));
       n += out[teil][k].length;
+    }
+  }
+  if (x.lexikon) {
+    if (typeof x.lexikon !== 'object' || Array.isArray(x.lexikon)) throw new Error('lexikon muss ein Objekt sein.');
+    out.lexikon = {};
+    for (const [id, liste] of Object.entries(x.lexikon)) {
+      if (!Array.isArray(liste)) throw new Error(`lexikon.${id} muss eine Liste sein.`);
+      const l = liste
+        .filter((d) => d && sichereUrl(d.url))
+        .map((d) => ({ titel: String(d.titel || d.url).slice(0, 200), url: sichereUrl(d.url), ...(d.kurs ? { kurs: String(d.kurs).slice(0, 80) } : {}), ...(d.bereich ? { bereich: String(d.bereich).slice(0, 120) } : {}) }));
+      if (l.length) out.lexikon[id] = l;
+      n += l.length;
     }
   }
   if (!n) throw new Error('Keine gültigen Links gefunden (url muss mit http:// oder https:// beginnen).');
