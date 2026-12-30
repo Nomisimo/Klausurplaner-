@@ -2,10 +2,31 @@
 
 ## [Unveröffentlicht]
 
-- Moodle-Links springen im Kurs an die Stelle, an der das Blatt, Video oder der Link liegt („Im Kurs zeigen“), im Moodle-Tab, bei Quellen und im Lexikon. Aktuelle Browser heben den Namen dort farbig hervor. Dafür muss man im Browser bei Moodle angemeldet sein. Kennt die App die Stelle nicht, steht dort „Kurs öffnen“. Mit Planer-Server 0.15.0 und verbundenem Moodle-Konto klappt es für mehr Dokumente. Dazu gehört eine neue `moodle-links.json`, die ein Admin hochlädt und freigibt.
+- Eigene PC-Ansicht: Links stehen sieben Punkte, darunter neu Statistik und Einstellungen. Unterseiten wie Themen, Lexikon, Scoreboard, Konto und Server wählst du oben auf der Seite. Die Seiten nutzen die Breite mit zwei Spalten, der Lerntage-Kalender ist klein und zeigt in der Statistik ein halbes Jahr. Der Lernpfad ist ein breites Band, das in großen Bögen über die ganze Breite schwingt, mit mehreren Stationen je Bogen und ohne Lücke von Lernfeld zu Lernfeld. Einstellungen und Lexikon öffnen sich neben der Liste. Knöpfe und Schalter sind für die Maus kompakter. Am Handy bleibt alles, wie es war.
+- Deine eigene Antje als Profilbild: Im Profil auf das Bild tippen und Fell, Gesicht, Kopfbedeckung, Kleidung, Farben und Hintergrund aussuchen. Alles stammt aus den bekannten Antje-Bildern. Helm, Friesennerz, Warnweste, Krone und die anderen Outfits aus den Truhen lassen sich frei kombinieren, sobald du sie gefunden hast. Das Bild steht auch oben in der App.
+- Das Profil zeigt deine Lerntage jetzt auch am Handy. Tippst du in der Freundesliste oder im Scoreboard auf jemanden, siehst du das Profil: Bild, Level, Serie, gewonnene Spiele und Lerntage, aber keine Antworten oder Fehler. Braucht Planer-Server 0.16.0.
+- Statistik aufgeräumt: Die Lerntage stehen oben, jetzt mit Wochentag und Datum. Antippen zeigt, wie viele Aufgaben es an dem Tag waren. Darunter steht je Prüfungsbereich, wie viel sitzt, und welche Lernfelder am meisten Übung brauchen, mit Knopf zum Üben. Die Ringe, die Kurve bis zur Prüfung und die Chance-Balken sind weg.
+
+## [0.19.0]
+
+- Freunde: Such andere über ihren Namen und schick eine Anfrage. Nimmt die Person an, seht ihr voneinander Serie, Punkte der Woche und ob das Tagesziel geschafft ist. Prüfungsreife, Fehler und Antworten bleiben privat. Zu finden unten im neuen Tab „Freunde“, zusammen mit Spielen und Scoreboard.
+- Das Profil liegt jetzt oben links: Tipp auf dein Bild. Ein roter Punkt zeigt, wenn dort etwas wartet, zum Beispiel offene Meldungen für Admins. Statistik, Material, Einstellungen und Konto stehen dort wie bisher.
+- Scoreboard mit den Punkten seit Montag, der Serie und den Siegen. Deine Freunde stehen immer darin. In der Liste für alle auf dem Server stehst du nur, wenn du zustimmst.
+- Tages-Challenge: jeden Tag dieselben fünf Aufgaben für alle, ein Versuch. Danach siehst du, wie deine Freunde waren. Dazu gibt es ein Wort des Tages.
+- Sieben Spiele gegen Freunde: Blitzduell, Letzter im Rennen, Stimmt das?, Karriereleiter, Fachwort raten, Live-Quiz mit Code für die ganze Klasse und Tabu an einem Handy. Alle Fragen kommen aus den vorhandenen Aufgaben, die Begriffe aus dem Lexikon.
+- K.-o.-Runde für 2 bis 8 Personen im Blitzduell. Wer gewinnt, bekommt eine Truhe und ein Abzeichen im Profil.
+- Punkte aus Spielen zählen für Tagesziel und Serie. Was du dort falsch hattest, kommt in die nächste Tagesrunde. Dein Lernstand ändert sich durch Spiele nicht.
+- Neue Mitteilungen, einzeln abschaltbar: „Du bist dran“, „Neue Herausforderung“, „K.-o.-Runde endet bald“ und Freundschaftsanfragen. „Freunde haben gelernt“ kommt sofort, wenn sie ihr Tagesziel schaffen. Du schaltest sie selbst ein, und deine Freunde müssen es erlauben.
+- Braucht ein Konto auf einem Planer-Server ab Version 0.15.0.
+- Moodle-Links springen im Kurs an die Stelle, an der das Blatt, Video oder der Link liegt („Im Kurs zeigen“), im Moodle-Tab und bei Quellen. Aktuelle Browser heben den Namen dort farbig hervor. Dafür muss man im Browser bei Moodle angemeldet sein. Kennt die App die Stelle nicht, steht dort „Kurs öffnen“. Mit Planer-Server 0.15.0 und verbundenem Moodle-Konto klappt es für mehr Dokumente. Dazu gehört eine neue `moodle-links.json`, die ein Admin hochlädt und freigibt.
 - Am Handy lassen sich Kurse in der Moodle-App öffnen: Schalter unter Lernen → Moodle, gilt nur für dieses Gerät. Die Moodle-App springt zum Abschnitt, nicht genau zum Blatt.
 - Quellen sind kürzer und als Liste aufgebaut: Titel, darunter Kurs und Bereich, daneben Knöpfe zum Öffnen.
 - Der Moodle-Tab zeigt keine Stundenpläne, Gruppeneinteilungen und reinen Abgabeordner mehr.
+- Lexikon: höchstens drei Links je Eintrag statt bis zu elf, dazu nicht mehr alle Moodle-Kurse des Fachs. Die Kurse stehen weiter bei den Themen, alles andere im Moodle-Tab. Eine gekürzte `moodle-links.json` gehört dazu, die ein Admin hochlädt und freigibt.
+- Lexikon-Einträge sind gegliedert: Zwischenüberschriften, kürzere Listen und fette Begriffe. Die Einträge „Thema: …“ zeigen sechs kurze Fragen mit Antwort statt Rechnungen ohne Zusammenhang. Im Editor macht „## “ eine Zwischenüberschrift.
+- Ist ein Lexikon-Eintrag offen, scrollt die Liste dahinter nicht mehr mit.
+- Android-App: Die Suche nach Updates klappt auch, wenn GitHub die erste Anfrage ablehnt, etwa im Mobilfunk. Angeboten werden nur Versionen, die es für Android gibt.
+- Mac-App: Der rote Schließen-Knopf beendet jetzt die ganze App. Was gerade zum Server unterwegs ist, wird vorher noch gespeichert. Das gilt auch unter Windows und Linux.
 
 ## [0.18.0]
 

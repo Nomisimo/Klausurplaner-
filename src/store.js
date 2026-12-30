@@ -28,6 +28,7 @@ export class Store {
     this.konto = null;
     this.freigabe = false; // kann der Server Meldungen-Pool, Freigabe und Verlauf (ab 0.9.0)?
     this.offen = 0; // offene Einträge im Pool (nur für Admins)
+    this.spiele = undefined; // offene Spiele, Einladungen, Anfragen; undefined: Server kann das nicht (vor 0.15.0)
     this.pending = new Map();
     this.pendingSettings = false;
     this.note = '';
@@ -308,6 +309,10 @@ export class Store {
       let changed = false;
       if ((st.offen || 0) !== this.offen) {
         this.offen = st.offen || 0;
+        changed = true;
+      }
+      if (st.spiele !== this.spiele) {
+        this.spiele = st.spiele;
         changed = true;
       }
       if (st.moodle !== undefined && this.konto && st.moodle !== !!this.konto.moodle) {

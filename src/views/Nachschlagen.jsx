@@ -1,17 +1,18 @@
-import React, { Fragment, useMemo, useState, useEffect } from 'react';
+import React, { Fragment, useMemo, useRef, useState, useEffect } from 'react';
 import { X, Search, BookMarked, ExternalLink, Play, SquarePlay } from 'lucide-react';
-import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe } from '../lexikon.js';
+import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe, textBloecke, mitBegriff } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
-import { MoodleLinks, useMoodle } from './Moodle.jsx';
-import { BlattOeffnen, ImKurs } from './MoodleKatalog.jsx';
-import { materialZu, hatVideo } from '../data/lexikon-material.js';
+import { useMoodle } from './Moodle.jsx';
+import { BlattOeffnen } from './MoodleKatalog.jsx';
+import { materialZu, hatVideo, MAX_MATERIAL } from '../data/lexikon-material.js';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
 import { ZEICHEN, zeichenById, nummer } from '../data/zeichen.js';
 import { useInhalt } from '../inhalte.js';
+import { kursKurz } from '../moodle.js';
 import { fx } from './Formel.jsx';
-import { MitLinks } from './ui.jsx';
-import { Quellen } from './Quellen.jsx';
+import { MitLinks, useOhneScrollen } from './ui.jsx';
+import { Quellen, QuellenKurz } from './Quellen.jsx';
 
 // Eingebaute Einträge plus die vom Server. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
@@ -87,28 +88,52 @@ export function LexBild({ e }) {
   );
 }
 
-// Text eines Eintrags: Absätze mit Leerzeile, Zeilen mit „- “ werden Aufzählung
+function Punkt({ text }) {
+  const [begriff, rest] = mitBegriff(text);
+  return (
+    <li>
+      {begriff && <b>{fx(begriff)}</b>}
+      <MitLinks text={rest} />
+    </li>
+  );
+}
+
+// Text eines Eintrags: Zwischenüberschriften, Absätze, Aufzählungen und nummerierte Schritte (siehe textBloecke)
 export function Absaetze({ text }) {
-  return String(text || '')
-    .split(/\n\s*\n/)
-    .map((a, i) => {
-      const zeilen = a.split('\n');
-      if (zeilen.every((z) => /^\s*- /.test(z)))
-        return (
-          <ul key={i}>
-            {zeilen.map((z, j) => (
-              <li key={j}>
-                <MitLinks text={z.replace(/^\s*- /, '')} />
-              </li>
-            ))}
-          </ul>
-        );
+  return textBloecke(text).map((b, i) => {
+    if (b.art === 'titel') return <h3 key={i}>{b.text}</h3>;
+    if (b.art === 'absatz')
       return (
         <p key={i} className="pre">
-          <MitLinks text={a} />
+          <MitLinks text={b.text} />
         </p>
       );
-    });
+    const Liste = b.art === 'schritte' ? 'ol' : 'ul';
+    return (
+      <Liste key={i}>
+        {b.punkte.map((p, j) => (
+          <Punkt key={j} text={p} />
+        ))}
+      </Liste>
+    );
+  });
+}
+
+// Merkzettel zu einem Thema: Frage fett, Antwort darunter
+function Merkfragen({ fragen }) {
+  return (
+    <>
+      <h3>Das Wichtigste aus den Aufgaben</h3>
+      <dl className="merkfragen">
+        {fragen.map(([f, a], i) => (
+          <div key={i}>
+            <dt>{fx(f)}</dt>
+            <dd>{fx(a)}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  );
 }
 
 export function LexTabelle({ tabelle }) {
@@ -136,44 +161,32 @@ export function LexTabelle({ tabelle }) {
   );
 }
 
-// Videos und Erklärseiten zum Eintrag, dazu Infoblätter aus der Schul-Moodle (nur für freigeschaltete Konten)
+// Höchstens drei Links je Eintrag: Videos und Erklärseiten, dann Infoblätter aus der Schul-Moodle (nur für freigeschaltete Konten)
 function Material({ e, ctx }) {
   const moodle = useMoodle(ctx);
-  const offen = materialZu(e.id);
-  const blaetter = (moodle && moodle.lexikon && moodle.lexikon[e.id]) || [];
-  if (!offen.length && !blaetter.length) return null;
+  const liste = [...materialZu(e.id), ...((moodle && moodle.lexikon && moodle.lexikon[e.id]) || [])].slice(0, MAX_MATERIAL);
+  if (!liste.length) return null;
   return (
     <div className="lex-material">
-      {offen.length > 0 && (
-        <>
-          <h3>Videos und Erklärungen</h3>
-          <ul>
-            {offen.map((m) => (
-              <li key={m.url} className="lex-blatt">
-                <a href={m.url} target="_blank" rel="noopener noreferrer">
-                  {m.art === 'video' ? <SquarePlay size={16} aria-label="Video" /> : <ExternalLink size={16} aria-hidden="true" />} {m.titel}
-                </a>
-                <ImKurs ctx={ctx} url={m.url} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {blaetter.length > 0 && (
-        <>
-          <h3>Infoblätter aus Moodle</h3>
-          <ul>
-            {blaetter.map((b) => (
-              <li key={b.url} className="lex-blatt">
+      <h3>Mehr dazu</h3>
+      <ul>
+        {liste.map((m) => (
+          <li key={m.url} className="lex-blatt">
+            {m.art ? (
+              <a href={m.url} target="_blank" rel="noopener noreferrer">
+                {m.art === 'video' ? <SquarePlay size={16} aria-label="Video" /> : <ExternalLink size={16} aria-hidden="true" />} {m.titel}
+              </a>
+            ) : (
+              <>
                 <span>
-                  {b.titel} {b.kurs && <small className="muted">{b.kurs}</small>}
+                  {m.titel} <small className="muted">Moodle{m.kurs ? ' ' + kursKurz(m.kurs) : ''}</small>
                 </span>
-                <BlattOeffnen ctx={ctx} blatt={b} />
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+                <BlattOeffnen ctx={ctx} blatt={m} knapp />
+              </>
+            )}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
@@ -193,7 +206,7 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
         </p>
       )}
       {e.grafik && <LexBild e={e} />}
-      <Absaetze text={e.text} />
+      {e.fragen ? <Merkfragen fragen={e.fragen} /> : <Absaetze text={e.text} />}
       {zeichen.length > 0 && <ZeichenTafel key={e.id} zeichen={zeichen} onOpen={onOpen} />}
       {e.kennung && (
         <p className="muted small-text">
@@ -213,10 +226,16 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
         </div>
       )}
       {e.quelle && (
-        <div className="src">
-          Quelle
-          <Quellen text={e.quelle} />
-        </div>
+        /https?:\/\//.test(e.quelle) ? (
+          <details className="src">
+            <summary>
+              Quelle: <QuellenKurz text={e.quelle} />
+            </summary>
+            <Quellen text={e.quelle} />
+          </details>
+        ) : (
+          <p className="src">Quelle: {e.quelle}</p>
+        )
       )}
       {verwandt.length > 0 && (
         <div className="eintrag-aufgaben">
@@ -230,15 +249,26 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
           )}
         </div>
       )}
-      {ctx && e.fach && <MoodleLinks ctx={ctx} fach={e.fach} />}
     </article>
   );
 }
 
 // Seitenfenster rechts (am Handy über die ganze Breite). Esc schließt. „Siehe auch“ blättert im Fenster weiter.
-export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege }) {
+// fest: Das Fenster steht am PC neben der Liste statt darüber, beide scrollen für sich.
+export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege, fest }) {
   const [weiter, setWeiter] = useState(null);
+  const fenster = useRef(null);
   useEffect(() => setWeiter(null), [eintrag]);
+  useEffect(() => void (fenster.current && fenster.current.scrollTo(0, 0)), [weiter]);
+  useOhneScrollen(!!eintrag && !fest);
+  // Ist der Eintrag kürzer als das Fenster, soll das Mausrad darüber nicht die Liste daneben scrollen
+  useEffect(() => {
+    const el = fenster.current;
+    if (!fest || !el) return undefined;
+    const rad = (ev) => el.scrollHeight <= el.clientHeight && !ev.ctrlKey && ev.preventDefault();
+    el.addEventListener('wheel', rad, { passive: false });
+    return () => el.removeEventListener('wheel', rad);
+  }, [fest, !!eintrag]);
   useEffect(() => {
     const k = (ev) => ev.key === 'Escape' && !document.querySelector('.moodle-pdf') && onClose(); // erst das Arbeitsblatt schließen
     addEventListener('keydown', k);
@@ -248,8 +278,8 @@ export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege }) {
   const e = weiter || eintrag;
   return (
     <>
-      <div className="panel-bg" onClick={onClose} />
-      <aside className="nach-panel" role="dialog" aria-label={'Nachschlagen: ' + e.titel}>
+      {!fest && <div className="panel-bg" onClick={onClose} />}
+      <aside ref={fenster} className={'nach-panel' + (fest ? ' fest' : '')} role={fest ? 'complementary' : 'dialog'} aria-label={'Nachschlagen: ' + e.titel}>
         <button className="icon-btn panel-zu" aria-label="Schließen" onClick={onClose}>
           <X size={20} />
         </button>
@@ -296,6 +326,11 @@ export function Nachschlagen({ ctx }) {
   const [q, setQ] = useState('');
   const [herkunft, setHerkunft] = useState('alle');
   const [auf, setAuf] = useState(null);
+  // Neben dem Eintrag wird die Liste schmaler und bricht um: den gewählten Eintrag im Blick behalten
+  useEffect(() => {
+    const el = auf && ctx.breit && document.querySelector('.lexikon .field.on');
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }, [auf, ctx.breit]);
   const s = q.trim().toLowerCase();
   const gefiltert = herkunft === 'alle' ? alle : alle.filter((e) => e.herkunft === herkunft);
   const hits = s ? gefiltert.filter((e) => [e.titel, e.text, ...(e.stichworte || [])].some((x) => String(x || '').toLowerCase().includes(s))) : gefiltert;
@@ -304,7 +339,7 @@ export function Nachschlagen({ ctx }) {
   const gruppen = [...FAECHER.map((f) => [f.name, hits.filter((e) => e.fach === f.id && (s || !e.zeichen))]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
   const zahl = (h) => (h === 'alle' ? alle.length : alle.filter((e) => e.herkunft === h).length);
   return (
-    <div className="stack-v">
+    <div className={'stack-v lexikon' + (auf && ctx.breit ? ' mit-eintrag' : '')}>
       <h1 className="page">Lexikon</h1>
       <label className="suche">
         <Search size={18} />
@@ -322,7 +357,7 @@ export function Nachschlagen({ ctx }) {
           <h2>Symbole und Piktogramme</h2>
           <div className="nach-liste tafel-liste">
             {tafeln.map((e) => (
-              <button key={e.id} className="field" onClick={() => setAuf(e)}>
+              <button key={e.id} className={'field' + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
                 <span className="tafel-bilder">
                   {e.zeichen.slice(1, 5).map((id) => (
                     <img key={id} src={svgUrl(zeichenById[id].svg)} alt="" loading="lazy" />
@@ -346,7 +381,7 @@ export function Nachschlagen({ ctx }) {
           <h2>{name}</h2>
           <div className="nach-liste">
             {l.map((e) => (
-              <button key={e.id} className={'field' + (e.art === 'thema' ? ' lex-thema' : '')} onClick={() => setAuf(e)}>
+              <button key={e.id} className={'field' + (e.art === 'thema' ? ' lex-thema' : '') + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
                 <span className="ti">
                   {e.art === 'thema' ? 'Thema: ' : ''}
                   {e.titel}
@@ -363,7 +398,7 @@ export function Nachschlagen({ ctx }) {
         </section>
       ))}
       {!hits.length && !zeichenHits.length && <p className="muted">Nichts gefunden.</p>}
-      <NachschlagPanel eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
+      <NachschlagPanel fest={ctx.breit} eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
     </div>
   );
 }

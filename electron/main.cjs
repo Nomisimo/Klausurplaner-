@@ -90,7 +90,19 @@ function createWindow() {
   setupAutoUpdater(mainWin);
 }
 
-ipcMain.handle('server-fetch', async (_e, { url, method, headers, body, binaer }) => {
+// Laufende Anfragen, die etwas auf dem Server speichern. Beim Beenden wird kurz auf sie gewartet.
+const speichert = new Set();
+const SPEICHER_FRIST = 5000;
+
+ipcMain.handle('server-fetch', (_e, anfrage) => {
+  const lauf = serverFetch(anfrage);
+  if ((anfrage.method || 'GET') !== 'GET') {
+    speichert.add(lauf);
+    lauf.finally(() => speichert.delete(lauf));
+  }
+  return lauf;
+});
+async function serverFetch({ url, method, headers, body, binaer }) {
   if (!/^https?:\/\//.test(url || '')) return { status: 0, fehler: 'Ungültige Adresse' };
   try {
     const r = await net.fetch(url, { method: method || 'GET', headers: headers || {}, body: body ?? undefined, redirect: 'follow' });
@@ -99,7 +111,7 @@ ipcMain.handle('server-fetch', async (_e, { url, method, headers, body, binaer }
   } catch (e) {
     return { status: 0, fehler: String((e && e.message) || e) };
   }
-});
+}
 
 ipcMain.handle('app-version', () => (app.isPackaged ? app.getVersion() : 'dev'));
 
@@ -261,6 +273,7 @@ const urlAus = (argv) => (argv || []).find((a) => typeof a === 'string' && a.sta
 app.on('second-instance', (_e, argv) => {
   const u = urlAus(argv);
   if (u) ruecksprung(u);
+  else if (BrowserWindow.getAllWindows().length === 0) createWindow(); // Fenster schon zu, App speichert noch
   else anFenster(null);
 });
 app.on('open-url', (e, url) => {
@@ -299,4 +312,8 @@ app.whenReady().then(() => {
   if (u) ruecksprung(u);
   app.on('activate', () => BrowserWindow.getAllWindows().length === 0 && createWindow());
 });
-app.on('window-all-closed', () => process.platform !== 'darwin' && app.quit());
+// Fenster zu heißt App beendet, auch am Mac. Im Hintergrund läuft nichts, was die App offen halten müsste.
+app.on('window-all-closed', async () => {
+  if (speichert.size) await Promise.race([Promise.allSettled([...speichert]), new Promise((ok) => setTimeout(ok, SPEICHER_FRIST))]);
+  if (BrowserWindow.getAllWindows().length === 0) app.quit(); // inzwischen wieder geöffnet? Dann weiterlaufen
+});

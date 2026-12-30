@@ -73,13 +73,13 @@ export function Rundfuehrung({ ctx, art, manuell, onClose }) {
     let gescrollt = 0;
     let alt = '';
     const folge = (t) => {
-      const el = schritt.ziel ? document.querySelector(schritt.ziel) : null;
+      const el = schritt.ziel ? [...document.querySelectorAll(schritt.ziel)].find((x) => x.offsetWidth) : null;
       if (el && t - gescrollt > 600) {
         const b = el.getBoundingClientRect();
         const kopf = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kopf-h')) || 0;
         const zuHoch = b.height > innerHeight * 0.5;
         const passt = zuHoch ? b.top > -1 && b.top < innerHeight * 0.4 : b.top >= Math.min(kopf, 100) && b.bottom <= innerHeight - 80;
-        const fest = !!el.closest('.tabs');
+        const fest = !!el.closest('.tabs, .top, .seitenleiste');
         if (b.height && !passt && !fest) {
           gescrollt = t;
           if (zuHoch) scrollBy({ top: b.top - 100, behavior: 'instant' });

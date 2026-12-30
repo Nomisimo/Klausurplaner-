@@ -3,6 +3,7 @@ import { Star, Dumbbell, Crown, Lock, Check, Play, X, RotateCcw } from 'lucide-r
 import * as auswahl from '../auswahl.js';
 import { tagesaufgaben } from '../tagesplan.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
+import { pfadForm } from '../pfadlinie.js';
 import { spielstand, aktuelleSerie, heuteXp, TAGES_XP } from '../gamification.js';
 import { daysUntil, localDay } from '../srs.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
@@ -30,6 +31,9 @@ function Pfad({ ctx }) {
   const g = spielstand(data.settings, data.days);
   const weg = useMemo(() => (typeof auswahl.lernweg === 'function' ? auswahl.lernweg(items, data) : null), [items, ctx.store.version]);
   const abschnitte = useMemo(() => pfadAbschnitte(items, data, { weg, progress: g.pathProgress }), [items, weg, ctx.store.version]);
+  // Am PC schwingt der Pfad als Band durch alle Lernfelder, jedes setzt dort an, wo das davor endet.
+  const formen = [];
+  if (ctx.breit) abschnitte.forEach((a, i) => formen.push(pfadForm(a.knoten.length, formen[i - 1]?.ende, i < abschnitte.length - 1)));
   const naechster = naechsterKnoten(abschnitte);
   const [wahl, setWahl] = useState(null);
   const [truhe, setTruhe] = useState(null); // { titel, eintrag, neu }
@@ -71,6 +75,7 @@ function Pfad({ ctx }) {
   return (
     <div className="stack-v pfad-seite">
       <KorrekturHinweis ctx={ctx} />
+      <div className="pfad-oben">
       <div className="antje-kopf-karte">
         <AntjeFigur className="antje-kopf-bild" id={outfit} pose={geuebt ? 'richtig' : 'pause'} sprechen={1600} />
         <div className="antje-kopf-text">
@@ -102,11 +107,13 @@ function Pfad({ ctx }) {
         </div>
       </div>
       <SerieKarte ctx={ctx} />
+      </div>
       <EinstufungErinnerung ctx={ctx} />
 
       <div className="pfad">
         {abschnitte.map((a, ai) => {
           const farbe = FARBEN[ai % FARBEN.length];
+          const form = formen[ai];
           return (
             <section key={a.lf} className={'pfad-abschnitt' + (a.fertig ? ' fertig' : '')} style={{ '--farbe': farbe }}>
               <header className="pfad-kopf">
@@ -118,12 +125,25 @@ function Pfad({ ctx }) {
                   <h2>{a.titel}</h2>
                 </div>
               </header>
-              <ol className="pfad-knoten">
+              <ol className="pfad-knoten" style={form && { height: form.hoehe }}>
+                {form && (
+                  <li className="linie" aria-hidden="true">
+                    <svg width="2" height="2">
+                      <path className="rand" d={form.d} />
+                      <path className="band" d={form.d} />
+                      <path className="mitte" d={form.d} />
+                    </svg>
+                  </li>
+                )}
                 {a.knoten.map((k, i) => {
                   const Icon = k.zustand === 'zu' ? Lock : k.zustand === 'fertig' && k.art !== 'boss' ? Check : ICON[k.art];
                   const hier = naechster && naechster.id === k.id;
+                  const p = form && form.punkte[i];
+                  const x = p ? p.x : VERSATZ[i % VERSATZ.length];
+                  // Am PC steht der Titel unter der Station, in der Kehre innen und am Ende eines Lernfelds in Laufrichtung daneben.
+                  const seite = !p ? 0 : p.kehre ? -p.dir : i === a.knoten.length - 1 ? p.dir : 0;
                   return (
-                    <li key={k.id} style={{ '--x': VERSATZ[i % VERSATZ.length] + 'px' }} ref={hier ? hinRef : undefined}>
+                    <li key={k.id} className={seite ? (seite > 0 ? 'titel-rechts' : 'titel-links') : undefined} style={{ '--x': x + 'px', top: p && p.y - 42 }} ref={hier ? hinRef : undefined}>
                       <button
                         className={`knoten art-${k.art} z-${k.zustand}`}
                         aria-label={`${k.titel}, ${{ fertig: 'geschafft', offen: 'als Nächstes dran', gesperrt: 'noch nicht dran, trotzdem startbar', zu: 'öffnet sich, wenn alles davor geschafft ist' }[k.zustand]}`}
@@ -148,7 +168,7 @@ function Pfad({ ctx }) {
                         )}
                       </button>
                       <span className="knoten-titel">{k.titel}</span>
-                      {hier && <AntjeFigur className={'antje-am-knoten' + (VERSATZ[i % VERSATZ.length] > 0 ? ' links' : '')} id={outfit} pose="neutral" abwechseln={false} />}
+                      {hier && <AntjeFigur className={'antje-am-knoten' + (!p && x > 0 ? ' links' : '')} id={outfit} pose="neutral" abwechseln={false} />}
                     </li>
                   );
                 })}

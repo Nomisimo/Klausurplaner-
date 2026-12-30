@@ -1,0 +1,154 @@
+// Spiele gegen Freunde: alles ohne Oberfläche. Fragen und Wertung kommen vom Planer-Server (src/freunde dort).
+// Hier liegen Wortliste, Tabu-Karten, Punkte für Serie und Scoreboard und die Fehler für die nächste Tagesrunde.
+// In den Einstellungen: spielfehler = [ids]. Lernstand (FSRS) und Lernmodell bleiben unberührt,
+// denn unter Zeitdruck Geratenes sagt wenig darüber, was jemand kann.
+import { NACHSCHLAGEWERK } from './data/nachschlagewerk.js';
+import { fachById } from './data/faecher.js';
+import { spielstand, serieAktualisieren } from './gamification.js';
+import { oeffnen, geoeffnet } from './truhen.js';
+import { localDay } from './srs.js';
+
+export const SERVER_ALT_SPIELE = 'Dafür braucht dein Planer-Server Version 0.15.0. Aktualisiere ihn und lade die App dann neu.';
+
+// max: so viele Freunde kann man einladen
+export const SPIELE = [
+  { id: 'blitzduell', name: 'Blitzduell', info: 'Abwechselnd Themen wählen, 3 Runden', personen: '2', max: 1, regel: '3 Fragen je Runde, 20 Sekunden pro Frage.' },
+  { id: 'ko', name: 'K.-o.-Runde', info: 'Turnier im Blitzduell', personen: '2 bis 8', max: 7, regel: '9 Fragen, 20 Sekunden pro Frage. Wer mehr richtig hat, kommt weiter. Bei Gleichstand zählt die Zeit.' },
+  { id: 'rennen', name: 'Letzter im Rennen', info: 'Der erste Fehler beendet es', personen: '2+', max: 19, regel: '20 Sekunden pro Frage. Beim ersten Fehler ist Schluss.' },
+  { id: 'stimmt', name: 'Stimmt das?', info: '60 Sekunden, richtig oder falsch', personen: '2+', max: 19, regel: 'So viele wie möglich in 60 Sekunden. Falsche ziehen einen Punkt ab.' },
+  { id: 'leiter', name: 'Karriereleiter', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
+  { id: 'fachwort', name: 'Fachwort raten', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
+  { id: 'live', name: 'Live-Quiz', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40' },
+  { id: 'tabu', name: 'Tabu', info: 'Erklären an einem Handy', personen: '2, ab 4 in Teams' },
+];
+export const spielVon = (id) => SPIELE.find((s) => s.id === id);
+
+// Sprossen der Karriereleiter
+export const SPROSSEN = ['Praktikum', 'Aushilfe', '1. Lehrjahr', '2. Lehrjahr', '3. Lehrjahr', 'Fachkraft', 'Systemtechnik', 'Operating', 'Crew Chief', 'Meister', 'Technische Leitung', 'Produktionsleitung'];
+export const SICHER = [4, 8];
+
+// ---------- Zufall mit Startzahl: gleiche Startzahl, gleiche Werte auf jedem Gerät ----------
+export function zufallAus(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const hash = (s) => {
+  let h = 2166136261;
+  for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+  h ^= h >>> 15;
+  h = Math.imul(h, 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
+};
+export function mische(liste, rnd = Math.random) {
+  const l = [...liste];
+  for (let i = l.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [l[i], l[j]] = [l[j], l[i]];
+  }
+  return l;
+}
+
+// ---------- Fachwort raten ----------
+const DOPPELT = new Set(['SAFETYS', 'SAFETIES', 'PRESETS']); // Mehrzahl, das Wort selbst ist schon dabei
+// Der Satz aus dem Lexikon, in dem das Wort steht, sonst der erste
+function satzZu(text, wort) {
+  const l = text.split(/\n+|(?<=[a-zäöüß)]{2}[.!?])\s+(?=[A-ZÄÖÜ])/).map((s) => s.replace(/^\s*-\s*/, '').trim()).filter(Boolean);
+  return l.find((s) => s.toLowerCase().includes(wort.toLowerCase())) || l[0];
+}
+// Alle einfachen Begriffe aus dem Lexikon mit 5 bis 9 Buchstaben
+export const WOERTER = (() => {
+  const m = new Map();
+  for (const e of NACHSCHLAGEWERK) {
+    for (const w of [e.titel, ...(e.stichworte || [])]) {
+      if (!/^[A-ZÄÖÜ][a-zäöü]{4,8}$/.test(w)) continue;
+      const wort = w.toUpperCase();
+      if (!m.has(wort) && !DOPPELT.has(wort)) m.set(wort, { wort, eintrag: e.id, titel: e.titel, satz: satzZu(e.text, w), tipp: satzZu(e.text, w).replace(new RegExp(w, 'gi'), '▁▁▁'), fach: (fachById[e.fach] || {}).name || '' });
+    }
+  }
+  return [...m.values()];
+})();
+// Gleicher Schlüssel (Tag oder Spiel), gleiches Wort für alle. Kommen Wörter dazu, ändert sich ein laufendes Spiel fast nie.
+export function wortFuer(schluessel) {
+  let beste = null;
+  let hoch = -1;
+  for (const w of WOERTER) {
+    const h = hash(`${schluessel}|${w.wort}`);
+    if (h > hoch) [hoch, beste] = [h, w];
+  }
+  return beste;
+}
+// Je Buchstabe: 'da' richtige Stelle, 'wo' kommt woanders vor, 'nein'
+export function bewerteWort(versuch, wort) {
+  const v = [...versuch];
+  const w = [...wort];
+  const out = v.map((c, i) => (c === w[i] ? 'da' : 'nein'));
+  const rest = w.filter((c, i) => out[i] !== 'da');
+  v.forEach((c, i) => {
+    if (out[i] === 'da') return;
+    const j = rest.indexOf(c);
+    if (j < 0) return;
+    out[i] = 'wo';
+    rest.splice(j, 1);
+  });
+  return out;
+}
+
+// ---------- Tabu ----------
+const stamm = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]/g, '').slice(0, 6);
+// Begriff erklären, ohne die anderen Stichworte aus dem Lexikon zu sagen
+export const TABU = NACHSCHLAGEWERK.map((e) => {
+  const begriff = e.titel.split(/[:(]/)[0].trim();
+  const verboten = [];
+  for (const s of e.stichworte || []) {
+    if (verboten.length === 5) break;
+    if (stamm(s) !== stamm(begriff) && !verboten.some((v) => stamm(v) === stamm(s))) verboten.push(s);
+  }
+  return { id: e.id, begriff, verboten };
+}).filter((k) => k.verboten.length >= 3 && !/[,?]/.test(k.begriff) && k.begriff.split(/\s+/).length <= 3);
+
+// ---------- Punkte ----------
+export const XP = { challenge: 10, frage: 5, wort: 20, max: 50 };
+export function spielXp(art, { richtig = 0, geschafft = false } = {}) {
+  if (art === 'fachwort') return geschafft ? XP.wort : 0;
+  return art === 'challenge' ? richtig * XP.challenge : Math.min(XP.max, richtig * XP.frage);
+}
+// XP gutschreiben: zählt für Serie und Wochenpunkte, wie beim Lernen. Ohne Joker und doppelte Punkte.
+export function gutschreiben(settings, days, xp, heute = new Date()) {
+  if (!(xp > 0)) return {};
+  const g = spielstand(settings, days, heute);
+  const k = localDay(heute);
+  const neu = { ...g, xp: g.xp + xp, xpTage: { ...g.xpTage, [k]: (g.xpTage[k] || 0) + xp } };
+  return { gamification: serieAktualisieren(neu, { heute }).g };
+}
+
+// ---------- Fehler für die nächste Tagesrunde ----------
+export function fehlerMerken(settings, ids) {
+  const alt = settings.spielfehler || [];
+  const neu = [...new Set([...alt, ...ids.filter((x) => typeof x === 'string')])].slice(-30);
+  return neu.length === alt.length ? {} : { spielfehler: neu };
+}
+
+// ---------- Gewonnene K.-o.-Runden: Truhe (mit Antje) und Abzeichen, je Turnier einmal ----------
+export function turnierPreis(settings, days, turnierId, opt = {}) {
+  const id = `k:${turnierId}`;
+  if (geoeffnet(settings, id)) return null;
+  if (settings.antje) return { id, ...oeffnen({ id, groesse: 'mittel' }, settings, days, opt) };
+  const eintrag = { am: localDay(opt.heute || new Date()), groesse: 'mittel', inhalt: [{ art: 'xp', menge: 30 }] };
+  const g = spielstand(settings, days, opt.heute);
+  return { id, eintrag, patch: { gamification: { ...g, xp: g.xp + 30 }, truhen: { ...(settings.truhen || {}), [id]: eintrag } } };
+}
+export const koSiege = (settings = {}) => Object.keys(settings.truhen || {}).filter((id) => id.startsWith('k:')).length;
+
+// Restzeit bis zum Ablauf, kurz
+export function restzeit(bis, jetzt = Date.now()) {
+  const min = Math.max(0, Math.round((new Date(bis).getTime() - jetzt) / 60000));
+  if (min < 60) return `noch ${Math.max(1, min)} Min.`;
+  const std = Math.round(min / 60);
+  return std < 48 ? `noch ${std} Std.` : `noch ${Math.round(std / 24)} Tage`;
+}

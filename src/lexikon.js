@@ -10,6 +10,32 @@ const MUSTER = [
   /^was versteht man unter\s+(?:einer?m?\s+|dem\s+|der\s+)?[„"]?(.{2,60}?)[“"]?\s*\??$/i,
 ];
 
+// Text eines Eintrags in Blöcke zerlegen: { art: 'titel' | 'absatz', text } oder { art: 'liste' | 'schritte', punkte }
+export function textBloecke(text) {
+  const out = [];
+  for (const b of String(text || '').split(/\n\s*\n/)) {
+    const zeilen = b.split('\n').filter((z) => z.trim());
+    while (zeilen.length && /^\s*##\s+\S/.test(zeilen[0])) out.push({ art: 'titel', text: zeilen.shift().replace(/^\s*##\s+/, '').trim() });
+    if (!zeilen.length) continue;
+    if (!zeilen.every((z) => /^\s*- /.test(z))) {
+      out.push({ art: 'absatz', text: zeilen.join('\n') });
+      continue;
+    }
+    const punkte = zeilen.map((z) => z.replace(/^\s*- /, ''));
+    const schritte = punkte.length > 1 && punkte.every((p, i) => p.startsWith(`${i + 1}. `));
+    out.push(schritte ? { art: 'schritte', punkte: punkte.map((p) => p.replace(/^\d+\. /, '')) } : { art: 'liste', punkte });
+  }
+  return out;
+}
+
+// „Limiter: Ratio sehr hoch“ → ['Limiter:', ' Ratio sehr hoch']. Lange Satzanfänge und Formeln bleiben normal.
+export function mitBegriff(punkt) {
+  const m = String(punkt).match(/^([^:=.!?]{1,40}:)(\s.+)$/s);
+  return m ? [m[1], m[2]] : ['', String(punkt)];
+}
+
+export const ersterAbsatz = (text) => (textBloecke(text).find((b) => b.art === 'absatz') || {}).text || '';
+
 export function begriffAus(q) {
   const t = String(q || '').trim().replace(/\s+/g, ' ');
   if (t.length > 110) return null;
@@ -53,23 +79,26 @@ export function lexikonAusAufgaben(items) {
   return [...begriffe, ...themenEintraege(items)];
 }
 
-// Je Thema ein Merkzettel aus den kurzen Fragen und Antworten
-export function themenEintraege(items, max = 10) {
+// Rechnungen und Fragen mit Ausgangslage sagen allein nichts
+const alleinVerstaendlich = (it) => !it.calc && !it.kontext && !/\{\{|\bberechne|wie (?:groß|hoch|viele?)\b/i.test(it.q) && !/\{\{|=.*\d.*=/.test(it.a);
+
+// Je Thema ein Merkzettel aus wenigen kurzen Fragen und Antworten. fragen: dasselbe als Paare für die Anzeige.
+export function themenEintraege(items, max = 6) {
   const m = new Map();
   for (const it of items) {
     if (!it.topic || it.src === 'gen' || it.type === 'beschriften' || it.type === 'open' || istBildfrage(it)) continue;
     const a = String(it.a || '').trim();
-    if (!a || a.length > 220 || String(it.q).length > 160) continue;
+    if (!a || a.length > 160 || String(it.q).length > 140 || !alleinVerstaendlich(it)) continue;
     const k = it.lf + '|' + it.topic;
-    const e = m.get(k) || { id: 'thema:' + schluessel(k), titel: it.topic, fach: fachVon(it.lf, it.topic), stichworte: [it.topic], zeilen: [], aufgaben: [], herkunft: 'aufgaben', art: 'thema', moodle: false };
-    if (e.zeilen.length < max) e.zeilen.push(`- ${String(it.q).trim()} → ${a.replace(/\n+/g, ' ')}`);
+    const e = m.get(k) || { id: 'thema:' + schluessel(k), titel: it.topic, fach: fachVon(it.lf, it.topic), stichworte: [it.topic], fragen: [], aufgaben: [], herkunft: 'aufgaben', art: 'thema', moodle: false };
+    if (e.fragen.length < max) e.fragen.push([String(it.q).trim(), a.replace(/\n+/g, ' ')]);
     e.aufgaben.push(it.id);
     if (istMoodle(it)) e.moodle = true;
     m.set(k, e);
   }
   return [...m.values()]
-    .filter((e) => e.zeilen.length >= 2)
-    .map(({ zeilen, moodle, ...e }) => ({ ...e, ...(moodle ? { herkunft: 'moodle' } : {}), text: 'Das Wichtigste aus den Aufgaben zu diesem Thema:\n\n' + zeilen.join('\n') }));
+    .filter((e) => e.fragen.length >= 2)
+    .map(({ moodle, ...e }) => ({ ...e, ...(moodle ? { herkunft: 'moodle' } : {}), text: e.fragen.map(([f, a]) => `- ${f} → ${a}`).join('\n') }));
 }
 
 const esc = (w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

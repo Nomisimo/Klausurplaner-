@@ -32,12 +32,13 @@ test('Mitteilungen: Serie und Tagesziel rechnen wie im Server', () => {
 test('Mitteilungen: jedes Ziel des Servers ist eine Seite der App', () => {
   const app = fs.readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
   const profil = fs.readFileSync(new URL('../src/views/Profil.jsx', import.meta.url), 'utf8');
+  const freunde = fs.readFileSync(new URL('../src/views/Freunde.jsx', import.meta.url), 'utf8');
   for (const z of ZIELE) {
     const [a, b] = z.split('/');
     if (b) {
       assert.match(profil, new RegExp(`id: '${a}'`), z);
       assert.match(profil, new RegExp(`id: '${b}'`), z);
-    } else assert.ok(app.includes(`'${a}'`) || profil.includes(`'${a}'`), z);
+    } else assert.ok(app.includes(`'${a}'`) || profil.includes(`'${a}'`) || freunde.includes(`'${a}'`), z);
   }
 });
 
@@ -63,10 +64,10 @@ test('Mitteilungen: Schlüssel vergleichen, Einstellungen, Uhrzeit, Ziel aus dem
 
   let s = {};
   s = { ...s, ...schalten(s, 'lernzeit', false) };
-  assert.deepEqual(einstellungen(s), { aus: ['lernzeit'], zeiten: {} });
+  assert.deepEqual(einstellungen(s), { aus: ['lernzeit'], an: [], zeiten: {} });
   s = { ...s, ...zeitSetzen(s, 'lernzeit', '18:30') };
   s = { ...s, ...schalten(s, 'lernzeit', true) };
-  assert.deepEqual(s.mitteilungen, { aus: [], zeiten: { lernzeit: '18:30' } });
+  assert.deepEqual(s.mitteilungen, { aus: [], an: [], zeiten: { lernzeit: '18:30' } });
   s = { ...s, ...zeitSetzen(s, 'lernzeit', '23:00') };
   assert.deepEqual(s.mitteilungen.zeiten, {}, 'Ruhezeit: zurück zur Vorgabe');
   assert.ok(zeitOk('07:00') && zeitOk('21:59'));

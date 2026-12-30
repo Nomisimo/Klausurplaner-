@@ -1,8 +1,8 @@
-import React from 'react';
-import { localDay } from '../srs.js';
+import React, { useState } from 'react';
+import { localDay, parseDay } from '../srs.js';
 import { level } from '../gamification.js';
 
-// Fortschritt als Formen statt Zahlen: Ringe, Raster, Verlauf, Kalender. Selbst gezeichnetes SVG.
+// Fortschritt als Formen statt Zahlen: Ringe, Lernkalender, Aufgaben je Tag. Selbst gezeichnetes SVG.
 
 export const reifeFarbe = (v) => `hsl(${Math.round(Math.max(0, Math.min(1, v)) * 125)}, 70%, 50%)`;
 
@@ -83,81 +83,100 @@ export function LevelRing({ xp, groesse = 64 }) {
   );
 }
 
-// Raster kleiner Ringe, z. B. Prüfungsreife je Lernfeld mit Marken bei 50 und 80 %
-export function RingRaster({ eintraege, groesse = 64, onClick }) {
-  return (
-    <div className="ring-raster">
-      {eintraege.map((e) => (
-        <button key={e.id} className="ring-zelle" onClick={onClick ? () => onClick(e) : undefined} disabled={!onClick} title={`${e.label}: ${Math.round(e.wert * 100)} %`}>
-          <Ring wert={e.wert} groesse={groesse} dicke={7} marken={[0.5, 0.8]} label={`${e.label}: ${Math.round(e.wert * 100)} %`}>
-            <b>{Math.round(e.wert * 100)}</b>
-          </Ring>
-          <span>{e.kurz || e.label}</span>
-        </button>
-      ))}
-    </div>
-  );
-}
+const datum = (d, opt) => d.toLocaleDateString('de-DE', opt);
+const anzahlText = (n) => (n ? `${n} ${n === 1 ? 'Aufgabe' : 'Aufgaben'}` : 'nicht gelernt');
+const tagText = (k, days) => `${datum(parseDay(k), { weekday: 'short', day: 'numeric', month: 'long' })}: ${anzahlText((days[k] || {}).n || 0)}`;
 
-// Linie über die Zeit. punkte: [{ tag: 'YYYY-MM-DD', wert: 0..1 }], ziel: { tag, wert } für die gestrichelte Ziellinie
-export function Verlauf({ punkte, ziel, hoehe = 140, breite = 520, label = 'Verlauf' }) {
-  const p = punkte.filter((x) => Number.isFinite(x.wert));
-  if (p.length < 2) return <p className="muted">Der Verlauf erscheint nach ein paar Lerntagen.</p>;
-  const t = (s) => new Date(s + 'T12:00:00').getTime();
-  const t0 = t(p[0].tag);
-  const t1 = Math.max(t(p[p.length - 1].tag), ziel ? t(ziel.tag) : 0);
-  const rand = 28;
-  const x = (s) => rand + ((t(s) - t0) / Math.max(1, t1 - t0)) * (breite - rand - 8);
-  const y = (v) => 8 + (1 - v) * (hoehe - 28);
-  const pfad = p.map((q, i) => `${i ? 'L' : 'M'}${x(q.tag).toFixed(1)},${y(q.wert).toFixed(1)}`).join(' ');
-  const flaeche = `${pfad} L${x(p[p.length - 1].tag).toFixed(1)},${y(0)} L${x(p[0].tag).toFixed(1)},${y(0)} Z`;
-  const letzt = p[p.length - 1];
-  return (
-    <svg className="verlauf" viewBox={`0 0 ${breite} ${hoehe}`} role="img" aria-label={label}>
-      <defs>
-        <linearGradient id="verlauf-fl" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#59cd90" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#59cd90" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[0, 0.5, 1].map((v) => (
-        <g key={v}>
-          <line x1={rand} x2={breite - 8} y1={y(v)} y2={y(v)} stroke="var(--line)" strokeDasharray={v === 0.5 ? '3 4' : ''} />
-          <text x={rand - 4} y={y(v) + 4} textAnchor="end" fontSize="10" fill="var(--mute)">
-            {v * 100}
-          </text>
-        </g>
-      ))}
-      <path d={flaeche} fill="url(#verlauf-fl)" />
-      <path className="verlauf-linie" d={pfad} fill="none" stroke="#59cd90" strokeWidth="2.5" strokeLinejoin="round" />
-      {ziel && <line x1={x(letzt.tag)} y1={y(letzt.wert)} x2={x(ziel.tag)} y2={y(ziel.wert)} stroke="#f2b632" strokeWidth="2" strokeDasharray="5 5" />}
-      {ziel && <circle cx={x(ziel.tag)} cy={y(ziel.wert)} r="4" fill="#f2b632" />}
-      <circle cx={x(letzt.tag)} cy={y(letzt.wert)} r="4.5" fill="#59cd90" />
-      <text x={breite - 8} y={hoehe - 4} textAnchor="end" fontSize="10" fill="var(--mute)">
-        {ziel ? 'Prüfung' : ''}
-      </text>
-    </svg>
-  );
-}
-
-// Lern-Kalender der letzten Wochen (Waben wie bei GitHub). days: { 'YYYY-MM-DD': { n } }
+// Lernkalender der letzten Wochen: eine Spalte je Woche, oben die Monate, links die Wochentage.
+// Antippen zeigt Datum und Anzahl. days: { 'YYYY-MM-DD': { n } }
 export function Kalender({ days, wochen = 12, heute = new Date() }) {
+  const [tag, setTag] = useState(null);
+  const heuteK = localDay(heute);
   const start = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate());
   start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (wochen - 1) * 7); // Montag vor (wochen − 1) Wochen
-  const ende = new Date(start);
-  ende.setDate(ende.getDate() + wochen * 7 - 1);
-  const zellen = [];
   const max = Math.max(10, ...Object.values(days).map((d) => d.n || 0));
-  for (let d = new Date(start), i = 0; d <= ende; d.setDate(d.getDate() + 1), i++) {
+  const monate = [];
+  const zellen = [];
+  let aktiv = 0;
+  for (let i = 0; i < wochen * 7; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
     const k = localDay(d);
     const n = (days[k] || {}).n || 0;
-    const zukunft = d > heute;
-    zellen.push(<i key={k} title={`${k}: ${n}`} className={zukunft ? 'zukunft' : n ? 'aktiv' : ''} style={n ? { opacity: 0.35 + 0.65 * Math.min(1, n / max) } : undefined} />);
+    const zukunft = k > heuteK;
+    const spalte = Math.floor(i / 7) + 2;
+    if (n && !zukunft) aktiv++;
+    // Der Monat steht über der Woche, in der er beginnt, und ganz links
+    if (!zukunft && (i === 0 || d.getDate() === 1)) monate.push({ spalte, name: datum(d, { month: 'short' }).replace('.', '') });
+    zellen.push(
+      <i
+        key={k}
+        data-tag={zukunft ? undefined : k}
+        title={zukunft ? undefined : tagText(k, days)}
+        className={(zukunft ? 'zukunft' : n ? 'aktiv' : '') + (k === heuteK ? ' heute' : '') + (k === tag ? ' gewaehlt' : '')}
+        style={{ gridColumn: spalte, gridRow: (i % 7) + 2, ...(n && !zukunft ? { '--staerke': `${Math.round(35 + 65 * Math.min(1, n / max))}%` } : {}) }}
+      />,
+    );
   }
+  // Beginnt gleich nach dem linken Rand ein neuer Monat, ist für beide Namen kein Platz
+  if (monate.length > 1 && monate[1].spalte - monate[0].spalte < 2) monate.shift();
   return (
-    <div className="kalender" role="img" aria-label="Lerntage der letzten Wochen" style={{ gridTemplateColumns: `repeat(${wochen}, minmax(0, 1fr))` }}>
-      {zellen}
+    <div className="kalender-block">
+      <div
+        className="kalender"
+        role="img"
+        aria-label={`Lernkalender, letzte ${wochen} Wochen: an ${aktiv} ${aktiv === 1 ? 'Tag' : 'Tagen'} gelernt`}
+        style={{ gridTemplateColumns: `auto repeat(${wochen}, minmax(0, 1fr))`, '--wochen': wochen }}
+        onClick={(e) => e.target.dataset.tag && setTag(e.target.dataset.tag)}
+      >
+        {monate.map((m) => (
+          <span key={m.spalte} className="kal-monat" style={{ gridColumn: `${m.spalte} / -1` }}>
+            {m.name}
+          </span>
+        ))}
+        {['Mo', 'Mi', 'Fr', 'So'].map((t, i) => (
+          <span key={t} className="kal-tag" style={{ gridRow: i * 2 + 2 }}>
+            {t}
+          </span>
+        ))}
+        {zellen}
+      </div>
+      <p className="ablesen" aria-live="polite">
+        {tagText(tag || heuteK, days)}
+      </p>
     </div>
+  );
+}
+
+// Beantwortete Aufgaben je Tag als Balken mit Datum. Zahlen stehen am besten Tag und am gewählten (zuerst heute).
+export function TageBalken({ days, anzahl = 14, heute = new Date() }) {
+  const heuteK = localDay(heute);
+  const [tag, setTag] = useState(null);
+  const gewaehlt = tag || heuteK;
+  const tage = Array.from({ length: anzahl }, (_, i) => {
+    const d = new Date(heute.getFullYear(), heute.getMonth(), heute.getDate() - (anzahl - 1 - i));
+    const k = localDay(d);
+    return { k, d, n: (days[k] || {}).n || 0 };
+  });
+  const top = Math.max(...tage.map((t) => t.n));
+  const besterTag = top ? [...tage].reverse().find((t) => t.n === top).k : null;
+  return (
+    <>
+      <div className="tage-balken" role="group" aria-label={`Beantwortete Aufgaben je Tag, letzte ${anzahl} Tage`} style={{ gridTemplateColumns: `repeat(${anzahl}, minmax(0, 1fr))` }}>
+        {tage.map((t) => (
+          <button key={t.k} className={t.k === gewaehlt ? 'gewaehlt' : ''} aria-pressed={t.k === gewaehlt} aria-label={tagText(t.k, days)} title={tagText(t.k, days)} onClick={() => setTag(t.k)}>
+            <span className="tb-flaeche">
+              {t.n > 0 && (t.k === besterTag || t.k === gewaehlt) && <b>{t.n}</b>}
+              {t.n > 0 && <i style={{ height: `${(t.n / Math.max(10, top)) * 100}%` }} />}
+            </span>
+            <small>{datum(t.d, { weekday: 'short' }).replace('.', '')}</small>
+            <small>{t.d.getDate()}.</small>
+          </button>
+        ))}
+      </div>
+      <p className="ablesen" aria-live="polite">
+        {tagText(gewaehlt, days)}
+      </p>
+    </>
   );
 }
 

@@ -45,16 +45,14 @@ Die Android-App (Ordner `android/`, [Capacitor](https://capacitorjs.com)) enthä
 - **Anmeldung über Zitadel:** Bietet der Server sie an (Planer-Server mit Zitadel, `GET /lernen/app-info`), zeigt die Anmeldeseite einen Knopf. Er öffnet die Zitadel-Anmeldung im Browser-Fenster, danach springt der Server mit einem Einmal-Code zurück (`dev.pruefungsplaner://anmeldung`), und die App tauscht ihn zusammen mit ihrem Geheimnis gegen das Token (`scripts/android-bruecke.js`). Name und Passwort gehen weiter.
 - **Bauen:** Node 24, JDK 21 und Android-SDK, dann `npm run dist:android` → `android/app/build/outputs/apk/release/app-release.apk`. `npm run android` bringt nur `android/` auf den Stand der Web-App (z. B. für Android Studio).
 - **Release:** Der Release-Workflow baut die APK mit, `Pruefungsplaner-<version>-android.apk`. Bei jedem Pull Request baut die CI eine Test-APK (Artefakt `pruefungsplaner-android-test`, Wegwerf-Schlüssel).
-- **Updates:** Die App sieht beim Start auf GitHub nach. „Laden“ holt die neue APK im Browser, antippen installiert sie über die alte (Daten bleiben).
+- **Updates:** Die App sieht beim Start auf GitHub nach und bietet die neueste Version mit APK an. Nimmt die GitHub-API gerade keine Anfragen an (60 je Stunde und IP-Adresse, im Mobilfunk geteilt), geht es über die Release-Seite. „Laden“ holt die neue APK im Browser, antippen installiert sie über die alte (Daten bleiben).
 - **Signatur:** Android nimmt ein Update nur an, wenn es mit demselben Schlüssel signiert ist. Den Schlüssel einmal erzeugen und gut aufheben (geht er verloren, müssen alle die App neu installieren):
 
   ```bash
-  keytool -genkeypair -v -keystore pruefungsplaner.keystore -alias pruefungsplaner \
-    -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Pruefungsplaner"
-  base64 -w0 pruefungsplaner.keystore   # Ausgabe → Secret ANDROID_KEYSTORE_BASE64
+  bash scripts/android-schluessel.sh   # legt ~/Pruefungsplaner-Schluessel an, je Secret eine Datei
   ```
 
-  Unter Settings → Secrets and variables → Actions anlegen: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`pruefungsplaner`), bei abweichendem Schlüssel-Passwort `ANDROID_KEY_PASSWORD`. Ohne diese Secrets veröffentlicht der Release-Workflow keine APK.
+  Unter Settings → Secrets and variables → Actions anlegen: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`pruefungsplaner`), bei abweichendem Schlüssel-Passwort `ANDROID_KEY_PASSWORD`. Ohne diese Secrets veröffentlicht der Release-Workflow keine APK. Wer vorher eine Test-APK aus der CI installiert hat, muss sie einmal deinstallieren.
 - Icons und Startbild in `android/app/src/main/res` sind aus `src/icons/icon-512.png` erzeugt.
 
 ## Startbild
@@ -89,6 +87,7 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
 | `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität |
 | `src/einstufung.js`, `src/data/einstufung.js` | Einstufungstest: Schätzung je Lernfeld, Fragenauswahl; ausgewählte Fragen mit Stufe 1 bis 4 |
+| `src/breite.js`, `src/components/Seitenleiste.jsx` | PC-Ansicht ab 900 px: Seitenleiste, zwei Spalten (`ctx.breit`); CSS unter „PC-Ansicht“ in `src/styles.css` |
 | `src/rundfuehrung.js`, `src/views/Rundfuehrung.jsx` | Rundführung für neue Nutzer: Schritte für Handy und PC, Anzeige über der App |
 | `src/auswahl.js` | adaptive Auswahl: Tagesrunde, „Einfach lernen“, Abdeckungsplan, Empfehlungen |
 | `src/varianten.js` | Varianten und Formwechsel (Auswahl → frei) |

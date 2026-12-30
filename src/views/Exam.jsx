@@ -4,7 +4,7 @@ import { Card } from './ui.jsx';
 
 export function Exam() {
   return (
-    <div className="stack-v">
+    <div className="stack-v klausur">
       <h1 className="page">Klausur</h1>
       <Card className="warn">Testklausuren kommen noch.</Card>
       <Card>
