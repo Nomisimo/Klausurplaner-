@@ -1,18 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { MOTIVE } from '../antje/motive.js';
+import { BAUKASTEN } from '../antje/baukasten.js';
 import { ladeMotiv } from '../antje/figur.js';
-import { avatarMotive, avatarNormal, avatarSvg } from '../antje/designer.js';
+import { avatarNormal, avatarSvg } from '../antje/designer.js';
 
-// Fertige Bilder als Adresse merken. Als <img> statt eingebettet, weil ein Motiv gut 100 Pfade hat
+// Fertige Bilder als Adresse merken. Als <img> statt eingebettet, weil ein Bild viele Pfade hat
 // und in Listen und im Designer viele Bilder gleichzeitig zu sehen sind.
 const HOECHSTENS = 150;
 const bilder = new Map();
-async function bauen(schluessel) {
-  const avatar = JSON.parse(schluessel);
-  const ids = avatarMotive(avatar);
-  const texte = await Promise.all(ids.map((id) => ladeMotiv(id, MOTIVE)));
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatarSvg(avatar, Object.fromEntries(ids.map((id, i) => [id, texte[i]]))));
-}
+let teile;
+const ladeTeile = () => (teile ||= ladeMotiv('baukasten', { baukasten: BAUKASTEN }).then(JSON.parse));
+const bauen = async (schluessel) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(avatarSvg(JSON.parse(schluessel), await ladeTeile()));
 function bildFuer(schluessel) {
   if (!bilder.has(schluessel)) {
     if (bilder.size >= HOECHSTENS) bilder.delete(bilder.keys().next().value);

@@ -1,27 +1,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEILE, STANDARD, avatarMotive, avatarNormal, avatarSvg, teilFrei, zufallsAvatar } from '../src/antje/designer.js';
-import { MOTIVE } from '../src/antje/motive.js';
+import { TEILE, STANDARD, avatarNormal, avatarSvg, teilFrei, zufallsAvatar } from '../src/antje/designer.js';
+import { BAUKASTEN } from '../src/antje/baukasten.js';
 import { ladeMotiv } from '../src/antje/figur.js';
 import { OUTFITS, outfitVon } from '../src/data/sammelkarten.js';
 
-const bild = async (a) => avatarSvg(a, Object.fromEntries(await Promise.all(avatarMotive(a).map(async (id) => [id, await ladeMotiv(id, MOTIVE)]))));
+const teile = JSON.parse(await ladeMotiv('baukasten', { baukasten: BAUKASTEN }));
+const bild = (a) => avatarSvg(a, teile);
 
-test('Jedes Teil ergibt ein vollständiges Bild aus vorhandenen Motiven', async () => {
+test('Der Baukasten hat zu jeder Auswahl ein Teil und keines zu viel', () => {
+  assert.deepEqual(Object.keys(teile.kopf).sort(), Object.keys(TEILE.gesicht.teile).sort());
+  assert.deepEqual(Object.keys(teile.koerper).sort(), Object.keys(TEILE.koerper.teile).sort());
+  assert.deepEqual(['muetze', ...Object.keys(teile.hut)].sort(), Object.keys(TEILE.kopf.teile).sort());
+});
+
+test('Jedes Teil ergibt ein vollständiges Bild', () => {
   for (const [feld, t] of Object.entries(TEILE))
     for (const id of Object.keys(t.teile)) {
-      const a = { [feld]: id };
-      for (const m of avatarMotive(a)) assert.ok(MOTIVE[m], m);
-      const svg = await bild(a);
+      const svg = bild({ [feld]: id });
       assert.match(svg, /^<svg [\s\S]+<\/svg>$/);
       assert.doesNotMatch(svg, /undefined|NaN|\[object/, `${feld}: ${id}`);
-      assert.equal(svg.split('class="figur').length - 1, a.kopf && a.kopf !== 'muetze' ? 3 : 2, `${feld}: ${id}`);
       assert.equal(svg.split('<g').length, svg.split('</g>').length, `${feld}: ${id}`);
     }
 });
 
-test('Kopfbedeckungen passen auf jedes Gesicht', async () => {
-  for (const kopf of Object.keys(TEILE.kopf.teile)) for (const gesicht of Object.keys(TEILE.gesicht.teile)) assert.doesNotMatch(await bild({ kopf, gesicht }), /undefined|NaN/, `${kopf} auf ${gesicht}`);
+test('Kopfbedeckungen passen auf jedes Gesicht', () => {
+  for (const kopf of Object.keys(TEILE.kopf.teile)) for (const gesicht of Object.keys(TEILE.gesicht.teile)) assert.doesNotMatch(bild({ kopf, gesicht }), /undefined|NaN/, `${kopf} auf ${gesicht}`);
 });
 
 test('Jedes Outfit aus den Truhen schaltet etwas frei, jedes Schloss gehört zu einem Outfit', () => {
@@ -36,7 +40,7 @@ test('Jedes Outfit aus den Truhen schaltet etwas frei, jedes Schloss gehört zu 
 test('Fremde und kaputte Daten fallen auf den Standard zurück', () => {
   assert.deepEqual(avatarNormal(null), STANDARD);
   assert.deepEqual(avatarNormal({ fell: '"><script>', kopf: 'constructor', koerper: 7, gesicht: 'froh' }), { ...STANDARD, gesicht: 'froh' });
-  assert.doesNotMatch(avatarSvg({ fell: '"><script>' }, {}), /script/);
+  assert.doesNotMatch(bild({ fell: '"><script>' }), /script/);
 });
 
 test('Zufall nimmt nur freigeschaltete Teile', () => {
