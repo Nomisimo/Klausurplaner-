@@ -465,8 +465,9 @@ export class Store {
     }
   }
 
-  importieren(items, notiz = '') {
-    return this.einreichen('POST', 'aufgaben/import', { aufgaben: items, notiz });
+  // verbergen, zeigen: ids von Aufgaben, die mit der Freigabe verschwinden oder wieder erscheinen (Server ab 0.14.0)
+  importieren(items, notiz = '', { verbergen, zeigen } = {}) {
+    return this.einreichen('POST', 'aufgaben/import', { aufgaben: items, notiz, ...(verbergen ? { verbergen } : {}), ...(zeigen ? { zeigen } : {}) });
   }
 
   darfAendern(t) {

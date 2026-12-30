@@ -34,23 +34,8 @@ export function MitLinks({ text }) {
   );
 }
 
-const host = (u) => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
+export const host = (u) => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
 
-// Quellen eines Textes: Steht am Ende einer Quelle ein Link, wird ihr Titel zum Link.
-export function Quellen({ text }) {
-  return leseQuellen(text).map((q, i) => (
-    <React.Fragment key={i}>
-      {i > 0 && '; '}
-      {q.url ? (
-        <a href={q.url} target="_blank" rel="noopener noreferrer">
-          {q.titel || host(q.url)}
-        </a>
-      ) : (
-        <MitLinks text={q.titel} />
-      )}
-    </React.Fragment>
-  ));
-}
 export const quellenKurz = (text) => leseQuellen(text).map((q) => q.titel.replace(/https?:\/\/\S+/g, host) || host(q.url)).join('; ');
 
 // Eine Aktion mit Warten, Fehler und Erfolgsmeldung

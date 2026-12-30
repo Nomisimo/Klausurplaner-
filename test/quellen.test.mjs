@@ -42,6 +42,9 @@ test('Moodle-Links: nur http(s), Format wird geprüft', () => {
   assert.deepEqual(m.faecher.licht, [{ titel: 'LS01', url: 'https://example.org/k' }]);
   assert.throws(() => pruefeMoodle({ faecher: { licht: [{ url: 'ftp://x' }] } }));
   assert.throws(() => pruefeMoodle([1]));
+  const v = pruefeMoodle({ kurse: { LS01: { titel: 'a', url: 'https://example.org/k' }, x: { url: 'javascript:1' } }, dokumente: [{ url: 'https://example.org/d', titel: 'D', kurs: 'LS01', art: 'video' }, { url: 'javascript:1' }] });
+  assert.deepEqual(Object.keys(v.kurse), ['LS01']);
+  assert.deepEqual(v.dokumente, [{ url: 'https://example.org/d', titel: 'D', kurs: 'LS01', bereich: '', art: 'video' }]);
 });
 
 import { parseImport } from '../src/importformat.js';

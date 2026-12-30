@@ -36,15 +36,17 @@ export function MoodleLinks({ ctx, fach, thema, kompakt }) {
 
 // Datei mit Moodle-Links speichern. Admins reichen sie für alle ein (Freigabe unter Meldungen).
 // Ohne Server landen die Links in den eigenen Einstellungen.
-export async function moodleSpeichern(ctx, text) {
+export async function moodleSpeichern(ctx, text, alt) {
   let roh;
   try {
     roh = JSON.parse(text);
   } catch (e) {
     throw new Error('Die Datei ist kein gültiges JSON.');
   }
-  const links = pruefeMoodle(roh);
-  const n = zahlLinks(links.faecher) + zahlLinks(links.themen) + zahlLinks(links.lexikon);
+  // Teile, die in der Datei fehlen (etwa das Verzeichnis der Dokumente), bleiben, wie sie sind
+  const { faecher, themen, ...bestand } = alt || {};
+  const links = { ...bestand, ...pruefeMoodle(roh) };
+  const n = zahlLinks(links.faecher) + zahlLinks(links.themen) + zahlLinks(links.lexikon) + (links.dokumente || []).length;
   const { store } = ctx;
   const admin = store.mode === 'server' && store.konto && store.konto.rolle === 'admin';
   if (admin) {
@@ -68,12 +70,12 @@ export function MoodleUpload({ ctx, knapp }) {
     <div className="moodle-upload">
       {!knapp && (
         <p className="muted">
-          JSON mit faecher (Fach-ID → Liste aus titel und url) und themen (Thema → Liste). Fach-IDs: elektro, licht, medien, netzwerk, ton, montage, planorg, wirtschaft. Die
+          JSON mit faecher (Fach-ID → Liste aus titel und url) und themen (Thema → Liste), dazu kurse und dokumente für die Suche. Fach-IDs: elektro, licht, medien, netzwerk, ton, montage, planorg, wirtschaft. Die
           Links kommen nicht ins öffentliche Repo.
         </p>
       )}
       <p>
-        {m ? `Gespeichert: ${zahlLinks(m.faecher)} Links zu Fächern, ${zahlLinks(m.themen)} zu Themen, ${zahlLinks(m.lexikon)} zu Lexikon-Einträgen${eigene ? ' (nur für dein Konto)' : ''}.` : 'Noch keine Moodle-Links gespeichert.'}
+        {m ? `Gespeichert: ${zahlLinks(m.faecher)} Links zu Fächern, ${zahlLinks(m.themen)} zu Themen, ${zahlLinks(m.lexikon)} zu Lexikon-Einträgen${m.dokumente ? `, ${m.dokumente.length} Dokumente für die Suche` : ''}${eigene ? ' (nur für dein Konto)' : ''}.` : 'Noch keine Moodle-Links gespeichert.'}
       </p>
       <label className="file">
         <Upload size={16} /> moodle-links.json wählen
@@ -91,7 +93,7 @@ export function MoodleUpload({ ctx, knapp }) {
             setErr('');
             setMsg('');
             try {
-              setMsg(await moodleSpeichern(ctx, await f.text()));
+              setMsg(await moodleSpeichern(ctx, await f.text(), m));
             } catch (x) {
               setErr(x.message || String(x));
             } finally {
@@ -160,7 +162,7 @@ export function KursLinks({ ctx }) {
         <button className="small" onClick={() => setEigene([...zeilen, { ziel: 'faecher:' + FAECHER[0].id, titel: '', url: '' }])}>
           <Plus size={15} /> Kurs-Link
         </button>
-        <button className="primary small" disabled={!eigene || a.busy || kaputt || !zeilen.some((z) => z.url.trim())} onClick={() => a.run(() => moodleSpeichern(ctx, JSON.stringify({ ...m, ...ausZeilen(zeilen) })), (t) => t).then((r) => r && setEigene(null))}>
+        <button className="primary small" disabled={!eigene || a.busy || kaputt || !zeilen.some((z) => z.url.trim())} onClick={() => a.run(() => moodleSpeichern(ctx, JSON.stringify(ausZeilen(zeilen)), m), (t) => t).then((r) => r && setEigene(null))}>
           Zur Freigabe schicken
         </button>
         {eigene && (
