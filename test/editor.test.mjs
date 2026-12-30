@@ -166,3 +166,18 @@ test('Stelle im Kurs: genau mit Auskunft vom Server, sonst so nah wie möglich',
   assert.equal(stelle({ url: datei, kurs: 'LS05' }, VERZEICHNIS, stellen), null);
   assert.equal(appLink(KURS + '3&sectionid=5'), 'moodlemobile://https://lms.lernen.hamburg?redirect=https%3A%2F%2Flms.lernen.hamburg%2Fcourse%2Fview.php%3Fid%3D3%26sectionid%3D5');
 });
+
+test('Moodle-Tab ohne Stundenpläne und Abgabeordner, Lerninhalte bleiben', () => {
+  const d = (titel, url) => ({ titel, url, kurs: 'LS03', bereich: 'Allgemeines' });
+  const dokumente = [
+    d('Stundenplan_LS03_neu', LMS + 's1.pdf'),
+    d('Stundenpläne 2026', LMS + 's2.pdf'),
+    d('Abgabe Fragenkatalog', 'https://lms.lernen.hamburg/mod/assign/view.php?id=1'),
+    d('Arbeitsauftrag Patchplan', 'https://lms.lernen.hamburg/mod/assign/view.php?id=2'),
+    d('Materialliste', LMS + 'm.pdf'),
+  ];
+  assert.deepEqual(moodleBlaetter([], { ...VERZEICHNIS, dokumente }).map((b) => b.titel).sort(), ['Arbeitsauftrag Patchplan', 'Materialliste']);
+  // Verlinkt eine Aufgabe darauf, bleibt es stehen
+  const it = { id: 'a', lf: 1, quelle: `Moodle VT4a LS03, Allgemeines: Stundenplan_LS03_neu – ${LMS}s1.pdf` };
+  assert.equal(moodleBlaetter([it], { ...VERZEICHNIS, dokumente }).length, 3);
+});

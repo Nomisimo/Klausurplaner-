@@ -220,6 +220,10 @@ function ausMoodle(q, links) {
 const vergleiche = (a, b) => String(a).localeCompare(String(b), 'de', { numeric: true });
 
 // [{ url, titel, kurs, kursUrl, bereich, art, fach, stichworte, themen: [...], aufgaben: [...] }], nach Kurs, Bereich und Titel
+// Organisatorisches ohne Lerninhalt: Stundenpläne, Termine, Einteilungen und Ordner, in die man nur etwas hochlädt
+const ORGA = /stundenpl[aä]n|terminplan|terminübersicht|klausurtermin|gruppen(ein|auf)teilung|curriculum|^aushang|(klassen|namens|teilnehmer|anwesenheits|telefon)liste|sitzplan|vertretungsplan/i;
+const istOrga = (b) => ORGA.test(b.titel) || (/\/mod\/assign\//.test(b.url) && /\babgabe|^upload\b/i.test(b.titel));
+
 export function moodleBlaetter(items, links = null) {
   const m = new Map();
   const neu = (d) => {
@@ -243,6 +247,7 @@ export function moodleBlaetter(items, links = null) {
     }
   }
   return [...m.values()]
+    .filter((b) => b.aufgaben.length || !istOrga(b))
     .map(({ faecher, themen, ...b }) => ({
       ...b,
       art: b.art || artVon(b.titel),
