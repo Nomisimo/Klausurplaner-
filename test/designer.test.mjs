@@ -1,15 +1,27 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEILE, STANDARD, avatarNormal, avatarSvg, teilFrei, zufallsAvatar } from '../src/antje/designer.js';
+import { TEILE, STANDARD, avatarMotive, avatarNormal, avatarSvg, teilFrei, zufallsAvatar } from '../src/antje/designer.js';
+import { MOTIVE } from '../src/antje/motive.js';
+import { ladeMotiv } from '../src/antje/figur.js';
 import { OUTFITS, outfitVon } from '../src/data/sammelkarten.js';
 
-test('Jedes Teil lässt sich zeichnen, ohne undefined im Bild', () => {
+const bild = async (a) => avatarSvg(a, Object.fromEntries(await Promise.all(avatarMotive(a).map(async (id) => [id, await ladeMotiv(id, MOTIVE)]))));
+
+test('Jedes Teil ergibt ein vollständiges Bild aus vorhandenen Motiven', async () => {
   for (const [feld, t] of Object.entries(TEILE))
     for (const id of Object.keys(t.teile)) {
-      const svg = avatarSvg({ [feld]: id });
+      const a = { [feld]: id };
+      for (const m of avatarMotive(a)) assert.ok(MOTIVE[m], m);
+      const svg = await bild(a);
       assert.match(svg, /^<svg [\s\S]+<\/svg>$/);
       assert.doesNotMatch(svg, /undefined|NaN|\[object/, `${feld}: ${id}`);
+      assert.equal(svg.split('class="figur').length - 1, a.kopf && a.kopf !== 'muetze' ? 3 : 2, `${feld}: ${id}`);
+      assert.equal(svg.split('<g').length, svg.split('</g>').length, `${feld}: ${id}`);
     }
+});
+
+test('Kopfbedeckungen passen auf jedes Gesicht', async () => {
+  for (const kopf of Object.keys(TEILE.kopf.teile)) for (const gesicht of Object.keys(TEILE.gesicht.teile)) assert.doesNotMatch(await bild({ kopf, gesicht }), /undefined|NaN/, `${kopf} auf ${gesicht}`);
 });
 
 test('Jedes Outfit aus den Truhen schaltet etwas frei, jedes Schloss gehört zu einem Outfit', () => {
@@ -23,8 +35,8 @@ test('Jedes Outfit aus den Truhen schaltet etwas frei, jedes Schloss gehört zu 
 
 test('Fremde und kaputte Daten fallen auf den Standard zurück', () => {
   assert.deepEqual(avatarNormal(null), STANDARD);
-  assert.deepEqual(avatarNormal({ fell: '"><script>', kopf: 'constructor', augen: 7, mund: 'zunge' }), { ...STANDARD, mund: 'zunge' });
-  assert.doesNotMatch(avatarSvg({ fell: '"><script>' }), /script/);
+  assert.deepEqual(avatarNormal({ fell: '"><script>', kopf: 'constructor', koerper: 7, gesicht: 'froh' }), { ...STANDARD, gesicht: 'froh' });
+  assert.doesNotMatch(avatarSvg({ fell: '"><script>' }, {}), /script/);
 });
 
 test('Zufall nimmt nur freigeschaltete Teile', () => {

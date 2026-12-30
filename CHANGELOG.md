@@ -2,7 +2,7 @@
 
 ## [Unveröffentlicht]
 
-- Deine eigene Antje als Profilbild: Im Profil auf das Bild tippen und Fell, Gesicht, Mütze, Kleidung und Hintergrund aussuchen. Helm, Friesennerz, Warnweste, Krone und die anderen Outfits aus den Truhen lassen sich frei kombinieren, sobald du sie gefunden hast. Das Bild steht auch oben in der App.
+- Deine eigene Antje als Profilbild: Im Profil auf das Bild tippen und Fell, Gesicht, Kopfbedeckung, Kleidung, Farben und Hintergrund aussuchen. Alles stammt aus den bekannten Antje-Bildern. Helm, Friesennerz, Warnweste, Krone und die anderen Outfits aus den Truhen lassen sich frei kombinieren, sobald du sie gefunden hast. Das Bild steht auch oben in der App.
 - Das Profil zeigt deine Lerntage jetzt auch am Handy. Tippst du in der Freundesliste oder im Scoreboard auf jemanden, siehst du das Profil: Bild, Level, Serie, gewonnene Spiele und Lerntage, aber keine Antworten oder Fehler. Braucht Planer-Server 0.16.0.
 - Statistik aufgeräumt: Die Lerntage stehen oben, jetzt mit Wochentag und Datum. Antippen zeigt, wie viele Aufgaben es an dem Tag waren. Darunter steht je Prüfungsbereich, wie viel sitzt, und welche Lernfelder am meisten Übung brauchen, mit Knopf zum Üben. Die Ringe, die Kurve bis zur Prüfung und die Chance-Balken sind weg.
 

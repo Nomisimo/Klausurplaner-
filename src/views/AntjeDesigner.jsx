@@ -1,22 +1,19 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Dices, Lock } from 'lucide-react';
-import { TEILE, avatarNormal, teilFrei, zufallsAvatar } from '../antje/designer.js';
+import { TEILE, avatarNormal, feldSichtbar, teilFrei, zufallsAvatar } from '../antje/designer.js';
 import { ProfilBild } from '../components/ProfilBild.jsx';
 
 const REITER = [
   { id: 'fell', titel: 'Fell', felder: ['fell'] },
-  { id: 'gesicht', titel: 'Gesicht', felder: ['augen', 'mund', 'detail'] },
-  { id: 'kopf', titel: 'Kopf', felder: ['kopf', 'kopfFarbe', 'brille'] },
-  { id: 'kleidung', titel: 'Kleidung', felder: ['oberteil', 'oberteilFarbe', 'haende'] },
+  { id: 'gesicht', titel: 'Gesicht', felder: ['gesicht'] },
+  { id: 'kopf', titel: 'Kopf', felder: ['kopf', 'kopfFarbe', 'helmFarbe'] },
+  { id: 'koerper', titel: 'Kleidung', felder: ['koerper', 'jackeFarbe'] },
   { id: 'grund', titel: 'Hintergrund', felder: ['grund'] },
 ];
-// Farben nur zeigen, wenn das passende Teil an ist
-const FARBE_ZU = { kopfFarbe: 'kopf', oberteilFarbe: 'oberteil' };
 
 function Feld({ feld, avatar, sammlung, onWahl, onZu }) {
   const t = TEILE[feld];
-  const zu = FARBE_ZU[feld];
-  if (zu && TEILE[zu].teile[avatar[zu]].farbe !== feld) return null;
+  if (!feldSichtbar(feld, avatar)) return null;
   const farben = Object.values(t.teile)[0].farbfeld;
   return (
     <section>
