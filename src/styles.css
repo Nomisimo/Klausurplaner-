@@ -673,7 +673,7 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .kal-tag { grid-column: 1; align-self: center; padding-right: 4px; }
 .ablesen { margin: 8px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
 .lerntage h3 { margin: 18px 0 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
-.lerntage h2 + h3 { margin-top: 0; }
+.lerntage h2 + .lt-balken h3 { margin-top: 0; }
 .lerntage .kalender { max-width: 460px; }
 .kal-legende { margin: 2px 0 0; font-size: 13px; }
 
@@ -1669,3 +1669,132 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .spiel-feedback { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 4; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
 .spiel form.ergebnis button { justify-content: center; }
 .person-knopf { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left; color: inherit; }
+
+/* ============================================================
+   PC-Ansicht. Alles hier gilt erst ab 900 px, das Handy bleibt unberührt.
+   .breit setzt App.jsx, sobald im Inhalt Platz für zwei Spalten ist (Maße in breite.js).
+   ============================================================ */
+.seitenleiste { display: none; }
+.pfad-oben, .sb-wahl { display: contents; }
+@media (min-width: 900px) {
+  .app { --leiste-b: 224px; padding-left: var(--leiste-b); }
+  .top { width: var(--leiste-b); padding: 14px 12px 8px; }
+  .app .tabs { display: none; }
+  .app > .segmente, .freunde-segmente { display: none; }
+  .ansicht.von-rechts, .ansicht.von-links { animation: none; }
+
+  .seitenleiste { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: var(--leiste-b); padding: calc(var(--kopf-h) + 2px) 10px 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--panel); border-right: 1px solid var(--line); }
+  .top { background: var(--panel); border-right: 1px solid var(--line); }
+  .sl-gruppe { display: grid; gap: 1px; }
+  .sl-gruppe > small { padding: 2px 10px 3px; font-size: 12px; font-weight: 600; color: var(--mute); }
+  .sl-gruppe button { width: 100%; min-height: 32px; padding: 4px 10px; gap: 10px; border: 0; border-radius: 8px; background: none; color: var(--ink); font-size: 14px; font-weight: 500; text-align: left; }
+  .sl-gruppe button svg { flex: none; color: var(--mute); }
+  .sl-gruppe button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sl-gruppe button.on { background: color-mix(in srgb, var(--acc2) 18%, transparent); font-weight: 600; }
+  .sl-gruppe button.on svg { color: var(--acc2); }
+  .sl-gruppe .zahl-marke { min-width: 20px; height: 20px; padding: 0 6px; font-size: 12px; font-style: normal; }
+  .sl-punkt { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ff453a; }
+
+  main { max-width: 980px; padding: 28px 28px 48px; }
+  .app.breit main { max-width: 1280px; }
+  h1.page { font-size: 26px; margin-bottom: 4px; }
+  .kalender, .lerntage .kalender, .woche-karte .kalender-block { max-width: none; }
+  .kalender { width: min(100%, calc(var(--wochen) * 19px + 28px)); }
+}
+/* Mit der Maus reichen kleinere Ziele als mit dem Finger */
+@media (min-width: 900px) and (pointer: fine) {
+  .app { font-size: 15px; }
+  .app button { min-height: 36px; padding-block: 7px; }
+  .app button.big { min-height: 44px; padding-block: 10px; font-size: 16px; }
+  .app button.small { min-height: 32px; padding-block: 4px; }
+  .app .chip { min-height: 28px; }
+  .app .wahl-chips .chip { min-height: 32px; padding: 4px 12px; font-size: 14px; }
+  .app .link-zeile, .app .person-knopf, .app .serie-karte, .app .profilbild-knopf, .app .tage-balken button { min-height: 0; padding-block: 0; }
+  .app .person-knopf { padding-block: 4px; }
+  .app .serie-karte { padding: 14px 16px; }
+  .app .sl-gruppe button { min-height: 32px; padding-block: 4px; }
+  .app .kopf-profil { min-height: 46px; padding-block: 3px; }
+  .app .field { padding: 14px 16px; }
+  .app .field .ti { font-size: 16px; }
+  .app .nach-liste .field { padding: 9px 12px; }
+  .app .nach-liste .field .ti { font-size: 15px; }
+  .app .ios-liste button { min-height: 48px; padding: 7px 14px; }
+  .app .rw-zeile { padding: 10px 16px; }
+  .app .knoten { min-height: 0; padding: 0; }
+  .app input:not([type='checkbox'], [type='radio']), .app select { padding: 7px 10px; font-size: 15px; }
+  .app input.ios-schalter { width: 40px; height: 24px; }
+  .app input.ios-schalter::after { width: 20px; height: 20px; }
+  .app input.ios-schalter:checked::after { transform: translateX(16px); }
+  .app .kachel b { font-size: 20px; }
+
+  .app button:not(:disabled, .primary, .on, .an, .danger, .link, .knoten, .profilbild-knopf, .link-zeile, .person-knopf):hover, .app .knopf-link:hover { background-color: color-mix(in srgb, var(--ink) 9%, var(--panel2)); }
+  .app .sl-gruppe button:not(.on):hover, .app .ios-liste button:not(.on):hover, .app .rw-zeile:hover { background-color: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .app button.primary:not(:disabled):hover { filter: brightness(1.1); }
+  .app button.link:hover b, .app button.link:hover, .app .link-zeile:hover b, .app .person-knopf:hover b { text-decoration: underline; }
+}
+
+@media (min-width: 900px) {
+  .top .antje-kopf-chips { flex-wrap: nowrap; gap: 4px; margin-top: 8px; }
+  .top .antje-kopf-chips .chip { padding: 2px 7px; gap: 4px; font-size: 13px; white-space: nowrap; flex: none; }
+  .antje-kopf { gap: 0; }
+}
+/* Niedriges Fenster: Seitenleiste enger, damit alles ohne Scrollen hineinpasst */
+@media (min-width: 900px) and (max-height: 920px) {
+  .seitenleiste { gap: 6px; }
+  .app .sl-gruppe button { min-height: 28px; padding-block: 2px; }
+  .sl-gruppe > small { padding-block: 0 2px; }
+}
+
+/* Zwei Spalten */
+.spalten { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.spalten.gleich { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.breit .stack-v { gap: 16px; }
+.breit .heute .hero .count b { font-size: 60px; }
+.breit .statistik { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.breit .statistik .lerntage { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
+.breit .statistik .lerntage h2 { grid-column: 1 / -1; }
+.breit .statistik .lt-kalender h3 { margin-top: 0; }
+.breit .klausur { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
+.breit .klausur > h1, .breit .klausur > .warn { grid-column: 1 / -1; }
+.breit .ueben .form-kompakt { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; padding: 20px; align-items: start; }
+.breit .ueben .fuss-aktion { justify-items: start; }
+.breit .ueben .fuss-aktion button { width: auto; min-width: 240px; }
+.breit .list.themen, .breit .blatt-liste, .breit .rw-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+.breit .rw-liste { column-gap: 0; }
+.breit .list.themen > li:nth-child(2), .breit .rw-liste > li:nth-child(2) { border-top: 0; }
+.breit .rw-liste > li:nth-child(even) { border-left: 1px solid var(--line); }
+.breit .blatt-liste > li { align-content: start; }
+.breit .sb-wahl { display: flex; justify-content: space-between; gap: 16px; }
+.breit .scoreboard { max-width: 760px; width: 100%; margin-inline: auto; }
+.breit .pfad-oben { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
+.breit .pfad-oben .serie-karte { align-content: center; }
+.breit .pfad { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px 24px; align-items: start; }
+
+/* Einstellungen, Konto, Server: links die Liste, rechts die Seite */
+.einst-raster { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 28px; align-items: start; }
+.einst-liste { position: sticky; top: 28px; max-height: calc(100vh - 56px); overflow-y: auto; scrollbar-width: thin; }
+.einst-liste .ios-liste { flex: none; }
+.einst-liste .ios-liste button > svg:last-child { display: none; }
+.einst-liste .ios-liste button.on { background: color-mix(in srgb, var(--acc2) 18%, transparent); }
+.einst-inhalt > .einstellungen { max-width: 640px; }
+.einst-titel { font-size: 20px; margin: 4px 0 0; }
+
+/* Lexikon: Eintrag neben der Liste */
+.nach-liste .ti { overflow-wrap: anywhere; hyphens: auto; }
+.nach-liste .field.on { border-color: var(--acc2); }
+.lexikon .field { scroll-margin: 90px; }
+.nach-panel.fest { z-index: 21; width: 440px; box-shadow: none; animation: none; padding-top: 28px; }
+.breit:has(.nach-panel.fest) main { margin-right: 440px; width: auto; max-width: none; }
+
+/* Antje rechts: schmaler und erst, wenn daneben noch zwei Spalten passen */
+@media (min-width: 900px) {
+  .app.antje-modus main { max-width: 980px; margin-inline: auto; }
+  .app.antje-modus.breit main { max-width: 1280px; }
+  .app.antje-modus .antje-seite { display: none; }
+}
+@media (min-width: 1440px) {
+  .app.antje-modus { padding-right: 260px; }
+  .app.antje-modus .antje-seite { display: grid; width: 260px; padding: 20px 16px; }
+  .app.antje-modus .antje-seite-figur .antje-seite-bild { width: 160px; height: 160px; }
+  .app.antje-modus:has(.nach-panel.fest) main { margin: 0 180px 0 0; }
+}

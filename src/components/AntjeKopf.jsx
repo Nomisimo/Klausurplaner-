@@ -99,10 +99,12 @@ export function AntjeSeiten({ ctx }) {
         </Ring>
         <span className="muted">Tagesziel für die Serie</span>
       </div>
-      <div>
-        <small className="muted">Lerntage, letzte 10 Wochen</small>
-        <Kalender days={ctx.data.days} wochen={10} />
-      </div>
+      {!['profil', 'statistik'].includes(ctx.tab) && (
+        <div>
+          <small className="muted">Lerntage, letzte 10 Wochen</small>
+          <Kalender days={ctx.data.days} wochen={10} />
+        </div>
+      )}
     </aside>
   );
 }

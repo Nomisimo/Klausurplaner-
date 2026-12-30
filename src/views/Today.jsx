@@ -28,7 +28,7 @@ export function Today({ ctx }) {
   // Nur neu planen, wenn sich etwas geändert hat, sonst springt die Zahl bei jedem Zeichnen
   // Fällige Rechenwege kommen dazu, auch unterwegs (dann höchstens zwei)
   const plan = useMemo(() => tagesaufgaben(items, data, { examDay, rechenwege: onTheGo ? 2 : 3 }), [items, ctx.store.version, examDay]);
-  const tipps = empfehlungen(items, data).slice(0, 2);
+  const tipps = empfehlungen(items, data).slice(0, ctx.breit ? 4 : 2);
   const today = data.days[localDay()] || {};
   const examDate = parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
@@ -40,51 +40,44 @@ export function Today({ ctx }) {
 
   // Am Handy passt die Startseite auf einen Bildschirm: Countdown, Tagesrunde, zwei Tipps.
   // Statistik und Einstellungen liegen im Profil.
-  return (
-    <div className="stack-v heute">
-      <KorrekturHinweis ctx={ctx} />
-      <EinstufungErinnerung ctx={ctx} />
-      <Card className="hero">
-        <div className="count">
-          <b>{days > 0 ? days : 0}</b>
-          <span>Tage bis zum {examDate}</span>
+  const held = (
+    <Card className="hero">
+      <div className="count">
+        <b>{days > 0 ? days : 0}</b>
+        <span>Tage bis zum {examDate}</span>
+      </div>
+      {plan.fertig ? (
+        <div className="ziel-geschafft" data-rundgang="tagesrunde">
+          <b>
+            <CheckCircle2 size={20} /> Tagesziel geschafft
+          </b>
+          {endlos}
         </div>
-        {plan.fertig ? (
-          <div className="ziel-geschafft" data-rundgang="tagesrunde">
-            <b>
-              <CheckCircle2 size={20} /> Tagesziel geschafft
-            </b>
+      ) : (
+        <div className="round">
+          <div>
+            <h2>{plan.angefangen ? `Noch ${plan.round.length || plan.zurueckgestellt} von ${plan.gesamt}` : 'Heutige Runde'}</h2>
+            <p>
+              {plan.round.length
+                ? `${plan.angefangen ? '' : `${plan.round.length} ${plan.round.length === 1 ? 'Aufgabe' : 'Aufgaben'}, `}${plan.neu ? `${plan.neu} neu, ` : ''}etwa ${Math.max(1, Math.round(plan.sekunden / 60))} Min.`
+                : plan.zurueckgestellt
+                  ? 'Nur noch Rechenaufgaben. Schalte „Unterwegs“ aus, um sie zu machen.'
+                  : 'Noch keine Aufgaben da.'}
+            </p>
+            {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
+          </div>
+          <div className="round-btns">
+            <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
+              <Play size={20} /> {plan.angefangen ? 'Weiter' : 'Tagesrunde'}
+            </button>
             {endlos}
           </div>
-        ) : (
-          <div className="round">
-            <div>
-              <h2>{plan.angefangen ? `Noch ${plan.round.length || plan.zurueckgestellt} von ${plan.gesamt}` : 'Heutige Runde'}</h2>
-              <p>
-                {plan.round.length
-                  ? `${plan.angefangen ? '' : `${plan.round.length} ${plan.round.length === 1 ? 'Aufgabe' : 'Aufgaben'}, `}${plan.neu ? `${plan.neu} neu, ` : ''}etwa ${Math.max(1, Math.round(plan.sekunden / 60))} Min.`
-                  : plan.zurueckgestellt
-                    ? 'Nur noch Rechenaufgaben. Schalte „Unterwegs“ aus, um sie zu machen.'
-                    : 'Noch keine Aufgaben da.'}
-              </p>
-              {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
-            </div>
-            <div className="round-btns">
-              <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
-                <Play size={20} /> {plan.angefangen ? 'Weiter' : 'Tagesrunde'}
-              </button>
-              {endlos}
-            </div>
-            <UnterwegsSchalter ctx={ctx} />
-          </div>
-        )}
-      </Card>
-
-      <SerieKarte ctx={ctx} />
-      <AntjeKarte ctx={ctx} />
-      <MarkiertZeile ctx={ctx} />
-
-      {tipps.length > 0 && (
+          <UnterwegsSchalter ctx={ctx} />
+        </div>
+      )}
+    </Card>
+  );
+  const naechstes = tipps.length > 0 && (
         <Card className="tipps">
           <h2>
             <Compass size={18} /> Als Nächstes
@@ -109,7 +102,44 @@ export function Today({ ctx }) {
             ))}
           </ul>
         </Card>
-      )}
+      );
+  // Am PC zwei Spalten: links die Runde, rechts Serie und Lerntage
+  if (ctx.breit)
+    return (
+      <div className="stack-v heute">
+        <KorrekturHinweis ctx={ctx} />
+        <EinstufungErinnerung ctx={ctx} />
+        <div className="spalten">
+          <div className="stack-v">
+            {held}
+            {naechstes}
+          </div>
+          <div className="stack-v">
+            <SerieKarte ctx={ctx} />
+            <Card className="lerntage">
+              <h2>Lerntage</h2>
+              <Kalender days={data.days} wochen={16} />
+              <button className="link" onClick={() => ctx.go('statistik')}>
+                Statistik <ChevronRight size={16} />
+              </button>
+            </Card>
+            <AntjeKarte ctx={ctx} />
+            <MarkiertZeile ctx={ctx} />
+          </div>
+        </div>
+      </div>
+    );
+  return (
+    <div className="stack-v heute">
+      <KorrekturHinweis ctx={ctx} />
+      <EinstufungErinnerung ctx={ctx} />
+      {held}
+
+      <SerieKarte ctx={ctx} />
+      <AntjeKarte ctx={ctx} />
+      <MarkiertZeile ctx={ctx} />
+
+      {naechstes}
       <button className="link mehr-link" onClick={() => ctx.go('statistik')}>
         Statistik <ChevronRight size={16} />
       </button>
@@ -210,14 +240,18 @@ export function Statistik({ ctx }) {
     .slice(0, 3);
   const tage = daysUntil(examDay);
   return (
-    <>
+    <div className="stack-v statistik">
       <Card className="lerntage">
         <h2>Lerntage</h2>
-        <h3>Aufgaben pro Tag, letzte 2 Wochen</h3>
-        <TageBalken days={data.days} />
-        <h3>Letzte 14 Wochen</h3>
-        <Kalender days={data.days} wochen={14} />
-        <p className="muted kal-legende">Je kräftiger das Grün, desto mehr Aufgaben an dem Tag.</p>
+        <div className="lt-balken">
+          <h3>Aufgaben pro Tag, letzte 2 Wochen</h3>
+          <TageBalken days={data.days} />
+        </div>
+        <div className="lt-kalender">
+          <h3>{ctx.breit ? 'Letztes halbes Jahr' : 'Letzte 14 Wochen'}</h3>
+          <Kalender days={data.days} wochen={ctx.breit ? 26 : 14} />
+          <p className="muted kal-legende">Je kräftiger das Grün, desto mehr Aufgaben an dem Tag.</p>
+        </div>
       </Card>
       <Card>
         <h2>Wie viel sitzt für die Prüfung?</h2>
@@ -246,7 +280,7 @@ export function Statistik({ ctx }) {
           {alle ? 'Nur die schwächsten zeigen' : 'Alle Lernfelder zeigen'}
         </button>
       </Card>
-    </>
+    </div>
   );
 }
 

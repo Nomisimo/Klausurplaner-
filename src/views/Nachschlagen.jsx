@@ -254,12 +254,21 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
 }
 
 // Seitenfenster rechts (am Handy über die ganze Breite). Esc schließt. „Siehe auch“ blättert im Fenster weiter.
-export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege }) {
+// fest: Das Fenster steht am PC neben der Liste statt darüber, beide scrollen für sich.
+export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege, fest }) {
   const [weiter, setWeiter] = useState(null);
   const fenster = useRef(null);
   useEffect(() => setWeiter(null), [eintrag]);
   useEffect(() => void (fenster.current && fenster.current.scrollTo(0, 0)), [weiter]);
-  useOhneScrollen(!!eintrag);
+  useOhneScrollen(!!eintrag && !fest);
+  // Ist der Eintrag kürzer als das Fenster, soll das Mausrad darüber nicht die Liste daneben scrollen
+  useEffect(() => {
+    const el = fenster.current;
+    if (!fest || !el) return undefined;
+    const rad = (ev) => el.scrollHeight <= el.clientHeight && !ev.ctrlKey && ev.preventDefault();
+    el.addEventListener('wheel', rad, { passive: false });
+    return () => el.removeEventListener('wheel', rad);
+  }, [fest, !!eintrag]);
   useEffect(() => {
     const k = (ev) => ev.key === 'Escape' && !document.querySelector('.moodle-pdf') && onClose(); // erst das Arbeitsblatt schließen
     addEventListener('keydown', k);
@@ -269,8 +278,8 @@ export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege }) {
   const e = weiter || eintrag;
   return (
     <>
-      <div className="panel-bg" onClick={onClose} />
-      <aside ref={fenster} className="nach-panel" role="dialog" aria-label={'Nachschlagen: ' + e.titel}>
+      {!fest && <div className="panel-bg" onClick={onClose} />}
+      <aside ref={fenster} className={'nach-panel' + (fest ? ' fest' : '')} role={fest ? 'complementary' : 'dialog'} aria-label={'Nachschlagen: ' + e.titel}>
         <button className="icon-btn panel-zu" aria-label="Schließen" onClick={onClose}>
           <X size={20} />
         </button>
@@ -317,6 +326,11 @@ export function Nachschlagen({ ctx }) {
   const [q, setQ] = useState('');
   const [herkunft, setHerkunft] = useState('alle');
   const [auf, setAuf] = useState(null);
+  // Neben dem Eintrag wird die Liste schmaler und bricht um: den gewählten Eintrag im Blick behalten
+  useEffect(() => {
+    const el = auf && ctx.breit && document.querySelector('.lexikon .field.on');
+    if (el) el.scrollIntoView({ block: 'nearest' });
+  }, [auf, ctx.breit]);
   const s = q.trim().toLowerCase();
   const gefiltert = herkunft === 'alle' ? alle : alle.filter((e) => e.herkunft === herkunft);
   const hits = s ? gefiltert.filter((e) => [e.titel, e.text, ...(e.stichworte || [])].some((x) => String(x || '').toLowerCase().includes(s))) : gefiltert;
@@ -325,7 +339,7 @@ export function Nachschlagen({ ctx }) {
   const gruppen = [...FAECHER.map((f) => [f.name, hits.filter((e) => e.fach === f.id && (s || !e.zeichen))]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
   const zahl = (h) => (h === 'alle' ? alle.length : alle.filter((e) => e.herkunft === h).length);
   return (
-    <div className="stack-v">
+    <div className={'stack-v lexikon' + (auf && ctx.breit ? ' mit-eintrag' : '')}>
       <h1 className="page">Lexikon</h1>
       <label className="suche">
         <Search size={18} />
@@ -343,7 +357,7 @@ export function Nachschlagen({ ctx }) {
           <h2>Symbole und Piktogramme</h2>
           <div className="nach-liste tafel-liste">
             {tafeln.map((e) => (
-              <button key={e.id} className="field" onClick={() => setAuf(e)}>
+              <button key={e.id} className={'field' + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
                 <span className="tafel-bilder">
                   {e.zeichen.slice(1, 5).map((id) => (
                     <img key={id} src={svgUrl(zeichenById[id].svg)} alt="" loading="lazy" />
@@ -367,7 +381,7 @@ export function Nachschlagen({ ctx }) {
           <h2>{name}</h2>
           <div className="nach-liste">
             {l.map((e) => (
-              <button key={e.id} className={'field' + (e.art === 'thema' ? ' lex-thema' : '')} onClick={() => setAuf(e)}>
+              <button key={e.id} className={'field' + (e.art === 'thema' ? ' lex-thema' : '') + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
                 <span className="ti">
                   {e.art === 'thema' ? 'Thema: ' : ''}
                   {e.titel}
@@ -384,7 +398,7 @@ export function Nachschlagen({ ctx }) {
         </section>
       ))}
       {!hits.length && !zeichenHits.length && <p className="muted">Nichts gefunden.</p>}
-      <NachschlagPanel eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
+      <NachschlagPanel fest={ctx.breit} eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
     </div>
   );
 }

@@ -227,8 +227,29 @@ export const profilNeu = (ctx) => BEREICHE.reduce((n, b) => n + (b.zahl && sicht
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
 export const PROFIL_SEITEN = ['profil', 'antje', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => !k.tun).map((k) => `${b.id}/${k.id}`)])];
 
+// Dieselben Bereiche einzeln in der Seitenleiste am PC: Persönliches und Einstellungen getrennt
+const KURZ = { einstellungen: 'Einstellungen', verwaltung: 'Server' };
+export const profilPunkte = (ctx) => [
+  {
+    id: 'du',
+    titel: 'Du',
+    punkte: [
+      { id: 'profil', label: 'Profil', icon: UserRound },
+      { id: 'antje', label: 'Deine Antje', icon: Pencil },
+      { id: 'statistik', label: 'Statistik', icon: BarChart3 },
+      ctx.data.settings.antje && { id: 'sammelheft', label: 'Sammelheft', icon: Gift },
+      { id: 'markiert', label: 'Markiert', icon: Bookmark },
+    ].filter(Boolean),
+  },
+  {
+    id: 'mehr',
+    titel: 'Mehr',
+    punkte: BEREICHE.filter((b) => sichtbar(ctx, b)).map((b) => ({ id: b.id, label: KURZ[b.id] || b.titel, icon: b.id === 'konto' ? KeyRound : b.icon, zahl: b.zahl ? b.zahl(ctx) : 0 })),
+  },
+];
+
 // Eine Zeile in einer Liste: Symbol, Titel, Kurzinfo, Pfeil
-function Liste({ ctx, zeilen }) {
+function Liste({ ctx, zeilen, aktiv }) {
   return (
     <ul className="ios-liste">
       {zeilen.map((z) => {
@@ -236,7 +257,7 @@ function Liste({ ctx, zeilen }) {
         const zahl = z.zahl ? z.zahl(ctx) : 0;
         return (
           <li key={z.ziel}>
-            <button onClick={() => (z.tun ? z.tun(ctx) : ctx.go(z.ziel))}>
+            <button className={z.ziel === aktiv ? 'on' : undefined} aria-current={z.ziel === aktiv ? 'page' : undefined} onClick={() => (z.tun ? z.tun(ctx) : ctx.go(z.ziel))}>
               <span className="ios-icon" style={z.farbe ? { background: z.farbe } : undefined}>
                 <z.icon size={18} />
               </span>
@@ -270,7 +291,7 @@ function Unterseite({ ctx, seite }) {
         <button className="link back" onClick={() => (history.length > 1 ? history.back() : ctx.go('profil'))}>
           <ChevronLeft size={18} /> Zurück
         </button>
-        {server(ctx) ? <FreundProfil id={kid} /> : <p className="muted">Nur mit Server-Konto.</p>}
+        {server(ctx) ? <FreundProfil id={kid} breit={ctx.breit} /> : <p className="muted">Nur mit Server-Konto.</p>}
       </div>
     );
   const b = BEREICHE.find((x) => x.id === bid);
@@ -279,10 +300,41 @@ function Unterseite({ ctx, seite }) {
     if (!sichtbar(ctx, b) || (k && !sichtbar(ctx, k)))
       return (
         <div className="stack-v unterseite">
-          <Zurueck ctx={ctx} ziel="profil" titel="Profil" />
+          {!ctx.leiste && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
           <p className="muted">{ctx.store.mode === 'server' ? 'Nur für Admins.' : 'Nur mit Server-Konto.'}</p>
         </div>
       );
+    const zeilen = b.kinder.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: `${b.id}/${x.id}` }));
+    const listen = (aktiv) =>
+      [...new Set(zeilen.map((z) => z.gruppe || ''))].map((g) => (
+        <React.Fragment key={g}>
+          {g && <h2 className="liste-gruppe">{g}</h2>}
+          <Liste ctx={ctx} zeilen={zeilen.filter((z) => (z.gruppe || '') === g)} aktiv={aktiv} />
+        </React.Fragment>
+      ));
+    // Am PC stehen Liste und Seite nebeneinander. Ohne Auswahl der Kopf des Bereichs, sonst die erste Seite.
+    if (ctx.breit) {
+      const da = k || (b.Kopf ? null : zeilen.find((x) => x.View));
+      return (
+        <div className="einst-raster">
+          <div className="stack-v einst-liste">
+            <h1 className="page">{b.titel}</h1>
+            {b.hinweis && <p className="muted">{b.hinweis(ctx)}</p>}
+            {listen(da ? `${b.id}/${da.id}` : '')}
+          </div>
+          <div className="stack-v einst-inhalt">
+            {da ? (
+              <>
+                {!da.titelImInhalt && <h2 className="einst-titel">{da.titel}</h2>}
+                <da.View ctx={ctx} />
+              </>
+            ) : (
+              <b.Kopf ctx={ctx} />
+            )}
+          </div>
+        </div>
+      );
+    }
     if (k)
       return (
         <div className="stack-v unterseite">
@@ -291,25 +343,19 @@ function Unterseite({ ctx, seite }) {
           <k.View ctx={ctx} />
         </div>
       );
-    const zeilen = b.kinder.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: `${b.id}/${x.id}` }));
     return (
       <div className="stack-v unterseite">
-        <Zurueck ctx={ctx} ziel="profil" titel="Profil" />
+        {!ctx.leiste && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
         <h1 className="page">{b.titel}</h1>
         {b.Kopf && <b.Kopf ctx={ctx} />}
         {b.hinweis && <p className="muted">{b.hinweis(ctx)}</p>}
-        {[...new Set(zeilen.map((z) => z.gruppe || ''))].map((g) => (
-          <React.Fragment key={g}>
-            {g && <h2 className="liste-gruppe">{g}</h2>}
-            <Liste ctx={ctx} zeilen={zeilen.filter((z) => (z.gruppe || '') === g)} />
-          </React.Fragment>
-        ))}
+        {listen()}
       </div>
     );
   }
   return (
     <div className="stack-v unterseite">
-      <Zurueck ctx={ctx} ziel="profil" titel="Profil" />
+      {!ctx.leiste && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
       {seite === 'antje' && (
         <>
           <h1 className="page">Deine Antje</h1>
@@ -354,8 +400,8 @@ export function Profil({ ctx, seite = 'profil' }) {
   ].filter(Boolean);
   const bereiche = BEREICHE.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: x.id }));
 
-  return (
-    <div className="stack-v profil">
+  const oben = (
+    <>
       <div className="profil-kopf">
         <button className="profilbild-knopf" aria-label="Deine Antje gestalten" onClick={() => ctx.go('antje')}>
           <ProfilBild avatar={data.settings.avatar} groesse={96} />
@@ -393,18 +439,42 @@ export function Profil({ ctx, seite = 'profil' }) {
         </div>
       </div>
       {data.settings.antje && <PowerUps ctx={ctx} />}
-      <Card className="woche-karte">
-        <WochenStreifen ctx={ctx} />
-        <h2>Lerntage</h2>
-        <Kalender days={data.days} wochen={10} />
-      </Card>
-      <Liste ctx={ctx} zeilen={lernen} />
-      <Liste ctx={ctx} zeilen={bereiche} />
+    </>
+  );
+  const woche = (
+    <Card className="woche-karte">
+      <WochenStreifen ctx={ctx} />
+      <h2>Lerntage</h2>
+      <Kalender days={data.days} wochen={ctx.breit ? 20 : 10} />
+    </Card>
+  );
+  // Am PC stehen die Bereiche in der Seitenleiste
+  const listen = (
+    <>
+      {!ctx.leiste && <Liste ctx={ctx} zeilen={lernen} />}
+      {!ctx.leiste && <Liste ctx={ctx} zeilen={bereiche} />}
       {store.mode === 'local' && (
         <Card className="warn">
           <AlertTriangle size={18} /> Dein Stand liegt nur in diesem Browser. Unter Konto kannst du dich mit dem Server verbinden.
         </Card>
       )}
+    </>
+  );
+  if (ctx.breit)
+    return (
+      <div className="spalten gleich profil">
+        <div className="stack-v">
+          {oben}
+          {listen}
+        </div>
+        <div className="stack-v">{woche}</div>
+      </div>
+    );
+  return (
+    <div className="stack-v profil">
+      {oben}
+      {woche}
+      {listen}
     </div>
   );
 }

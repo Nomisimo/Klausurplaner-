@@ -6,7 +6,7 @@ import { api } from '../server-api.js';
 import { Card } from './ui.jsx';
 
 // Profil einer befreundeten Person (GET /api/lernen/freunde/<id>): Bild, Serie, XP und Lerntage
-export function FreundProfil({ id }) {
+export function FreundProfil({ id, breit }) {
   const [p, setP] = useState(null);
   const [fehler, setFehler] = useState('');
   const [versuch, setVersuch] = useState(0);
@@ -31,7 +31,8 @@ export function FreundProfil({ id }) {
     );
   if (!p) return <p className="muted">Profil wird geladen …</p>;
   return (
-    <>
+    <div className={breit ? 'spalten gleich' : 'stack-v'}>
+      <div className="stack-v">
       <div className="profil-kopf">
         <ProfilBild avatar={p.avatar} groesse={120} />
         <div>
@@ -56,10 +57,11 @@ export function FreundProfil({ id }) {
           <small>{p.siege === 1 ? 'Spiel gewonnen' : 'Spiele gewonnen'}</small>
         </div>
       </div>
+      </div>
       <Card className="woche-karte">
         <h2>Lerntage</h2>
         <Kalender days={p.tage} wochen={10} />
       </Card>
-    </>
+    </div>
   );
 }

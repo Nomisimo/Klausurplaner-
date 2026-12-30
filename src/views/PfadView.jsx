@@ -71,6 +71,7 @@ function Pfad({ ctx }) {
   return (
     <div className="stack-v pfad-seite">
       <KorrekturHinweis ctx={ctx} />
+      <div className="pfad-oben">
       <div className="antje-kopf-karte">
         <AntjeFigur className="antje-kopf-bild" id={outfit} pose={geuebt ? 'richtig' : 'pause'} sprechen={1600} />
         <div className="antje-kopf-text">
@@ -102,6 +103,7 @@ function Pfad({ ctx }) {
         </div>
       </div>
       <SerieKarte ctx={ctx} />
+      </div>
       <EinstufungErinnerung ctx={ctx} />
 
       <div className="pfad">

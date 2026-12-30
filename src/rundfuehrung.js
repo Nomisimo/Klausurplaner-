@@ -20,14 +20,14 @@ export const offen = (settings = {}, v) => !!settings.rundfuehrung && !settings.
 
 export const erledigt = (settings = {}, v, zeit = new Date().toISOString()) => ({ rundfuehrung: { ...(settings.rundfuehrung || {}), [v]: zeit } });
 
-// Schritte. tab: Seite, die dazu offen ist. ziel: hervorgehobenes Element (ohne ziel steht die Karte in der Mitte).
+// Schritte. tab: Seite, die dazu offen ist. ziel: hervorgehobenes Element, bei mehreren das erste sichtbare (ohne ziel steht die Karte in der Mitte).
 // art: 'frage' (Einführungen an oder aus), 'mitteilungen', 'home' (iPhone: App auf den Home-Bildschirm).
 const START = { id: 'start', tab: 'heute', pose: 'begruessung', titel: 'Kurze Rundführung?', text: 'Dauert keine Minute und zeigt dir, wo was ist.' };
 const RUNDE = { id: 'runde', tab: 'heute', ziel: '[data-rundgang="tagesrunde"]', titel: 'Tagesrunde', text: 'Hier fängst du jeden Tag an. Die App mischt Wiederholungen und Neues passend für dich.' };
 const PFAD = { id: 'pfad', tab: 'heute', ziel: '.pfad-abschnitt', titel: 'Lernpfad', text: 'Lernfeld für Lernfeld bis zur Prüfung. Den nächsten Kreis zeigt dir Antje.' };
 const ENDLOS = { id: 'endlos', tab: 'heute', ziel: '[data-rundgang="endlos"]', titel: 'Einfach lernen', text: 'Aufgaben ohne Ende. Du hörst auf, wann du willst.' };
 const SERIE = { id: 'serie', tab: 'heute', ziel: '.serie-karte', titel: 'Serie und Punkte', text: 'Ab 50 XP am Tag wächst deine Serie. Für jede Aufgabe gibt es Punkte.' };
-const LERNEN = { id: 'lernen', tab: 'themen', ziel: '.segmente', titel: 'Lernen', text: 'Nachlesen nach Thema oder Lernfeld, dazu das Lexikon und Rechenwege Schritt für Schritt.' };
+const LERNEN = { id: 'lernen', tab: 'themen', ziel: '[data-gruppe="lernen"], .segmente', titel: 'Lernen', text: 'Nachlesen nach Thema oder Lernfeld, dazu das Lexikon und Rechenwege Schritt für Schritt.' };
 const UEBEN = { id: 'ueben', tab: 'ueben', ziel: '.form-kompakt', titel: 'Üben', text: 'Such dir Lernfeld, Aufgabentyp und Anzahl aus. Oder übe nur deine Schwächen.' };
 const FRAGE = { id: 'frage', tab: 'heute', art: 'frage', pose: 'einstieg', titel: 'Erst eine kurze Einführung?', text: 'Antje erklärt ein neues Thema kurz, bevor die ersten Aufgaben dazu kommen.', textOhneAntje: 'Ein neues Thema wird kurz erklärt, bevor die ersten Aufgaben dazu kommen.' };
 const ENDE = { id: 'ende', tab: 'profil', ziel: '.kopf-profil', titel: 'Profil', text: 'Tipp auf dein Bild: Statistik und Einstellungen. Die Rundführung findest du dort auch wieder.' };
@@ -41,7 +41,7 @@ export function schritte(v, lage = {}) {
     v === 'pc'
       ? [
           START,
-          { id: 'leiste', tab: 'heute', ziel: '.tabs', titel: 'Alle Bereiche', text: 'Links wechselst du den Bereich. Unter Klausur steht, was in der Prüfung drankommt.' },
+          { id: 'leiste', tab: 'heute', ziel: '.seitenleiste, .tabs', titel: 'Alle Bereiche', text: 'Links wechselst du den Bereich. Unter Klausur steht, was in der Prüfung drankommt.' },
           RUNDE,
           kern,
           SERIE,

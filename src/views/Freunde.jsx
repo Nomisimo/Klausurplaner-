@@ -94,10 +94,13 @@ function SpieleSeite({ ctx }) {
   const vorbei = liste.filter((s) => s.stand !== 'laeuft').slice(0, 8);
   const turniere = d ? d.turniere : [];
   const aktiv = turniere.filter((t) => t.stand !== 'fertig');
-  return (
+  const challenge = (
     <>
       {ch.daten ? <ChallengeKarte ctx={ctx} c={ch.daten} /> : <Laden d={ch} />}
-      <Status a={a} />
+    </>
+  );
+  const amZug = (
+    <>
       {(dran.length > 0 || aktiv.length > 0) && (
         <Card>
           <h2>{dran.length ? 'Du bist dran' : 'K.-o.-Runden'}</h2>
@@ -120,7 +123,10 @@ function SpieleSeite({ ctx }) {
           ))}
         </Card>
       )}
-
+    </>
+  );
+  const neues = (
+    <>
       <Card>
         <h2>Neues Spiel</h2>
         <div className="spiel-raster">
@@ -139,7 +145,10 @@ function SpieleSeite({ ctx }) {
           })}
         </div>
       </Card>
-
+    </>
+  );
+  const wartet = (
+    <>
       {offen.length > 0 && (
         <Card>
           <h2>Wartet auf andere</h2>
@@ -150,6 +159,10 @@ function SpieleSeite({ ctx }) {
           </ul>
         </Card>
       )}
+    </>
+  );
+  const zuletzt = (
+    <>
       {(vorbei.length > 0 || turniere.some((t) => t.stand === 'fertig')) && (
         <Card>
           <h2>Zuletzt</h2>
@@ -165,6 +178,33 @@ function SpieleSeite({ ctx }) {
               <Turnier key={t.id} t={t} tun={tun} busy={a.busy} />
             ))}
         </Card>
+      )}
+    </>
+  );
+  return (
+    <>
+      {ctx.breit ? (
+        <div className="spalten">
+          <div className="stack-v">
+            <Status a={a} />
+            {amZug}
+            {neues}
+          </div>
+          <div className="stack-v">
+            {challenge}
+            {wartet}
+            {zuletzt}
+          </div>
+        </div>
+      ) : (
+        <>
+          {challenge}
+          <Status a={a} />
+          {amZug}
+          {neues}
+          {wartet}
+          {zuletzt}
+        </>
       )}
       {sp.fehler && !ch.fehler && <p className="error">{sp.fehler}</p>}
       {neu && (
@@ -408,7 +448,8 @@ function FreundeListe({ ctx }) {
   const { freunde, anfragen, einstellungen: e } = f.daten;
   const stellen = (patch) => a.run(async () => f.setDaten({ ...f.daten, einstellungen: await api('PUT', '/api/lernen/freunde/einstellungen', patch) }));
   return (
-    <>
+    <div className={ctx.breit ? 'spalten' : 'stack-v'}>
+      <div className="stack-v">
       <Suche onNeu={f.laden} stand={f.daten} />
       <Status a={a} />
       {anfragen.rein.length + anfragen.raus.length > 0 && (
@@ -468,6 +509,7 @@ function FreundeListe({ ctx }) {
           ))}
         </ul>
       </Card>
+      </div>
       <Card className="einstellungen">
         <h2>Was andere sehen</h2>
         <p className="muted">Freunde sehen dein Profilbild, Level und XP, Lerntage, Serie, Wochenpunkte, Tagesziel und Spielergebnisse. Deine Prüfungsreife und Fehler sieht niemand.</p>
@@ -478,7 +520,7 @@ function FreundeListe({ ctx }) {
           Meine Mitteilungen <ChevronRight size={16} />
         </button>
       </Card>
-    </>
+    </div>
   );
 }
 
@@ -580,7 +622,8 @@ function Scoreboard({ ctx }) {
       await s.laden();
     });
   return (
-    <>
+    <div className="stack-v scoreboard">
+      <div className="sb-wahl">
       <div className="wahl-chips">
         {[['freunde', 'Freunde'], ['global', 'Alle']].map(([id, name]) => (
           <button key={id} className={'chip' + (art === id ? ' an' : '')} aria-pressed={art === id} onClick={() => setArt(id)}>
@@ -594,6 +637,7 @@ function Scoreboard({ ctx }) {
             {x.label}
           </button>
         ))}
+      </div>
       </div>
       <Status a={a} />
       {!s.daten && <Laden d={s} />}
@@ -614,6 +658,6 @@ function Scoreboard({ ctx }) {
           <small className="muted">Alle auf diesem Server sehen dann deinen Namen, Punkte, Serie und Siege.</small>
         </Card>
       )}
-    </>
+    </div>
   );
 }

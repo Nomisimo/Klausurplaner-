@@ -125,7 +125,7 @@ export function Kalender({ days, wochen = 12, heute = new Date() }) {
         className="kalender"
         role="img"
         aria-label={`Lernkalender, letzte ${wochen} Wochen: an ${aktiv} ${aktiv === 1 ? 'Tag' : 'Tagen'} gelernt`}
-        style={{ gridTemplateColumns: `auto repeat(${wochen}, minmax(0, 1fr))` }}
+        style={{ gridTemplateColumns: `auto repeat(${wochen}, minmax(0, 1fr))`, '--wochen': wochen }}
         onClick={(e) => e.target.dataset.tag && setTag(e.target.dataset.tag)}
       >
         {monate.map((m) => (
