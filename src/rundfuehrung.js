@@ -30,7 +30,7 @@ const SERIE = { id: 'serie', tab: 'heute', ziel: '.serie-karte', titel: 'Serie u
 const LERNEN = { id: 'lernen', tab: 'themen', ziel: '.segmente', titel: 'Lernen', text: 'Nachlesen nach Thema oder Lernfeld, dazu das Lexikon und Rechenwege Schritt für Schritt.' };
 const UEBEN = { id: 'ueben', tab: 'ueben', ziel: '.form-kompakt', titel: 'Üben', text: 'Such dir Lernfeld, Aufgabentyp und Anzahl aus. Oder übe nur deine Schwächen.' };
 const FRAGE = { id: 'frage', tab: 'heute', art: 'frage', pose: 'einstieg', titel: 'Erst eine kurze Einführung?', text: 'Antje erklärt ein neues Thema kurz, bevor die ersten Aufgaben dazu kommen.', textOhneAntje: 'Ein neues Thema wird kurz erklärt, bevor die ersten Aufgaben dazu kommen.' };
-const ENDE = { id: 'ende', tab: 'profil', ziel: '.tabs button:last-of-type', titel: 'Profil', text: 'Statistik und Einstellungen. Die Rundführung findest du dort auch wieder.' };
+const ENDE = { id: 'ende', tab: 'profil', ziel: '.kopf-profil', titel: 'Profil', text: 'Tipp auf dein Bild: Statistik und Einstellungen. Die Rundführung findest du dort auch wieder.' };
 
 // lage: { antje, server, mitteilungen: Zustand aus mitteilungen.js oder '', gefragt: Frage schon beantwortet, manuell }
 export function schritte(v, lage = {}) {

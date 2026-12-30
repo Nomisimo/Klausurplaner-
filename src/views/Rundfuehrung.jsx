@@ -79,7 +79,7 @@ export function Rundfuehrung({ ctx, art, manuell, onClose }) {
         const kopf = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--kopf-h')) || 0;
         const zuHoch = b.height > innerHeight * 0.5;
         const passt = zuHoch ? b.top > -1 && b.top < innerHeight * 0.4 : b.top >= Math.min(kopf, 100) && b.bottom <= innerHeight - 80;
-        const fest = !!el.closest('.tabs');
+        const fest = !!el.closest('.tabs, .top');
         if (b.height && !passt && !fest) {
           gescrollt = t;
           if (zuHoch) scrollBy({ top: b.top - 100, behavior: 'instant' });

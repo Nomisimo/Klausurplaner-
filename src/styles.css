@@ -703,7 +703,6 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 @media (min-width: 900px) {
   .app.antje-modus .top { height: auto; padding: 14px 14px; }
   .app.antje-modus .antje-kopf { flex-direction: column; align-items: flex-start; }
-  .app.antje-modus .antje-kopf img { width: 72px; height: 72px; }
   .app.antje-modus .tabs { padding-top: 220px; }
 }
 
@@ -856,8 +855,12 @@ button:not(:disabled):active { transform: scale(0.96); }
 .kopf-schlicht .sub { display: none; }
 .kopf-schlicht .antje-kopf-chips, .antje-kopf .antje-kopf-chips { margin-left: auto; flex-wrap: nowrap; }
 .antje-kopf { width: 100%; flex-wrap: nowrap; }
-.kopf-figur-btn { background: none; border: 0; padding: 0; min-height: 0; border-radius: 50%; }
-.antje-kopf .antje-kopf-figur { width: 42px; height: 42px; }
+.kopf-profil { display: flex; align-items: center; gap: 10px; min-width: 0; background: none; border: 0; padding: 0; min-height: 44px; text-align: left; color: var(--ink); }
+.kopf-bild { width: 42px; height: 42px; flex: none; display: grid; place-items: center; overflow: hidden; border-radius: 50%; background: var(--panel2); font-size: 18px; font-weight: 700; box-shadow: 0 0 0 2px var(--line); }
+.kopf-profil.on .kopf-bild { box-shadow: 0 0 0 2.5px var(--acc2); }
+.antje-kopf-name b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.kopf-schlicht .antje-kopf-name small { display: none; }
+.kopf-bild .antje-kopf-figur { width: 100%; height: 100%; }
 .chip { min-height: 30px; padding: 3px 10px; font-variant-numeric: tabular-nums; }
 .chip.level { gap: 6px; }
 .chip.level .ring { width: 20px !important; height: 20px !important; }
@@ -1178,7 +1181,7 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 @media (min-width: 900px) { .fuss-aktion::before { content: none; } }
 .blatt-karten-bg { background: var(--bg); padding: 0; }
 @media (min-width: 900px) { .top { z-index: 25; } }
-@media (min-width: 900px) { .antje-kopf .antje-kopf-figur { width: 64px; height: 64px; } }
+@media (min-width: 900px) { .kopf-bild { width: 56px; height: 56px; } }
 
 /* Bewertung ohne Selbsteinschätzung */
 .rate.rate2 { grid-template-columns: 1fr 1fr; }
@@ -1542,8 +1545,6 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 /* Freunde, Scoreboard und Spiele */
 .freunde-segmente { margin: 0 auto; width: 100%; }
 .grow { flex: 1; }
-.spiele-eingang { width: 100%; text-align: left; min-height: 56px; }
-.spiele-eingang .grow { display: grid; line-height: 1.25; color: var(--ink); }
 .zahl-punkt { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--acc); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
 .tab-punkt { position: absolute; top: 6px; left: calc(50% + 9px); width: 10px; height: 10px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 0 2px var(--panel); }
 @media (min-width: 900px) { .tab-punkt { left: 30px; } }

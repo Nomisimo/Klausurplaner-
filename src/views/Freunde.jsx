@@ -62,23 +62,6 @@ export function FreundeSeite({ ctx, seite }) {
   );
 }
 
-// ---------- Eingang auf der Startseite ----------
-export function SpieleEingang({ ctx }) {
-  if (!spieleDa(ctx.store)) return null;
-  const n = ctx.store.spiele;
-  return (
-    <button className="zeile-karte spiele-eingang" onClick={() => ctx.go('spiele')}>
-      <Swords size={20} />
-      <span className="grow">
-        <b>Freunde und Spiele</b>
-        <small className="muted">{n ? (n === 1 ? 'Etwas wartet auf dich' : `${n} Sachen warten auf dich`) : 'Tages-Challenge, Duelle, Scoreboard'}</small>
-      </span>
-      {n > 0 && <span className="zahl-punkt">{n}</span>}
-      <ChevronRight size={18} className="muted" />
-    </button>
-  );
-}
-
 // ---------- Spiele ----------
 function SpieleSeite({ ctx }) {
   const ch = useDaten('challenge');

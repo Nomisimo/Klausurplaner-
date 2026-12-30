@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { Route, CalendarCheck, Dumbbell, ClipboardList, UserRound, Layers } from 'lucide-react';
+import { Route, CalendarCheck, Dumbbell, ClipboardList, Users, Layers } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
 import { activeItems, imLernplan } from './srs.js';
@@ -33,8 +33,8 @@ import { startbild } from './start.js';
 import { FreundeSeite, FREUNDE_SEITEN, spieleDa } from './views/Freunde.jsx';
 import { Spiel } from './views/Spiel.jsx';
 
-// Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur, Profil.
-// Material, Einstellungen und Konto liegen im Profil.
+// Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur und mit Server-Konto
+// Freunde (Spiele, Freunde, Scoreboard). Das Profil mit Material, Einstellungen und Konto öffnet das Bild oben links.
 const LERNEN = [
   { id: 'themen', label: 'Themen', View: Themen },
   { id: 'lernfelder', label: 'Lernfelder', View: Fields },
@@ -47,7 +47,7 @@ const NAV = [
   { id: 'lernen', label: 'Lernen', icon: Layers },
   { id: 'ueben', label: 'Üben', icon: Dumbbell },
   { id: 'klausur', label: 'Klausur', icon: ClipboardList },
-  { id: 'profil', label: 'Profil', icon: UserRound },
+  { id: 'freunde', label: 'Freunde', icon: Users, ziel: 'spiele', wenn: (store) => store.mode === 'server' },
 ];
 const ALLE = ['heute', 'ueben', 'klausur', 'profil', ...LERNEN.map((l) => l.id), ...FREUNDE_SEITEN, ...PROFIL_SEITEN];
 const istPerson = (h) => /^person\/[\w-]{1,60}$/.test(h); // Profil einer befreundeten Person: #person/<Konto-ID>
@@ -66,7 +66,8 @@ function letzterLernTab() {
     return 'themen';
   }
 }
-export const navVon = (tab) => (LERNEN.some((l) => l.id === tab) ? 'lernen' : FREUNDE_SEITEN.includes(tab) ? 'heute' : PROFIL_SEITEN.includes(tab) || istPerson(tab) ? 'profil' : tab);
+export const navVon = (tab) => (LERNEN.some((l) => l.id === tab) ? 'lernen' : FREUNDE_SEITEN.includes(tab) || istPerson(tab) ? 'freunde' : PROFIL_SEITEN.includes(tab) ? 'profil' : tab);
+// Profil: -1, es liegt links von allen Tabs
 const navIndex = (tab) => NAV.findIndex((n) => n.id === navVon(tab));
 
 export function App({ store }) {
@@ -208,7 +209,7 @@ export function App({ store }) {
   if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg ctx={ctx} onDone={() => setEinstieg(false)} />;
 
   const antje = !!data.settings.antje;
-  const nav = antje ? NAV.map((t) => (t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route } : t)) : NAV;
+  const nav = NAV.filter((t) => !t.wenn || t.wenn(store)).map((t) => (antje && t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route } : t));
   const aktiv = navVon(tab);
   const lernTabs = LERNEN.filter((l) => !l.wenn || l.wenn(ctx));
   // Moodle ohne Freischaltung (Link oder inzwischen entzogen): Themen zeigen
@@ -234,11 +235,11 @@ export function App({ store }) {
           {inhalt}
         </main>
         <nav className="tabs" style={{ '--i': Math.max(0, nav.findIndex((n) => n.id === aktiv)), '--n': nav.length }}>
-          <span className="tab-pille" aria-hidden="true" />
+          {nav.some((n) => n.id === aktiv) && <span className="tab-pille" aria-hidden="true" />}
           {nav.map((t) => (
-            <button key={t.id} className={t.id === aktiv ? 'on' : ''} aria-current={t.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(t.id)}>
+            <button key={t.id} className={t.id === aktiv ? 'on' : ''} aria-current={t.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(t.ziel || t.id)}>
               <t.icon size={22} />
-              {t.id === 'heute' && spieleDa(store) && store.spiele > 0 && <i className="tab-punkt" aria-label="Spiele warten auf dich" />}
+              {t.id === 'freunde' && spieleDa(store) && store.spiele > 0 && <i className="tab-punkt" aria-label="Spiele warten auf dich" />}
               <span>{t.label}</span>
             </button>
           ))}

@@ -1,4 +1,6 @@
 import React, { useMemo } from 'react';
+import { UserRound } from 'lucide-react';
+import { navVon } from '../App.jsx';
 import { AntjeFigur } from './AntjeFigur.jsx';
 import { ProfilBild } from './ProfilBild.jsx';
 import { outfitMotiv } from '../truhen.js';
@@ -8,7 +10,25 @@ import { localDay, daysUntil } from '../srs.js';
 import { EXAM_DEFAULT } from '../data/curriculum.js';
 import { Ring, Kalender } from './Fortschritt.jsx';
 
-// Antje statt des roten Logos oben: Bild, Serie, XP und Level. Am Handy nur Figur und Chips.
+// Oben links: das Bild der Person öffnet das Profil. Ohne eigenes Profilbild Antje, ohne Antje-Modus der Anfangsbuchstabe.
+function KopfProfil({ ctx }) {
+  const { settings } = ctx.data;
+  const name = (ctx.store.konto && ctx.store.konto.name) || '';
+  const an = navVon(ctx.tab) === 'profil';
+  return (
+    <button className={'kopf-profil' + (an ? ' on' : '')} aria-label="Profil" aria-current={an ? 'page' : undefined} onClick={() => ctx.go('profil')}>
+      <span className="kopf-bild">
+        {settings.avatar ? <ProfilBild avatar={settings.avatar} groesse={0} className="antje-kopf-figur" /> : settings.antje ? <AntjeFigur className="antje-kopf-figur" id={outfitMotiv(settings)} pose="begruessung" abwechseln={false} /> : name ? name[0].toUpperCase() : <UserRound size={22} />}
+      </span>
+      <span className="antje-kopf-name">
+        <b>{name || 'Profil'}</b>
+        <small>Prüfungsplaner</small>
+      </span>
+    </button>
+  );
+}
+
+// Kopf im Antje-Modus: Profil, Serie, XP und Level. Am Handy nur Bild und Chips.
 export function AntjeKopf({ ctx }) {
   const g = spielstand(ctx.data.settings, ctx.data.days);
   const l = level(g.xp);
@@ -16,17 +36,7 @@ export function AntjeKopf({ ctx }) {
   const xp = heuteXp(g);
   return (
     <div className="antje-kopf">
-      <button className="kopf-figur-btn" aria-label="Profil" onClick={() => ctx.go('profil')}>
-        {ctx.data.settings.avatar ? (
-          <ProfilBild avatar={ctx.data.settings.avatar} groesse={0} className="antje-kopf-figur" />
-        ) : (
-          <AntjeFigur className="antje-kopf-figur" id={outfitMotiv(ctx.data.settings)} pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
-        )}
-      </button>
-      <div className="antje-kopf-name">
-        <b>Antje</b>
-        <small>Prüfungsplaner</small>
-      </div>
+      <KopfProfil ctx={ctx} />
       <div className="antje-kopf-chips">
         <span className={'chip serie' + (serie ? ' an' : '') + (xp >= TAGES_XP ? ' heute' : '')} title="Lerntage am Stück">
           <span className="flamme">🔥</span> {serie}
@@ -43,15 +53,14 @@ export function AntjeKopf({ ctx }) {
   );
 }
 
-// Kopf ohne Antje: Name links, rechts Tage bis zur Prüfung und Lerntage am Stück
+// Kopf ohne Antje: Profil links, rechts Tage bis zur Prüfung und Lerntage am Stück
 export function KopfOhneAntje({ ctx }) {
   const g = spielstand(ctx.data.settings, ctx.data.days);
   const serie = aktuelleSerie(g);
   const tage = Math.max(0, daysUntil(ctx.data.settings.examDay || EXAM_DEFAULT));
   return (
     <div className="kopf-schlicht">
-      <span className="logo">Prüfungsplaner</span>
-      <span className="sub">Fachkraft für Veranstaltungstechnik</span>
+      <KopfProfil ctx={ctx} />
       <div className="antje-kopf-chips">
         <span className="chip" title="Tage bis zur Prüfung">
           🎯 {tage} T
