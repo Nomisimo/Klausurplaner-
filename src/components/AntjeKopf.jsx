@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { AntjeFigur } from './AntjeFigur.jsx';
+import { ProfilBild } from './ProfilBild.jsx';
 import { outfitMotiv } from '../truhen.js';
 import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
@@ -16,7 +17,11 @@ export function AntjeKopf({ ctx }) {
   return (
     <div className="antje-kopf">
       <button className="kopf-figur-btn" aria-label="Profil" onClick={() => ctx.go('profil')}>
-        <AntjeFigur className="antje-kopf-figur" id={outfitMotiv(ctx.data.settings)} pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
+        {ctx.data.settings.avatar ? (
+          <ProfilBild avatar={ctx.data.settings.avatar} groesse={0} className="antje-kopf-figur" />
+        ) : (
+          <AntjeFigur className="antje-kopf-figur" id={outfitMotiv(ctx.data.settings)} pose={serie ? 'streak' : 'begruessung'} abwechseln={false} />
+        )}
       </button>
       <div className="antje-kopf-name">
         <b>Antje</b>

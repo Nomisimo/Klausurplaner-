@@ -953,7 +953,6 @@ input.ios-schalter:checked::after { transform: translateX(20px); }
 
 /* Profil */
 .profil-kopf { display: flex; align-items: center; gap: 12px; }
-.profil-kopf .profil-figur { width: 84px; height: 84px; flex: none; animation: antje-hopp 0.8s ease-out; }
 .profil-kopf p { margin: 0; }
 .profil-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .kachel { display: grid; justify-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); text-align: center; animation: kachel-pop 0.5s var(--feder) both; }
@@ -1488,3 +1487,36 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .fortschritt-zeilen li { padding: 0; border: 0; }
 .ende { align-content: start; }
 .s-body.rein { align-content: start; } /* kurze Aufgaben: Abstände nicht aufziehen */
+
+/* Profilbild und Antje-Designer */
+.profilbild { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; line-height: 0; }
+.profilbild svg { width: 100%; height: 100%; display: block; }
+.profilbild-knopf { position: relative; flex: none; background: none; border: 0; padding: 0; min-height: 0; border-radius: 50%; box-shadow: none; }
+.profilbild-knopf .stift { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: #fff; border: 3px solid var(--bg); }
+.designer { display: grid; gap: 14px; }
+.designer-buehne { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; background: var(--bg); padding: 8px 0; }
+.designer-bild { width: 132px; height: 132px; }
+.designer-knoepfe { display: grid; gap: 10px; }
+.designer-knoepfe button { justify-content: center; min-height: 46px; }
+.designer-hinweis { grid-column: 1 / -1; margin: 0; font-size: 14px; }
+.designer-hinweis:empty { display: none; }
+.designer-reiter { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.designer-reiter button { min-height: 44px; padding: 8px 12px; border-radius: 22px; font-size: 15px; }
+.designer-reiter button[aria-pressed='true'] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.designer section { margin-bottom: 18px; }
+.designer-teile { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; }
+.designer-teil { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; padding: 8px 4px; border-radius: 16px; border: 2px solid var(--line); background: var(--panel); }
+.designer-teil .profilbild { width: 72px; height: 72px; }
+.designer-teil small { line-height: 1.2; text-align: center; }
+.designer-teil[aria-pressed='true'] { border-color: #59cd90; box-shadow: 0 0 0 1px #59cd90; }
+.designer-teil.zu .profilbild { filter: grayscale(1); opacity: 0.35; }
+.designer-schloss { position: absolute; top: 34px; }
+.designer-farben { display: flex; flex-wrap: wrap; gap: 12px; }
+.designer-farbe { width: 48px; height: 48px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid var(--line); }
+.designer-farbe[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px #59cd90; }
+@media (min-width: 700px) {
+  .designer { grid-template-columns: 240px 1fr; align-items: start; gap: 28px; }
+  .designer-buehne { grid-template-columns: 1fr; justify-items: center; top: 20px; }
+  .designer-bild { width: 230px; height: 230px; }
+  .designer-knoepfe { width: 100%; }
+}

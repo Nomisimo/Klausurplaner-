@@ -34,11 +34,12 @@ import {
   History,
   Bell,
   Compass,
+  Pencil,
 } from 'lucide-react';
-import { AntjeFigur } from '../components/AntjeFigur.jsx';
+import { ProfilBild } from '../components/ProfilBild.jsx';
+import { AntjeDesigner } from './AntjeDesigner.jsx';
 import { Ring, Kalender } from '../components/Fortschritt.jsx';
 import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
-import { localDay } from '../srs.js';
 import { Card } from './ui.jsx';
 import { Statistik, Markiert, EinstellungenLernplan, EinstellungenAntje, EinstellungenLernmodell, EinstellungenSprachmodell } from './Today.jsx';
 import { Lernzettel, MoodleBlaetter, MitServerVerbinden } from './Material.jsx';
@@ -67,7 +68,7 @@ import {
 import { WochenStreifen } from '../components/AntjeOverlay.jsx';
 import { EinstellungenMitteilungen } from './Mitteilungen.jsx';
 import { Sammelheft } from './Sammelheft.jsx';
-import { outfitMotiv, vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
+import { vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
 import { KARTEN } from '../data/sammelkarten.js';
 
 const server = (ctx) => ctx.store.mode === 'server';
@@ -219,7 +220,7 @@ const BEREICHE = [
 const sichtbar = (ctx, e) => !e.wenn || e.wenn(ctx);
 
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
-export const PROFIL_SEITEN = ['profil', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => !k.tun).map((k) => `${b.id}/${k.id}`)])];
+export const PROFIL_SEITEN = ['profil', 'antje', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => !k.tun).map((k) => `${b.id}/${k.id}`)])];
 
 // Eine Zeile in einer Liste: Symbol, Titel, Kurzinfo, Pfeil
 function Liste({ ctx, zeilen }) {
@@ -295,6 +296,12 @@ function Unterseite({ ctx, seite }) {
   return (
     <div className="stack-v unterseite">
       <Zurueck ctx={ctx} ziel="profil" titel="Profil" />
+      {seite === 'antje' && (
+        <>
+          <h1 className="page">Deine Antje</h1>
+          <AntjeDesigner ctx={ctx} />
+        </>
+      )}
       {seite === 'statistik' && (
         <>
           <h1 className="page">Statistik</h1>
@@ -325,7 +332,6 @@ export function Profil({ ctx, seite = 'profil' }) {
   const l = level(g.xp);
   const serie = aktuelleSerie(g);
   const xp = heuteXp(g);
-  const heute = data.days[localDay()] || {};
   const markiert = ctx.items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert).length;
   const lernen = [
     { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik' },
@@ -337,7 +343,12 @@ export function Profil({ ctx, seite = 'profil' }) {
   return (
     <div className="stack-v profil">
       <div className="profil-kopf">
-        <AntjeFigur className="profil-figur" id={outfitMotiv(data.settings)} pose={!heute.n ? 'pause' : xp >= TAGES_XP ? 'endeGut' : 'statistik'} sprechen={1400} />
+        <button className="profilbild-knopf" aria-label="Deine Antje gestalten" onClick={() => ctx.go('antje')}>
+          <ProfilBild avatar={data.settings.avatar} groesse={96} />
+          <span className="stift">
+            <Pencil size={14} />
+          </span>
+        </button>
         <div>
           <h1 className="page">{store.konto ? store.konto.name : 'Dein Profil'}</h1>
           <p className="muted">
@@ -365,9 +376,8 @@ export function Profil({ ctx, seite = 'profil' }) {
       {data.settings.antje && <PowerUps ctx={ctx} />}
       <Card className="woche-karte">
         <WochenStreifen ctx={ctx} />
-        <div className="nur-breit">
-          <Kalender days={data.days} wochen={10} />
-        </div>
+        <h2>Lerntage</h2>
+        <Kalender days={data.days} wochen={10} />
       </Card>
       <Liste ctx={ctx} zeilen={lernen} />
       <Liste ctx={ctx} zeilen={bereiche} />
