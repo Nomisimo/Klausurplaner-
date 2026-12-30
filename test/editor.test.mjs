@@ -105,6 +105,9 @@ test('Moodle-Verzeichnis: Dokumente ohne Aufgaben, Kurs-Links und Seiten, hinter
   assert.equal(b.find((x) => x.titel === 'Info RCD').fach, 'elektro');
   // Mehrere mögliche Dateien: nicht raten, die Moodle-Seite bleibt
   assert.equal(dokumentZu({ titel: 'Moodle VT4a LS03, Montagetechnik: Feuerlöscher', url: SEITE }, VERZEICHNIS).url, SEITE);
+  // Kennt das Verzeichnis die Seite, zählt sie und nicht der Titel
+  const mitSeite = { ...VERZEICHNIS, dokumente: [...VERZEICHNIS.dokumente, { url: LMS + 'x.pdf', titel: 'Anders', kurs: 'LS03', bereich: '', seite: SEITE }] };
+  assert.equal(dokumentZu({ titel: 'Moodle VT4a LS03, Montagetechnik: Feuerlöscher', url: SEITE }, mitSeite).url, LMS + 'x.pdf');
   assert.equal(kursUrl('LS 3', VERZEICHNIS), KURS + 3);
   assert.equal(kursUrl('LS04', VERZEICHNIS), KURS + 4);
   assert.equal(kursUrl('WuG', VERZEICHNIS), KURS + 7);

@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+- Moodle-Tab findet jetzt alle Dokumente aus den Kursen, auch die ohne Aufgaben: Arbeitsblätter, Lösungen, Infos, Videos und Links. Dazu Filter nach Art, Fach, Kurs und Bereich. Die Suche kennt auch Wörter aus dem Text der Dokumente, Abkürzungen (FI und RCD), andere Schreibweisen (LS 4, Uebung) und verzeiht kleine Tippfehler. Das Beste steht oben. Dafür muss ein Admin die neue `moodle-links.json` hochladen und freigeben.
+- Quellen aus Moodle öffnen sich bei Aufgaben, im Lexikon und auf Arbeitsblättern direkt in der App, wie im Moodle-Tab. „Kurs öffnen“ führt zum Kurs, in dem das Blatt liegt. Konten ohne Moodle-Haken kommen wie bisher zu Moodle.
 - Lexikon: Zu vielen Einträgen gibt es jetzt Videos und Erklärseiten, erkennbar am ▶ in der Liste. Freigeschaltete Konten sehen dazu die passenden Infoblätter aus Moodle und öffnen sie wie im Moodle-Tab. Die Infoblätter erscheinen, sobald ein Admin die neue `moodle-links.json` hochgeladen und freigegeben hat.
 
 ## [0.17.0]

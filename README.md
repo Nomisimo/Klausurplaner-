@@ -29,7 +29,7 @@ Mit Server gilt:
 - **Welche Aufgaben nutzen?** Unter Profil → Meine Einstellungen → „Welche Aufgaben nutzen?“ wählt jede Person Autoren und Agenten ab, deren Aufgaben sie nicht lernen will.
 - **Sterne:** Nach dem Aufdecken kann man die Frage mit 1 bis 5 Sternen bewerten. Gut bewertete neue Aufgaben kommen zuerst dran.
 - **Meldungen-Pool:** Jede Änderung an Aufgaben, Lexikon und Moodle-Links, auch von Admins, landet unter Server-Einstellungen → Meldungen und Freigaben und gilt erst nach der Freigabe. Der Verlauf zeigt, wer was wann geändert und freigegeben hat; ein alter Stand lässt sich im Editor zurückholen.
-- **Moodle:** Unter Lernen → Moodle finden Admins und freigeschaltete Konten (Haken unter Benutzer verwalten) Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe. Der Katalog entsteht aus den Links in den Quellen der Aufgaben.
+- **Moodle:** Unter Lernen → Moodle finden Admins und freigeschaltete Konten (Haken unter Benutzer verwalten) Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe. Der Katalog entsteht aus dem Verzeichnis in der `moodle-links.json` (gebaut mit `scripts/moodle-index.mjs`, hochgeladen von einem Admin) und den Links in den Quellen der Aufgaben.
 - **Korrekturen:** Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
 - **Offline:** Ab Planer-Server 0.6 speichert ein Service Worker die Web-App selbst, sie startet also auch ohne Netz. Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
 - **Web-App aktualisieren:** Ab Planer-Server 0.13.0 sehen Admins in der Web-App einen Hinweis, sobald es ein neues Release gibt. Der Knopf dort oder unter Profil → Server-Einstellungen → Web-App auf dem Server lässt den Server die neue Version von GitHub holen. Eigene Fassungen: `npm run build`, dann `dist/pruefungsplaner.html` an derselben Stelle hochladen.
@@ -93,7 +93,8 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/auswahl.js` | adaptive Auswahl: Tagesrunde, „Einfach lernen“, Abdeckungsplan, Empfehlungen |
 | `src/varianten.js` | Varianten und Formwechsel (Auswahl → frei) |
 | `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
-| `src/quellen.js`, `src/moodle.js` | Quellen mit Links lesen, daraus der Moodle-Katalog |
+| `src/quellen.js`, `src/moodle.js` | Quellen mit Links lesen, Moodle-Katalog und seine Suche |
+| `scripts/moodle-index.mjs` | Verzeichnis aller Moodle-Dokumente für die `moodle-links.json` bauen |
 | `src/data/lexikon-material.js` | Öffentliche Videos und Erklärseiten je Lexikon-Eintrag. Infoblätter aus Moodle liegen auf dem Server (Inhalt `moodle`, Abschnitt `lexikon`) |
 | `src/editor-form.js`, `src/unterschied.js` | Aufgaben-Editor: Formular und Aufgabe, Vergleich alt/neu |
 | `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |

@@ -258,6 +258,7 @@ function bewerte(b, worte, vage) {
   return i < 0 ? null : { punkte: punkte + 1, aufgabe: b.aufgaben[i] };
 }
 
+const rang = (b) => ARTEN.findIndex((a) => a.id === b.art);
 // Suche über Titel, Kurs, Bereich, Themen, Inhalt und die Aufgaben dahinter (auch deren ID), Bestes zuerst.
 // Umlaute, Bindestriche und Schreibweisen wie „LS 4“ sind egal. Findet sich nichts, sind kleine Tippfehler erlaubt.
 // Ergebnis: [{ blatt, treffer }]
@@ -266,7 +267,8 @@ export function findeBlaetter(blaetter, such = '') {
   if (!worte.length) return blaetter.map((blatt) => ({ blatt, treffer: null }));
   for (const vage of [false, true]) {
     const r = blaetter.map((blatt) => ({ blatt, treffer: bewerte(blatt, worte, vage) })).filter((x) => x.treffer);
-    if (r.length) return r.sort((x, y) => y.treffer.punkte - x.treffer.punkte);
+    // Gleich gut: Arbeitsblätter zuerst, Videos und Links zuletzt
+    if (r.length) return r.sort((x, y) => y.treffer.punkte - x.treffer.punkte || rang(x.blatt) - rang(y.blatt));
   }
   return [];
 }

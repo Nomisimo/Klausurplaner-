@@ -134,13 +134,22 @@ export function MoodleKatalog({ ctx }) {
         />
       </label>
       <Filter name="Art" werte={[{ id: '', name: 'Alles' }, ...ARTEN]} wert={art} onWahl={(w) => setze({ art: w })} zahl={(w) => zahl({ art: w })} />
-      <Filter name="Fach" werte={[{ id: '', name: 'Alle Fächer' }, ...faecher]} wert={fach} onWahl={(w) => setze({ fach: w })} zahl={(w) => zahl({ fach: w })} />
       <div className="moodle-filter">
+        <select value={fach} onChange={(e) => setze({ fach: e.target.value })} aria-label="Fach">
+          <option value="">alle Fächer</option>
+          {faecher.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name} ({zahl({ fach: f.id })})
+            </option>
+          ))}
+        </select>
         {kursListe.length > 1 && (
           <select value={kurs} onChange={(e) => setze({ kurs: e.target.value, bereich: '' })} aria-label="Kurs">
             <option value="">alle Kurse</option>
             {kursListe.map((k) => (
-              <option key={k}>{k}</option>
+              <option key={k} value={k}>
+                {k} ({zahl({ kurs: k, bereich: '' })})
+              </option>
             ))}
           </select>
         )}

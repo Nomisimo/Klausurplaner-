@@ -15,6 +15,13 @@ if (!uebersicht || !ziel) {
 }
 const dateien = rest[0] === '--texte' ? JSON.parse(readFileSync(rest[1], 'utf8')).dateien : [];
 
+const NAMEN = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' };
+const klar = (s) => {
+  let t = s;
+  for (let i = 0; i < 2; i++) t = t.replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (_, n) => NAMEN[n]); // Ordnernamen sind doppelt maskiert
+  return t.normalize('NFC').replace(/\s+/g, ' ').trim();
+};
+
 // Stichworte eines Dokuments: Wörter, die hier oft und sonst selten vorkommen
 const MAX_ZEICHEN = 900;
 const woerter = (text) => {
@@ -40,14 +47,8 @@ const stichworte = (z) => {
   }
   return out;
 };
-const nachPfad = new Map(dateien.map((d, i) => [d.pfad.normalize('NFC'), { seite: d.moodle_seite, stichworte: stichworte(zahlen[i]) }]));
+const nachPfad = new Map(dateien.map((d, i) => [klar(d.pfad), { seite: d.moodle_seite, stichworte: stichworte(zahlen[i]) }]));
 
-const NAMEN = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' };
-const klar = (s) => {
-  let t = s;
-  for (let i = 0; i < 2; i++) t = t.replace(/&(amp|lt|gt|quot|#39|#x27|nbsp);/g, (_, n) => NAMEN[n]); // Ordnernamen sind doppelt maskiert
-  return t.normalize('NFC').replace(/\s+/g, ' ').trim();
-};
 const links = (s) => [...s.matchAll(/<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gs)].map((m) => ({ url: klar(m[1]).replace(/ /g, '%20'), text: klar(m[2]) }));
 // Foren, Videochats, Umfragen und Abgaben anderer helfen beim Lernen nicht
 const ONLINE = /\/mod\/(assign|quiz|book|page|onlyofficeeditor)\//;
@@ -81,7 +82,7 @@ for (const teil of html.split(/(?=<h2 )/).slice(1)) {
       } else {
         const pfad = l[0].text.split('/');
         const datei = pfad.pop();
-        dazu({ url: l[1].url, titel: datei.replace(/\s*\.\w{2,5}$/, ''), kurs, bereich: [bereich, ...pfad].join(', ') }, decodeURIComponent(l[0].url).normalize('NFC'));
+        dazu({ url: l[1].url, titel: datei.replace(/\s*\.\w{2,5}$/, ''), kurs, bereich: [bereich, ...pfad].join(', ') }, klar(decodeURIComponent(l[0].url)));
       }
     }
   }
