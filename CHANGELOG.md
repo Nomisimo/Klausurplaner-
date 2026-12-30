@@ -6,6 +6,7 @@
 - Am Handy lassen sich Kurse in der Moodle-App öffnen: Schalter unter Lernen → Moodle, gilt nur für dieses Gerät. Die Moodle-App springt zum Abschnitt, nicht genau zum Blatt.
 - Quellen sind kürzer und als Liste aufgebaut: Titel, darunter Kurs und Bereich, daneben Knöpfe zum Öffnen.
 - Der Moodle-Tab zeigt keine Stundenpläne, Gruppeneinteilungen und reinen Abgabeordner mehr.
+- Android-App: Die Suche nach Updates klappt auch, wenn GitHub die erste Anfrage ablehnt, etwa im Mobilfunk. Angeboten werden nur Versionen, die es für Android gibt.
 
 ## [0.18.0]
 
