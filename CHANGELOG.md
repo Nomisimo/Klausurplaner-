@@ -6,6 +6,7 @@
 - Am Handy lassen sich Kurse in der Moodle-App öffnen: Schalter unter Lernen → Moodle, gilt nur für dieses Gerät. Die Moodle-App springt zum Abschnitt, nicht genau zum Blatt.
 - Quellen sind kürzer und als Liste aufgebaut: Titel, darunter Kurs und Bereich, daneben Knöpfe zum Öffnen.
 - Der Moodle-Tab zeigt keine Stundenpläne, Gruppeneinteilungen und reinen Abgabeordner mehr.
+- Mac-App: Der rote Schließen-Knopf beendet jetzt die ganze App. Was gerade zum Server unterwegs ist, wird vorher noch gespeichert. Das gilt auch unter Windows und Linux.
 
 ## [0.18.0]
 
