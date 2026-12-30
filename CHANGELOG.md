@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Lexikon: Zu vielen Einträgen gibt es jetzt Videos und Erklärseiten, erkennbar am ▶ in der Liste. Freigeschaltete Konten sehen dazu die passenden Infoblätter aus Moodle und öffnen sie wie im Moodle-Tab. Die Infoblätter erscheinen, sobald ein Admin die neue `moodle-links.json` hochgeladen und freigegeben hat.
+
 ## [0.17.0]
 
 - Android: Die App bleibt hochkant und dreht sich nicht mehr mit. Für die Web-App unter Android braucht es dazu Planer-Server 0.13.1. iPhones lassen das bei Web-Apps nicht zu.

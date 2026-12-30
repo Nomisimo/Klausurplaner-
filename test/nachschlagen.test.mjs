@@ -45,3 +45,27 @@ test('Lexikon vom Server: Schaubild, Themen, Siehe auch', () => {
   assert.equal(r.eintraege[0].bildtext, 'B');
   assert.throws(() => pruefeNachschlag({ eintraege: [{ id: 'y', titel: 'Y', grafik: '<svg><script>x</script></svg>' }] }));
 });
+
+test('Material: bekannte Einträge, sichere Links ohne Dopplung, nichts aus der Schul-Moodle', async () => {
+  const { MATERIAL, materialZu, hatVideo } = await import('../src/data/lexikon-material.js');
+  const ids = new Set(NACHSCHLAGEWERK.map((e) => e.id));
+  for (const [id, liste] of Object.entries(MATERIAL)) {
+    assert.ok(ids.has(id), id);
+    assert.equal(new Set(liste.map((m) => m.url)).size, liste.length, id);
+    for (const m of liste) {
+      assert.ok(['video', 'seite'].includes(m.art) && m.titel, id);
+      assert.match(m.url, /^https:\/\//);
+      assert.doesNotMatch(m.url, /lms\.lernen\.hamburg|sharepoint|taskcards|conceptboard/);
+    }
+  }
+  assert.deepEqual(materialZu('constructor'), []);
+  assert.ok(hatVideo('rcd') && !hatVideo('safety'));
+});
+
+test('Moodle-Links: Abschnitt „lexikon“ wird geprüft und behalten', async () => {
+  const { pruefeMoodle } = await import('../src/inhalte.js');
+  const r = pruefeMoodle({ lexikon: { rcd: [{ titel: 'Info', url: 'https://example.org/a.pdf', kurs: 'LS05', x: 1 }, { titel: 'böse', url: 'javascript:alert(1)' }], leer: [] } });
+  assert.deepEqual(r.lexikon, { rcd: [{ titel: 'Info', url: 'https://example.org/a.pdf', kurs: 'LS05' }] });
+  assert.equal(pruefeMoodle({ faecher: { licht: [{ titel: 'a', url: 'https://example.org' }] } }).lexikon, undefined);
+  assert.throws(() => pruefeMoodle({ lexikon: { rcd: 'x' } }));
+});

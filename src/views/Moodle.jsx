@@ -44,7 +44,7 @@ export async function moodleSpeichern(ctx, text) {
     throw new Error('Die Datei ist kein gültiges JSON.');
   }
   const links = pruefeMoodle(roh);
-  const n = zahlLinks(links.faecher) + zahlLinks(links.themen);
+  const n = zahlLinks(links.faecher) + zahlLinks(links.themen) + zahlLinks(links.lexikon);
   const { store } = ctx;
   const admin = store.mode === 'server' && store.konto && store.konto.rolle === 'admin';
   if (admin) {
@@ -73,7 +73,7 @@ export function MoodleUpload({ ctx, knapp }) {
         </p>
       )}
       <p>
-        {m ? `Gespeichert: ${zahlLinks(m.faecher)} Links zu Fächern, ${zahlLinks(m.themen)} zu Themen${eigene ? ' (nur für dein Konto)' : ''}.` : 'Noch keine Moodle-Links gespeichert.'}
+        {m ? `Gespeichert: ${zahlLinks(m.faecher)} Links zu Fächern, ${zahlLinks(m.themen)} zu Themen, ${zahlLinks(m.lexikon)} zu Lexikon-Einträgen${eigene ? ' (nur für dein Konto)' : ''}.` : 'Noch keine Moodle-Links gespeichert.'}
       </p>
       <label className="file">
         <Upload size={16} /> moodle-links.json wählen
@@ -160,7 +160,7 @@ export function KursLinks({ ctx }) {
         <button className="small" onClick={() => setEigene([...zeilen, { ziel: 'faecher:' + FAECHER[0].id, titel: '', url: '' }])}>
           <Plus size={15} /> Kurs-Link
         </button>
-        <button className="primary small" disabled={!eigene || a.busy || kaputt || !zeilen.some((z) => z.url.trim())} onClick={() => a.run(() => moodleSpeichern(ctx, JSON.stringify(ausZeilen(zeilen))), (t) => t).then((r) => r && setEigene(null))}>
+        <button className="primary small" disabled={!eigene || a.busy || kaputt || !zeilen.some((z) => z.url.trim())} onClick={() => a.run(() => moodleSpeichern(ctx, JSON.stringify({ ...m, ...ausZeilen(zeilen) })), (t) => t).then((r) => r && setEigene(null))}>
           Zur Freigabe schicken
         </button>
         {eigene && (
