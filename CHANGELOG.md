@@ -25,6 +25,7 @@
 - Lexikon-Einträge sind gegliedert: Zwischenüberschriften, kürzere Listen und fette Begriffe. Die Einträge „Thema: …“ zeigen sechs kurze Fragen mit Antwort statt Rechnungen ohne Zusammenhang. Im Editor macht „## “ eine Zwischenüberschrift.
 - Ist ein Lexikon-Eintrag offen, scrollt die Liste dahinter nicht mehr mit.
 - Android-App: Die Suche nach Updates klappt auch, wenn GitHub die erste Anfrage ablehnt, etwa im Mobilfunk. Angeboten werden nur Versionen, die es für Android gibt.
+- Mac-App: Der rote Schließen-Knopf beendet jetzt die ganze App. Was gerade zum Server unterwegs ist, wird vorher noch gespeichert. Das gilt auch unter Windows und Linux.
 
 ## [0.18.0]
 
