@@ -1,10 +1,11 @@
-import React, { useDeferredValue, useMemo, useState } from 'react';
+import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, FileText, FolderOpen, Play, Search } from 'lucide-react';
 import { FAECHER, fachById } from '../data/faecher.js';
 import { mitStandard } from '../dynamisch.js';
-import { ARTEN, findeBlaetter, istMoodle, kursUrl, moodleBlaetter, passtFilter } from '../moodle.js';
-import { istDatei } from '../moodle-konto.js';
-import { useMoodle } from './Moodle.jsx';
+import { ARTEN, findeBlaetter, istMoodle, moodleBlaetter, moodleIndex, passtFilter, schoenerTitel, stelle, urlKern } from '../moodle.js';
+import { beiStellen, inMoodleApp, istDatei, ladeStellen, setzeMoodleApp, stellenDa } from '../moodle-konto.js';
+import { istHandy } from '../local-ai.js';
+import { MoodleKnopf, useMoodle } from './Moodle.jsx';
 import { MoodleDatei, MoodleKontoZeile } from './MoodlePdf.jsx';
 import { Card } from './ui.jsx';
 import { fx } from './Formel.jsx';
@@ -13,29 +14,49 @@ import { fx } from './Formel.jsx';
 // Nur für freigeschaltete Konten (Server-Einstellungen → Benutzer verwalten), ohne Server für alle, sobald eine Aufgabe auf Moodle verlinkt.
 export const darfMoodle = (store) => store.mode !== 'server' || !!(store.konto && (store.konto.rolle === 'admin' || store.konto.moodle));
 
+// Stellen im Kurs, sobald der Server sie kennt
+function useStellen(ctx) {
+  const [, setN] = useState(0);
+  const an = ctx.store.mode === 'server' && darfMoodle(ctx.store);
+  useEffect(() => {
+    if (an) ladeStellen();
+    return beiStellen(() => setN((n) => n + 1));
+  }, [an]);
+  return an ? stellenDa() : null;
+}
+
+// Springt im Kurs an die Stelle, an der ein Dokument oder Video liegt. Steht es in keinem Kurs, bleibt der Knopf weg.
+export function ImKurs({ ctx, ...blatt }) {
+  const links = useMoodle(ctx);
+  const stellen = useStellen(ctx);
+  const ort = stelle({ ...moodleIndex(links).nachUrl.get(urlKern(blatt.url)), ...blatt }, links, stellen);
+  return (
+    ort && (
+      <MoodleKnopf url={ort.url} app={ort.app} icon={<FolderOpen size={15} />}>
+        {ort.genau ? 'Im Kurs zeigen' : 'Kurs öffnen'}
+      </MoodleKnopf>
+    )
+  );
+}
+
 // Öffnet ein Dokument in der App (über das verbundene Moodle-Konto), alles andere und ohne Server direkt im Browser.
-// Daneben geht es zum Kurs. blatt: { url, titel, kurs, bereich, kursUrl? }
+// Daneben geht es an die Stelle im Kurs, an der es liegt. blatt: { url, titel, kurs, bereich, seite?, kursUrl? }
 export function BlattOeffnen({ ctx, blatt }) {
   const [auf, setAuf] = useState(false);
-  const links = useMoodle(ctx);
-  const kurs = blatt.kursUrl || kursUrl(blatt.kurs, links);
+  const kurs = <ImKurs ctx={ctx} {...blatt} />;
   return (
     <>
-      {ctx.store.mode === 'server' && istDatei(blatt.url) ? (
-        <button className="small" onClick={() => setAuf(true)}>
+      {ctx.store.mode === 'server' && darfMoodle(ctx.store) && istDatei(blatt.url) ? (
+        <button type="button" className="small" onClick={() => setAuf(true)}>
           <FileText size={15} /> Öffnen
         </button>
       ) : (
-        <a className="knopf-link" href={blatt.url} target="_blank" rel="noopener noreferrer">
-          <ExternalLink size={15} /> {istMoodle(blatt.url) ? 'In Moodle öffnen' : 'Öffnen'}
-        </a>
+        <MoodleKnopf url={blatt.url} icon={<ExternalLink size={15} />}>
+          {istMoodle(blatt.url) ? 'In Moodle öffnen' : 'Öffnen'}
+        </MoodleKnopf>
       )}
-      {kurs && (
-        <a className="knopf-link" href={kurs} target="_blank" rel="noopener noreferrer">
-          <FolderOpen size={15} /> Kurs öffnen
-        </a>
-      )}
-      {auf && <MoodleDatei url={blatt.url} titel={blatt.titel} kursUrl={kurs} onClose={() => setAuf(false)} />}
+      {kurs}
+      {auf && <MoodleDatei url={blatt.url} titel={blatt.titel} kurs={kurs} onClose={() => setAuf(false)} />}
     </>
   );
 }
@@ -62,7 +83,7 @@ function Blatt({ ctx, b, treffer }) {
   const n = b.aufgaben.length;
   return (
     <li>
-      <b>{b.titel}</b>
+      <b>{schoenerTitel(b.titel)}</b>
       <small className="muted">{[artName[b.art], b.kurs, b.bereich || (fachById[b.fach] || {}).name, b.themen.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</small>
       {treffer && treffer.aufgabe && <small className="muted">Gefunden in einer Aufgabe dazu: {fx(mitStandard(treffer.aufgabe).q)}</small>}
       {treffer && treffer.inhalt && <small className="muted">Steht im Text des Dokuments.</small>}
@@ -85,6 +106,26 @@ function Blatt({ ctx, b, treffer }) {
         </details>
       )}
     </li>
+  );
+}
+
+function AppSchalter() {
+  const [an, setAn] = useState(inMoodleApp);
+  return (
+    <label className="check moodle-app-schalter">
+      <input
+        type="checkbox"
+        id="moodle-app"
+        checked={an}
+        onChange={(e) => {
+          setzeMoodleApp(e.target.checked);
+          setAn(e.target.checked);
+        }}
+      />
+      <span>
+        Kurse in der Moodle-App öffnen <small className="muted">Nur einschalten, wenn die App auf diesem Handy installiert ist. Sie springt zum Abschnitt, nicht genau zum Blatt.</small>
+      </span>
+    </label>
   );
 }
 
@@ -120,6 +161,7 @@ export function MoodleKatalog({ ctx }) {
     <div className="stack-v">
       <h1 className="page">Moodle</h1>
       {ctx.store.mode === 'server' && <MoodleKontoZeile />}
+      {istHandy() && <AppSchalter />}
       <label className="suche">
         <Search size={18} />
         <input
@@ -170,9 +212,9 @@ export function MoodleKatalog({ ctx }) {
           <h2>Kurse in Moodle: {fachById[fach].name}</h2>
           <div className="moodle">
             {kursLinks.map((l) => (
-              <a key={l.titel + l.url} href={l.url} target="_blank" rel="noopener noreferrer">
-                <ExternalLink size={14} /> {l.titel}
-              </a>
+              <MoodleKnopf key={l.titel + l.url} url={l.url} icon={<ExternalLink size={14} />}>
+                {l.titel}
+              </MoodleKnopf>
             ))}
           </div>
         </Card>

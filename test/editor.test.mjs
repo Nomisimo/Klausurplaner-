@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { leseQuellen, schreibeQuellen } from '../src/quellen.js';
 import { formAus, aufgabeAus, aenderungen } from '../src/editor-form.js';
 import { wortVergleich, standDavor, istInhaltlich } from '../src/unterschied.js';
-import { artVon, dokumentZu, findeBlaetter, kursUrl, moodleBlaetter, sucheBlaetter, zerlegeTitel } from '../src/moodle.js';
+import { appLink, artVon, dokumentZu, findeBlaetter, kursUrl, moodleBlaetter, quellenListe, stelle, sucheBlaetter, zerlegeTitel } from '../src/moodle.js';
 import { parseImport } from '../src/importformat.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
 
@@ -129,4 +129,55 @@ test('Moodle-Suche: Schreibweisen, Abkürzungen, Tippfehler, Inhalt und Reihenfo
   assert.deepEqual(titel('gibtesnicht'), []);
   assert.equal(findeBlaetter(b, 'verlegeart')[0].treffer.inhalt, 'verlegeart');
   assert.deepEqual(['AB 4 Licht', 'AB 4 Licht - Lösung', 'AA2 Info RCD', 'Stundenplan'].map(artVon), ['blatt', 'loesung', 'info', 'info']);
+});
+
+test('Quellen kurz und als Liste, auch zwei in einem Satz und ohne brauchbaren Link', () => {
+  const q = quellenListe(
+    `DIN EN ISO 7010; Arbeitsblatt-Aufgabe (original, umformuliert, Aufgabe 3): Moodle VT4a LS03, Elektrotechnik: x – ${LMS}%C3%BCbung.pdf; Lösung nach: VT_AA_1 (1) – ${LMS}VT.pdf; Moodle VT4a LS03, PlanOrg: ASR A1.3, Seite 4 – ${SEITE} und LS04, Elektrotechnik – ${SEITE}1; Moodle VT4a LS04, Elektrotechnik: Info RCD – https://lms.lernen.hamburg/course/view.php (Kurs LS04); Lernvideo „LSS“: https://www.youtube.com/watch?v=x`,
+    VERZEICHNIS,
+  );
+  assert.deepEqual(
+    q.map((x) => [x.titel, x.neben]),
+    [
+      ['DIN EN ISO 7010', ''],
+      ['Übung Leitungsdimensionierung', 'LS03 · Elektrotechnik · Aufgabe 3, umformuliert'],
+      ['VT AA 1', 'Lösung'],
+      ['ASR-A1-3', 'LS03 · PlanOrg · Seite 4'],
+      ['Elektrotechnik', 'LS04 · Elektrotechnik'],
+      ['Info RCD', 'LS04 · Elektrotechnik'],
+      ['LSS', 'Lernvideo'],
+    ],
+  );
+  assert.equal(q[5].url, LMS + 'RCD.pdf');
+});
+
+test('Stelle im Kurs: genau mit Auskunft vom Server, sonst so nah wie möglich', () => {
+  const datei = 'https://lms.lernen.hamburg/pluginfile.php/7001/mod_resource/content/1/a.pdf';
+  const s = (d, stellen) => stelle({ kurs: 'LS03', ...d }, VERZEICHNIS, stellen);
+  const stellen = { module: { 91: [500, 'Licht-Info & Ton'] }, kontext: { 7001: 91 } };
+  assert.deepEqual(s({ url: datei }, stellen), {
+    url: 'https://lms.lernen.hamburg/course/section.php?id=500#module-91:~:text=Licht%2DInfo%20%26%20Ton',
+    genau: true,
+    app: KURS + '3&sectionid=500',
+  });
+  assert.equal(s({ url: datei, seite: SEITE }, null).url, KURS + '3#module-9');
+  assert.deepEqual(s({ url: datei }, null), { url: KURS + 3, genau: false, app: KURS + 3 });
+  assert.equal(s({ url: 'https://www.youtube.com/watch?v=x', seite: 'https://lms.lernen.hamburg/mod/url/view.php?id=91' }, stellen).app, KURS + '3&sectionid=500');
+  assert.equal(stelle({ url: datei, kurs: 'LS05' }, VERZEICHNIS, stellen), null);
+  assert.equal(appLink(KURS + '3&sectionid=5'), 'moodlemobile://https://lms.lernen.hamburg?redirect=https%3A%2F%2Flms.lernen.hamburg%2Fcourse%2Fview.php%3Fid%3D3%26sectionid%3D5');
+});
+
+test('Moodle-Tab ohne Stundenpläne und Abgabeordner, Lerninhalte bleiben', () => {
+  const d = (titel, url) => ({ titel, url, kurs: 'LS03', bereich: 'Allgemeines' });
+  const dokumente = [
+    d('Stundenplan_LS03_neu', LMS + 's1.pdf'),
+    d('Stundenpläne 2026', LMS + 's2.pdf'),
+    d('Abgabe Fragenkatalog', 'https://lms.lernen.hamburg/mod/assign/view.php?id=1'),
+    d('Arbeitsauftrag Patchplan', 'https://lms.lernen.hamburg/mod/assign/view.php?id=2'),
+    d('Materialliste', LMS + 'm.pdf'),
+  ];
+  assert.deepEqual(moodleBlaetter([], { ...VERZEICHNIS, dokumente }).map((b) => b.titel).sort(), ['Arbeitsauftrag Patchplan', 'Materialliste']);
+  // Verlinkt eine Aufgabe darauf, bleibt es stehen
+  const it = { id: 'a', lf: 1, quelle: `Moodle VT4a LS03, Allgemeines: Stundenplan_LS03_neu – ${LMS}s1.pdf` };
+  assert.equal(moodleBlaetter([it], { ...VERZEICHNIS, dokumente }).length, 3);
 });

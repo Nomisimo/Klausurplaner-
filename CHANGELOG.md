@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Moodle-Links springen im Kurs an die Stelle, an der das Blatt, Video oder der Link liegt („Im Kurs zeigen“), im Moodle-Tab, bei Quellen und im Lexikon. Aktuelle Browser heben den Namen dort farbig hervor. Dafür muss man im Browser bei Moodle angemeldet sein. Kennt die App die Stelle nicht, steht dort „Kurs öffnen“. Mit Planer-Server 0.15.0 und verbundenem Moodle-Konto klappt es für mehr Dokumente. Dazu gehört eine neue `moodle-links.json`, die ein Admin hochlädt und freigibt.
+- Am Handy lassen sich Kurse in der Moodle-App öffnen: Schalter unter Lernen → Moodle, gilt nur für dieses Gerät. Die Moodle-App springt zum Abschnitt, nicht genau zum Blatt.
+- Quellen sind kürzer und als Liste aufgebaut: Titel, darunter Kurs und Bereich, daneben Knöpfe zum Öffnen.
+- Der Moodle-Tab zeigt keine Stundenpläne, Gruppeneinteilungen und reinen Abgabeordner mehr.
+
 ## [0.18.0]
 
 - Moodle-Tab findet jetzt alle Dokumente aus den Kursen, auch die ohne Aufgaben: Arbeitsblätter, Lösungen, Infos, Videos und Links. Dazu Filter nach Art, Fach, Kurs und Bereich. Die Suche kennt auch Wörter aus dem Text der Dokumente, Abkürzungen (FI und RCD), andere Schreibweisen (LS 4, Uebung) und verzeiht kleine Tippfehler. Das Beste steht oben. Dafür muss ein Admin die neue `moodle-links.json` hochladen und freigeben.

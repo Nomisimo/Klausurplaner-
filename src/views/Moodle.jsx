@@ -3,6 +3,9 @@ import { ExternalLink, Plus, Upload, X } from 'lucide-react';
 import { FAECHER } from '../data/faecher.js';
 import { FIELDS } from '../data/curriculum.js';
 import { linkOk } from '../quellen.js';
+import { appLink, istMoodle } from '../moodle.js';
+import { inMoodleApp } from '../moodle-konto.js';
+import { istHandy } from '../local-ai.js';
 import { Card, useAsync, Status } from './ui.jsx';
 import { SERVER_ALT } from '../store.js';
 import { useInhalt, speichereInhalt, pruefeMoodle } from '../inhalte.js';
@@ -16,6 +19,16 @@ export function useMoodle(ctx) {
 
 export const zahlLinks = (o) => Object.values(o || {}).reduce((n, l) => n + l.length, 0);
 
+// Knopf zu Moodle: im Browser, am Handy auf Wunsch in der Moodle-App
+export function MoodleKnopf({ url, app = url, icon, children }) {
+  const inApp = inMoodleApp() && istHandy() && istMoodle(app);
+  return (
+    <a className="knopf-link" href={inApp ? appLink(app) : url} {...(inApp ? {} : { target: '_blank', rel: 'noopener noreferrer' })}>
+      {icon} {children}
+    </a>
+  );
+}
+
 // Links zu den Moodle-Kursen eines Fachs oder Themas.
 export function MoodleLinks({ ctx, fach, thema, kompakt }) {
   const m = useMoodle(ctx);
@@ -26,9 +39,9 @@ export function MoodleLinks({ ctx, fach, thema, kompakt }) {
     <div className={'moodle' + (kompakt ? ' kompakt' : '')}>
       {!kompakt && <h3>In Moodle</h3>}
       {links.map((l) => (
-        <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer">
-          <ExternalLink size={14} /> {l.titel}
-        </a>
+        <MoodleKnopf key={l.url} url={l.url} icon={<ExternalLink size={14} />}>
+          {l.titel}
+        </MoodleKnopf>
       ))}
     </div>
   );
