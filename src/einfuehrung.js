@@ -1,7 +1,7 @@
 // Kurze Einführung, bevor ein neuer Inhalt zum ersten Mal drankommt (Einstellung „einfuehrungen“).
 // Der Text kommt aus dem Lexikon: Ein Inhalt ist der Eintrag, auf den die Aufgabe zuerst verweist.
 // Jeder Inhalt wird einmal eingeführt. settings.eingefuehrt merkt sich { Eintrag-id: Tag }.
-import { passendeEintraege } from './lexikon.js';
+import { passendeEintraege, textBloecke } from './lexikon.js';
 import { localDay, Rating } from './srs.js';
 
 const MAX_PUNKTE = 4; // Aufzählung in der Kurzfassung
@@ -41,20 +41,16 @@ export const alsEingefuehrt = (settings, id, tag = localDay()) => ({ eingefuehrt
 // Kurzfassung eines Eintrags: erster Absatz, wenige Stichpunkte, ein Bild (sonst Tabelle oder Zeichen).
 // mehr: Im Lexikon steht noch etwas, das hier fehlt.
 export function kurzfassung(e) {
-  const bloecke = String(e.text || '')
-    .split(/\n\s*\n/)
-    .filter((b) => b.trim());
-  const istListe = (b) => b.split('\n').every((z) => /^\s*- /.test(z));
-  const absatz = bloecke.find((b) => !istListe(b));
-  const liste = bloecke.find(istListe);
-  const punkte = liste ? liste.split('\n') : [];
+  const bloecke = textBloecke(e.text);
+  const absaetze = bloecke.filter((b) => b.art === 'absatz').map((b) => b.text);
+  const punkte = bloecke.flatMap((b) => (b.art === 'schritte' ? b.punkte.map((p, i) => `- ${i + 1}. ${p}`) : (b.punkte || []).map((p) => '- ' + p)));
   const zeichen = e.zeichen || [];
   const tabelle = e.grafik ? null : e.tabelle || null;
   return {
-    text: [absatz, punkte.slice(0, MAX_PUNKTE).join('\n')].filter(Boolean).join('\n\n'),
+    text: [absaetze[0], punkte.slice(0, MAX_PUNKTE).join('\n')].filter(Boolean).join('\n\n'),
     grafik: e.grafik || null,
     tabelle,
     zeichen: zeichen.slice(0, MAX_ZEICHEN),
-    mehr: bloecke.length > (absatz ? 1 : 0) + (liste ? 1 : 0) || punkte.length > MAX_PUNKTE || zeichen.length > MAX_ZEICHEN || !!(e.tabelle && !tabelle),
+    mehr: absaetze.length > 1 || punkte.length > MAX_PUNKTE || zeichen.length > MAX_ZEICHEN || !!(e.tabelle && !tabelle),
   };
 }

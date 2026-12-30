@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begriffAus, lexikonAusAufgaben, lexikonGesamt, aufgabenZu, istMoodle } from '../src/lexikon.js';
+import { textBloecke, mitBegriff, ersterAbsatz, themenEintraege, begriffAus, lexikonAusAufgaben, lexikonGesamt, aufgabenZu, istMoodle } from '../src/lexikon.js';
 import { quellenVon } from '../src/importformat.js';
 
 test('Begriffe aus Fragen', () => {
@@ -84,4 +84,38 @@ test('Leiterwiderstand-Frage bekommt den passenden Eintrag', async () => {
   }).map((e) => e.id);
   assert.equal(l[0], 'leiterwiderstand');
   assert.ok(!l.includes('ip-schutzarten'));
+});
+
+test('Text in Blöcke: Überschrift, Absatz, Liste, Schritte', () => {
+  assert.deepEqual(textBloecke('Vorweg.\n\n## Regeln\n- a\n- b\n\n- 1. x\n- 2. y\n\n#Kein Titel'), [
+    { art: 'absatz', text: 'Vorweg.' },
+    { art: 'titel', text: 'Regeln' },
+    { art: 'liste', punkte: ['a', 'b'] },
+    { art: 'schritte', punkte: ['x', 'y'] },
+    { art: 'absatz', text: '#Kein Titel' },
+  ]);
+  assert.deepEqual(textBloecke(''), []);
+  assert.equal(ersterAbsatz('## Titel\n\nText.'), 'Text.');
+});
+
+test('Begriff vorn im Punkt, aber keine Formel, Uhrzeit oder ganzer Satz', () => {
+  assert.deepEqual(mitBegriff('Limiter: Ratio sehr hoch'), ['Limiter:', ' Ratio sehr hoch']);
+  for (const p of ['U = R · I: Spannung', 'Beginn 10:30 Uhr', 'Hart. Weich: beides', 'nur Text']) assert.equal(mitBegriff(p)[0], '', p);
+});
+
+test('Merkzettel: höchstens sechs Fragen, keine Rechnungen oder Platzhalter, nichts mit Ausgangslage', () => {
+  const it = (id, x = {}) => ({ id, lf: 'lf2', topic: 'T', type: 'card', q: `Was ist Nummer ${id}?`, a: 'Etwas.', ...x });
+  const [e] = themenEintraege([it('r', { calc: true }), it('p', { a: '{{F}} kN' }), it('k', { kontext: 'Lage' }), it('b', { q: 'Berechne den Strom.' }), ...'12345678'.split('').map((n) => it(n))]);
+  assert.deepEqual(e.fragen.map(([f]) => f), [1, 2, 3, 4, 5, 6].map((n) => `Was ist Nummer ${n}?`));
+});
+
+test('Eingebaute Einträge: nach jeder Zwischenüberschrift kommt Text, keine langen Listen am Stück', async () => {
+  const { NACHSCHLAGEWERK } = await import('../src/data/nachschlagewerk.js');
+  for (const e of NACHSCHLAGEWERK) {
+    const b = textBloecke(e.text);
+    b.forEach((x, i) => {
+      if (x.art === 'titel') assert.ok(b[i + 1] && b[i + 1].art !== 'titel', `${e.id}: ${x.text}`);
+      if (x.punkte) assert.ok(x.punkte.length <= 8, `${e.id}: ${x.punkte.length} Punkte`);
+    });
+  }
 });

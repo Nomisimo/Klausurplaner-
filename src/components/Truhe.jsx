@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { X } from 'lucide-react';
+import { useOhneScrollen } from '../views/ui.jsx';
 import { AntjeFigur } from './AntjeFigur.jsx';
 import { Konfetti, Hochzaehlen } from './AntjeOverlay.jsx';
 import { TruheBild } from './TruheBild.jsx';
@@ -133,12 +134,7 @@ export function TruheDialog({ titel, groesse = 'gross', eintrag, neu = false, se
     return undefined;
   }, [schritt]);
   // Solange die Truhe offen ist, scrollt nichts: weder die Seite dahinter noch die Bühne selbst
-  useEffect(() => {
-    const el = [document.documentElement, document.body];
-    const alt = el.map((e) => e.style.overflow);
-    el.forEach((e) => (e.style.overflow = 'hidden'));
-    return () => el.forEach((e, i) => (e.style.overflow = alt[i]));
-  }, []);
+  useOhneScrollen();
   useEffect(() => {
     const on = (e) => e.key === 'Escape' && onClose();
     addEventListener('keydown', on);

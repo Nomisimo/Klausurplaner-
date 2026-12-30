@@ -9,6 +9,7 @@ const FUELL = new Set('aber alle als also auch auf aus bei bis das dass dem den 
 
 const saetze = (text) =>
   String(text || '')
+    .replace(/^\s*##.*$/gm, '') // Zwischenüberschriften im Lexikon
     .split(/\n+|(?<=[a-zäöüß)]{2}[.!?])\s+(?=[A-ZÄÖÜ])/)
     .map((s) => s.replace(/^\s*-\s*/, '').trim())
     .filter((s) => s.length > 12);

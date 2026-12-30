@@ -47,10 +47,11 @@ test('Lexikon vom Server: Schaubild, Themen, Siehe auch', () => {
 });
 
 test('Material: bekannte Einträge, sichere Links ohne Dopplung, nichts aus der Schul-Moodle', async () => {
-  const { MATERIAL, materialZu, hatVideo } = await import('../src/data/lexikon-material.js');
+  const { MATERIAL, MAX_MATERIAL, materialZu, hatVideo } = await import('../src/data/lexikon-material.js');
   const ids = new Set(NACHSCHLAGEWERK.map((e) => e.id));
   for (const [id, liste] of Object.entries(MATERIAL)) {
     assert.ok(ids.has(id), id);
+    assert.ok(liste.length <= MAX_MATERIAL, id);
     assert.equal(new Set(liste.map((m) => m.url)).size, liste.length, id);
     for (const m of liste) {
       assert.ok(['video', 'seite'].includes(m.art) && m.titel, id);
