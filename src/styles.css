@@ -1780,9 +1780,9 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .einst-titel { font-size: 20px; margin: 4px 0 0; }
 
 /* Lexikon: Eintrag neben der Liste */
-.nach-liste .ti { overflow-wrap: anywhere; hyphens: auto; }
+.breit .nach-liste .ti { overflow-wrap: break-word; }
 .nach-liste .field.on { border-color: var(--acc2); }
-.lexikon .field { scroll-margin: 90px; }
+.breit .lexikon .field { scroll-margin: 90px; }
 .nach-panel.fest { z-index: 21; width: 440px; box-shadow: none; animation: none; padding-top: 28px; }
 .breit:has(.nach-panel.fest) main { margin-right: 440px; width: auto; max-width: none; }
 
