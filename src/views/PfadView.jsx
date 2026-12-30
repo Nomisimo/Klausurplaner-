@@ -21,6 +21,26 @@ const TRUHE_BILD = { fertig: 'offen', offen: 'bereit', zu: 'zu' };
 const VERSATZ = [0, 56, 84, 56, 0, -56, -84, -56]; // Schlangenlinie
 
 // Startseite im Antje-Modus: Antje mit Tagesziel, darunter der Lernpfad. Statistik liegt im Profil.
+// Am PC schwingt der Pfad in weiten Kurven über die Breite, alle Knoten in festem Abstand auf einer gezeichneten Linie.
+const BREIT = { zeile: 104, oben: 60, weite: 330 };
+const breitX = (i) => Math.round(Math.sin((i * Math.PI) / 4) * BREIT.weite);
+function PfadLinie({ anzahl }) {
+  const p = Array.from({ length: anzahl }, (_, i) => [breitX(i), BREIT.oben + i * BREIT.zeile]);
+  const d = p.slice(1).map(([x, y], i) => {
+    const [x0, y0] = p[i];
+    const [vx] = p[i - 1] || p[i];
+    const [nx] = p[i + 2] || [x];
+    const h = BREIT.zeile / 3;
+    return `C ${x0 + (x - vx) / 6} ${y0 + h} ${x - (nx - x0) / 6} ${y - h} ${x} ${y}`;
+  });
+  const b = BREIT.weite + 20;
+  return (
+    <svg className="pfad-linie" viewBox={`${-b} 0 ${2 * b} ${BREIT.oben + anzahl * BREIT.zeile}`} width={2 * b} height={BREIT.oben + anzahl * BREIT.zeile} aria-hidden="true">
+      <path d={`M ${p[0][0]} ${p[0][1]} ${d.join(' ')}`} />
+    </svg>
+  );
+}
+
 export function PfadView({ ctx }) {
   return <Pfad ctx={ctx} />;
 }
@@ -121,11 +141,17 @@ function Pfad({ ctx }) {
                 </div>
               </header>
               <ol className="pfad-knoten">
+                {ctx.breit && a.knoten.length > 0 && (
+                  <li className="linie" aria-hidden="true">
+                    <PfadLinie anzahl={a.knoten.length} />
+                  </li>
+                )}
                 {a.knoten.map((k, i) => {
                   const Icon = k.zustand === 'zu' ? Lock : k.zustand === 'fertig' && k.art !== 'boss' ? Check : ICON[k.art];
                   const hier = naechster && naechster.id === k.id;
+                  const x = ctx.breit ? breitX(i) : VERSATZ[i % VERSATZ.length];
                   return (
-                    <li key={k.id} style={{ '--x': VERSATZ[i % VERSATZ.length] + 'px' }} ref={hier ? hinRef : undefined}>
+                    <li key={k.id} className={ctx.breit && x > 0 ? 'rechts' : undefined} style={{ '--x': x + 'px' }} ref={hier ? hinRef : undefined}>
                       <button
                         className={`knoten art-${k.art} z-${k.zustand}`}
                         aria-label={`${k.titel}, ${{ fertig: 'geschafft', offen: 'als Nächstes dran', gesperrt: 'noch nicht dran, trotzdem startbar', zu: 'öffnet sich, wenn alles davor geschafft ist' }[k.zustand]}`}
@@ -150,7 +176,7 @@ function Pfad({ ctx }) {
                         )}
                       </button>
                       <span className="knoten-titel">{k.titel}</span>
-                      {hier && <AntjeFigur className={'antje-am-knoten' + (VERSATZ[i % VERSATZ.length] > 0 ? ' links' : '')} id={outfit} pose="neutral" abwechseln={false} />}
+                      {hier && <AntjeFigur className={'antje-am-knoten' + ((ctx.breit ? x <= 0 : x > 0) ? ' links' : '')} id={outfit} pose="neutral" abwechseln={false} />}
                     </li>
                   );
                 })}

@@ -1,5 +1,5 @@
 import React, { useState, useSyncExternalStore, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
-import { Route, CalendarCheck, Dumbbell, ClipboardList, Users, Layers, LayoutGrid, GraduationCap, BookMarked, Calculator, School, Swords, Trophy } from 'lucide-react';
+import { Route, CalendarCheck, Dumbbell, ClipboardList, Users, Layers, BarChart3, Settings } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
 import { EXAM_DEFAULT } from './data/curriculum.js';
 import { activeItems, imLernplan } from './srs.js';
@@ -15,7 +15,7 @@ import { Practice } from './views/Practice.jsx';
 import { Exam } from './views/Exam.jsx';
 import { Session } from './views/Session.jsx';
 import { Login } from './views/Login.jsx';
-import { Profil, PROFIL_SEITEN, profilPunkte } from './views/Profil.jsx';
+import { Profil, PROFIL_SEITEN, profilNeu, einstellBereiche } from './views/Profil.jsx';
 import { Seitenleiste } from './components/Seitenleiste.jsx';
 import { useAufteilung } from './breite.js';
 import { filterItems } from './importformat.js';
@@ -38,11 +38,11 @@ import { Spiel } from './views/Spiel.jsx';
 // Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur und mit Server-Konto
 // Freunde (Spiele, Freunde, Scoreboard). Das Profil mit Material, Einstellungen und Konto öffnet das Bild oben links.
 const LERNEN = [
-  { id: 'themen', label: 'Themen', icon: LayoutGrid, View: Themen },
-  { id: 'lernfelder', label: 'Lernfelder', icon: GraduationCap, View: Fields },
-  { id: 'lexikon', label: 'Lexikon', icon: BookMarked, View: Nachschlagen },
-  { id: 'rechenwege', label: 'Rechnen', icon: Calculator, View: Rechenwege },
-  { id: 'moodle', label: 'Moodle', icon: School, View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) && (ctx.store.mode === 'server' || !!(ctx.data.settings.moodleLinks || {}).dokumente || moodleBlaetter(ctx.allItems).length > 0) },
+  { id: 'themen', label: 'Themen', View: Themen },
+  { id: 'lernfelder', label: 'Lernfelder', View: Fields },
+  { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
+  { id: 'rechenwege', label: 'Rechnen', View: Rechenwege },
+  { id: 'moodle', label: 'Moodle', View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) && (ctx.store.mode === 'server' || !!(ctx.data.settings.moodleLinks || {}).dokumente || moodleBlaetter(ctx.allItems).length > 0) },
 ];
 const NAV = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck },
@@ -50,11 +50,6 @@ const NAV = [
   { id: 'ueben', label: 'Üben', icon: Dumbbell },
   { id: 'klausur', label: 'Klausur', icon: ClipboardList },
   { id: 'freunde', label: 'Freunde', icon: Users, ziel: 'spiele', wenn: (store) => store.mode === 'server' },
-];
-const FREUNDE = [
-  { id: 'spiele', label: 'Spiele', icon: Swords },
-  { id: 'freunde', label: 'Freunde', icon: Users },
-  { id: 'scoreboard', label: 'Scoreboard', icon: Trophy },
 ];
 const ALLE = ['heute', 'ueben', 'klausur', 'profil', ...LERNEN.map((l) => l.id), ...FREUNDE_SEITEN, ...PROFIL_SEITEN];
 const istPerson = (h) => /^person\/[\w-]{1,60}$/.test(h); // Profil einer befreundeten Person: #person/<Konto-ID>
@@ -223,15 +218,15 @@ export function App({ store }) {
   const lernTabs = LERNEN.filter((l) => !l.wenn || l.wenn(ctx));
   // Moodle ohne Freischaltung (Link oder inzwischen entzogen): Themen zeigen
   const lern = LERNEN.some((l) => l.id === tab) ? lernTabs.find((l) => l.id === tab) || lernTabs[0] : null;
-  // Seitenleiste am PC: Lernen, Freunde, Profil und Einstellungen einzeln
-  const einzeln = (id) => nav.find((n) => n.id === id);
-  const gruppen = [
-    { id: 'start', punkte: [einzeln('heute'), einzeln('ueben'), einzeln('klausur')] },
-    { id: 'lernen', titel: 'Lernen', punkte: lernTabs },
-    einzeln('freunde') && { id: 'freunde', titel: 'Freunde', punkte: FREUNDE },
-    ...profilPunkte(ctx),
-  ].filter(Boolean);
-  const offen = lern ? lern.id : istPerson(tab) ? 'freunde' : gruppen.flatMap((g) => g.punkte.map((p) => p.id)).find((id) => tab === id || tab.startsWith(id + '/')) || 'profil';
+  // Seitenleiste am PC: dazu Statistik und Einstellungen. Konto, Material und Server liegen als Umschalter bei den Einstellungen,
+  // alles andere aus dem Profil öffnet das Bild oben links.
+  const bereiche = einstellBereiche(ctx);
+  const bereich = platz.leiste && bereiche.find((b) => b.id === tab.split('/')[0]);
+  const leiste = [
+    ...nav.map((n) => (n.id === 'freunde' ? { ...n, neu: spieleDa(store) && store.spiele > 0 } : n)),
+    { id: 'statistik', label: 'Statistik', icon: BarChart3 },
+    { id: 'einstellungen', label: 'Einstellungen', icon: Settings, zahl: profilNeu(ctx) },
+  ];
   let inhalt;
   if (tab === 'heute') inhalt = antje ? <PfadView ctx={ctx} /> : <Today ctx={ctx} />;
   else if (lern) inhalt = <lern.View ctx={ctx} />;
@@ -249,10 +244,11 @@ export function App({ store }) {
         <UpdateBanner />
         {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
         {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
+        {bereich && bereiche.length > 1 && <Segmente werte={bereiche} aktiv={bereich.id} onWahl={(t) => ctx.go(t)} />}
         <main key={tab} className={'ansicht ' + richtung.current}>
           {inhalt}
         </main>
-        <Seitenleiste ctx={ctx} gruppen={gruppen} aktiv={offen} />
+        <Seitenleiste ctx={ctx} punkte={leiste} aktiv={bereich ? 'einstellungen' : tab === 'statistik' ? tab : aktiv} />
         <nav className="tabs" style={{ '--i': Math.max(0, nav.findIndex((n) => n.id === aktiv)), '--n': nav.length }}>
           {nav.some((n) => n.id === aktiv) && <span className="tab-pille" aria-hidden="true" />}
           {nav.map((t) => (

@@ -1,27 +1,22 @@
 import React from 'react';
-import { spieleDa } from '../views/Freunde.jsx';
 
-// Navigation am PC: alle Bereiche einzeln, nach Gruppen. Am Handy ist sie ausgeblendet, dort gilt die Tab-Leiste unten.
-// gruppen: [{ id, titel?, punkte: [{ id, label, icon, zahl? }] }], aktiv: id des offenen Punkts
-export function Seitenleiste({ ctx, gruppen, aktiv }) {
+// Navigation am PC: wenige Hauptpunkte, Unterseiten stehen als Umschalter oben auf der Seite.
+// Am Handy ist sie ausgeblendet, dort gilt die Tab-Leiste unten.
+// punkte: [{ id, ziel?, label, icon, zahl?, neu? }], aktiv: id des offenen Punkts
+export function Seitenleiste({ ctx, punkte, aktiv }) {
   return (
     <nav className="seitenleiste" aria-label="Bereiche">
-      {gruppen.map((g) => (
-        <div key={g.id} className="sl-gruppe" data-gruppe={g.id} role="group" aria-label={g.titel || undefined}>
-          {g.titel && <small aria-hidden="true">{g.titel}</small>}
-          {g.punkte.map((p) => (
-            <button key={p.id} className={p.id === aktiv ? 'on' : ''} aria-current={p.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(p.id)}>
-              <p.icon size={18} />
-              <span>{p.label}</span>
-              {p.zahl > 0 && (
-                <i className="zahl-marke" aria-label={`${p.zahl} offen`}>
-                  {p.zahl}
-                </i>
-              )}
-              {p.id === 'spiele' && spieleDa(ctx.store) && ctx.store.spiele > 0 && <i className="sl-punkt" aria-label="Spiele warten auf dich" />}
-            </button>
-          ))}
-        </div>
+      {punkte.map((p) => (
+        <button key={p.id} className={p.id === aktiv ? 'on' : ''} aria-current={p.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(p.ziel || p.id)}>
+          <p.icon size={20} />
+          <span>{p.label}</span>
+          {p.zahl > 0 && (
+            <i className="zahl-marke" aria-label={`${p.zahl} offen`}>
+              {p.zahl}
+            </i>
+          )}
+          {p.neu && <i className="sl-punkt" aria-label="Spiele warten auf dich" />}
+        </button>
       ))}
     </nav>
   );

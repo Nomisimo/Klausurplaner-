@@ -15,8 +15,9 @@ import { Ring, Kalender } from './Fortschritt.jsx';
 function KopfProfil({ ctx }) {
   const { settings } = ctx.data;
   const name = (ctx.store.konto && ctx.store.konto.name) || '';
-  const an = navVon(ctx.tab) === 'profil';
-  const neu = profilNeu(ctx);
+  // Am PC haben Statistik und Einstellungen eigene Punkte in der Seitenleiste, samt der Zahl für Offenes
+  const an = ctx.leiste ? ['profil', 'antje', 'sammelheft', 'markiert'].includes(ctx.tab) : navVon(ctx.tab) === 'profil';
+  const neu = ctx.leiste ? 0 : profilNeu(ctx);
   return (
     <button className={'kopf-profil' + (an ? ' on' : '')} aria-label={neu ? `Profil, ${neu} offen` : 'Profil'} aria-current={an ? 'page' : undefined} onClick={() => ctx.go('profil')}>
       <span className="kopf-bild">

@@ -227,26 +227,9 @@ export const profilNeu = (ctx) => BEREICHE.reduce((n, b) => n + (b.zahl && sicht
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
 export const PROFIL_SEITEN = ['profil', 'antje', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => !k.tun).map((k) => `${b.id}/${k.id}`)])];
 
-// Dieselben Bereiche einzeln in der Seitenleiste am PC: Persönliches und Einstellungen getrennt
-const KURZ = { einstellungen: 'Einstellungen', verwaltung: 'Server' };
-export const profilPunkte = (ctx) => [
-  {
-    id: 'du',
-    titel: 'Du',
-    punkte: [
-      { id: 'profil', label: 'Profil', icon: UserRound },
-      { id: 'antje', label: 'Deine Antje', icon: Pencil },
-      { id: 'statistik', label: 'Statistik', icon: BarChart3 },
-      ctx.data.settings.antje && { id: 'sammelheft', label: 'Sammelheft', icon: Gift },
-      { id: 'markiert', label: 'Markiert', icon: Bookmark },
-    ].filter(Boolean),
-  },
-  {
-    id: 'mehr',
-    titel: 'Mehr',
-    punkte: BEREICHE.filter((b) => sichtbar(ctx, b)).map((b) => ({ id: b.id, label: KURZ[b.id] || b.titel, icon: b.id === 'konto' ? KeyRound : b.icon, zahl: b.zahl ? b.zahl(ctx) : 0 })),
-  },
-];
+// Umschalter oben auf den Einstellungsseiten am PC
+const KURZ = { einstellungen: 'Einstellungen', material: 'Material', verwaltung: 'Server' };
+export const einstellBereiche = (ctx) => BEREICHE.filter((b) => sichtbar(ctx, b)).map((b) => ({ id: b.id, label: KURZ[b.id] || b.titel }));
 
 // Eine Zeile in einer Liste: Symbol, Titel, Kurzinfo, Pfeil
 function Liste({ ctx, zeilen, aktiv }) {
@@ -355,7 +338,7 @@ function Unterseite({ ctx, seite }) {
   }
   return (
     <div className="stack-v unterseite">
-      {!ctx.leiste && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
+      {!(ctx.leiste && seite === 'statistik') && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
       {seite === 'antje' && (
         <>
           <h1 className="page">Deine Antje</h1>
@@ -448,10 +431,10 @@ export function Profil({ ctx, seite = 'profil' }) {
       <Kalender days={data.days} wochen={ctx.breit ? 20 : 10} />
     </Card>
   );
-  // Am PC stehen die Bereiche in der Seitenleiste
+  // Statistik und Einstellungen stehen am PC in der Seitenleiste
   const listen = (
     <>
-      {!ctx.leiste && <Liste ctx={ctx} zeilen={lernen} />}
+      <Liste ctx={ctx} zeilen={ctx.leiste ? lernen.filter((z) => z.ziel !== 'statistik') : lernen} />
       {!ctx.leiste && <Liste ctx={ctx} zeilen={bereiche} />}
       {store.mode === 'local' && (
         <Card className="warn">
