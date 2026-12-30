@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { leseQuellen, schreibeQuellen } from '../src/quellen.js';
 import { formAus, aufgabeAus, aenderungen } from '../src/editor-form.js';
 import { wortVergleich, standDavor, istInhaltlich } from '../src/unterschied.js';
-import { moodleBlaetter, sucheBlaetter, zerlegeTitel } from '../src/moodle.js';
+import { artVon, dokumentZu, findeBlaetter, kursUrl, moodleBlaetter, sucheBlaetter, zerlegeTitel } from '../src/moodle.js';
 import { parseImport } from '../src/importformat.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
 
@@ -78,4 +78,50 @@ test('Moodle-Katalog entsteht aus den Quellen und findet Blätter über ihre Auf
   assert.deepEqual(b.map((x) => [x.titel, x.fach, x.aufgaben.length]), [['A', 'licht', 1], ['Begriffe', 'ton', 2]]);
   assert.deepEqual(sucheBlaetter(b, { such: 'nachhall' }).map((x) => x.titel), ['Begriffe']);
   assert.equal(sucheBlaetter(b, { such: 'a1', fach: 'licht' }).length, 0);
+});
+
+const KURS = 'https://lms.lernen.hamburg/course/view.php?id=';
+const SEITE = 'https://lms.lernen.hamburg/mod/resource/view.php?id=9';
+const VERZEICHNIS = {
+  kurse: { LS03: { titel: 'VT4a LS03', url: KURS + 3 } },
+  faecher: { ton: [{ titel: 'LS04: Beschallungstechnik', url: KURS + 4 }], wirtschaft: [{ titel: 'Kurs Wirtschaft und Gesellschaft', url: KURS + 7 }] },
+  dokumente: [
+    { url: LMS + 'ASR-A1-3.pdf', titel: 'ASR-A1-3', kurs: 'LS03', bereich: 'PlanOrg' },
+    { url: LMS + '%C3%BCbung.pdf', titel: 'Übung Leitungsdimensionierung', kurs: 'LS03', bereich: 'Elektrotechnik', stichworte: 'Häufung Verlegeart' },
+    { url: LMS + 'RCD.pdf', titel: 'Info RCD', kurs: 'LS04', bereich: 'Elektrotechnik' },
+    { url: LMS + 'Licht1.pdf', titel: 'Feuerlöscher Beispiel', kurs: 'LS03', bereich: 'Montagetechnik' },
+    { url: LMS + 'Licht2.pdf', titel: 'Feuerlöscher Beispiel Lösung', kurs: 'LS03', bereich: 'Montagetechnik' },
+  ],
+};
+
+test('Moodle-Verzeichnis: Dokumente ohne Aufgaben, Kurs-Links und Seiten, hinter denen eine Datei steckt', () => {
+  const items = [
+    { id: 'a1', lf: 'lf3', topic: 'Zeichen', q: 'Was heißt W012?', a: 'Spannung', quelle: `Moodle VT4a LS03, PlanOrg: ASR A1.3 Sicherheitszeichen, Seite 4 – ${SEITE}` },
+    { id: 'a2', lf: 'lf2', topic: 'Leitungen', q: 'Querschnitt?', a: '2,5', quelle: `Neu geschrieben zum Thema (Ausbau): Moodle VT4a LS03, Elektrotechnik: Übung – ${LMS}u%CC%88bung.pdf` },
+  ];
+  const b = moodleBlaetter(items, VERZEICHNIS);
+  assert.equal(b.length, 5); // beide Quellen gehören zu Dokumenten aus dem Verzeichnis
+  assert.deepEqual(b.filter((x) => x.aufgaben.length).map((x) => x.titel).sort(), ['ASR-A1-3', 'Übung Leitungsdimensionierung']);
+  assert.equal(b.find((x) => x.titel === 'Info RCD').fach, 'elektro');
+  // Mehrere mögliche Dateien: nicht raten, die Moodle-Seite bleibt
+  assert.equal(dokumentZu({ titel: 'Moodle VT4a LS03, Montagetechnik: Feuerlöscher', url: SEITE }, VERZEICHNIS).url, SEITE);
+  assert.equal(kursUrl('LS 3', VERZEICHNIS), KURS + 3);
+  assert.equal(kursUrl('LS04', VERZEICHNIS), KURS + 4);
+  assert.equal(kursUrl('WuG', VERZEICHNIS), KURS + 7);
+  assert.equal(kursUrl('LS05', VERZEICHNIS), '');
+  assert.equal(kursUrl('LS04', null), '');
+});
+
+test('Moodle-Suche: Schreibweisen, Abkürzungen, Tippfehler, Inhalt und Reihenfolge', () => {
+  const b = moodleBlaetter([], VERZEICHNIS);
+  const titel = (such) => findeBlaetter(b, such).map((x) => x.blatt.titel);
+  assert.deepEqual(titel('ls 4 rcd'), ['Info RCD']);
+  assert.deepEqual(titel('FI'), ['Info RCD']);
+  assert.deepEqual(titel('uebung'), ['Übung Leitungsdimensionierung']);
+  assert.deepEqual(titel('Leitungsdimensonierng'), ['Übung Leitungsdimensionierung']);
+  assert.deepEqual(titel('asr a1.3'), ['ASR-A1-3']);
+  assert.equal(titel('feuerlöscher').length, 2);
+  assert.deepEqual(titel('gibtesnicht'), []);
+  assert.equal(findeBlaetter(b, 'verlegeart')[0].treffer.inhalt, 'verlegeart');
+  assert.deepEqual(['AB 4 Licht', 'AB 4 Licht - Lösung', 'AA2 Info RCD', 'Stundenplan'].map(artVon), ['blatt', 'loesung', 'info', 'info']);
 });

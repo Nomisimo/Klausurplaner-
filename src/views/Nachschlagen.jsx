@@ -8,7 +8,8 @@ import { FAECHER, fachById } from '../data/faecher.js';
 import { ZEICHEN, zeichenById, nummer } from '../data/zeichen.js';
 import { useInhalt } from '../inhalte.js';
 import { fx } from './Formel.jsx';
-import { MitLinks, Quellen } from './ui.jsx';
+import { MitLinks } from './ui.jsx';
+import { Quellen } from './Quellen.jsx';
 
 // Eingebaute Einträge plus die vom Server. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
@@ -193,7 +194,7 @@ export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege }) {
   const [weiter, setWeiter] = useState(null);
   useEffect(() => setWeiter(null), [eintrag]);
   useEffect(() => {
-    const k = (ev) => ev.key === 'Escape' && onClose();
+    const k = (ev) => ev.key === 'Escape' && !document.querySelector('.moodle-pdf') && onClose(); // erst das Arbeitsblatt schließen
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);

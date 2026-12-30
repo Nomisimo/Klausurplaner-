@@ -9,6 +9,7 @@ import { Themen } from './views/Themen.jsx';
 import { Nachschlagen } from './views/Nachschlagen.jsx';
 import { moodleBlaetter } from './moodle.js';
 import { MoodleKatalog, darfMoodle } from './views/MoodleKatalog.jsx';
+import { AppKontext } from './views/Quellen.jsx';
 import { Fields } from './views/Fields.jsx';
 import { Practice } from './views/Practice.jsx';
 import { Exam } from './views/Exam.jsx';
@@ -37,7 +38,7 @@ const LERNEN = [
   { id: 'lernfelder', label: 'Lernfelder', View: Fields },
   { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
   { id: 'rechenwege', label: 'Rechnen', View: Rechenwege },
-  { id: 'moodle', label: 'Moodle', View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) && (ctx.store.mode === 'server' || moodleBlaetter(ctx.allItems).length > 0) },
+  { id: 'moodle', label: 'Moodle', View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) && (ctx.store.mode === 'server' || !!(ctx.data.settings.moodleLinks || {}).dokumente || moodleBlaetter(ctx.allItems).length > 0) },
 ];
 const NAV = [
   { id: 'heute', label: 'Heute', icon: CalendarCheck },
@@ -175,7 +176,13 @@ export function App({ store }) {
 
   if (laedt) return null; // darüber liegt das Startbild mit Antje
 
-  if (session) return <Session ctx={ctx} {...session} onClose={() => setSession(null)} />;
+  if (session) {
+    return (
+      <AppKontext.Provider value={ctx}>
+        <Session ctx={ctx} {...session} onClose={() => setSession(null)} />
+      </AppKontext.Provider>
+    );
+  }
 
   // Beim ersten Start (oder auf Wunsch): Startwerte fürs Lernmodell. Auf der Claude-Seite erst,
   // wenn die Einstellungen geladen sind, damit es nicht kurz aufblitzt.
@@ -198,29 +205,31 @@ export function App({ store }) {
   else inhalt = <Profil ctx={ctx} seite={tab} />;
 
   return (
-    <div className={'app' + (antje ? ' antje-modus' : '')}>
-      {antje && <AntjeSeiten ctx={ctx} />}
-      <Kopf antje={antje} ctx={ctx} />
-      {store.note && <div className="banner">{store.note}</div>}
-      <UpdateBanner />
-      {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
-      {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
-      <main key={tab} className={'ansicht ' + richtung.current}>
-        {inhalt}
-      </main>
-      <nav className="tabs" style={{ '--i': Math.max(0, nav.findIndex((n) => n.id === aktiv)), '--n': nav.length }}>
-        <span className="tab-pille" aria-hidden="true" />
-        {nav.map((t) => (
-          <button key={t.id} className={t.id === aktiv ? 'on' : ''} aria-current={t.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(t.id)}>
-            <t.icon size={22} />
-            <span>{t.label}</span>
-          </button>
-        ))}
-      </nav>
-      {(rundfuehrung || (settingsDa && rundfuehrungOffen(data.settings, art))) && (
-        <Rundfuehrung ctx={ctx} art={art} manuell={rundfuehrung} onClose={() => setRundfuehrung(false)} />
-      )}
-    </div>
+    <AppKontext.Provider value={ctx}>
+      <div className={'app' + (antje ? ' antje-modus' : '')}>
+        {antje && <AntjeSeiten ctx={ctx} />}
+        <Kopf antje={antje} ctx={ctx} />
+        {store.note && <div className="banner">{store.note}</div>}
+        <UpdateBanner />
+        {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
+        {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
+        <main key={tab} className={'ansicht ' + richtung.current}>
+          {inhalt}
+        </main>
+        <nav className="tabs" style={{ '--i': Math.max(0, nav.findIndex((n) => n.id === aktiv)), '--n': nav.length }}>
+          <span className="tab-pille" aria-hidden="true" />
+          {nav.map((t) => (
+            <button key={t.id} className={t.id === aktiv ? 'on' : ''} aria-current={t.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(t.id)}>
+              <t.icon size={22} />
+              <span>{t.label}</span>
+            </button>
+          ))}
+        </nav>
+        {(rundfuehrung || (settingsDa && rundfuehrungOffen(data.settings, art))) && (
+          <Rundfuehrung ctx={ctx} art={art} manuell={rundfuehrung} onClose={() => setRundfuehrung(false)} />
+        )}
+      </div>
+    </AppKontext.Provider>
   );
 }
 

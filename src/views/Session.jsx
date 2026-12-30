@@ -6,7 +6,8 @@ import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Beschriften } from './Beschriften.jsx';
-import { MitLinks, Quellen, quellenKurz } from './ui.jsx';
+import { MitLinks, quellenKurz } from './ui.jsx';
+import { Quellen } from './Quellen.jsx';
 import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
@@ -325,6 +326,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   useEffect(() => {
     const on = (e) => {
+      if (document.querySelector('.moodle-pdf')) return; // darüber liegt ein geöffnetes Arbeitsblatt
       if (done || !it || einfuehrung || etappe || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
       if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
       else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {

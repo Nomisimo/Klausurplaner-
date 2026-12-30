@@ -7,7 +7,7 @@ import { istDynamisch, standardWerte, instanz, ziehe, rechneNeu } from '../dynam
 import { Grafik } from './Grafik.jsx';
 import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { Beschriften } from './Beschriften.jsx';
-import { Quellen } from './ui.jsx';
+import { Quellen } from './Quellen.jsx';
 
 // So sieht die Aufgabe beim Lernen aus: Frage mit Grafik, darunter die aufgedeckte Lösung.
 export function Vorschau({ it: vorlage }) {

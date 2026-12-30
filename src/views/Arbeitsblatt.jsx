@@ -10,7 +10,7 @@ import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { optionBilder, svgZu } from '../zeichenbild.js';
 import { standbild } from '../standbild.js';
 import { MoodleLinks } from './Moodle.jsx';
-import { Quellen } from './ui.jsx';
+import { Quellen } from './Quellen.jsx';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
 import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
 

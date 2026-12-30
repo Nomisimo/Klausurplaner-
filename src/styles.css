@@ -1330,6 +1330,11 @@ input.falsch { border-color: var(--rot); }
 @media (min-width: 1150px) { .nur-schmal { display: none; } }
 .blatt-liste { list-style: none; margin: 0; padding: 0; }
 .blatt-liste > li { display: grid; gap: 6px; padding: 12px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.blatt-gruppe { margin: 18px 0 0; font-size: 14px; color: var(--mute); }
+.moodle-filter { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.moodle-filter select { max-width: 100%; }
+.kurs-link { white-space: nowrap; font-size: 0.92em; opacity: 0.85; }
+@media print { .kurs-link { display: none; } }
 .blatt-liste details ul { padding-left: 18px; font-size: 14px; }
 .knopf-link { display: inline-flex; gap: 6px; align-items: center; min-height: 36px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--ink); font-size: 14px; text-decoration: none; }
 .kurs-zeile { display: grid; grid-template-columns: minmax(130px, 1fr) 2fr 3fr auto; gap: 8px; align-items: center; padding: 6px 0; }

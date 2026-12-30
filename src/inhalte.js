@@ -44,6 +44,8 @@ export function useInhalt(store, name) {
 export const sichereUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : null);
 
 // Moodle-Links prüfen: { faecher: { id: [{ titel, url }] }, themen: { Thema: [{ titel, url }] } }
+// Dazu das Verzeichnis für die Suche (scripts/moodle-index.mjs), wenn es in der Datei steht:
+// { kurse: { LS01: { titel, url } }, dokumente: [{ url, titel, kurs, bereich, art?, stichworte? }] }
 export function pruefeMoodle(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) throw new Error('Erwartet ein Objekt mit faecher und/oder themen.');
   const out = { faecher: {}, themen: {} };
@@ -58,6 +60,16 @@ export function pruefeMoodle(x) {
         .map((l) => ({ titel: String(l.titel || l.url).slice(0, 200), url: sichereUrl(l.url) }));
       n += out[teil][k].length;
     }
+  }
+  if (x.kurse && typeof x.kurse === 'object') {
+    out.kurse = Object.fromEntries(Object.entries(x.kurse).filter(([, k]) => k && sichereUrl(k.url)).map(([id, k]) => [id.slice(0, 80), { titel: String(k.titel || id).slice(0, 200), url: sichereUrl(k.url) }]));
+  }
+  if (Array.isArray(x.dokumente)) {
+    const s = (v, max) => String(v || '').slice(0, max);
+    out.dokumente = x.dokumente
+      .filter((d) => d && sichereUrl(d.url))
+      .map((d) => ({ url: sichereUrl(d.url), titel: s(d.titel || d.url, 200), kurs: s(d.kurs, 80), bereich: s(d.bereich, 200), ...(['video', 'link'].includes(d.art) ? { art: d.art } : {}), ...(d.stichworte ? { stichworte: s(d.stichworte, 4000) } : {}) }));
+    n += out.dokumente.length;
   }
   if (!n) throw new Error('Keine gültigen Links gefunden (url muss mit http:// oder https:// beginnen).');
   return out;

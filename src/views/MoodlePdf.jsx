@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Download, ExternalLink, Link2, Printer, X, ZoomIn, ZoomOut } from 'lucide-react';
+import { Download, ExternalLink, FolderOpen, Link2, Printer, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { ladePdfjs } from '../extract.js';
 import { dateiArt, dateiName, moodleDatei, moodleKonto, moodleTrennen, moodleVerbinden, unverschluesselt } from '../moodle-konto.js';
 import { Card, Status, useAsync } from './ui.jsx';
@@ -232,7 +232,7 @@ async function herunterladen({ blob, name }) {
 }
 
 // Datei aus Moodle bildschirmfüllend: ansehen, herunterladen, drucken
-export function MoodleDatei({ url, titel, onClose }) {
+export function MoodleDatei({ url, titel, kursUrl, onClose }) {
   const [stand, setStand] = useState({ art: 'laden' });
   const [versuch, setVersuch] = useState(0);
   const [zoom, setZoom] = useState(1);
@@ -292,7 +292,7 @@ export function MoodleDatei({ url, titel, onClose }) {
   const da = !!stand.blob;
   const zeigbar = stand.art === 'pdf' || stand.art === 'bild';
   return createPortal(
-    <div className="moodle-pdf" role="dialog" aria-modal="true" aria-label={titel}>
+    <div className="moodle-pdf" role="dialog" aria-modal="true" aria-label={titel} onClick={(e) => e.stopPropagation()}>
       <header className="mp-kopf">
         <b title={titel}>{titel}</b>
         <button className="icon-btn" aria-label="Schließen" onClick={onClose} autoFocus>
@@ -318,6 +318,11 @@ export function MoodleDatei({ url, titel, onClose }) {
           <a className="knopf-link" href={url} target="_blank" rel="noopener noreferrer" aria-label="In Moodle öffnen">
             <ExternalLink size={15} /> <span className="mp-wort">In Moodle</span>
           </a>
+          {kursUrl && (
+            <a className="knopf-link" href={kursUrl} target="_blank" rel="noopener noreferrer" aria-label="Kurs öffnen">
+              <FolderOpen size={15} /> Kurs<span className="mp-wort"> öffnen</span>
+            </a>
+          )}
         </div>
         <Status a={a} />
       </header>
