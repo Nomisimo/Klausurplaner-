@@ -23,10 +23,9 @@ const MASSE = {
   antje_043_friesennerz_regen_trost: { x: [58, 182], hals: [63, 155, 177, 155], weg: '40 135 25 60 80 0 160 0 215 60 200 135', muetze: [66, 76, 174, 76], ab: 'M45 174L62 146H178L197 174L208 240H32Z' },
   antje_081_vt_schutzhelm_klemmbrett: { x: [77, 163], muetze: [78, 80, 153, 62] },
   antje_097_vt_klettergurt_psa: { x: [75, 165], hals: [87, 118, 158, 116], weg: '60 105 55 40 80 0 160 0 175 60 172 105', muetze: [78, 79, 153, 61] },
-  antje_129_erfolg_krone_umhang: { x: [83, 167], hals: [95, 119, 157, 117], weg: '76 100 70 50 70 0 165 0 178 60 176 95 166 110', kinn: 10, muetze: [82, 83, 157, 67] },
+  antje_129_erfolg_krone_umhang: { x: [83, 167], hals: [95, 122, 157, 120], weg: '76 100 70 50 70 0 165 0 178 60 176 95 166 110', kinn: 10, muetze: [82, 83, 157, 67] },
   antje_150_absperrgitter_warnweste_fisch: { x: [53, 137], hals: [62, 102, 127, 103], weg: '44 92 40 40 60 0 130 0 150 50 148 92', ab: 'M0 0H176V240H0Z' },
   antje_102_vt_isolierhandschuhe_vde: { x: [54, 145], hals: [66, 114, 136, 115], weg: '44 104 40 40 60 0 135 0 156 50 155 100' },
-  antje_082_vt_digitales_mischpult: { x: [81, 175], hals: [86, 111, 176, 108], weg: '78 104 60 60 70 0 180 0 200 60 188 96', kinn: 3 },
   antje_085_vt_mikrofon_soundcheck: { x: [75, 168], hals: [88, 112, 157, 108], weg: '62 100 58 40 80 0 150 0 180 40 177 92 166 98', ab: 'M0 88H240V240H0Z' },
 };
 
@@ -87,7 +86,6 @@ const KOERPER = {
   arme: { titel: 'Arme verschränkt', motiv: 'antje_061_verschraenkte_arme_nicken' },
   kaffee: { titel: 'Kaffeebecher', motiv: 'antje_005_anker_kaffeebecher' },
   mikrofon: { titel: 'Mikrofon', motiv: 'antje_085_vt_mikrofon_soundcheck' },
-  kopfhoerer: { titel: 'Kopfhörer', motiv: 'antje_082_vt_digitales_mischpult' },
   friesennerz: { titel: 'Friesennerz', truhe: 'friesennerz', motiv: 'antje_043_friesennerz_regen_trost', farbe: ['jackeFarbe'] },
   warnweste: { titel: 'Warnweste', truhe: 'warnweste', motiv: 'antje_150_absperrgitter_warnweste_fisch' },
   klettergurt: { titel: 'Klettergurt', truhe: 'klettergurt', motiv: 'antje_097_vt_klettergurt_psa' },
@@ -175,6 +173,20 @@ function zerlegen(svg) {
   return { rand: rand ? rand[0] : '', figur: ab < 0 ? '' : svg.slice(ab, svg.lastIndexOf('</svg>')) };
 }
 
+// Beim Nachzeichnen sind an der Mütze einzelne Rottöne ohne Klasse geblieben. Oberhalb des Mützenrands gehören sie zur
+// Mütze und bekommen deren Farbe, darunter (Mund) bleiben sie.
+function muetzeEinfaerben(figur, id) {
+  const [ax, ay, bx, by] = MASSE[id].muetze;
+  return figur.replace(/<path (?:fill="#([0-9a-f]{6})"|class="c-(?:zunge|mund)") d="M(-?[\d.]+)[ ,]?(-?[\d.]+)/g, (alles, hex, x, y) => {
+    if (+y > ay + ((by - ay) * (x - ax)) / (bx - ax) + 4) return alles;
+    if (hex) {
+      const [rot, gruen, blau] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+      if (rot < 110 || rot - gruen < 45 || rot - blau < 45 || gruen - blau > 40) return alles;
+    }
+    return alles.replace(/^<path (fill|class)="[^"]*"/, '<path class="c-muetze-s"');
+  });
+}
+
 const stoffCss = (ebene, klasse, c, tief) => `${ebene} .${klasse}{fill:${c.f}}${ebene} .${klasse}-${tief}{fill:${c.s}}${ebene} .${klasse}-h{fill:${c.h}}`;
 
 // Diese Motive braucht ein Bild
@@ -192,10 +204,12 @@ export function avatarSvg(avatar, texte) {
   const k = KOERPER[a.koerper].motiv;
   const teil = (id) => zerlegen(texte[id] || '');
   const G = teil(g);
+  G.figur = muetzeEinfaerben(G.figur, g);
   const K = teil(k);
   const lageG = `translate(120 ${HALS}) scale(${r(massstab(g) * spiegel(g))} ${r(massstab(g))}) translate(${-mitte(g)} ${-halsY(g)})`;
   const lageK = `translate(${r(120 + (halsX(g) - mitte(g)) * massstab(g) * spiegel(g))} ${HALS}) scale(${r(massstab(k))}) translate(${-halsX(k)} ${-halsY(k)})`;
   const hut = kopf.motiv ? { ...teil(kopf.motiv), lage: hutLage(g, kopf.motiv) } : null;
+  if (hut && kopf.farbe.includes('kopfFarbe')) hut.figur = muetzeEinfaerben(hut.figur, kopf.motiv);
   const ebene = (name, lage, schnitt, inhalt) => `<g class="${name}" transform="${lage}"><g clip-path="url(#${schnitt})">${inhalt}</g></g>`;
   const muetze = STOFF[a.kopfFarbe];
   const css =
@@ -206,6 +220,8 @@ export function avatarSvg(avatar, texte) {
     '.lid,.ueberlagerung{display:none}.halo path{fill:#fff;stroke:#fff;stroke-width:5;stroke-linejoin:round}' +
     (kopf.ganz ? stoffCss('.g', 'c-muetze', { f: fell.f, s: fell.s, h: fell.f }, 's') : stoffCss('.g', 'c-muetze', muetze, 's')) +
     stoffCss('.h', 'c-muetze', muetze, 's') +
+    // Glanz auf Helm und Doktorhut bleibt blau, bei der Kapuze schaut dagegen Fell heraus
+    (a.kopf === 'kapuze' ? '' : '.h .c-fell{fill:#61ace3}.h .c-fell-s{fill:#4d8dc6}.h .c-fell-t{fill:#44709a}') +
     ((kopf.farbe || []).includes('helmFarbe') ? stoffCss('.h', 'c-fisch', STOFF[a.helmFarbe], 'f') : '') +
     (a.kopf === 'kapuze' ? stoffCss('.h', 'c-fisch', STOFF[a.jackeFarbe], 'f') : '') +
     (a.koerper === 'friesennerz' ? stoffCss('.k', 'c-fisch', STOFF[a.jackeFarbe], 'f') : '');
