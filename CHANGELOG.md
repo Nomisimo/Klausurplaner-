@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.20.0]
 
 - Neue Rolle Super-Admin, braucht Planer-Server 0.17.0. Beim Update des Servers werden alle bisherigen Admins Super-Admin, danach vergibt ein Super-Admin die Rolle unter Benutzer verwalten. Sicherungen und eigene App-Fassungen hochladen dürfen nur noch Super-Admins.
 - Alle Nutzer (Super-Admins): je Konto Aufgaben, Erfolgsquote, Lernzeit, Serie, Level, vergebene Sterne, Lerntage und angemeldete Geräte mit App-Version. Einzelne Antworten stehen dort nicht. Ein Hinweis darauf steht bei allen unter Profil → Konto.
