@@ -3,7 +3,7 @@ import { X, Search, BookMarked, ExternalLink, Play, SquarePlay } from 'lucide-re
 import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
 import { MoodleLinks, useMoodle } from './Moodle.jsx';
-import { BlattOeffnen } from './MoodleKatalog.jsx';
+import { BlattOeffnen, ImKurs } from './MoodleKatalog.jsx';
 import { materialZu, hatVideo } from '../data/lexikon-material.js';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
@@ -149,10 +149,11 @@ function Material({ e, ctx }) {
           <h3>Videos und Erklärungen</h3>
           <ul>
             {offen.map((m) => (
-              <li key={m.url}>
+              <li key={m.url} className="lex-blatt">
                 <a href={m.url} target="_blank" rel="noopener noreferrer">
                   {m.art === 'video' ? <SquarePlay size={16} aria-label="Video" /> : <ExternalLink size={16} aria-hidden="true" />} {m.titel}
                 </a>
+                <ImKurs ctx={ctx} url={m.url} />
               </li>
             ))}
           </ul>
@@ -212,9 +213,10 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
         </div>
       )}
       {e.quelle && (
-        <p className="src">
-          Quelle: <Quellen text={e.quelle} />
-        </p>
+        <div className="src">
+          Quelle
+          <Quellen text={e.quelle} />
+        </div>
       )}
       {verwandt.length > 0 && (
         <div className="eintrag-aufgaben">

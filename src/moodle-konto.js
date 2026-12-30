@@ -5,9 +5,50 @@ import { api, apiDatei, serverUrl } from './server-api.js';
 const WEG = '/api/lernen/moodle';
 
 export const moodleKonto = () => api('GET', WEG + '/konto');
-export const moodleVerbinden = (name, passwort) => api('POST', WEG + '/konto', { name, passwort }, { timeoutMs: 45000 });
+export const moodleVerbinden = (name, passwort) => api('POST', WEG + '/konto', { name, passwort }, { timeoutMs: 45000 }).then((k) => (ladeStellen(true), k));
 export const moodleTrennen = () => api('DELETE', WEG + '/konto');
 export const moodleDatei = (url) => apiDatei(WEG + '/datei', { url });
+
+// Wo Material im Kurs liegt. Einmal je Sitzung, nach dem Verbinden neu. Ältere Server kennen das nicht: null.
+let stellen = null;
+let laedt = null;
+const hoerer = new Set();
+export const stellenDa = () => stellen;
+export function ladeStellen(neu = false) {
+  if (!neu && laedt) return laedt;
+  laedt = api('GET', WEG + '/stellen', undefined, { timeoutMs: 60000 }).then(
+    (r) => {
+      stellen = r && r.module ? r : null;
+      hoerer.forEach((f) => f());
+    },
+    () => {},
+  );
+  return laedt;
+}
+export function beiStellen(f) {
+  hoerer.add(f);
+  return () => hoerer.delete(f);
+}
+
+// Kurse am Handy in der Moodle-App öffnen: Einstellung nur für dieses Gerät, denn eine Webseite erfährt nicht,
+// ob die App da ist. Ohne sie zeigt das iPhone eine Fehlermeldung.
+const APP_KEY = 'pruefungsplaner:moodle-app';
+export const inMoodleApp = () => {
+  try {
+    return localStorage.getItem(APP_KEY) === '1';
+  } catch (e) {
+    return false;
+  }
+};
+export function setzeMoodleApp(an) {
+  try {
+    if (an) localStorage.setItem(APP_KEY, '1');
+    else localStorage.removeItem(APP_KEY);
+  } catch (e) {
+    /* ohne localStorage bleibt es beim Browser */
+  }
+  hoerer.forEach((f) => f());
+}
 
 // Nur Dateien lassen sich in der App öffnen, Kurse, Tests und Abgaben gibt es nur in Moodle selbst.
 export const istDatei = (url) => /\/pluginfile\.php\/\d+\/.+/.test(String(url || ''));

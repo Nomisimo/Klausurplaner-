@@ -20,13 +20,17 @@ const dateiname = (url) => {
 // „Moodle VT4a LS02, Elektrotechnik: AB 4“ → { kurs: 'LS02', bereich: 'Elektrotechnik', titel: 'AB 4' }
 // „Moodle VT4a Wirtschaft und Gesellschaft, LS 7 Kaufvertrag: 02a“ → Kurs „Wirtschaft und Gesellschaft“
 export function zerlegeTitel(t, url = '') {
-  const m = String(t || '').match(/^(?:[^:]{1,60}:\s*)?Moodle(?:\s+VT\w*)?(?:\s+([^:]+))?\s*:\s*(.*)$/s);
+  const m = String(t || '').match(/^(?:[^:]{1,250}:\s*)?Moodle(?:\s+VT\w*)?(?:\s+([^:]+))?\s*:\s*(.*)$/s);
+  // „Moodle LS01, Elektrotechnik“ nennt nur die Stelle im Kurs
+  const nur = !m && String(t || '').match(/^Moodle(?:\s+VT\w*)?\s+(LS\s?\d+),?\s*(.*)$/);
+  if (nur) return { kurs: kursName(nur[1]), bereich: nur[2], titel: nur[2] || kursName(nur[1]) };
   const titel = (m ? m[2] : t || '').trim() || dateiname(url) || 'Dokument';
   const [kurs = '', ...bereich] = ((m && m[1]) || '').split(',').map((x) => x.trim());
   return { kurs: kursName(kurs), bereich: bereich.join(', '), titel };
 }
 
 const KURZ = { WuG: 'Wirtschaft und Gesellschaft', SuK: 'Sprache und Kommunikation' };
+export const kursKurz = (k) => Object.keys(KURZ).find((x) => KURZ[x] === k) || k;
 export function kursName(k) {
   const s = String(k || '').trim();
   const ls = s.match(/^LS\s*0*(\d+)$/i);
@@ -68,6 +72,9 @@ function fachAus({ kurs, bereich }) {
 export function urlKern(url) {
   try {
     const u = new URL(url);
+    // Dasselbe Video, egal mit welcher Startzeit oder Kurzadresse
+    const yt = /(^|\.)youtube\.com$/.test(u.hostname) ? u.searchParams.get('v') : u.hostname === 'youtu.be' ? u.pathname.slice(1) : '';
+    if (yt) return 'youtube:' + yt;
     const pfad = decodeURIComponent(u.pathname).normalize('NFC');
     return u.host + pfad + (/\/pluginfile\.php\//.test(pfad) ? '' : u.search);
   } catch (e) {
@@ -144,6 +151,72 @@ export function dokumentZu(q, links) {
   return { ...b, kursUrl: kursUrl(b.kurs, links) };
 }
 
+// Wo liegt ein Dokument im Kurs? { url, genau, app }: url springt im Browser an die Stelle und hebt sie hervor,
+// genau: false heißt, es geht nur zum Kurs. app ist dasselbe Ziel für die Moodle-App, die kennt nur ganze Abschnitte.
+// stellen kommt vom Server (Moodle nennt Abschnitte nur Angemeldeten): { module: { id: [abschnitt, name] }, kontext: { id: modul } }
+const ABSCHNITT = /\/course\/section\.php\?(?:.*&)?id=(\d+)/;
+export function stelle(d, links, stellen) {
+  const orte = [d.seite, d.url].map((x) => String(x || ''));
+  const kurs = d.kursUrl || kursUrl(d.kurs, links);
+  const direkt = orte.find((x) => istMoodle(x) && ABSCHNITT.test(x));
+  if (direkt) return { url: direkt, genau: true, app: kurs ? `${kurs}&sectionid=${direkt.match(ABSCHNITT)[1]}` : direkt };
+  if (!kurs) return null;
+  const { module = {}, kontext = {} } = stellen || {};
+  const k = (orte[1].match(/\/pluginfile\.php\/(\d+)\//) || [])[1];
+  const modul = (k && kontext[k]) || orte.map((x) => istMoodle(x) && (x.match(/\/mod\/\w+\/view\.php\?(?:.*&)?id=(\d+)/) || [])[1]).find(Boolean);
+  if (!modul) return { url: kurs, genau: false, app: kurs };
+  const m = module[modul];
+  if (!m) return { url: `${kurs}#module-${modul}`, genau: true, app: kurs };
+  // Der Textteil (:~:text=) markiert den Namen farbig, ältere Browser springen nur hin
+  const text = m[1] ? `:~:text=${encodeURIComponent(m[1]).replace(/-/g, '%2D')}` : '';
+  return { url: `${kurs.replace(/\/course\/view\.php.*$/, '')}/course/section.php?id=${m[0]}#module-${modul}${text}`, genau: true, app: `${kurs}&sectionid=${m[0]}` };
+}
+
+// Adresse, die in der Moodle-App aufgeht: moodlemobile://<Moodle>?redirect=<Ziel>
+export function appLink(url) {
+  const basis = String(url).match(/^(https?:\/\/[^/]+(?:\/.*?)?)\/(?:course|mod)\//);
+  return basis ? `moodlemobile://${basis[1]}?redirect=${encodeURIComponent(url)}` : url;
+}
+
+// „VT_LF08_Mikrofone_Schallwellen (1)“ → „VT LF08 Mikrofone Schallwellen“
+export const schoenerTitel = (t) => String(t || '').replace(/_+/g, ' ').replace(/\s*\(\d\)\s*$/, '').replace(/\.(pdf|docx?|pptx?|xlsx?)$/i, '').replace(/\s+/g, ' ').trim();
+
+// Wie eine Aufgabe zu ihrer Quelle steht, kurz gesagt
+function kurzHerkunft(vor) {
+  const v = vor.trim();
+  const stelle = (v.match(/\b((?:Kapitel|Aufgabe|Frage|Piktogramm|Teil) \d+\w?(?:, (?:Aufgabe|Frage) \d+\w?)?)/) || [])[1];
+  let kurz = v;
+  if (/^Arbeitsblatt-Aufgabe/.test(v)) kurz = /umformuliert/.test(v) ? 'umformuliert' : 'Original';
+  else if (/^Neu geschrieben/.test(v)) kurz = 'neu geschrieben';
+  else if (/^Lösung/.test(v)) kurz = 'Lösung';
+  return [stelle, kurz].filter(Boolean).join(', ');
+}
+
+// Quellen zum Anzeigen: [{ titel, neben, url, doc? }]. doc ist das Dokument in Moodle, wenn die Quelle dort liegt.
+export function quellenListe(text, links) {
+  return leseQuellen(text).map((q) => {
+    const doc = ausMoodle(q, links);
+    if (doc) {
+      const ohne = zerlegeTitel(q.titel, q.url);
+      const vor = (q.titel.match(/^([^:]{1,250}):\s*Moodle(?=[\s:])/) || q.titel.match(/^(Lösung(?:en)?(?: nach)?):/) || [])[1] || '';
+      const seite = (ohne.titel.match(/\b(?:Seite|S\.)\s*\d+/) || [])[0];
+      const titel = schoenerTitel(doc.titel.replace(/^Lösung(?:en)?(?: nach)?:\s*/, ''));
+      return { titel, neben: [kursKurz(doc.kurs), doc.bereich.split(', ')[0], seite && !titel.includes(seite) ? seite : '', kurzHerkunft(vor)].filter(Boolean).join(' · '), url: doc.url, doc };
+    }
+    const lern = q.url && q.titel.match(/^(Lernvideo|Lernquelle) „(.+)“$/);
+    const gelistet = q.url ? moodleIndex(links).nachUrl.get(urlKern(q.url)) : null; // Video, das auch in einem Kurs steht
+    return { titel: lern ? lern[2] : q.titel, neben: [lern ? lern[1] : '', gelistet ? kursName(gelistet.kurs) : ''].filter(Boolean).join(' · '), url: q.url, ...(gelistet ? { doc: { ...gelistet, url: q.url } } : {}) };
+  });
+}
+
+// Liegt eine Quelle in Moodle, ihr Dokument, sonst null. Nennt sie Moodle ohne Link, muss das Verzeichnis es kennen.
+function ausMoodle(q, links) {
+  if (istMoodle(q.url)) return dokumentZu(q, links);
+  if (q.url || !/(^|:\s*)Moodle\s/.test(q.titel)) return null;
+  const d = dokumentZu(q, links);
+  return d.url ? d : null;
+}
+
 const vergleiche = (a, b) => String(a).localeCompare(String(b), 'de', { numeric: true });
 
 // [{ url, titel, kurs, kursUrl, bereich, art, fach, stichworte, themen: [...], aufgaben: [...] }], nach Kurs, Bereich und Titel
@@ -159,8 +232,9 @@ export function moodleBlaetter(items, links = null) {
     const quellen = leseQuellen(it.quelle);
     if (String(it.quelle || '').length === ABGESCHNITTEN) quellen.pop();
     for (const q of quellen) {
-      if (!istMoodle(q.url)) continue;
-      const b = neu(dokumentZu(q, links));
+      const d = ausMoodle(q, links);
+      if (!d) continue;
+      const b = neu(d);
       if (b.aufgaben.includes(it)) continue;
       b.aufgaben.push(it);
       const f = fachVon(it.lf, it.topic);

@@ -303,7 +303,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                     <p className="pre">{fx(it.a, { schritte: true })}</p>
                     {optionBilder(it) && <img className="ab-loesung-zeichen" src={svgUrl(svgZu(it.optionBilder[it.a]))} alt="" />}
                     {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(standbild(it.bildLoesung))} alt="" />}
-                    {it.quelle && <small>Quelle: <Quellen text={it.quelle} /></small>}
+                    {it.quelle && <small>Quelle: <Quellen text={it.quelle} zeile /></small>}
                   </li>
                 ))}
             </ol>

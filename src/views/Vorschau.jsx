@@ -76,9 +76,10 @@ export function Vorschau({ it: vorlage }) {
         {it.bildLoesung && <Grafik it={it} loesung />}
         {it.erkl && <p className="pre muted">{fx(it.erkl)}</p>}
         {it.quelle && (
-          <p className="src">
-            Quelle: <Quellen text={it.quelle} />
-          </p>
+          <div className="src">
+          Quelle
+          <Quellen text={it.quelle} />
+        </div>
         )}
       </div>
     </aside>

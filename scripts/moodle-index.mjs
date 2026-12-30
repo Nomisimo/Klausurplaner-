@@ -51,6 +51,7 @@ const nachPfad = new Map(dateien.map((d, i) => [klar(d.pfad), { seite: d.moodle_
 
 const links = (s) => [...s.matchAll(/<a[^>]*href="([^"]*)"[^>]*>(.*?)<\/a>/gs)].map((m) => ({ url: klar(m[1]).replace(/ /g, '%20'), text: klar(m[2]) }));
 // Foren, Videochats, Umfragen und Abgaben anderer helfen beim Lernen nicht
+const IST_SEITE = /^https?:\/\/\S+\/mod\/\w+\/view\.php\?id=\d+$/;
 const ONLINE = /\/mod\/(assign|quiz|book|page|onlyofficeeditor)\//;
 
 const html = readFileSync(uebersicht, 'utf8');
@@ -63,7 +64,7 @@ const dazu = (d, pfad) => {
   da.add(k);
   const t = nachPfad.get(pfad) || {};
   // Unter „Allgemeines“ liegen Stundenpläne und Listen mit Namen: nur der Titel
-  dokumente.push({ ...d, ...(t.seite ? { seite: t.seite } : {}), ...(t.stichworte && d.bereich !== 'Allgemeines' ? { stichworte: t.stichworte } : {}) });
+  dokumente.push({ ...d, ...(IST_SEITE.test(t.seite) ? { seite: t.seite } : {}), ...(t.stichworte && d.bereich !== 'Allgemeines' ? { stichworte: t.stichworte } : {}) });
 };
 for (const teil of html.split(/(?=<h2 )/).slice(1)) {
   const name = klar(teil.match(/<h2[^>]*>([^<]*)/)[1]);
@@ -78,7 +79,7 @@ for (const teil of html.split(/(?=<h2 )/).slice(1)) {
         for (const x of l) if (ONLINE.test(x.url)) dazu({ url: x.url, titel: x.text, kurs, bereich, art: 'link' });
       } else if (/<span class="[vx]">/.test(li)) {
         const aus = li.match(/aus „(.*?)“/s);
-        dazu({ url: l[0].url, titel: l[0].text, kurs, bereich: aus && klar(aus[1]) !== 'Textfeld' ? `${bereich}, ${klar(aus[1])}` : bereich, art: /class="v"/.test(li) ? 'video' : 'link' });
+        dazu({ url: l[0].url, titel: l[0].text, kurs, bereich: aus && klar(aus[1]) !== 'Textfeld' ? `${bereich}, ${klar(aus[1])}` : bereich, art: /class="v"/.test(li) ? 'video' : 'link', ...(l[1] ? { seite: l[1].url } : {}) });
       } else {
         const pfad = l[0].text.split('/');
         const datei = pfad.pop();
@@ -86,6 +87,14 @@ for (const teil of html.split(/(?=<h2 )/).slice(1)) {
       }
     }
   }
+}
+// Dateien mit derselben Kontext-Nummer (pluginfile.php/<nummer>/) liegen im selben Material
+const kontext = (d) => (d.url.match(/\/pluginfile\.php\/(\d+)\//) || [])[1];
+const seiten = new Map();
+for (const d of dokumente) if (d.seite && kontext(d)) seiten.set(kontext(d), new Set([...(seiten.get(kontext(d)) || []), d.seite]));
+for (const d of dokumente) {
+  const s = seiten.get(kontext(d));
+  if (!d.seite && s && s.size === 1) [d.seite] = s;
 }
 const alt = JSON.parse(readFileSync(ziel, 'utf8'));
 writeFileSync(ziel, JSON.stringify({ ...alt, kurse, dokumente }, null, 1) + '\n');

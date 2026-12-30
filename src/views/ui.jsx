@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Inbox } from 'lucide-react';
 import { fx } from './Formel.jsx';
-import { leseQuellen } from '../quellen.js';
 
 export function Bar({ value, tone }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -36,7 +35,6 @@ export function MitLinks({ text }) {
 
 export const host = (u) => u.replace(/^https?:\/\/(www\.)?/, '').split('/')[0];
 
-export const quellenKurz = (text) => leseQuellen(text).map((q) => q.titel.replace(/https?:\/\/\S+/g, host) || host(q.url)).join('; ');
 
 // Eine Aktion mit Warten, Fehler und Erfolgsmeldung
 export function useAsync() {

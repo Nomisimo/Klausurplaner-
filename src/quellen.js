@@ -4,6 +4,10 @@ const LINK_AM_ENDE = /^(.*?)\s*(?:[–—:-]\s*)?(https?:\/\/\S+)$/s;
 
 export function leseQuellen(text) {
   return String(text || '')
+    // „Moodle VT4a LS07: Info – https://… und LS01, Elektrotechnik – https://…“ sind zwei Quellen
+    .replace(/(https?:\/\/\S+)\s+und\s+(?=LS\s?\d+[,:])/g, '$1; Moodle ')
+    // Kurs-Adresse ohne Nummer führt ins Leere: „https://…/course/view.php (Kurs LS04)“
+    .replace(/\s*[–—-]\s*https?:\/\/\S+\/course\/view\.php \(Kurs [^)]+\)/g, '')
     .split(/;\s+|;$/)
     .map((t) => t.trim())
     .filter(Boolean)
