@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Share, Trash2 } from 'lucide-react';
-import { status, vorbereiten, einschalten, ausschalten, testSenden, geraetEntfernen, geraetId, einstellungen, schalten, zeitSetzen, zeitOk, verweigertText } from '../mitteilungen.js';
+import { status, vorbereiten, einschalten, ausschalten, testSenden, geraetEntfernen, geraetId, einstellungen, istAn, schalten, zeitSetzen, zeitOk, verweigertText } from '../mitteilungen.js';
 
 // Profil → Meine Einstellungen → Mitteilungen. Nur mit Server-Konto.
 export function EinstellungenMitteilungen({ ctx }) {
@@ -80,9 +80,9 @@ export function EinstellungenMitteilungen({ ctx }) {
       {inhalte.length > 0 && (
         <div className="card einstellungen">
           <h3>Welche Mitteilungen?</h3>
-          <p className="muted">Gilt für alle deine Geräte. Höchstens zwei am Tag, nie zwischen 22 und 7 Uhr.</p>
+          <p className="muted">Gilt für alle deine Geräte. Höchstens zwei Erinnerungen am Tag, dazu Spiele und Anfragen. Nie zwischen 22 und 7 Uhr.</p>
           {inhalte.map((e) => {
-            const an = !eig.aus.includes(e.id);
+            const an = istAn(ctx.data.settings, e);
             const zeit = eig.zeiten[e.id] || e.zeit;
             return (
               <div key={e.id} className="mitteilung-zeile">
@@ -91,7 +91,7 @@ export function EinstellungenMitteilungen({ ctx }) {
                     <b>{e.titel}</b>
                     {e.info && <small className="muted">{e.info}</small>}
                   </span>
-                  <input type="checkbox" className="ios-schalter" role="switch" id={`mitt-${e.id}`} checked={an} onChange={(x) => ctx.store.putSettings(schalten(ctx.data.settings, e.id, x.target.checked))} />
+                  <input type="checkbox" className="ios-schalter" role="switch" id={`mitt-${e.id}`} checked={an} onChange={(x) => ctx.store.putSettings(schalten(ctx.data.settings, e.id, x.target.checked, e.vorgabeAus))} />
                 </label>
                 {an && e.zeitWaehlbar && (
                   <label className="mitteilung-zeit">

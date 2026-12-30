@@ -1,0 +1,636 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, UserPlus, Check, X, Search, ChevronRight, Play, CalendarHeart, Users } from 'lucide-react';
+import { api } from '../server-api.js';
+import { Card, useAsync, Status } from './ui.jsx';
+import { Segmente } from '../App.jsx';
+import { AntjeFigur } from '../components/AntjeFigur.jsx';
+import { ProfilBild } from '../components/ProfilBild.jsx';
+import { TruheDialog } from '../components/Truhe.jsx';
+import { outfitVon } from '../data/sammelkarten.js';
+import { fieldById, fieldLabel } from '../data/curriculum.js';
+import { SPIELE, spielVon, restzeit, turnierPreis, SERVER_ALT_SPIELE } from '../spiele.js';
+
+export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff };
+export const FREUNDE_SEITEN = ['spiele', 'freunde', 'scoreboard'];
+const SEITEN = [
+  { id: 'spiele', label: 'Spiele' },
+  { id: 'freunde', label: 'Freunde' },
+  { id: 'scoreboard', label: 'Scoreboard' },
+];
+export const lfName = (lf) => (fieldById[lf] ? `${fieldLabel(fieldById[lf])} ${fieldById[lf].title}` : lf);
+
+// Kann dieser Server Freunde und Spiele? Ohne Konto oder mit altem Server bleibt alles ausgeblendet.
+export const spieleDa = (store) => store.mode === 'server' && store.spiele !== undefined;
+
+// Daten vom Server, die sich durch andere ändern: beim Öffnen laden und alle 20 Sekunden auffrischen
+function useDaten(pfad) {
+  const [daten, setDaten] = useState(null);
+  const [fehler, setFehler] = useState('');
+  const laden = () =>
+    api('GET', '/api/lernen/' + pfad).then(
+      (d) => {
+        setDaten(d);
+        setFehler('');
+      },
+      (e) => setFehler(e.status === 404 ? SERVER_ALT_SPIELE : e.message),
+    );
+  useEffect(() => {
+    setDaten(null);
+    laden();
+    const t = setInterval(() => document.visibilityState === 'visible' && laden(), 20000);
+    return () => clearInterval(t);
+  }, [pfad]);
+  return { daten, setDaten, fehler, laden };
+}
+
+const Laden = ({ d }) => (d.fehler ? <p className="error">{d.fehler}</p> : <p className="muted">Lädt …</p>);
+
+export function FreundeSeite({ ctx, seite }) {
+  if (ctx.store.mode !== 'server')
+    return (
+      <div className="stack-v">
+        <h1 className="page">Freunde und Spiele</h1>
+        <p className="muted">Dafür brauchst du ein Konto auf einem Planer-Server.</p>
+      </div>
+    );
+  const Seite = { spiele: SpieleSeite, freunde: FreundeListe, scoreboard: Scoreboard }[seite];
+  return (
+    <div className="stack-v freunde-seite">
+      <Segmente className="freunde-segmente" werte={SEITEN} aktiv={seite} onWahl={(t) => ctx.go(t)} />
+      <Seite ctx={ctx} />
+    </div>
+  );
+}
+
+// ---------- Eingang auf der Startseite ----------
+export function SpieleEingang({ ctx }) {
+  if (!spieleDa(ctx.store)) return null;
+  const n = ctx.store.spiele;
+  return (
+    <button className="zeile-karte spiele-eingang" onClick={() => ctx.go('spiele')}>
+      <Swords size={20} />
+      <span className="grow">
+        <b>Freunde und Spiele</b>
+        <small className="muted">{n ? (n === 1 ? 'Etwas wartet auf dich' : `${n} Sachen warten auf dich`) : 'Tages-Challenge, Duelle, Scoreboard'}</small>
+      </span>
+      {n > 0 && <span className="zahl-punkt">{n}</span>}
+      <ChevronRight size={18} className="muted" />
+    </button>
+  );
+}
+
+// ---------- Spiele ----------
+function SpieleSeite({ ctx }) {
+  const ch = useDaten('challenge');
+  const sp = useDaten('spiele');
+  const [neu, setNeu] = useState(null);
+  const [truhe, setTruhe] = useState(null);
+  const a = useAsync();
+  const { store } = ctx;
+
+  // Gewonnene K.-o.-Runde: Preis einmal abholen
+  useEffect(() => {
+    if (!sp.daten || truhe) return;
+    const t = sp.daten.turniere.find((x) => x.gewonnen && turnierPreis(store.data.settings, store.data.days, x.id));
+    if (!t) return;
+    const p = turnierPreis(store.data.settings, store.data.days, t.id);
+    store.putSettings(p.patch);
+    if (store.data.settings.antje) setTruhe({ groesse: 'mittel', titel: 'K.-o.-Runde gewonnen!', eintrag: p.eintrag, neu: true });
+  }, [sp.daten]);
+
+  const tun = (pfad) =>
+    a.run(async () => {
+      await api('POST', '/api/lernen/' + pfad, {});
+      await sp.laden();
+      store.sync();
+    });
+  const d = sp.daten;
+  const liste = d ? d.spiele : [];
+  const dran = liste.filter((s) => s.dran);
+  const offen = liste.filter((s) => !s.dran && s.stand === 'laeuft');
+  const vorbei = liste.filter((s) => s.stand !== 'laeuft').slice(0, 8);
+  const turniere = d ? d.turniere : [];
+  const aktiv = turniere.filter((t) => t.stand !== 'fertig');
+  return (
+    <>
+      {ch.daten ? <ChallengeKarte ctx={ctx} c={ch.daten} /> : <Laden d={ch} />}
+      <Status a={a} />
+      {(dran.length > 0 || aktiv.length > 0) && (
+        <Card>
+          <h2>{dran.length ? 'Du bist dran' : 'K.-o.-Runden'}</h2>
+          <ul className="plain spiel-liste">
+            {dran.map((s) => (
+              <SpielZeile key={s.id} s={s}>
+                {!s.vonMir && !s.turnier && !s.spieler.find((p) => p.ich).gespielt && (
+                  <button className="small" aria-label={`${s.name} ablehnen`} disabled={a.busy} onClick={() => tun(`spiele/${s.id}/ablehnen`)}>
+                    <X size={16} />
+                  </button>
+                )}
+                <button className="small primary" onClick={() => ctx.startSpiel({ art: 'spiel', id: s.id })}>
+                  <Play size={16} /> Los
+                </button>
+              </SpielZeile>
+            ))}
+          </ul>
+          {aktiv.map((t) => (
+            <Turnier key={t.id} t={t} tun={tun} busy={a.busy} />
+          ))}
+        </Card>
+      )}
+
+      <Card>
+        <h2>Neues Spiel</h2>
+        <div className="spiel-raster">
+          {SPIELE.map((s) => {
+            const Icon = SPIEL_ICON[s.id];
+            return (
+              <button key={s.id} className="spiel-kachel" onClick={() => (s.max ? setNeu(s) : ctx.startSpiel({ art: s.id }))}>
+                <Icon size={24} />
+                <b>{s.name}</b>
+                <small className="muted">{s.info}</small>
+                <small className="personen">
+                  <Users size={13} /> {s.personen}
+                </small>
+              </button>
+            );
+          })}
+        </div>
+      </Card>
+
+      {offen.length > 0 && (
+        <Card>
+          <h2>Wartet auf andere</h2>
+          <ul className="plain spiel-liste">
+            {offen.map((s) => (
+              <SpielZeile key={s.id} s={s} />
+            ))}
+          </ul>
+        </Card>
+      )}
+      {(vorbei.length > 0 || turniere.some((t) => t.stand === 'fertig')) && (
+        <Card>
+          <h2>Zuletzt</h2>
+          <ul className="plain spiel-liste">
+            {vorbei.map((s) => (
+              <SpielZeile key={s.id} s={s} />
+            ))}
+          </ul>
+          {turniere
+            .filter((t) => t.stand === 'fertig' && !t.abgesagt)
+            .slice(0, 3)
+            .map((t) => (
+              <Turnier key={t.id} t={t} tun={tun} busy={a.busy} />
+            ))}
+        </Card>
+      )}
+      {sp.fehler && !ch.fehler && <p className="error">{sp.fehler}</p>}
+      {neu && (
+        <NeuesSpiel
+          ctx={ctx}
+          spiel={neu}
+          onClose={() => setNeu(null)}
+          onFertig={(s) => {
+            setNeu(null);
+            sp.laden();
+            store.sync();
+            if (s && s.dran) ctx.startSpiel({ art: 'spiel', id: s.id });
+          }}
+        />
+      )}
+      {truhe && <TruheDialog {...truhe} onClose={() => setTruhe(null)} />}
+    </>
+  );
+}
+
+function ChallengeKarte({ ctx, c }) {
+  const freunde = (n) => (n ? `${n} ${n === 1 ? 'Freund' : 'Freunde'} fertig` : '');
+  return (
+    <Card className="challenge-karte">
+      <h2>
+        <CalendarHeart size={20} /> Heute für alle gleich
+      </h2>
+      <div className="challenge-zeile">
+        <div>
+          <b>Tages-Challenge</b>
+          <small className="muted">{c.ich ? `${c.ich.punkte} von ${c.fragen.length} richtig in ${c.ich.sek} s` : [`${c.fragen.length} Aufgaben, ein Versuch`, freunde(c.freundeFertig)].filter(Boolean).join(' · ')}</small>
+        </div>
+        {!c.ich && (
+          <button className="primary" disabled={!c.fragen.length} onClick={() => ctx.startSpiel({ art: 'challenge' })}>
+            <Play size={18} /> Los
+          </button>
+        )}
+      </div>
+      {c.ich && c.liste.length > 1 && <Rangliste liste={c.liste} wert={(x) => `${x.punkte}/${c.fragen.length} · ${x.sek} s`} />}
+      <div className="challenge-zeile">
+        <div>
+          <b>Wort des Tages</b>
+          <small className="muted">{c.wort.ich ? (c.wort.ich.geschafft ? `Geschafft im ${c.wort.ich.versuche}. Versuch` : 'Nicht geschafft') : ['Fachwort raten, sechs Versuche', freunde(c.wort.freundeFertig)].filter(Boolean).join(' · ')}</small>
+        </div>
+        {!c.wort.ich && (
+          <button onClick={() => ctx.startSpiel({ art: 'wort', tag: c.tag })}>
+            <Play size={18} /> Los
+          </button>
+        )}
+      </div>
+      {c.wort.ich && c.wort.liste.length > 1 && <Rangliste liste={c.wort.liste} wert={(x) => (x.geschafft ? `${x.versuche}. Versuch` : 'nicht geschafft')} />}
+    </Card>
+  );
+}
+
+// Rundes Bild links vom Namen: selbst gestaltete Antje, sonst Antje im Outfit der Person
+export function FreundBild({ p, groesse = 36 }) {
+  const o = p.outfit && outfitVon(p.outfit);
+  if (p.avatar || !o) return <ProfilBild avatar={p.avatar} groesse={groesse} />;
+  return <AntjeFigur className="freund-figur" style={{ width: groesse, height: groesse }} id={o.motiv} pose="begruessung" abwechseln={false} />;
+}
+
+// onPerson: Tippen öffnet das Profil. Fremde im Scoreboard für alle kommen ohne id und bleiben reiner Text.
+export function Rangliste({ liste, wert, bilder, onPerson }) {
+  return (
+    <ol className="rangliste">
+      {liste.map((x, i) => (
+        <li key={i} className={x.ich ? 'ich' : ''}>
+          <span className={'platz p' + (i + 1)}>{i + 1}</span>
+          {onPerson && x.id ? (
+            <button className="person-knopf" onClick={() => onPerson(x)}>
+              <FreundBild p={x} />
+              <b>{x.ich ? 'Du' : x.name}</b>
+            </button>
+          ) : (
+            <>
+              {bilder && <FreundBild p={x} />}
+              <b className="grow">{x.ich ? 'Du' : x.name}</b>
+            </>
+          )}
+          <span>{wert(x)}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+const ergebnisText = (s) => {
+  if (s.stand === 'abgelaufen') return 'abgelaufen';
+  const ich = s.spieler.find((p) => p.ich);
+  if (s.stand === 'fertig') return ich.sieger ? 'gewonnen' : s.spieler.some((p) => p.sieger) ? 'verloren' : 'unentschieden';
+  return '';
+};
+function SpielZeile({ s, children }) {
+  const Icon = SPIEL_ICON[s.art] || Swords;
+  const andere = s.spieler.filter((p) => !p.ich);
+  const ich = s.spieler.find((p) => p.ich);
+  const erg = ergebnisText(s);
+  const stand =
+    s.art === 'blitzduell' && s.runden.length
+      ? `${ich.ergebnis.punkte}:${andere[0].ergebnis.punkte}`
+      : ich.ergebnis && s.art !== 'blitzduell'
+        ? s.art === 'fachwort'
+          ? ich.ergebnis.geschafft
+            ? `${ich.ergebnis.versuche}. Versuch`
+            : 'nicht geschafft'
+          : `${ich.ergebnis.punkte} ${ich.ergebnis.punkte === 1 ? 'Punkt' : 'Punkte'}`
+        : '';
+  return (
+    <li>
+      <Icon size={20} />
+      <div className="grow">
+        <b>{s.name}</b>
+        <small className="muted">
+          {[`gegen ${andere.map((p) => p.name).join(', ')}`, stand, s.stand === 'laeuft' ? restzeit(s.bis) : ''].filter(Boolean).join(' · ')}
+        </small>
+      </div>
+      {erg && <span className={'chip erg-' + erg}>{erg}</span>}
+      {children}
+    </li>
+  );
+}
+
+const RUNDE = (n, i) => (n - i === 1 ? 'Finale' : n - i === 2 ? 'Halbfinale' : 'Viertelfinale');
+function Turnier({ t, tun, busy }) {
+  const runden = t.baum.length ? Math.ceil(Math.log2(t.baum[0].length)) + 1 : 0;
+  return (
+    <div className="turnier">
+      <div className="turnier-kopf">
+        <Trophy size={18} />
+        <b className="grow">K.-o.-Runde von {t.vonMir ? 'dir' : t.von}</b>
+        <small className="muted">{t.stand === 'anmeldung' ? restzeit(t.bis) : t.stand === 'fertig' ? (t.gewonnen ? 'Du hast gewonnen!' : t.sieger ? `${t.sieger} hat gewonnen` : 'ohne Sieger') : ''}</small>
+      </div>
+      {t.stand === 'anmeldung' && (
+        <>
+          <p className="muted small-text">
+            {t.eingeladen.map((p) => `${p.ich ? 'Du' : p.name} ${{ dabei: 'dabei', nein: 'nicht dabei', offen: 'noch offen' }[p.status]}`).join(', ')}. Es geht los, sobald alle geantwortet haben.
+          </p>
+          <div className="actions">
+            {t.ich === 'offen' && (
+              <>
+                <button className="small primary" disabled={busy} onClick={() => tun(`turniere/${t.id}/annehmen`)}>
+                  <Check size={16} /> Mitmachen
+                </button>
+                <button className="small" disabled={busy} onClick={() => tun(`turniere/${t.id}/ablehnen`)}>
+                  Nein danke
+                </button>
+              </>
+            )}
+            {t.vonMir && (
+              <>
+                <button className="small primary" disabled={busy || t.eingeladen.filter((p) => p.status === 'dabei').length < 2} onClick={() => tun(`turniere/${t.id}/starten`)}>
+                  Jetzt starten
+                </button>
+                <button className="small" disabled={busy} onClick={() => tun(`turniere/${t.id}/ablehnen`)}>
+                  Absagen
+                </button>
+              </>
+            )}
+          </div>
+        </>
+      )}
+      {t.baum.map((r, i) => (
+        <div key={i} className="turnier-runde">
+          <small className="muted">{RUNDE(runden, i)}</small>
+          {r
+            .filter((m) => m.a || m.b)
+            .map((m, j) => (
+              <div key={j} className="paarung">
+                {[m.a, m.b].map((s, x) => (
+                  <span key={x} className={(s && s.sieger ? 'sieger' : '') + (s && s.ich ? ' ich' : '')}>
+                    {s ? (s.ich ? 'Du' : s.name) : 'Freilos'}
+                    {s && s.punkte !== undefined && <b>{s.punkte}</b>}
+                  </span>
+                ))}
+              </div>
+            ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// Freunde auswählen und losspielen
+function NeuesSpiel({ ctx, spiel, onClose, onFertig }) {
+  const f = useDaten('freunde');
+  const [wahl, setWahl] = useState([]);
+  const a = useAsync();
+  const eins = spiel.max === 1;
+  const umschalten = (id) => setWahl((w) => (eins ? [id] : w.includes(id) ? w.filter((x) => x !== id) : w.length < spiel.max ? [...w, id] : w));
+  const los = () =>
+    a.run(async () => {
+      const s = spiel.id === 'ko' ? await api('POST', '/api/lernen/turniere', { gegner: wahl }) : await api('POST', '/api/lernen/spiele', { art: spiel.id, gegner: wahl });
+      onFertig(spiel.id === 'ko' ? null : s);
+    });
+  return (
+    <div className="modal-bg" onClick={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="neu-h" onClick={(e) => e.stopPropagation()}>
+        <h2 id="neu-h">{spiel.name}</h2>
+        <p className="muted">{spiel.regel}</p>
+        {!f.daten && <Laden d={f} />}
+        {f.daten && !f.daten.freunde.length && (
+          <>
+            <p>Du hast hier noch keine Freunde.</p>
+            <button className="primary" onClick={() => ctx.go('freunde')}>
+              <UserPlus size={18} /> Freunde finden
+            </button>
+          </>
+        )}
+        {f.daten && f.daten.freunde.length > 0 && (
+          <>
+            <div className="wahl-chips" role="group" aria-label="Wer spielt mit?">
+              {f.daten.freunde.map((x) => (
+                <button key={x.id} className={'chip' + (wahl.includes(x.id) ? ' an' : '')} aria-pressed={wahl.includes(x.id)} onClick={() => umschalten(x.id)}>
+                  {x.name}
+                </button>
+              ))}
+            </div>
+            <Status a={a} />
+            <button className="primary blatt-knopf" disabled={!wahl.length || a.busy} onClick={los}>
+              {spiel.id === 'ko' ? 'Einladen' : 'Herausfordern'}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ---------- Freunde ----------
+function FreundeListe({ ctx }) {
+  const f = useDaten('freunde');
+  const a = useAsync();
+  const [weg, setWeg] = useState(null); // Rückfrage vor dem Entfernen
+  const tun = (method, pfad, body) =>
+    a.run(async () => {
+      f.setDaten(await api(method, '/api/lernen/freunde/' + pfad, body));
+      ctx.store.sync();
+    });
+  if (!f.daten) return <Laden d={f} />;
+  const { freunde, anfragen, einstellungen: e } = f.daten;
+  const stellen = (patch) => a.run(async () => f.setDaten({ ...f.daten, einstellungen: await api('PUT', '/api/lernen/freunde/einstellungen', patch) }));
+  return (
+    <>
+      <Suche onNeu={f.laden} stand={f.daten} />
+      <Status a={a} />
+      {anfragen.rein.length + anfragen.raus.length > 0 && (
+        <Card>
+          <h2>Anfragen</h2>
+          <ul className="plain spiel-liste">
+            {anfragen.rein.map((x) => (
+              <li key={x.id}>
+                <b className="grow">{x.name}</b>
+                <button className="small" aria-label={`${x.name} ablehnen`} disabled={a.busy} onClick={() => tun('POST', `anfragen/${x.id}`, { annehmen: false })}>
+                  <X size={16} />
+                </button>
+                <button className="small primary" disabled={a.busy} onClick={() => tun('POST', `anfragen/${x.id}`, { annehmen: true })}>
+                  <Check size={16} /> Annehmen
+                </button>
+              </li>
+            ))}
+            {anfragen.raus.map((x) => (
+              <li key={x.id}>
+                <span className="grow">
+                  {x.name} <small className="muted">wartet auf Antwort</small>
+                </span>
+                <button className="small" disabled={a.busy} onClick={() => tun('DELETE', `anfragen/${x.id}`)}>
+                  Zurückziehen
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
+      <Card>
+        <h2>{freunde.length ? 'Deine Freunde' : 'Noch keine Freunde'}</h2>
+        {!freunde.length && <p className="muted">Such oben nach einem Namen. Sobald die Person annimmt, steht sie hier.</p>}
+        <ul className="plain freunde-liste">
+          {freunde.map((x) => (
+            <li key={x.id}>
+              <button className="person-knopf" onClick={() => ctx.go('person/' + x.id)}>
+                <FreundBild p={x} groesse={52} />
+                <span className="grow">
+                  <b>{x.name}</b>
+                  <small className="muted">
+                    🔥 {x.serie} · ⭐ {x.woche} diese Woche{x.turniere ? ` · 🏆 ${x.turniere}` : ''}
+                  </small>
+                  {x.ziel && <small className="ziel-ok">Tagesziel geschafft</small>}
+                </span>
+              </button>
+              {weg === x.id ? (
+                <button className="small danger" disabled={a.busy} onClick={() => tun('DELETE', x.id).then(() => setWeg(null))}>
+                  Entfernen?
+                </button>
+              ) : (
+                <button className="icon-btn" aria-label={`${x.name} entfernen`} onClick={() => setWeg(x.id)}>
+                  <X size={16} />
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      </Card>
+      <Card className="einstellungen">
+        <h2>Was andere sehen</h2>
+        <p className="muted">Freunde sehen dein Profilbild, Level und XP, Lerntage, Serie, Wochenpunkte, Tagesziel und Spielergebnisse. Deine Prüfungsreife und Fehler sieht niemand.</p>
+        <Schalter id="fr-suchbar" text="Andere finden mich über den Namen" an={e.suchbar} onWahl={(x) => stellen({ suchbar: x })} />
+        <Schalter id="fr-global" text="Im Scoreboard für alle stehen" an={e.global} onWahl={(x) => stellen({ global: x })} />
+        <Schalter id="fr-zeigen" text="Freunden melden, wenn ich gelernt habe" an={e.zeigen} onWahl={(x) => stellen({ zeigen: x })} />
+        <button className="link" onClick={() => ctx.go('einstellungen/mitteilungen')}>
+          Meine Mitteilungen <ChevronRight size={16} />
+        </button>
+      </Card>
+    </>
+  );
+}
+
+// Schaltet sofort um. Lehnt der Server ab, springt er zurück.
+function Schalter({ id, text, an, onWahl }) {
+  const [wert, setWert] = useState(null);
+  return (
+    <label className="schalter-zeile">
+      <span>{text}</span>
+      <input
+        type="checkbox"
+        className="ios-schalter"
+        role="switch"
+        id={id}
+        checked={wert === null ? an : wert}
+        onChange={(e) => {
+          setWert(e.target.checked);
+          onWahl(e.target.checked).finally(() => setWert(null));
+        }}
+      />
+    </label>
+  );
+}
+
+function Suche({ onNeu, stand }) {
+  const [q, setQ] = useState('');
+  const [treffer, setTreffer] = useState(null);
+  const a = useAsync();
+  const nr = useRef(0);
+  const text = q.trim();
+  useEffect(() => {
+    if (text.length < 3) {
+      setTreffer(null);
+      return undefined;
+    }
+    const n = ++nr.current;
+    const t = setTimeout(() => a.run(async () => {
+      const l = await api('GET', '/api/lernen/freunde/suche?q=' + encodeURIComponent(text));
+      if (n === nr.current) setTreffer(l);
+    }), 300);
+    return () => clearTimeout(t);
+  }, [text, stand]);
+  return (
+    <Card className="freund-suche">
+      <label className="suchfeld">
+        <Search size={18} />
+        <input type="search" aria-label="Freunde suchen" placeholder="Name suchen, ab 3 Buchstaben" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
+      </label>
+      <Status a={a} />
+      {treffer && text.length >= 3 && (
+        <ul className="plain spiel-liste">
+          {!treffer.length && <li className="muted">Niemand gefunden.</li>}
+          {treffer.map((x) => (
+            <li key={x.id}>
+              <b className="grow">{x.name}</b>
+              {x.status === 'freund' ? (
+                <small className="muted">befreundet</small>
+              ) : x.status === 'angefragt' ? (
+                <small className="muted">angefragt</small>
+              ) : (
+                <button
+                  className="small primary"
+                  disabled={a.busy}
+                  onClick={() =>
+                    a.run(async () => {
+                      const r = await api('POST', '/api/lernen/freunde/anfragen', { konto: x.id });
+                      setTreffer((l) => l.map((y) => (y.id === x.id ? { ...y, status: r.status } : y)));
+                      onNeu();
+                    })
+                  }
+                >
+                  <UserPlus size={16} /> {x.status === 'anfrage' ? 'Annehmen' : 'Anfragen'}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
+}
+
+// ---------- Scoreboard ----------
+const WERTE = [
+  { id: 'woche', label: 'Woche', text: (x) => `${x.woche} Punkte` },
+  { id: 'serie', label: 'Serie', text: (x) => `🔥 ${x.serie} ${x.serie === 1 ? 'Tag' : 'Tage'}` },
+  { id: 'siege', label: 'Siege', text: (x) => `${x.siege} ${x.siege === 1 ? 'Sieg' : 'Siege'}${x.turniere ? ` · 🏆 ${x.turniere}` : ''}` },
+];
+function Scoreboard({ ctx }) {
+  const [art, setArt] = useState('freunde');
+  const [nach, setNach] = useState('woche');
+  const s = useDaten('freunde/scoreboard?art=' + art);
+  const a = useAsync();
+  const w = WERTE.find((x) => x.id === nach);
+  const liste = s.daten ? [...s.daten.liste].sort((x, y) => y[nach] - x[nach] || y.woche - x.woche) : [];
+  const zustimmen = (global) =>
+    a.run(async () => {
+      await api('PUT', '/api/lernen/freunde/einstellungen', { global });
+      await s.laden();
+    });
+  return (
+    <>
+      <div className="wahl-chips">
+        {[['freunde', 'Freunde'], ['global', 'Alle']].map(([id, name]) => (
+          <button key={id} className={'chip' + (art === id ? ' an' : '')} aria-pressed={art === id} onClick={() => setArt(id)}>
+            {name}
+          </button>
+        ))}
+      </div>
+      <div className="wahl-chips">
+        {WERTE.map((x) => (
+          <button key={x.id} className={'chip' + (nach === x.id ? ' an' : '')} aria-pressed={nach === x.id} onClick={() => setNach(x.id)}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <Status a={a} />
+      {!s.daten && <Laden d={s} />}
+      {s.daten && (
+        <Card>
+          {liste.length ? <Rangliste liste={liste} wert={w.text} bilder onPerson={(x) => ctx.go(x.ich ? 'profil' : 'person/' + x.id)} /> : <p className="muted">Hier steht noch niemand.</p>}
+          {nach === 'woche' && liste.length > 0 && <p className="muted small-text">Punkte seit Montag, Truhen zählen nicht.</p>}
+          {art === 'freunde' && liste.length === 1 && (
+            <button className="primary" onClick={() => ctx.go('freunde')}>
+              <UserPlus size={18} /> Freunde finden
+            </button>
+          )}
+        </Card>
+      )}
+      {art === 'global' && s.daten && (
+        <Card className="einstellungen">
+          <Schalter id="sb-global" text="Ich möchte hier stehen" an={s.daten.dabei} onWahl={zustimmen} />
+          <small className="muted">Alle auf diesem Server sehen dann deinen Namen, Punkte, Serie und Siege.</small>
+        </Card>
+      )}
+    </>
+  );
+}

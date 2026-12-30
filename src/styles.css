@@ -1538,3 +1538,117 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
   .designer-bild { width: 230px; height: 230px; }
   .designer-knoepfe { width: 100%; }
 }
+
+/* Freunde, Scoreboard und Spiele */
+.freunde-segmente { margin: 0 auto; width: 100%; }
+.grow { flex: 1; }
+.spiele-eingang { width: 100%; text-align: left; min-height: 56px; }
+.spiele-eingang .grow { display: grid; line-height: 1.25; color: var(--ink); }
+.zahl-punkt { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: var(--acc); color: #fff; font-size: 13px; font-weight: 700; display: grid; place-items: center; }
+.tab-punkt { position: absolute; top: 6px; left: calc(50% + 9px); width: 10px; height: 10px; border-radius: 50%; background: #ff453a; box-shadow: 0 0 0 2px var(--panel); }
+@media (min-width: 900px) { .tab-punkt { left: 30px; } }
+.challenge-karte { display: grid; gap: 12px; }
+.challenge-karte h2 { display: flex; gap: 8px; align-items: center; margin: 0; }
+.challenge-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.challenge-zeile > div { display: grid; gap: 2px; }
+.challenge-zeile + .challenge-zeile, .rangliste + .challenge-zeile { border-top: 1px solid var(--line); padding-top: 12px; }
+.spiel-liste li { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.spiel-liste li + li { border-top: 1px solid var(--line); padding-top: 6px; }
+.spiel-liste li > svg { flex: none; color: var(--mute); }
+.spiel-liste .grow:is(div) { display: grid; line-height: 1.3; }
+.spiel-liste .grow { overflow-wrap: anywhere; }
+.spiel-liste button { flex: none; }
+.erg-gewonnen { background: color-mix(in srgb, var(--gruen) 22%, var(--panel2)); border-color: var(--gruen); }
+.spiel-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
+.spiel-kachel { display: grid; justify-items: start; align-content: start; gap: 4px; text-align: left; padding: 14px; border-radius: 16px; line-height: 1.3; }
+.spiel-kachel svg { color: var(--acc2); }
+.spiel-kachel .personen { display: inline-flex; align-items: center; gap: 4px; color: var(--mute); margin-top: auto; padding-top: 4px; }
+.spiel-kachel .personen svg { color: inherit; }
+.rangliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; text-align: left; }
+.rangliste li { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; font-variant-numeric: tabular-nums; }
+.rangliste li.ich { background: var(--panel2); }
+.rangliste b { overflow-wrap: anywhere; }
+.platz { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; background: var(--panel2); }
+.platz.p1 { background: #f2b632; color: #1b1b1b; }
+.platz.p2 { background: #c3c7cc; color: #1b1b1b; }
+.platz.p3 { background: #cd8b52; color: #1b1b1b; }
+.turnier { display: grid; gap: 8px; padding-top: 12px; }
+.spiel-liste:not(:empty) + .turnier, .turnier + .turnier { border-top: 1px solid var(--line); margin-top: 12px; }
+.turnier-kopf { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.turnier .actions { margin-top: 0; }
+.turnier-runde { display: grid; gap: 4px; }
+.paarung { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.paarung span { display: flex; justify-content: space-between; gap: 6px; padding: 6px 10px; border-radius: 10px; background: var(--panel2); font-size: 14px; overflow-wrap: anywhere; }
+.paarung .sieger { box-shadow: inset 0 0 0 2px var(--gruen); }
+.paarung .ich { font-weight: 700; }
+.freunde-liste li { display: flex; align-items: center; gap: 12px; }
+.freunde-liste .grow { display: grid; line-height: 1.35; }
+.freund-figur { flex: none; border-radius: 50%; overflow: hidden; background: var(--panel2); }
+.freund-figur svg { width: 100%; height: 100%; }
+.ziel-ok { color: var(--gruen); font-weight: 600; }
+.freund-suche { display: grid; gap: 10px; padding: 12px; }
+.suchfeld { display: flex; align-items: center; gap: 10px; }
+.abzeichen { margin-top: 4px; }
+
+.spiel .s-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spiel-uhr { height: 6px; background: var(--panel2); }
+.spiel-uhr i { display: block; height: 100%; background: #1cb0f6; transition: width 0.1s linear; }
+.spiel-uhr i.knapp { background: var(--rot); }
+.spiel .frage-text { font-size: 20px; line-height: 1.35; margin: 0; }
+.spiel-start { display: grid; gap: 12px; text-align: center; padding-top: 6vh; }
+.spiel-start .rangliste { margin: 8px 0; }
+.spiel-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 14px; }
+.spiel-feedback.ok { background: color-mix(in srgb, var(--gruen) 20%, var(--panel)); }
+.spiel-feedback.nein { background: color-mix(in srgb, var(--rot) 20%, var(--panel)); }
+.themen-wahl button { justify-content: center; text-align: center; }
+.leiter { display: grid; gap: 4px; justify-items: center; }
+.leiter-sprossen { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; width: 100%; }
+.leiter-sprossen i { height: 10px; border-radius: 4px; background: var(--panel2); }
+.leiter-sprossen i.sicher { box-shadow: inset 0 0 0 2px var(--gruen); }
+.leiter-sprossen i.da { background: var(--gruen); }
+.leiter-sprossen i.jetzt { background: #f2b632; }
+.leiter small { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; }
+.leiter-aktionen { margin-top: 0; justify-content: center; }
+.aussage { display: grid; gap: 12px; text-align: center; min-height: 34vh; align-content: center; }
+.aussage h2 { font-size: 24px; margin: 0; }
+.aussage .muted { font-size: 17px; }
+.stimmt-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.stimmt-knoepfe.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.stimmt-knoepfe button { min-height: 64px; padding: 10px 6px; }
+.stimmt-knoepfe .ja { background: var(--gruen); border-color: var(--gruen); color: #10240a; font-weight: 700; }
+.stimmt-knoepfe .nein { background: var(--rot); border-color: var(--rot); color: #fff; font-weight: 700; }
+.blitz-ok { background: color-mix(in srgb, var(--gruen) 40%, var(--panel2)); }
+.blitz-nein { background: color-mix(in srgb, var(--rot) 40%, var(--panel2)); }
+.wort-tipp { text-align: center; margin: 0; }
+.wort-gitter { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 46px)); gap: 5px; justify-content: center; }
+.wort-gitter span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 8px; font-weight: 700; font-size: clamp(16px, 5.5vw, 24px); }
+.wort-gitter .voll { border-color: var(--mute); }
+.b-da, .t-da { background: #4f9d69 !important; border-color: #4f9d69 !important; color: #fff; }
+.b-wo, .t-wo { background: #b58a1d !important; border-color: #b58a1d !important; color: #fff; }
+.b-nein, .t-nein { background: var(--panel2) !important; color: var(--mute); opacity: 0.7; }
+.tastatur { display: grid; gap: 6px; }
+.tastatur > div { display: flex; gap: 4px; justify-content: center; }
+.tastatur button { flex: 1 1 0; max-width: 44px; min-height: 48px; padding: 0; justify-content: center; font-weight: 600; border-radius: 8px; touch-action: manipulation; }
+.tastatur .breiter { flex: 1.8 1 0; max-width: 72px; }
+.tastatur .ok { background: var(--acc); border-color: var(--acc); color: #fff; }
+.wort-ende { display: grid; gap: 12px; text-align: center; }
+.live-code { display: grid; gap: 12px; }
+.live-code h2 { margin: 0; }
+.live-code input { text-align: center; font-size: 28px; letter-spacing: 0.25em; font-weight: 700; }
+.live-warten { display: grid; gap: 12px; text-align: center; justify-items: center; padding-top: 4vh; }
+.live-warten h2, .live-warten p { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.live-warten .wahl-chips { justify-content: center; }
+.live-zahl { font-size: clamp(56px, 20vw, 110px); line-height: 1; font-weight: 800; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.live-bereit { display: grid; justify-items: center; gap: 12px; text-align: center; padding-top: 12vh; }
+.live-bereit b { font-size: 72px; line-height: 1; }
+.live-plus { text-align: center; font-size: 24px; font-weight: 800; margin: 0; }
+.live-plus.ok { color: var(--gruen); }
+.tabu-karte { display: grid; gap: 14px; text-align: center; padding: 24px 16px; border-radius: 22px; border: 2px solid var(--line); background: var(--panel); min-height: 44vh; align-content: center; }
+.tabu-karte h1 { font-size: clamp(22px, 7vw, 32px); hyphens: auto; overflow-wrap: anywhere; margin: 0; }
+.tabu-karte ul { list-style: none; margin: 0; padding: 14px 0 0; border-top: 2px solid var(--rot); display: grid; gap: 6px; font-size: 18px; color: var(--mute); }
+.spiel .s-body { align-content: start; }
+.spiel .ende-kacheln { display: flex; justify-content: center; }
+.spiel .ende-kachel { min-width: 110px; }
+.spiel-feedback { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 4; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
+.spiel form.ergebnis button { justify-content: center; }
+.person-knopf { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left; color: inherit; }

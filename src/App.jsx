@@ -30,6 +30,8 @@ import { Rundfuehrung } from './views/Rundfuehrung.jsx';
 import { variante, offen as rundfuehrungOffen } from './rundfuehrung.js';
 import { auffrischen, zielAusNachricht } from './mitteilungen.js';
 import { startbild } from './start.js';
+import { FreundeSeite, FREUNDE_SEITEN, spieleDa } from './views/Freunde.jsx';
+import { Spiel } from './views/Spiel.jsx';
 
 // Fünf Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur, Profil.
 // Material, Einstellungen und Konto liegen im Profil.
@@ -47,7 +49,7 @@ const NAV = [
   { id: 'klausur', label: 'Klausur', icon: ClipboardList },
   { id: 'profil', label: 'Profil', icon: UserRound },
 ];
-const ALLE = ['heute', 'ueben', 'klausur', 'profil', ...LERNEN.map((l) => l.id), ...PROFIL_SEITEN];
+const ALLE = ['heute', 'ueben', 'klausur', 'profil', ...LERNEN.map((l) => l.id), ...FREUNDE_SEITEN, ...PROFIL_SEITEN];
 const istPerson = (h) => /^person\/[\w-]{1,60}$/.test(h); // Profil einer befreundeten Person: #person/<Konto-ID>
 const LERN_KEY = 'pruefungsplaner:lernen';
 
@@ -64,7 +66,7 @@ function letzterLernTab() {
     return 'themen';
   }
 }
-export const navVon = (tab) => (LERNEN.some((l) => l.id === tab) ? 'lernen' : PROFIL_SEITEN.includes(tab) || istPerson(tab) ? 'profil' : tab);
+export const navVon = (tab) => (LERNEN.some((l) => l.id === tab) ? 'lernen' : FREUNDE_SEITEN.includes(tab) ? 'heute' : PROFIL_SEITEN.includes(tab) || istPerson(tab) ? 'profil' : tab);
 const navIndex = (tab) => NAV.findIndex((n) => n.id === navVon(tab));
 
 export function App({ store }) {
@@ -75,6 +77,7 @@ export function App({ store }) {
   const data = store.data;
   const [tab, setTab] = useState(tabFromHash);
   const [session, setSession] = useState(null); // { title, items, more }
+  const [spiel, setSpiel] = useState(null); // { art, id? }: Spiel gegen Freunde, Challenge, Live-Quiz, Tabu
   const [einstieg, setEinstieg] = useState(false);
   const [rundfuehrung, setRundfuehrung] = useState(false); // aus dem Profil gestartet
   const [art] = useState(() => variante()); // Rundführung für Handy oder PC
@@ -107,7 +110,7 @@ export function App({ store }) {
 
   // Mitteilung angetippt, während die App offen ist: zur Seite springen. Eine laufende Runde bleibt offen.
   const offeneRunde = useRef(false);
-  offeneRunde.current = !!session;
+  offeneRunde.current = !!session || !!spiel;
   useEffect(() => {
     const sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
     if (!sw) return;
@@ -134,7 +137,7 @@ export function App({ store }) {
     const b = navIndex(t);
     // Rutschrichtung: nach rechts in der Leiste kommt die Seite von rechts, Unterseiten im Profil auch
     // Zurück zu einer übergeordneten Seite (Profil, Einstellungen …) kommt von links
-    const zurueck = t === 'profil' ? vorher.current !== 'profil' : vorher.current.startsWith(t + '/');
+    const zurueck = t === 'heute' || t === 'profil' ? vorher.current !== t : vorher.current.startsWith(t + '/');
     richtung.current = b > a ? 'von-rechts' : b < a ? 'von-links' : zurueck ? 'von-links' : 'von-rechts';
     vorher.current = t;
     if (LERNEN.some((l) => l.id === t)) {
@@ -165,6 +168,10 @@ export function App({ store }) {
     zeigeRundfuehrung: () => setRundfuehrung(true),
     tab,
     startSession: (title, list, more, pfad) => (list.length || more) && setSession({ title, items: list, more, pfad }),
+    startSpiel: (s) => {
+      setSpiel(s);
+      scrollTo(0, 0);
+    },
     go: (t) => {
       const ziel = t === 'lernen' ? letzterLernTab() : t;
       if (location.hash.slice(1) !== ziel) location.hash = ziel;
@@ -181,6 +188,14 @@ export function App({ store }) {
     return (
       <AppKontext.Provider value={ctx}>
         <Session ctx={ctx} {...session} onClose={() => setSession(null)} />
+      </AppKontext.Provider>
+    );
+  }
+
+  if (spiel) {
+    return (
+      <AppKontext.Provider value={ctx}>
+        <Spiel ctx={ctx} spiel={spiel} onClose={() => setSpiel(null)} />
       </AppKontext.Provider>
     );
   }
@@ -203,6 +218,7 @@ export function App({ store }) {
   else if (lern) inhalt = <lern.View ctx={ctx} />;
   else if (tab === 'ueben') inhalt = <Practice ctx={ctx} />;
   else if (tab === 'klausur') inhalt = <Exam ctx={ctx} />;
+  else if (FREUNDE_SEITEN.includes(tab)) inhalt = <FreundeSeite ctx={ctx} seite={tab} />;
   else inhalt = <Profil ctx={ctx} seite={tab} />;
 
   return (
@@ -222,6 +238,7 @@ export function App({ store }) {
           {nav.map((t) => (
             <button key={t.id} className={t.id === aktiv ? 'on' : ''} aria-current={t.id === aktiv ? 'page' : undefined} onClick={() => ctx.go(t.id)}>
               <t.icon size={22} />
+              {t.id === 'heute' && spieleDa(store) && store.spiele > 0 && <i className="tab-punkt" aria-label="Spiele warten auf dich" />}
               <span>{t.label}</span>
             </button>
           ))}

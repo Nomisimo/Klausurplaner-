@@ -1,6 +1,7 @@
 // Mitteilungen (Web Push) für die Web-App vom Planer-Server. Der Server entscheidet, wann was kommt,
 // die App meldet nur dieses Gerät an oder ab und speichert, welche Mitteilungen die Person will
-// (settings.mitteilungen = { aus: [ids], zeiten: { lernzeit: "18:30" } }).
+// (settings.mitteilungen = { aus: [ids], an: [ids], zeiten: { lernzeit: "18:30" } }).
+// an gilt nur für Mitteilungen, die ohne Zutun aus sind (vorgabeAus vom Server).
 //
 // Wichtig fürs iPhone: Die Erlaubnis darf nur direkt aus einem Tippen angefragt werden. Darum lädt
 // vorbereiten() Schlüssel und Service Worker vorher, und einschalten() fragt als Erstes nach der Erlaubnis.
@@ -190,12 +191,17 @@ export const zeitOk = (z) => typeof z === 'string' && /^([01]\d|2[0-3]):[0-5]\d$
 // Einstellungen der Person ändern: Schalter und eigene Uhrzeit
 export function einstellungen(settings) {
   const m = (settings && settings.mitteilungen) || {};
-  return { aus: Array.isArray(m.aus) ? m.aus : [], zeiten: m.zeiten && typeof m.zeiten === 'object' ? m.zeiten : {} };
+  return { aus: Array.isArray(m.aus) ? m.aus : [], an: Array.isArray(m.an) ? m.an : [], zeiten: m.zeiten && typeof m.zeiten === 'object' ? m.zeiten : {} };
 }
-export function schalten(settings, id, an) {
+export const istAn = (settings, inhalt) => {
   const e = einstellungen(settings);
-  const aus = an ? e.aus.filter((x) => x !== id) : [...new Set([...e.aus, id])];
-  return { mitteilungen: { ...e, aus } };
+  return inhalt.vorgabeAus ? e.an.includes(inhalt.id) : !e.aus.includes(inhalt.id);
+};
+export function schalten(settings, id, an, vorgabeAus = false) {
+  const e = einstellungen(settings);
+  const liste = vorgabeAus ? 'an' : 'aus'; // Liste der Abweichungen von der Vorgabe
+  const drin = vorgabeAus ? an : !an;
+  return { mitteilungen: { ...e, [liste]: drin ? [...new Set([...e[liste], id])] : e[liste].filter((x) => x !== id) } };
 }
 export function zeitSetzen(settings, id, zeit) {
   const e = einstellungen(settings);
@@ -207,7 +213,7 @@ export function zeitSetzen(settings, id, zeit) {
 
 // Antippen einer Mitteilung, während die App offen ist: Service Worker schickt { art: 'mitteilung', ziel }.
 // Nur diese Seiten (gleiche Liste wie ZIELE in src/mitteilungen/pruefen.js im Planer-Server).
-export const ZIELE = ['heute', 'lernen', 'ueben', 'klausur', 'profil', 'themen', 'lernfelder', 'lexikon', 'rechenwege', 'statistik', 'sammelheft', 'einstellungen/lernplan', 'einstellungen/antje', 'einstellungen/mitteilungen'];
+export const ZIELE = ['heute', 'lernen', 'ueben', 'klausur', 'profil', 'themen', 'lernfelder', 'lexikon', 'rechenwege', 'statistik', 'sammelheft', 'freunde', 'spiele', 'scoreboard', 'einstellungen/lernplan', 'einstellungen/antje', 'einstellungen/mitteilungen'];
 export const ZIEL = /^[a-z]+(\/[a-z-]+)?$/;
 export function zielAusNachricht(data, seiten = ZIELE) {
   if (!data || data.art !== 'mitteilung' || typeof data.ziel !== 'string' || !ZIEL.test(data.ziel)) return null;

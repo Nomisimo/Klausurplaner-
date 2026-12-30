@@ -16,7 +16,7 @@ export function FreundProfil({ id }) {
     setFehler('');
     api('GET', `/api/lernen/freunde/${encodeURIComponent(id)}`).then(
       (x) => aktiv && setP(x),
-      (e) => aktiv && setFehler(e.status === 404 ? 'Dieses Profil sehen nur Freunde.' : e.message),
+      (e) => aktiv && setFehler(e.status !== 404 ? e.message : e.message === 'Not found' ? 'Profile brauchen Planer-Server 0.16.0 oder neuer.' : 'Dieses Profil sehen nur Freunde.'),
     );
     return () => {
       aktiv = false;
