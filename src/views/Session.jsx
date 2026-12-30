@@ -6,8 +6,9 @@ import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { Beschriften } from './Beschriften.jsx';
-import { MitLinks, quellenKurz } from './ui.jsx';
-import { Quellen } from './Quellen.jsx';
+import { MitLinks } from './ui.jsx';
+import { leseQuellen } from '../quellen.js';
+import { Quellen, QuellenKurz } from './Quellen.jsx';
 import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
@@ -1117,13 +1118,13 @@ function Herkunft({ it, srcName, page }) {
   return (
     <details className="src herkunft">
       <summary>
-        <span className="kurz">Quelle: {quellenKurz(kurz)}</span>
+        <span className="kurz">Quelle: <QuellenKurz text={kurz} /></span>
       </summary>
       <dl>
         {zeilen.map(([k, v]) => (
           <React.Fragment key={k}>
-            <dt>{k}</dt>
-            <dd className={k === 'ID' ? 'aufgaben-id' : ''}>
+            <dt className={k === 'Quelle' ? 'breit' : ''}>{k === 'Quelle' && leseQuellen(v).length > 1 ? 'Quellen' : k}</dt>
+            <dd className={k === 'ID' ? 'aufgaben-id' : k === 'Quelle' ? 'breit' : ''}>
               {k === 'Quelle' ? <Quellen text={v} /> : <MitLinks text={v} />}
             </dd>
           </React.Fragment>
