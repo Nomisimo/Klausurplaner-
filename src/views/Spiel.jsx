@@ -238,6 +238,8 @@ function Leiter({ stufe }) {
 function Stimmt({ ctx, fragen, sek, onFertig }) {
   const [nr, setNr] = useState(0);
   const [blitz, setBlitz] = useState('');
+  const [zug, setZug] = useState(0); // Wischen: rechts stimmt, links stimmt nicht
+  const wisch = useRef(0);
   const [stopp, setStopp] = useState(false);
   const l = useRef({ antworten: [], aus: false });
   const ende = () => {
@@ -260,7 +262,18 @@ function Stimmt({ ctx, fragen, sek, onFertig }) {
   const richtig = l.current.antworten.filter((a, i) => a === fragen[i].stimmt).length;
   return (
     <Rahmen titel="Stimmt das?" balken={rest / sek} onZu={() => setStopp(true)} rechts={<span className={'chip blitz-' + blitz} key={nr}>{Math.max(0, 2 * richtig - l.current.antworten.length)}</span>}>
-      <div className="aussage" key={nr}>
+      <div
+        className="aussage"
+        key={nr}
+        style={zug ? { transform: `translateX(${zug}px) rotate(${zug / 25}deg)` } : undefined}
+        onTouchStart={(e) => (wisch.current = e.touches[0].clientX)}
+        onTouchMove={(e) => setZug(e.touches[0].clientX - wisch.current)}
+        onTouchCancel={() => setZug(0)}
+        onTouchEnd={() => {
+          setZug(0);
+          if (Math.abs(zug) > 80) antwort(zug > 0);
+        }}
+      >
         <p className="muted">{fx(f.q)}</p>
         {it && <Grafik it={it} />}
         <h2>{fx(f.gezeigt)}</h2>
@@ -323,6 +336,7 @@ function Fachwort({ ctx, titel, schluessel, versuche = 6, onFertig }) {
   return (
     <Rahmen titel={titel} onZu={() => (fertig ? abgeben(geschafft) : setStopp(true))} rechts={<span className="chip">{Math.min(versuche, reihen.length + 1)}/{versuche}</span>}>
       <p className="muted wort-tipp">{w.fach ? `${w.fach}, ` : ''}{n} Buchstaben</p>
+      {!fertig && <p className="tipp wort-satz">{fx(w.tipp)}</p>}
       <div className="wort-gitter" style={{ '--n': n }} role="img" aria-label={reihen.map((r, i) => `${r}: ${wertung[i].map((x) => ({ da: 'richtig', wo: 'woanders', nein: 'nicht dabei' })[x]).join(', ')}`).join('. ') || 'Noch kein Versuch'}>
         {Array.from({ length: versuche }, (_, i) => {
           const zeile = i < reihen.length ? reihen[i] : i === reihen.length ? text : '';
