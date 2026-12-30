@@ -1,3 +1,4 @@
+import { lernSekunden } from '../nutzung.js';
 import { fx, FormelBlock, groesse } from './Formel.jsx';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark, HelpCircle } from 'lucide-react';
@@ -218,8 +219,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     if (!mitHilfe) store.put('state', sid, review(st, r, examDay, extra));
     const k = localDay();
     const d = data.days[k] || {};
+    // sek: Lernzeit für die Statistik der Super-Admins
     // „Weiß ich nicht“ ist kein Fehler: zählt nicht in „x von y richtig“
-    store.put('days', k, { ...(d.passe || gepasst ? { passe: (d.passe || 0) + (gepasst ? 1 : 0) } : {}), n: (d.n || 0) + (gepasst ? 0 : 1), ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew && !mitHilfe ? 1 : 0) });
+    store.put('days', k, { sek: (d.sek || 0) + lernSekunden(gezeigt.current), ...(d.passe || gepasst ? { passe: (d.passe || 0) + (gepasst ? 1 : 0) } : {}), n: (d.n || 0) + (gepasst ? 0 : 1), ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew && !mitHilfe ? 1 : 0) });
     const ergebnis = { id: roh.id, r, neu: isNew, wackelte: !!(st && (st.wackelt ?? st.lastRating === Rating.Again)), gepasst, cause: grade && grade.ursache };
     setResults((x) => [...x, ergebnis]);
     // Spielstand zählt immer mit, angezeigt wird er nur im Antje-Modus

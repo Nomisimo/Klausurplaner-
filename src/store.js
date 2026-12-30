@@ -7,12 +7,20 @@
 import { api, serverUrl, token, wantsLocal, desktop, forgetToken } from './server-api.js';
 import { mitStandard } from './dynamisch.js';
 import { inhalteNeuLaden } from './inhalte.js';
+import { geraetName } from './mitteilungen.js';
 
 export const LISTS = ['state', 'cards', 'lessons', 'materials', 'days'];
 const LS_KEY = 'pruefungsplaner:v1';
 const CACHE_KEY = 'pruefungsplaner:server-cache:';
 const POLL_MS = 30000;
 export const SERVER_ALT = 'Dafür braucht dein Planer-Server Version 0.9.0. Aktualisiere ihn und lade die App dann neu.';
+
+// Gerät, App-Version und Art für die Geräteliste der Super-Admins. Ältere Server übersehen die Angaben.
+export function geraetFrage() {
+  const art = !desktop ? 'web' : desktop.android ? 'android' : 'pc';
+  const name = geraetName();
+  return '?' + new URLSearchParams({ geraet: art === 'web' ? name : name.split(',')[0], art, app: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev' });
+}
 
 function emptyData() {
   return { settings: {}, ...Object.fromEntries(LISTS.map((l) => [l, {}])) };
@@ -27,6 +35,7 @@ export class Store {
     this.meineSterne = {};
     this.konto = null;
     this.freigabe = false; // kann der Server Meldungen-Pool, Freigabe und Verlauf (ab 0.9.0)?
+    this.superAdmin = false; // kennt der Server Super-Admins (ab 0.17.0)?
     this.offen = 0; // offene Einträge im Pool (nur für Admins)
     this.spiele = undefined; // offene Spiele, Einladungen, Anfragen; undefined: Server kann das nicht (vor 0.15.0)
     this.pending = new Map();
@@ -185,9 +194,10 @@ export class Store {
   async startServer() {
     this.mode = 'server';
     try {
-      const [ich, f, a] = await Promise.all([api('GET', '/api/lernen/ich'), api('GET', '/api/lernen/fortschritt'), api('GET', '/api/lernen/aufgaben')]);
+      const [ich, f, a] = await Promise.all([api('GET', '/api/lernen/ich' + geraetFrage()), api('GET', '/api/lernen/fortschritt'), api('GET', '/api/lernen/aufgaben')]);
       this.konto = ich.konto;
       this.freigabe = !!ich.freigabe;
+      this.superAdmin = !!ich.superAdmin;
       this.applyFortschritt(f);
       this.setTasks(a);
       this.note = '';
@@ -204,7 +214,7 @@ export class Store {
         this.loginNote = e.message;
         return this.emit();
       }
-      Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
+      Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, superAdmin: !!c.superAdmin, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
       for (const p of c.pending || []) this.pending.set(`${p.liste}/${p.id}`, p);
       this.pendingSettings = !!c.pendingSettings;
       this.note = 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
@@ -374,7 +384,7 @@ export class Store {
         for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY) && k !== CACHE_KEY + this.konto.id) localStorage.removeItem(k);
         localStorage.setItem(
           CACHE_KEY + this.konto.id,
-          JSON.stringify({ konto: this.konto, freigabe: this.freigabe, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
+          JSON.stringify({ konto: this.konto, freigabe: this.freigabe, superAdmin: this.superAdmin, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
         );
       } catch (e) {
         /* Speicher voll: Server hat ohnehin alles */

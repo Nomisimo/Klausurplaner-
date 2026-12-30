@@ -38,7 +38,7 @@ export function WebAppBanner() {
   );
 }
 
-export function WebAppKarte() {
+export function WebAppKarte({ hochladen = true }) {
   const u = useWebAppUpdate();
   const a = useAsync();
   useEffect(() => {
@@ -67,7 +67,7 @@ export function WebAppKarte() {
           </div>
         )}
         <Status a={{ err: u.fehler, msg: u.meldung }} />
-        <details>
+        {hochladen && <details>
           <summary>Datei von Hand hochladen</summary>
           <p className="muted">pruefungsplaner.html wählen. Die Version gilt danach für alle unter /lernen.</p>
           <input
@@ -81,7 +81,7 @@ export function WebAppKarte() {
             }}
           />
           <Status a={a} />
-        </details>
+        </details>}
       </Card>
       {server && (
         <Card>

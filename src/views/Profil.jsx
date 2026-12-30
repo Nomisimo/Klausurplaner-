@@ -49,6 +49,8 @@ import { FormulaBook } from './FormulaBook.jsx';
 import { VersionCard, APP_VERSION } from './Update.jsx';
 import {
   istAdmin,
+  istSuper,
+  darfSichern,
   KontoKopf,
   KontoPasswort,
   KontoMitnehmen,
@@ -68,10 +70,12 @@ import {
 } from './Konto.jsx';
 import { WochenStreifen } from '../components/AntjeOverlay.jsx';
 import { EinstellungenMitteilungen } from './Mitteilungen.jsx';
+import { Nutzung, Nutzer } from './Nutzung.jsx';
 import { Sammelheft } from './Sammelheft.jsx';
 import { vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
 import { KARTEN } from '../data/sammelkarten.js';
 import { koSiege } from '../spiele.js';
+import { rolleText } from '../nutzung.js';
 
 const server = (ctx) => ctx.store.mode === 'server';
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -175,7 +179,7 @@ const BEREICHE = [
     icon: UserRound,
     farbe: '#3fa7d6',
     wenn: (ctx) => server(ctx) || ctx.store.mode === 'local',
-    info: (ctx) => (server(ctx) ? ctx.store.konto.name + (istAdmin(ctx.store) ? ' · Admin' : '') : 'Nicht angemeldet, Stand nur auf diesem Gerät'),
+    info: (ctx) => (server(ctx) ? ctx.store.konto.name + (istAdmin(ctx.store) ? ` · ${rolleText(ctx.store.konto)}` : '') : 'Nicht angemeldet, Stand nur auf diesem Gerät'),
     Kopf: ({ ctx }) => (server(ctx) ? <KontoKopf store={ctx.store} /> : <MitServerVerbinden ctx={ctx} />),
     kinder: [
       { id: 'passwort', titel: 'Passwort ändern', icon: KeyRound, farbe: '#8e8e93', wenn: server, View: KontoPasswort, titelImInhalt: true },
@@ -194,6 +198,8 @@ const BEREICHE = [
     zahl: (ctx) => ctx.store.offen,
     hinweis: () => 'Gilt für alle Konten.',
     kinder: [
+      { id: 'nutzung', gruppe: 'Super-Admin', titel: 'Nutzung der App', icon: BarChart3, farbe: '#3fa7d6', wenn: (ctx) => istSuper(ctx.store), info: () => 'Lernzeit, Aufgaben, Erfolg, ohne Namen', View: Nutzung, titelImInhalt: true },
+      { id: 'nutzer', gruppe: 'Super-Admin', titel: 'Alle Nutzer', icon: Users, farbe: '#59a14f', wenn: (ctx) => istSuper(ctx.store), info: () => 'Statistik und Geräte je Konto', View: Nutzer, titelImInhalt: true },
       {
         id: 'meldungen',
         gruppe: 'Inhaltsverwaltung',
@@ -214,7 +220,7 @@ const BEREICHE = [
       { id: 'grundbestand', gruppe: 'Inhaltsverwaltung', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', View: VerwaltungGrundbestand, titelImInhalt: true },
       { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', View: VerwaltungKonten, titelImInhalt: true },
       { id: 'webapp', gruppe: 'Server', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', View: VerwaltungWebApp, titelImInhalt: true },
-      { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', View: VerwaltungUmzug, titelImInhalt: true },
+      { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', wenn: (ctx) => darfSichern(ctx.store), View: VerwaltungUmzug, titelImInhalt: true },
     ],
   },
 ];

@@ -31,6 +31,7 @@ Mit Server gilt:
 - **Meldungen-Pool:** Jede Änderung an Aufgaben, Lexikon und Moodle-Links, auch von Admins, landet unter Server-Einstellungen → Meldungen und Freigaben und gilt erst nach der Freigabe. Der Verlauf zeigt, wer was wann geändert und freigegeben hat; ein alter Stand lässt sich im Editor zurückholen.
 - **Moodle:** Unter Lernen → Moodle finden Admins und freigeschaltete Konten (Haken unter Benutzer verwalten) Arbeitsblätter nach Fach, Kurs, Thema oder Aufgabe. Der Katalog entsteht aus dem Verzeichnis in der `moodle-links.json` (gebaut mit `scripts/moodle-index.mjs`, hochgeladen von einem Admin) und den Links in den Quellen der Aufgaben. „Im Kurs zeigen“ springt an die Stelle im Kurs (genauer ab Planer-Server 0.15.0 mit verbundenem Moodle-Konto). Am Handy öffnet ein Schalter Kurse in der Moodle-App.
 - **Korrekturen:** Bei einer inhaltlichen Korrektur steigt die Version, der Lernstand zu dieser Aufgabe fängt bei allen bei 0 an, und auf der Startseite erscheint ein kurzer Hinweis. Alle anderen schicken mit „Stimmt nicht“ eine Meldung.
+- **Super-Admins** (ab Planer-Server 0.17.0) sind Admins, die unter Server-Einstellungen zusätzlich „Nutzung der App“ (alle zusammen, ohne Namen, erst ab drei Personen) und „Alle Nutzer“ (Statistik und Geräte je Konto) sehen, Daten übertragen und eigene App-Fassungen hochladen. Der Server prüft das bei jeder Abfrage.
 - **Offline:** Ab Planer-Server 0.6 speichert ein Service Worker die Web-App selbst, sie startet also auch ohne Netz. Die App merkt sich den letzten Stand und schickt Änderungen nach, sobald der Server erreichbar ist. Andere Geräte gleichen sich alle 30 Sekunden und beim Zurückkehren in die App ab.
 - **Web-App aktualisieren:** Ab Planer-Server 0.13.0 sehen Admins in der Web-App einen Hinweis, sobald es ein neues Release gibt. Der Knopf dort oder unter Profil → Server-Einstellungen → Web-App auf dem Server lässt den Server die neue Version von GitHub holen. Eigene Fassungen: `npm run build`, dann `dist/pruefungsplaner.html` an derselben Stelle hochladen.
 
@@ -61,7 +62,7 @@ Beim Öffnen zeigt die App Antje mit Ladepunkten in der Denkblase (zufällig nac
 
 ## Daten und Privatsphäre
 
-Eigene Lernzettel und Klausuren kommen **nie** ins Repo (siehe `.gitignore`). Auf der Claude-Seite liegen sie im privaten Speicher (`data/users/<id>/…`), mit Server im eigenen Lernstand auf dem Server, den nur das eigene Konto liest.
+Eigene Lernzettel und Klausuren kommen **nie** ins Repo (siehe `.gitignore`). Auf der Claude-Seite liegen sie im privaten Speicher (`data/users/<id>/…`), mit Server im eigenen Lernstand auf dem Server. Super-Admins sehen daraus nur Zahlen (Statistik), in einer Sicherung steckt aber der ganze Lernstand.
 
 Im Repo steht nur ein **Grundbestand** (`src/data/basis.js`): rund 100 Karteikarten und Musteraufgaben, aus allgemein zugänglichem Fachwissen geschrieben. Werte mit dem Hinweis „mit Tabellenbuch abgleichen“ sollten gegen das eigene Tabellenbuch geprüft werden.
 

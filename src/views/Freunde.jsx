@@ -512,7 +512,7 @@ function FreundeListe({ ctx }) {
       </div>
       <Card className="einstellungen">
         <h2>Was andere sehen</h2>
-        <p className="muted">Freunde sehen dein Profilbild, Level und XP, Lerntage, Serie, Wochenpunkte, Tagesziel und Spielergebnisse. Deine Prüfungsreife und Fehler sieht niemand.</p>
+        <p className="muted">Freunde sehen dein Profilbild, Level und XP, Lerntage, Serie, Wochenpunkte, Tagesziel und Spielergebnisse. Deine Prüfungsreife und Fehler sehen sie nicht.</p>
         <Schalter id="fr-suchbar" text="Andere finden mich über den Namen" an={e.suchbar} onWahl={(x) => stellen({ suchbar: x })} />
         <Schalter id="fr-global" text="Im Scoreboard für alle stehen" an={e.global} onWahl={(x) => stellen({ global: x })} />
         <Schalter id="fr-zeigen" text="Freunden melden, wenn ich gelernt habe" an={e.zeigen} onWahl={(x) => stellen({ zeigen: x })} />
