@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.19.0]
+
+- Freunde: Such andere über ihren Namen und schick eine Anfrage. Nimmt die Person an, seht ihr voneinander Serie, Punkte der Woche und ob das Tagesziel geschafft ist. Prüfungsreife, Fehler und Antworten bleiben privat. Zu finden auf der Startseite unter „Freunde und Spiele“.
+- Scoreboard mit den Punkten seit Montag, der Serie und den Siegen. Deine Freunde stehen immer darin. In der Liste für alle auf dem Server stehst du nur, wenn du zustimmst.
+- Tages-Challenge: jeden Tag dieselben fünf Aufgaben für alle, ein Versuch. Danach siehst du, wie deine Freunde waren. Dazu gibt es ein Wort des Tages.
+- Sieben Spiele gegen Freunde: Blitzduell, Letzter im Rennen, Stimmt das?, Karriereleiter, Fachwort raten, Live-Quiz mit Code für die ganze Klasse und Tabu an einem Handy. Alle Fragen kommen aus den vorhandenen Aufgaben, die Begriffe aus dem Lexikon.
+- K.-o.-Runde für 2 bis 8 Personen im Blitzduell. Wer gewinnt, bekommt eine Truhe und ein Abzeichen im Profil.
+- Punkte aus Spielen zählen für Tagesziel und Serie. Was du dort falsch hattest, kommt in die nächste Tagesrunde. Dein Lernstand ändert sich durch Spiele nicht.
+- Neue Mitteilungen, einzeln abschaltbar: „Du bist dran“, „Neue Herausforderung“, „K.-o.-Runde endet bald“ und Freundschaftsanfragen. „Freunde haben gelernt“ schaltest du selbst ein, und deine Freunde müssen es erlauben.
+- Braucht ein Konto auf einem Planer-Server ab Version 0.15.0.
+
 ## [0.18.0]
 
 - Moodle-Tab findet jetzt alle Dokumente aus den Kursen, auch die ohne Aufgaben: Arbeitsblätter, Lösungen, Infos, Videos und Links. Dazu Filter nach Art, Fach, Kurs und Bereich. Die Suche kennt auch Wörter aus dem Text der Dokumente, Abkürzungen (FI und RCD), andere Schreibweisen (LS 4, Uebung) und verzeiht kleine Tippfehler. Das Beste steht oben. Dafür muss ein Admin die neue `moodle-links.json` hochladen und freigeben.

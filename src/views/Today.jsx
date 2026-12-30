@@ -13,6 +13,7 @@ import { RingRaster, Verlauf, Kalender } from '../components/Fortschritt.jsx';
 import { spielstand } from '../gamification.js';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
+import { SpieleEingang } from './Freunde.jsx';
 import { fx } from './Formel.jsx';
 
 // Startet die übrigen Tagesaufgaben. Beim ersten Mal am Tag wird die Auswahl festgehalten.
@@ -82,6 +83,7 @@ export function Today({ ctx }) {
       </Card>
 
       <SerieKarte ctx={ctx} />
+      <SpieleEingang ctx={ctx} />
       <AntjeKarte ctx={ctx} />
       <MarkiertZeile ctx={ctx} />
 

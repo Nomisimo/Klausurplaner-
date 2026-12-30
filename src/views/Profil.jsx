@@ -69,6 +69,7 @@ import { EinstellungenMitteilungen } from './Mitteilungen.jsx';
 import { Sammelheft } from './Sammelheft.jsx';
 import { outfitMotiv, vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
 import { KARTEN } from '../data/sammelkarten.js';
+import { koSiege } from '../spiele.js';
 
 const server = (ctx) => ctx.store.mode === 'server';
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -343,6 +344,11 @@ export function Profil({ ctx, seite = 'profil' }) {
           <p className="muted">
             Level {l.level} · noch {l.rest} XP
           </p>
+          {koSiege(data.settings) > 0 && (
+            <span className="chip abzeichen" title="Gewonnene K.-o.-Runden">
+              🏆 K.-o.-Sieg{koSiege(data.settings) > 1 ? ` × ${koSiege(data.settings)}` : ''}
+            </span>
+          )}
         </div>
       </div>
       <div className="profil-kacheln">

@@ -37,6 +37,7 @@ export function tagesaufgaben(items, data, { examDay, rechenwege = 0 } = {}, now
     }
   } else {
     round = planeRunde(items, data, { examDay, minuten: s.minuten || 20, noCalc }, now, rnd).round;
+    round = [...spielfehler(items, s, round, noCalc), ...round];
     if (rechenwege) round = einstreuen(round, rechenwegAufgaben(items, s, rechenwege, now, rnd), rnd);
   }
   const m = modellAus(s);
@@ -53,10 +54,21 @@ export function tagesaufgaben(items, data, { examDay, rechenwege = 0 } = {}, now
   };
 }
 
+// Fehler aus Spielen und Tages-Challenge kommen vorn in die nächste Tagesrunde, höchstens fünf
+const MAX_SPIELFEHLER = 5;
+function spielfehler(items, s, round, noCalc) {
+  const offen = (s.spielfehler || []).filter((id) => !round.some((it) => it.id === id));
+  const nachId = new Map(items.map((it) => [it.id, it]));
+  return offen.map((id) => nachId.get(id)).filter((it) => it && !(noCalc && it.calc)).slice(0, MAX_SPIELFEHLER);
+}
+
 // Beim Start festhalten. Gibt es für heute schon einen Plan, bleibt er: null
 export function festhalten(settings, round, now = new Date()) {
   if (heutiger(settings, now) || !round.length) return null;
-  return { tagesplan: { tag: localDay(now), ids: round.map(idVon), fertig: [], ...(settings.onTheGo ? { unterwegs: true } : {}) } };
+  const ids = round.map(idVon);
+  const fehler = settings.spielfehler || [];
+  const rest = fehler.filter((id) => !ids.includes(id));
+  return { tagesplan: { tag: localDay(now), ids, fertig: [], ...(settings.onTheGo ? { unterwegs: true } : {}) }, ...(rest.length < fehler.length ? { spielfehler: rest } : {}) };
 }
 
 // Aufgabe beantwortet, egal in welcher Runde: Änderung für die Einstellungen oder {}
