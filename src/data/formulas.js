@@ -403,20 +403,20 @@ export const FORMULAS = [
   },
   {
     key: 'pegel-abstand', name: 'Pegelabfall über Entfernung', lf: 'lf8', topic: 'Pegel und Dezibel',
-    f: 'L₂ = L₁ − 20 · log(r₂ / r₁)', vars: 'Punktquelle im Freifeld: −6 dB je Entfernungsverdopplung', diagram: 'pegel',
+    f: 'L₂ = L₁ − 20 · lg(r₂ / r₁)', vars: 'Punktquelle im Freifeld: −6 dB je Entfernungsverdopplung', diagram: 'pegel',
     gen() {
       return pick([
         () => {
           const L1 = pick([100, 106, 110, 120]);
           const r2 = pick([2, 4, 8, 10, 16, 20]);
           const L2 = L1 - 20 * Math.log10(r2);
-          return { q: `Ein Lautsprecher erzeugt ${L1} dB in 1 m. Welcher Pegel herrscht in ${r2} m (Punktquelle, Freifeld)?`, a: `L₂ = ${L1} − 20 · log(${r2}) ≈ ${n(L2, 1)} dB`, d: { L1: `${L1} dB`, r2: `${r2} m` }, e: { wert: L2, einheit: 'dB' } };
+          return { q: `Ein Lautsprecher erzeugt ${L1} dB in 1 m. Welcher Pegel herrscht in ${r2} m (Punktquelle, Freifeld)?`, a: `L₂ = ${L1} − 20 · lg(${r2}) ≈ ${n(L2, 1)} dB`, d: { L1: `${L1} dB`, r2: `${r2} m` }, e: { wert: L2, einheit: 'dB' } };
         },
         () => {
           const L = pick([94, 100, 103]);
           const r2 = pick([8, 16, 32]);
           const L2 = L - 20 * Math.log10(r2 / 4);
-          return { q: `Am FOH in 4 m Abstand messen Sie ${L} dB. Welcher Pegel ist in ${r2} m zu erwarten (Punktquelle, Freifeld)?`, a: `L₂ = ${L} − 20 · log(${r2} / 4) ≈ ${n(L2, 1)} dB`, d: { L1: `${L} dB`, r2: `${r2} m` }, e: { wert: L2, einheit: 'dB' } };
+          return { q: `Am FOH in 4 m Abstand messen Sie ${L} dB. Welcher Pegel ist in ${r2} m zu erwarten (Punktquelle, Freifeld)?`, a: `L₂ = ${L} − 20 · lg(${r2} / 4) ≈ ${n(L2, 1)} dB`, d: { L1: `${L} dB`, r2: `${r2} m` }, e: { wert: L2, einheit: 'dB' } };
         },
         () => {
           const L1 = pick([110, 115, 120]);

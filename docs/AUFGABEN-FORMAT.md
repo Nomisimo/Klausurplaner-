@@ -336,7 +336,7 @@ Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexik
 
 ## Formeln (Wert für „formel“)
 
-Die Seitenzahlen trägt jede Person in der App für ihre Formelsammlung ein (Grossigk/Krienelke, „Veranstaltungstechnik – Formeln und Tabellen“).
+Die Seitenzahlen gelten für Grossigk/Krienelke, „Veranstaltungstechnik – Formeln und Tabellen“, 7. Auflage. Für eine andere Auflage trägt man in der App eigene ein.
 
 | formel | Name | Formel |
 |---|---|---|

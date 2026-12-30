@@ -6,7 +6,7 @@
 // Dazu optional: themen (Themen der Lernfelder), grafik (SVG-Schaubild), bildtext, siehe (ids verwandter Einträge),
 // zeichen (ids aus zeichen.js: der Eintrag zeigt sie als Tafel).
 
-import { ERGAENZUNG, ZU_BESTEHENDEN } from './lexikon-ergaenzung.js';
+import { AUS_FORMELSAMMLUNG, ERGAENZUNG, ZU_BESTEHENDEN } from './lexikon-ergaenzung.js';
 import { PRAXIS } from './lexikon-praxis.js';
 import { ZEICHEN_EINTRAEGE } from './zeichen.js';
 
@@ -137,7 +137,7 @@ const GRUNDEINTRAEGE = [
     titel: 'Pegel: Faustregeln',
     fach: 'ton',
     stichworte: ['Schallpegel', 'Pegelerhöhung', 'Bewertungskurven', 'Frequenzbewertung', 'Pegel', 'Dezibel', 'dB', 'Schalldruckpegel', 'Abstandsgesetz'],
-    text: '## Was dB-Schritte bedeuten\n\n- +3 dB: doppelte Leistung\n- +6 dB: doppelter Schalldruck (doppelte Spannung)\n- +10 dB: wird etwa doppelt so laut empfunden\n\n## Abstand und mehrere Quellen\n\n- Abstand verdoppeln bei einer Punktquelle im Freien: −6 dB\n- Zwei gleich laute, nicht korrelierte Quellen: +3 dB\n\n## Bewertung\n\n- Aufnahme wie das Ohr: dB(A) senkt Bässe stark ab, dB(C) kaum (für Spitzenpegel)',
+    text: '## Was dB-Schritte bedeuten\n\n- +3 dB: doppelte Leistung\n- +6 dB: doppelter Schalldruck (doppelte Spannung)\n- +10 dB: wird etwa doppelt so laut empfunden\n\n## Abstand und mehrere Quellen\n\n- Abstand verdoppeln bei einer Punktquelle im Freien: −6 dB\n- Abstand verdoppeln bei einer Linienquelle (Line-Array im Nahfeld): −3 dB\n- Zwei gleich laute, nicht korrelierte Quellen: +3 dB\n\n## Bewertung\n\n- Aufnahme wie das Ohr: dB(A) senkt Bässe stark ab, dB(C) kaum (für Spitzenpegel)',
     quelle: 'Akustik-Grundlagen (Pegelrechnung)',
   },
   {
@@ -166,4 +166,5 @@ const GRUNDEINTRAEGE = [
   },
 ];
 
-export const NACHSCHLAGEWERK = [...GRUNDEINTRAEGE.map((e) => ({ ...e, ...(ZU_BESTEHENDEN[e.id] || {}) })), ...ERGAENZUNG, ...PRAXIS, ...ZEICHEN_EINTRAEGE];
+const mitBild = (e) => (AUS_FORMELSAMMLUNG[e.id] ? { ...e, grafik: AUS_FORMELSAMMLUNG[e.id][0], bildtext: AUS_FORMELSAMMLUNG[e.id][1] } : e);
+export const NACHSCHLAGEWERK = [...GRUNDEINTRAEGE.map((e) => ({ ...e, ...(ZU_BESTEHENDEN[e.id] || {}) })), ...ERGAENZUNG, ...PRAXIS, ...ZEICHEN_EINTRAEGE].map(mitBild);

@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Formelsammlung ausgebaut: 135 Einträge in elf Gruppen, von Pythagoras bis Neutralleiterstrom, mit Suche. Tippst du einen Eintrag an, siehst du Schaubild, Formel, Bedeutung der Zeichen und einen kurzen Hinweis. Von dort geht es zum Lexikon, zum Rechenweg und, wo es das schon gab, zu fünf Übungsaufgaben. Alle Rechenwege stehen jetzt beim passenden Thema.
+- 69 neue Schaubilder, für die App gezeichnet: unter anderem Auflagerkräfte, Kippen, Anschlagarten, Biegeträger, Rollen, Stern und Dreieck, Spannungsfall, Netzsysteme, LS-Kennlinie, Linse, Farbmischung und Abstandsgesetz.
+- Die Buchseiten sind schon eingetragen (Grossigk/Krienelke, 7. Auflage) und stehen auch bei Aufgaben und Rechenwegen. Deine eigenen Seitenzahlen gehen weiter vor.
+- Lexikon: 19 Einträge zeigen jetzt dieselben Schaubilder wie die Formelsammlung, zum Beispiel Netzsysteme mit allen vier Arten statt nur TN-S. Formelzeichen sind überall gleich (κ für die Leitfähigkeit, l für Hebelarme, lg für den Logarithmus). Neu ist der Hinweis, dass textile Rundschlingen über Personen eine Sekundärsicherung brauchen.
+
 ## [0.19.0]
 
 - Eigene PC-Ansicht: Links stehen sieben Punkte, darunter neu Statistik und Einstellungen. Unterseiten wie Themen, Lexikon, Scoreboard, Konto und Server wählst du oben auf der Seite. Die Seiten nutzen die Breite mit zwei Spalten, der Lerntage-Kalender ist klein und zeigt in der Statistik ein halbes Jahr. Der Lernpfad ist ein breites Band, das in großen Bögen über die ganze Breite schwingt, mit mehreren Stationen je Bogen und ohne Lücke von Lernfeld zu Lernfeld. Einstellungen und Lexikon öffnen sich neben der Liste. Knöpfe und Schalter sind für die Maus kompakter. Am Handy bleibt alles, wie es war.

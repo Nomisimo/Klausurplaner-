@@ -1,5 +1,6 @@
 // Lernstand der Rechenwege: vier Stufen (Lektion, geführt, frei, gemischt) und Formel, die verblasst.
 // Gespeichert in settings.rechenwege = { key: { lektion, gefuehrt, frei: [{ tag, ok, hilfe }], erkannt, falschErkannt } }.
+import { seiteZu } from './data/formelsammlung.js';
 import { RECHENWEGE, rechenwegByKey, rechenwegVon, seitenKey } from './data/rechenwege.js';
 import { localDay } from './srs.js';
 
@@ -163,6 +164,7 @@ export function einstreuen(liste, neu, rnd = Math.random) {
   return out;
 }
 
-export const seiteVon = (settings, r) => ((settings && settings.formulaPages) || {})[seitenKey(r)] || '';
+// Eigene Seitenzahl, sonst die aus der 7. Auflage
+export const seiteVon = (settings, r) => seiteZu(settings, seitenKey(r));
 
 export { RECHENWEGE, rechenwegByKey, rechenwegVon };

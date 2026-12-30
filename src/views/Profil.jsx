@@ -99,7 +99,7 @@ const LERNZETTEL = {
   View: Lernzettel,
   titelImInhalt: true,
 };
-const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', View: FormulaBook, titelImInhalt: true };
+const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', info: () => 'Formeln mit Schaubild und Buchseite', View: FormulaBook, titelImInhalt: true };
 
 // tun statt View: Der Punkt öffnet keine Seite, sondern startet etwas.
 // Bereiche des Profils. Jeder Bereich ist eine kurze Liste, jeder Punkt darin eine eigene Seite,
