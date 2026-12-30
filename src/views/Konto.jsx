@@ -9,6 +9,7 @@ import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card, useAsync, Status, Eingereicht } from './ui.jsx';
 import { mitStandard, istDynamisch } from '../dynamisch.js';
 import { SERVER_ALT } from '../store.js';
+import { rolleText } from '../nutzung.js';
 import { KursLinks } from './Moodle.jsx';
 import { AufgabenEditor } from './AufgabenEditor.jsx';
 import { Pool, MeineMeldungen, VerlaufSeite } from './Pool.jsx';
@@ -20,6 +21,9 @@ import { STERNE_FILTER, passtSterne, nachSternen, feedbackExport } from '../feed
 // Konto und Verwaltung (nur im Server-Modus). Jeder Teil ist eine eigene Unterseite im Profil
 // (siehe Profil.jsx), damit nichts mehr lang gescrollt werden muss.
 export const istAdmin = (store) => !!(store.konto && store.konto.rolle === 'admin');
+export const istSuper = (store) => istAdmin(store) && !!store.konto.super;
+// Sicherungen und eigene App-Fassungen: Ältere Server kennen keine Super-Admins, dort dürfen es alle Admins
+export const darfSichern = (store) => istAdmin(store) && (istSuper(store) || !store.superAdmin);
 
 // Aufgaben bearbeiten: Der Editor ersetzt die Liste, solange er offen ist. Suche, Filter und Position bleiben.
 // onEdit(task | null, meldung?): null legt eine neue Aufgabe an, meldung überarbeitet einen Eintrag im Pool.
@@ -95,7 +99,7 @@ export const KontoMitnehmen = () => <LernstandMitnehmen />;
 export const VerwaltungKonten = ({ ctx }) => <Konten store={ctx.store} />;
 export const VerwaltungGrundbestand = ({ ctx }) => <Grundbestand store={ctx.store} />;
 export const VerwaltungMoodle = ({ ctx }) => <MoodleVerwaltung ctx={ctx} />;
-export const VerwaltungWebApp = () => <WebAppKarte />;
+export const VerwaltungWebApp = ({ ctx }) => <WebAppKarte hochladen={darfSichern(ctx.store)} />;
 export const VerwaltungUmzug = ({ ctx }) => <Umzug store={ctx.store} />;
 
 // Kopf der Konto-Seite: wer angemeldet ist, und Abmelden.
@@ -105,8 +109,9 @@ export function KontoKopf({ store }) {
       <div className="grow">
         <h2>{store.konto.name}</h2>
         <p className="muted">
-          {store.konto.rolle === 'admin' ? 'Admin' : 'Lernkonto'}
+          {rolleText(store.konto)}
         </p>
+        {store.superAdmin && <p className="muted">Super-Admins sehen Lernstatistik und Geräte aller Konten, aber keine einzelnen Antworten.</p>}
       </div>
       <button
         onClick={async () => {
@@ -444,6 +449,10 @@ function MeldeForm({ store, task, onClose }) {
   );
 }
 
+// Super-Admin ist ein Zusatz zur Rolle Admin. super schickt die App nur mit, wenn man selbst Super-Admin ist.
+const ROLLEN = { lernen: { rolle: 'lernen' }, admin: { rolle: 'admin' }, super: { rolle: 'admin', super: true } };
+const rolleVon = (k) => (k.rolle !== 'admin' ? 'lernen' : k.super ? 'super' : 'admin');
+
 function Konten({ store }) {
   const [list, setList] = useState([]);
   const [name, setName] = useState('');
@@ -461,7 +470,7 @@ function Konten({ store }) {
         className="row"
         onSubmit={(e) => {
           e.preventDefault();
-          a.run(() => api('POST', '/api/lernen/konten', { name: name.trim(), passwort: pw, rolle }), `Konto „${name.trim()}“ angelegt.`).then((r) => {
+          a.run(() => api('POST', '/api/lernen/konten', { name: name.trim(), passwort: pw, ...ROLLEN[rolle] }), `Konto „${name.trim()}“ angelegt.`).then((r) => {
             if (r !== undefined) {
               setName('');
               setPw('');
@@ -475,6 +484,7 @@ function Konten({ store }) {
         <select value={rolle} onChange={(e) => setRolle(e.target.value)}>
           <option value="lernen">Lernkonto</option>
           <option value="admin">Admin</option>
+          {istSuper(store) && <option value="super">Super-Admin</option>}
         </select>
         <button className="primary" disabled={a.busy}>
           <UserPlus size={16} /> Anlegen
@@ -485,7 +495,7 @@ function Konten({ store }) {
         {list.map((k) => (
           <li key={k.id}>
             <span className="grow">
-              <b>{k.name}</b> <small className="muted">{k.rolle === 'admin' ? 'Admin' : 'Lernkonto'}</small>
+              <b>{k.name}</b> <small className="muted">{rolleText(k)}</small>
             </span>
             <label className="check" title="Bereich „Moodle“ unter Lernen und Links zu den Kursen">
               <input
@@ -499,8 +509,23 @@ function Konten({ store }) {
               />
               <span>Moodle</span>
             </label>
-            <PwReset k={k} a={a} />
-            {k.id !== store.konto.id && (
+            {(!k.super || istSuper(store)) && <PwReset k={k} a={a} />}
+            {k.id !== store.konto.id && istSuper(store) && (
+              <select
+                aria-label={`Rolle von ${k.name}`}
+                value={rolleVon(k)}
+                disabled={a.busy}
+                onChange={(e) => {
+                  const neu = e.target.value;
+                  a.run(() => api('PUT', '/api/lernen/konten/' + k.id, { ...ROLLEN[neu], ...(neu === 'admin' ? { super: false } : {}) }), 'Rolle geändert.').then(load);
+                }}
+              >
+                <option value="lernen">Lernkonto</option>
+                <option value="admin">Admin</option>
+                <option value="super">Super-Admin</option>
+              </select>
+            )}
+            {k.id !== store.konto.id && !istSuper(store) && !k.super && (
               <button
                 className="small"
                 onClick={() => a.run(() => api('PUT', '/api/lernen/konten/' + k.id, { rolle: k.rolle === 'admin' ? 'lernen' : 'admin' }), 'Rolle geändert.').then(load)}
@@ -508,7 +533,7 @@ function Konten({ store }) {
                 {k.rolle === 'admin' ? 'Zu Lernkonto' : 'Zu Admin'}
               </button>
             )}
-            {k.id !== store.konto.id && <DeleteButton k={k} a={a} load={load} />}
+            {k.id !== store.konto.id && (!k.super || istSuper(store)) && <DeleteButton k={k} a={a} load={load} />}
           </li>
         ))}
       </ul>

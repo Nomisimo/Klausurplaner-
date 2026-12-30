@@ -2,6 +2,11 @@
 
 ## [Unveröffentlicht]
 
+- Neue Rolle Super-Admin, braucht Planer-Server 0.17.0. Beim Update des Servers werden alle bisherigen Admins Super-Admin, danach vergibt ein Super-Admin die Rolle unter Benutzer verwalten. Sicherungen und eigene App-Fassungen hochladen dürfen nur noch Super-Admins.
+- Alle Nutzer (Super-Admins): je Konto Aufgaben, Erfolgsquote, Lernzeit, Serie, Level, vergebene Sterne, Lerntage und angemeldete Geräte mit App-Version. Einzelne Antworten stehen dort nicht. Ein Hinweis darauf steht bei allen unter Profil → Konto.
+- Nutzung der App (Super-Admins): Lernzeit, Aufgaben, Erfolgsquote, aktive Personen, neu gewichtete Aufgaben und die schwächsten Lernfelder für heute, 7 und 30 Tage, ohne Namen. Zahlen gibt es erst, wenn mindestens drei Personen gelernt haben.
+- Die App misst jetzt die Lernzeit beim Beantworten von Aufgaben, höchstens zehn Minuten je Aufgabe. Für die Zeit davor gibt es keine Werte.
+- Ein eingetragenes Arbeitsblatt löscht nicht mehr, wie oft man an dem Tag „Weiß ich nicht“ getippt hat.
 - Formelsammlung ausgebaut: 135 Einträge in elf Gruppen, von Pythagoras bis Neutralleiterstrom, mit Suche. Tippst du einen Eintrag an, siehst du Schaubild, Formel, Bedeutung der Zeichen und einen kurzen Hinweis. Von dort geht es zum Lexikon, zum Rechenweg und, wo es das schon gab, zu fünf Übungsaufgaben. Alle Rechenwege stehen jetzt beim passenden Thema.
 - 69 neue Schaubilder, für die App gezeichnet: unter anderem Auflagerkräfte, Kippen, Anschlagarten, Biegeträger, Rollen, Stern und Dreieck, Spannungsfall, Netzsysteme, LS-Kennlinie, Linse, Farbmischung und Abstandsgesetz.
 - Die Buchseiten sind schon eingetragen (Grossigk/Krienelke, 7. Auflage) und stehen auch bei Aufgaben und Rechenwegen. Deine eigenen Seitenzahlen gehen weiter vor.

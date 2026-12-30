@@ -1815,3 +1815,49 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
   .app.antje-modus .antje-seite-figur .antje-seite-bild { width: 160px; height: 160px; }
   .app.antje-modus:has(.nach-panel.fest) main { margin: 0 180px 0 0; }
 }
+
+/* Super-Admin: Nutzung der App und Alle Nutzer */
+.nz-kopf p { margin: 0; }
+.nz-spanne { margin: 0; }
+.nz-fuss { margin: 10px 0 0; font-size: 14px; }
+.nz-fuss svg { vertical-align: -2px; }
+.nz-wahl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; padding: 3px; border-radius: 12px; background: var(--panel2); max-width: 520px; }
+.nz-wahl button { justify-content: center; border: 0; background: none; border-radius: 9px; font-weight: 600; color: var(--mute); }
+.nz-wahl button.on { background: var(--panel); color: var(--ink); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); }
+.nz-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.nz-kachel { display: grid; align-content: start; gap: 2px; padding: 14px; border-radius: 16px; background: var(--panel); border: 1px solid var(--line); }
+.nz-kachel small { color: var(--mute); font-size: 13px; line-height: 1.3; }
+.nz-kachel b { font-size: 21px; line-height: 1.2; }
+.nz-balken { display: flex; gap: 2px; height: 22px; border-radius: 6px; overflow: hidden; }
+.nz-balken i { flex: 0 1 0; min-width: 4px; }
+.nz-erfolg i.richtig { background: #4f9d69; }
+.nz-erfolg i.falsch { background: #d9655b; }
+.nz-erfolg i.passe { background: #8e8e93; }
+.nz-erfolg ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.nz-erfolg li { display: grid; align-content: start; line-height: 1.3; font-size: 14px; }
+.nz-erfolg li i { width: 22px; height: 6px; border-radius: 3px; margin-bottom: 6px; }
+.nz-erfolg li b { font-size: 22px; }
+.nz-verlauf { display: grid; gap: 16px; }
+.nz-verlauf h2, .nz-verlauf p { margin-bottom: 0; }
+.nz-verlauf h3 { font-size: 15px; margin: 0; }
+.nz-tage .tb-flaeche { padding-top: 4px; }
+.nz-tage .tb-flaeche i { background: #3fa7d6; }
+.nz-tage .gewaehlt .tb-flaeche i { background: color-mix(in srgb, #3fa7d6 65%, var(--ink)); }
+.nz-tage .tb-flaeche i.verdeckt, .nz-tage .gewaehlt .tb-flaeche i.verdeckt { height: 24px; background: repeating-linear-gradient(135deg, var(--mute) 0 2px, transparent 2px 6px); }
+.nz-tage small { white-space: nowrap; overflow: visible; display: flex; justify-content: center; }
+.nz-felder { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 14px; }
+.nz-felder li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; line-height: 1.3; }
+.nz-felder .bar, .nz-felder small { grid-column: 1 / -1; }
+.nz-felder .bar i { background: #3fa7d6; }
+.nz-filter { display: flex; gap: 10px; flex-wrap: wrap; }
+.nz-filter input { flex: 1 1 180px; }
+.nz-filter select { flex: 0 1 auto; }
+.nz-rechts { display: grid; justify-items: end; line-height: 1.25; }
+.nz-tabelle { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.nz-tabelle th, .nz-tabelle td { padding: 9px 0 9px 8px; text-align: right; border-bottom: 1px solid var(--line); }
+.nz-tabelle th:first-child { text-align: left; padding-left: 0; }
+.nz-tabelle thead th { font-size: 13px; font-weight: 600; color: var(--mute); }
+.nz-tabelle tbody tr:last-child > * { border-bottom: 0; }
+.nz-geraete { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.nz-geraete li { display: flex; align-items: center; gap: 12px; }
+.nz-geraete .grow { display: grid; flex: 1; line-height: 1.3; }

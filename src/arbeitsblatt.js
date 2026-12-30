@@ -158,7 +158,7 @@ export function eintragen(store, examDay, liste, quelle = 'arbeitsblatt') {
     const st = data.state[id];
     const isNew = !st || !st.fsrs;
     store.put('state', id, review(st, r, examDay, { [quelle]: localDay() }));
-    d = { n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) };
+    d = { ...d, n: (d.n || 0) + 1, ok: (d.ok || 0) + (r >= Rating.Good ? 1 : 0), fresh: (d.fresh || 0) + (isNew ? 1 : 0) };
     g = antwort(g, { rating: r }).g;
     n++;
   }
