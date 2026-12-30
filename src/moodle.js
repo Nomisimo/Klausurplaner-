@@ -116,7 +116,11 @@ function hinterSeite(ix, { url, kurs, titel }) {
   if (t.length < 6) return null;
   const wahl = (da || ix.dokumente.filter((d) => kursName(d.kurs) === kurs)).map((d) => ({ d, x: dicht(d.titel) }));
   const gleich = wahl.filter(({ x }) => x === t);
-  const treffer = gleich.length ? gleich : wahl.filter(({ d, x }) => IST_DATEI.test(d.url) && x.length >= 6 && (x.includes(t) || t.includes(x)));
+  const dateien = wahl.filter(({ d, x }) => IST_DATEI.test(d.url) && x.length >= 6);
+  // Stecken mehrere Titel in der Quelle, passt der längste („Lösung nach: AA 3 Lösung“ → „AA 3 Lösung“, nicht „AA 3“)
+  const drin = dateien.filter(({ x }) => t.includes(x));
+  const lang = Math.max(...drin.map(({ x }) => x.length));
+  const treffer = gleich.length ? gleich : drin.length ? drin.filter(({ x }) => x.length === lang) : dateien.filter(({ x }) => x.includes(t));
   return treffer.length === 1 ? treffer[0].d : null;
 }
 

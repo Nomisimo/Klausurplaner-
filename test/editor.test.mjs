@@ -108,6 +108,8 @@ test('Moodle-Verzeichnis: Dokumente ohne Aufgaben, Kurs-Links und Seiten, hinter
   // Kennt das Verzeichnis die Seite, zählt sie und nicht der Titel
   const mitSeite = { ...VERZEICHNIS, dokumente: [...VERZEICHNIS.dokumente, { url: LMS + 'x.pdf', titel: 'Anders', kurs: 'LS03', bereich: '', seite: SEITE }] };
   assert.equal(dokumentZu({ titel: 'Moodle VT4a LS03, Montagetechnik: Feuerlöscher', url: SEITE }, mitSeite).url, LMS + 'x.pdf');
+  const ordner = { dokumente: ['AA 3 Schaltung', 'AA 3 Schaltung Lösung'].map((titel, i) => ({ url: LMS + i + '.pdf', titel, kurs: 'LS02', bereich: '', seite: SEITE })) };
+  assert.equal(dokumentZu({ titel: 'Lösung nach: AA 3 Schaltung Lösung', url: SEITE }, ordner).url, LMS + '1.pdf');
   assert.equal(kursUrl('LS 3', VERZEICHNIS), KURS + 3);
   assert.equal(kursUrl('LS04', VERZEICHNIS), KURS + 4);
   assert.equal(kursUrl('WuG', VERZEICHNIS), KURS + 7);
