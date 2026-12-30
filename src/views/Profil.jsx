@@ -219,6 +219,9 @@ const BEREICHE = [
 
 const sichtbar = (ctx, e) => !e.wenn || e.wenn(ctx);
 
+// Was im Profil wartet (roter Punkt am Bild oben links): dieselben Zahlen, die dort an den Bereichen stehen
+export const profilNeu = (ctx) => BEREICHE.reduce((n, b) => n + (b.zahl && sichtbar(ctx, b) ? b.zahl(ctx) || 0 : 0), 0);
+
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
 export const PROFIL_SEITEN = ['profil', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => !k.tun).map((k) => `${b.id}/${k.id}`)])];
 
