@@ -11,7 +11,7 @@ const heute = new Date(2026, 11, 30, 12);
 test('Fachwörter: nur aus dem Lexikon, 5 bis 9 Buchstaben, für alle dasselbe', () => {
   assert.ok(WOERTER.length > 120);
   const lexikon = new Set(NACHSCHLAGEWERK.flatMap((e) => [e.titel, ...(e.stichworte || [])]).map((w) => w.toUpperCase()));
-  for (const w of WOERTER) assert.ok(/^[A-ZÄÖÜ]{5,9}$/.test(w.wort) && lexikon.has(w.wort) && w.satz, w.wort);
+  for (const w of WOERTER) assert.ok(/^[A-ZÄÖÜ]{5,9}$/.test(w.wort) && lexikon.has(w.wort) && w.satz && !w.tipp.toUpperCase().includes(w.wort), w.wort);
   assert.equal(wortFuer('tag:2026-12-30').wort, wortFuer('tag:2026-12-30').wort);
   const tage = new Set(Array.from({ length: 60 }, (_, i) => wortFuer('tag:' + i).wort));
   assert.ok(tage.size > 40, 'die Wörter wechseln');

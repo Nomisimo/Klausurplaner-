@@ -68,7 +68,7 @@ export const WOERTER = (() => {
     for (const w of [e.titel, ...(e.stichworte || [])]) {
       if (!/^[A-ZÄÖÜ][a-zäöü]{4,8}$/.test(w)) continue;
       const wort = w.toUpperCase();
-      if (!m.has(wort) && !DOPPELT.has(wort)) m.set(wort, { wort, eintrag: e.id, titel: e.titel, satz: satzZu(e.text, w), fach: (fachById[e.fach] || {}).name || '' });
+      if (!m.has(wort) && !DOPPELT.has(wort)) m.set(wort, { wort, eintrag: e.id, titel: e.titel, satz: satzZu(e.text, w), tipp: satzZu(e.text, w).replace(new RegExp(w, 'gi'), '▁▁▁'), fach: (fachById[e.fach] || {}).name || '' });
     }
   }
   return [...m.values()];

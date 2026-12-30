@@ -1609,7 +1609,8 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .leiter-sprossen i.jetzt { background: #f2b632; }
 .leiter small { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; }
 .leiter-aktionen { margin-top: 0; justify-content: center; }
-.aussage { display: grid; gap: 12px; text-align: center; min-height: 34vh; align-content: center; }
+.wort-satz { margin: 0; font-size: 15px; }
+.aussage { touch-action: pan-y; display: grid; gap: 12px; text-align: center; min-height: 34vh; align-content: center; }
 .aussage h2 { font-size: 24px; margin: 0; }
 .aussage .muted { font-size: 17px; }
 .stimmt-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
