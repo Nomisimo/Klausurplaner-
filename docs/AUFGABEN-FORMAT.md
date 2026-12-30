@@ -35,7 +35,9 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | `autor` | ja | Name der Person, die die Aufgaben erstellt hat (so wie im Prüfungsplaner-Konto) |
 | `agent` | ja | womit erstellt: `Claude`, `ChatGPT`, `Gemini`, `Copilot`, `Mensch` (von Hand) oder ein anderer Name |
 | `titel` | nein | kurzer Titel der Sammlung |
-| `aufgaben` | ja | Liste der Aufgaben |
+| `aufgaben` | ja | Liste der Aufgaben (darf fehlen, wenn `verbergen` oder `zeigen` da ist) |
+| `verbergen` | nein | nur mit Server: Liste von ids, die nach der Freigabe für alle verschwinden, z. B. `["x.lea.rig-001"]`. Es zählt die id, die in der App bei der Aufgabe steht. Lernstände bleiben erhalten. |
+| `zeigen` | nein | nur mit Server: Liste von ids verborgener Aufgaben, die wieder erscheinen sollen |
 
 ## Felder einer Aufgabe
 

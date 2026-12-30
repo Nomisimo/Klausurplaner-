@@ -261,7 +261,8 @@ function pruefePlatzhalter(it, dyn) {
   if (it.ergebnis && !Number.isFinite(instanz(it, standardWerte(it)).ergebnis.wert)) throw new Error('ergebnis.wert ergibt mit den Standardwerten keine Zahl');
 }
 
-// Datei (Text oder Objekt) → { autor, agent, titel, items, fehler, hinweise }
+// Datei (Text oder Objekt) → { autor, agent, titel, items, fehler, hinweise, verbergen?, zeigen? }
+// verbergen und zeigen: ids, wie sie in der App stehen (z. B. x.lea.rig-001)
 export function parseImport(input) {
   const fehler = [];
   const hinweise = [];
@@ -273,6 +274,14 @@ export function parseImport(input) {
       return { items: [], fehler: ['Die Datei ist kein gültiges JSON: ' + e.message], hinweise };
     }
   }
+  const schalter = {};
+  for (const art of ['verbergen', 'zeigen']) {
+    if (!d || d[art] === undefined) continue;
+    if (!Array.isArray(d[art])) return { items: [], fehler: [`"${art}" muss eine Liste von ids sein.`], hinweise };
+    const ids = [...new Set(d[art].map((x) => str(x, 80)).filter(Boolean))];
+    if (ids.length) schalter[art] = ids;
+  }
+  if (d && typeof d === 'object' && d.aufgaben === undefined && Object.keys(schalter).length) d = { ...d, aufgaben: [] };
   if (!d || typeof d !== 'object' || !Array.isArray(d.aufgaben)) return { items: [], fehler: ['Es fehlt die Liste "aufgaben".'], hinweise };
   if (d.format && d.format !== FORMAT) hinweise.push(`format sollte "${FORMAT}" sein`);
   if (d.version && Number(d.version) > FORMAT_VERSION) hinweise.push(`Die Datei hat Format-Version ${d.version}, die App kennt ${FORMAT_VERSION}`);
@@ -324,7 +333,7 @@ export function parseImport(input) {
       fehler.push(`${wo}: ${e.message}`);
     }
   });
-  return { autor, agent, titel: str(d.titel, 120), items, fehler, hinweise };
+  return { autor, agent, titel: str(d.titel, 120), items, fehler, hinweise, ...schalter };
 }
 
 // Zeile unter der Lösung: woher die Aufgabe kommt.

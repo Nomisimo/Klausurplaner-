@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Eine Aufgaben-Datei kann jetzt auch viele Aufgaben auf einmal verbergen oder wieder zeigen (Admins). Unter Meldungen siehst du vor der Freigabe jede einzelne und kannst sie abwählen. Lernstände bleiben erhalten. Braucht Planer-Server 0.14.0.
+
 ## [0.17.0]
 
 - Android: Die App bleibt hochkant und dreht sich nicht mehr mit. Für die Web-App unter Android braucht es dazu Planer-Server 0.13.1. iPhones lassen das bei Web-Apps nicht zu.
