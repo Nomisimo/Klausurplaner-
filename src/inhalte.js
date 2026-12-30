@@ -43,9 +43,10 @@ export function useInhalt(store, name) {
 
 export const sichereUrl = (u) => (typeof u === 'string' && /^https?:\/\//i.test(u.trim()) ? u.trim() : null);
 
-// Moodle-Links prüfen: { faecher: { id: [{ titel, url }] }, themen: { Thema: [{ titel, url }] } }
+// Moodle-Links prüfen: { faecher: { id: [{ titel, url }] }, themen: { Thema: [{ titel, url }] },
+//   lexikon?: { <eintrag-id>: [{ titel, url, kurs?, bereich? }] } } (Infoblätter zu Lexikon-Einträgen)
 // Dazu das Verzeichnis für die Suche (scripts/moodle-index.mjs), wenn es in der Datei steht:
-// { kurse: { LS01: { titel, url } }, dokumente: [{ url, titel, kurs, bereich, art?, stichworte? }] }
+// { kurse: { LS01: { titel, url } }, dokumente: [{ url, titel, kurs, bereich, art?, seite?, stichworte? }] }
 export function pruefeMoodle(x) {
   if (!x || typeof x !== 'object' || Array.isArray(x)) throw new Error('Erwartet ein Objekt mit faecher und/oder themen.');
   const out = { faecher: {}, themen: {} };
@@ -68,8 +69,20 @@ export function pruefeMoodle(x) {
     const s = (v, max) => String(v || '').slice(0, max);
     out.dokumente = x.dokumente
       .filter((d) => d && sichereUrl(d.url))
-      .map((d) => ({ url: sichereUrl(d.url), titel: s(d.titel || d.url, 200), kurs: s(d.kurs, 80), bereich: s(d.bereich, 200), ...(['video', 'link'].includes(d.art) ? { art: d.art } : {}), ...(d.stichworte ? { stichworte: s(d.stichworte, 4000) } : {}) }));
+      .map((d) => ({ url: sichereUrl(d.url), titel: s(d.titel || d.url, 200), kurs: s(d.kurs, 80), bereich: s(d.bereich, 200), ...(['video', 'link'].includes(d.art) ? { art: d.art } : {}), ...(sichereUrl(d.seite) ? { seite: sichereUrl(d.seite) } : {}), ...(d.stichworte ? { stichworte: s(d.stichworte, 4000) } : {}) }));
     n += out.dokumente.length;
+  }
+  if (x.lexikon) {
+    if (typeof x.lexikon !== 'object' || Array.isArray(x.lexikon)) throw new Error('lexikon muss ein Objekt sein.');
+    out.lexikon = {};
+    for (const [id, liste] of Object.entries(x.lexikon)) {
+      if (!Array.isArray(liste)) throw new Error(`lexikon.${id} muss eine Liste sein.`);
+      const l = liste
+        .filter((d) => d && sichereUrl(d.url))
+        .map((d) => ({ titel: String(d.titel || d.url).slice(0, 200), url: sichereUrl(d.url), ...(d.kurs ? { kurs: String(d.kurs).slice(0, 80) } : {}), ...(d.bereich ? { bereich: String(d.bereich).slice(0, 120) } : {}) }));
+      if (l.length) out.lexikon[id] = l;
+      n += l.length;
+    }
   }
   if (!n) throw new Error('Keine gültigen Links gefunden (url muss mit http:// oder https:// beginnen).');
   return out;

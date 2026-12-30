@@ -46,7 +46,7 @@ export async function moodleSpeichern(ctx, text, alt) {
   // Teile, die in der Datei fehlen (etwa das Verzeichnis der Dokumente), bleiben, wie sie sind
   const { faecher, themen, ...bestand } = alt || {};
   const links = { ...bestand, ...pruefeMoodle(roh) };
-  const n = zahlLinks(links.faecher) + zahlLinks(links.themen) + (links.dokumente || []).length;
+  const n = zahlLinks(links.faecher) + zahlLinks(links.themen) + zahlLinks(links.lexikon) + (links.dokumente || []).length;
   const { store } = ctx;
   const admin = store.mode === 'server' && store.konto && store.konto.rolle === 'admin';
   if (admin) {
@@ -75,7 +75,7 @@ export function MoodleUpload({ ctx, knapp }) {
         </p>
       )}
       <p>
-        {m ? `Gespeichert: ${zahlLinks(m.faecher)} Links zu Fächern, ${zahlLinks(m.themen)} zu Themen${m.dokumente ? `, ${m.dokumente.length} Dokumente für die Suche` : ''}${eigene ? ' (nur für dein Konto)' : ''}.` : 'Noch keine Moodle-Links gespeichert.'}
+        {m ? `Gespeichert: ${zahlLinks(m.faecher)} Links zu Fächern, ${zahlLinks(m.themen)} zu Themen, ${zahlLinks(m.lexikon)} zu Lexikon-Einträgen${m.dokumente ? `, ${m.dokumente.length} Dokumente für die Suche` : ''}${eigene ? ' (nur für dein Konto)' : ''}.` : 'Noch keine Moodle-Links gespeichert.'}
       </p>
       <label className="file">
         <Upload size={16} /> moodle-links.json wählen

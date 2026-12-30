@@ -1182,6 +1182,12 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .serie-karte .woche li span { width: 28px; height: 28px; font-size: 14px; }
 .serie-karte .woche li small { font-size: 11px; }
 @media (prefers-reduced-motion: reduce) { .serie-wert .flamme { animation: none !important; } }
+.lex-material { margin: 14px 0 4px; }
+.lex-material h3 { margin: 10px 0 4px; font-size: 14px; color: var(--mute); }
+.lex-material ul { list-style: none; margin: 0; padding: 0; }
+.lex-material a:not(.knopf-link) { display: flex; gap: 8px; align-items: center; min-height: 40px; color: var(--acc2); }
+.lex-material a svg { flex: none; }
+.lex-blatt { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; padding: 6px 0; overflow-wrap: anywhere; }
 .lex-bild { margin: 8px 0 12px; }
 .lex-bild img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border-radius: 6px; }
 .lex-bild figcaption { font-size: 13px; color: var(--mute); text-align: center; margin-top: 6px; }

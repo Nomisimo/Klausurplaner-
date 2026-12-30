@@ -27,7 +27,7 @@ export function alsText(feld, w) {
   if (feld === 'tabelle') return [w.kopf, ...(w.zeilen || [])].map((z) => (z || []).join(' | ')).join('\n');
   if (feld === 'moodle') {
     const zeilen = [];
-    for (const teil of ['faecher', 'themen']) for (const [k, l] of Object.entries(w[teil] || {})) for (const x of l) zeilen.push(`${k}: ${x.titel} – ${x.url}`);
+    for (const teil of ['faecher', 'themen', 'lexikon']) for (const [k, l] of Object.entries(w[teil] || {})) for (const x of l) zeilen.push(`${teil === 'lexikon' ? 'Lexikon ' : ''}${k}: ${x.titel} – ${x.url}`);
     if (w.dokumente) zeilen.push(`Verzeichnis: ${w.dokumente.length} Dokumente aus ${Object.keys(w.kurse || {}).length} Kursen, ${w.dokumente.filter((d) => d.stichworte).length} mit Stichworten`);
     return zeilen.join('\n');
   }

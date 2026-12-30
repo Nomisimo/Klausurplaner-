@@ -1,8 +1,10 @@
 import React, { Fragment, useMemo, useState, useEffect } from 'react';
-import { X, Search, BookMarked, Play } from 'lucide-react';
+import { X, Search, BookMarked, ExternalLink, Play, SquarePlay } from 'lucide-react';
 import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
-import { MoodleLinks } from './Moodle.jsx';
+import { MoodleLinks, useMoodle } from './Moodle.jsx';
+import { BlattOeffnen } from './MoodleKatalog.jsx';
+import { materialZu, hatVideo } from '../data/lexikon-material.js';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { FAECHER, fachById } from '../data/faecher.js';
 import { ZEICHEN, zeichenById, nummer } from '../data/zeichen.js';
@@ -134,6 +136,47 @@ export function LexTabelle({ tabelle }) {
   );
 }
 
+// Videos und Erklärseiten zum Eintrag, dazu Infoblätter aus der Schul-Moodle (nur für freigeschaltete Konten)
+function Material({ e, ctx }) {
+  const moodle = useMoodle(ctx);
+  const offen = materialZu(e.id);
+  const blaetter = (moodle && moodle.lexikon && moodle.lexikon[e.id]) || [];
+  if (!offen.length && !blaetter.length) return null;
+  return (
+    <div className="lex-material">
+      {offen.length > 0 && (
+        <>
+          <h3>Videos und Erklärungen</h3>
+          <ul>
+            {offen.map((m) => (
+              <li key={m.url}>
+                <a href={m.url} target="_blank" rel="noopener noreferrer">
+                  {m.art === 'video' ? <SquarePlay size={16} aria-label="Video" /> : <ExternalLink size={16} aria-hidden="true" />} {m.titel}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {blaetter.length > 0 && (
+        <>
+          <h3>Infoblätter aus Moodle</h3>
+          <ul>
+            {blaetter.map((b) => (
+              <li key={b.url} className="lex-blatt">
+                <span>
+                  {b.titel} {b.kurs && <small className="muted">{b.kurs}</small>}
+                </span>
+                <BlattOeffnen ctx={ctx} blatt={b} />
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
   const verwandt = useMemo(() => (!ctx || e.kennung ? [] : aufgabenZu(e, ctx.items, e.zeichen ? 500 : 50)), [e, ctx && ctx.items]);
   const liste = eintraege || NACHSCHLAGEWERK;
@@ -157,6 +200,7 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
         </p>
       )}
       {e.tabelle && <LexTabelle tabelle={e.tabelle} />}
+      {ctx && <Material e={e} ctx={ctx} />}
       {siehe.length > 0 && onOpen && (
         <div className="nach-links">
           <BookMarked size={15} /> Siehe auch:
@@ -305,6 +349,7 @@ export function Nachschlagen({ ctx }) {
                   {e.art === 'thema' ? 'Thema: ' : ''}
                   {e.titel}
                   {e.grafik || e.zeichen ? ' 🖼' : ''}
+                  {hatVideo(e.id) ? ' ▶' : ''}
                 </span>
                 <span className="meta">
                   {e.herkunft === 'eingebaut' ? 'Eingebaut' : e.herkunft === 'server' ? 'Server' : e.herkunft === 'moodle' ? 'Moodle' : 'Aus Aufgaben'}

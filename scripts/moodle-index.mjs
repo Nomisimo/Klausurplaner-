@@ -1,20 +1,46 @@
 // Baut das Verzeichnis aller Moodle-Dokumente für die Suche unter Lernen → Moodle.
 // Quelle ist die Übersicht des Moodle-Archivs (HTML). Ergebnis ist die moodle-links.json, die Admins in der App hochladen.
 // Ersetzt werden nur kurse und dokumente, alles andere in der Datei bleibt stehen.
-// Aufruf: node scripts/moodle-index.mjs uebersicht.html moodle-links.json [--stichworte stichworte.json]
-//   stichworte.json: { "<Link der Datei>": "Wörter aus dem Inhalt" }
+// Aufruf: node scripts/moodle-index.mjs uebersicht.html moodle-links.json [--texte volltexte.json]
+//   volltexte.json: { dateien: [{ pfad, text, moodle_seite? }] }, pfad wie in der Übersicht. Aus dem Text kommen je Dokument
+//   nur die kennzeichnenden Stichworte in die Datei, sie wird auch am Handy geladen.
 // Die Schul-Links gehören nicht ins Repo: Ein- und Ausgabe liegen außerhalb.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { kursName, urlKern } from '../src/moodle.js';
 
 const [uebersicht, ziel, ...rest] = process.argv.slice(2);
 if (!uebersicht || !ziel) {
-  console.error('Aufruf: node scripts/moodle-index.mjs uebersicht.html moodle-links.json [--stichworte stichworte.json]');
+  console.error('Aufruf: node scripts/moodle-index.mjs uebersicht.html moodle-links.json [--texte volltexte.json]');
   process.exit(1);
 }
-const stichDatei = rest[rest.indexOf('--stichworte') + 1];
-const stich = rest.includes('--stichworte') ? JSON.parse(readFileSync(stichDatei, 'utf8')) : {};
-const stichworte = new Map(Object.entries(stich).map(([u, w]) => [urlKern(u), w]));
+const dateien = rest[0] === '--texte' ? JSON.parse(readFileSync(rest[1], 'utf8')).dateien : [];
+
+// Stichworte eines Dokuments: Wörter, die hier oft und sonst selten vorkommen
+const MAX_ZEICHEN = 900;
+const woerter = (text) => {
+  const n = new Map();
+  // Am Zeilenende getrennte Wörter wieder zusammensetzen
+  for (const w of text.normalize('NFC').replace(/([a-zäöüß])-\s*\n\s*([a-zäöüß])/g, '$1$2').match(/[\p{L}][\p{L}\d]*(?:-[\p{L}\d]+)*/gu) || []) {
+    const kuerzel = /^[A-ZÄÖÜ]{3,6}$/.test(w);
+    if (!kuerzel && (w.length < 5 || w.length > 40 || !/[aeiouyäöü]/i.test(w))) continue;
+    const k = w.toLowerCase();
+    n.set(k, (n.get(k) || 0) + 1);
+  }
+  return n;
+};
+const zahlen = dateien.map((d) => woerter(d.text || ''));
+const inWievielen = new Map();
+for (const z of zahlen) for (const w of z.keys()) inWievielen.set(w, (inWievielen.get(w) || 0) + 1);
+const stichworte = (z) => {
+  const beste = [...z].filter(([w]) => inWievielen.get(w) < dateien.length / 5).sort((a, b) => b[1] * Math.log(dateien.length / inWievielen.get(b[0])) - a[1] * Math.log(dateien.length / inWievielen.get(a[0])));
+  let out = '';
+  for (const [w] of beste) {
+    if (out.length + w.length > MAX_ZEICHEN) break;
+    out += (out ? ' ' : '') + w;
+  }
+  return out;
+};
+const nachPfad = new Map(dateien.map((d, i) => [d.pfad.normalize('NFC'), { seite: d.moodle_seite, stichworte: stichworte(zahlen[i]) }]));
 
 const NAMEN = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'", nbsp: ' ' };
 const klar = (s) => {
@@ -30,12 +56,13 @@ const html = readFileSync(uebersicht, 'utf8');
 const kurse = {};
 const dokumente = [];
 const da = new Set();
-const dazu = (d) => {
+const dazu = (d, pfad) => {
   const k = urlKern(d.url);
   if (!/^https?:\/\//.test(d.url) || da.has(k)) return;
   da.add(k);
-  const w = stichworte.get(k);
-  dokumente.push(w ? { ...d, stichworte: w } : d);
+  const t = nachPfad.get(pfad) || {};
+  // Unter „Allgemeines“ liegen Stundenpläne und Listen mit Namen: nur der Titel
+  dokumente.push({ ...d, ...(t.seite ? { seite: t.seite } : {}), ...(t.stichworte && d.bereich !== 'Allgemeines' ? { stichworte: t.stichworte } : {}) });
 };
 for (const teil of html.split(/(?=<h2 )/).slice(1)) {
   const name = klar(teil.match(/<h2[^>]*>([^<]*)/)[1]);
@@ -54,7 +81,7 @@ for (const teil of html.split(/(?=<h2 )/).slice(1)) {
       } else {
         const pfad = l[0].text.split('/');
         const datei = pfad.pop();
-        dazu({ url: l[1].url, titel: datei.replace(/\s*\.\w{2,5}$/, ''), kurs, bereich: [bereich, ...pfad].join(', ') });
+        dazu({ url: l[1].url, titel: datei.replace(/\s*\.\w{2,5}$/, ''), kurs, bereich: [bereich, ...pfad].join(', ') }, decodeURIComponent(l[0].url).normalize('NFC'));
       }
     }
   }

@@ -90,24 +90,33 @@ const falte = (s) =>
 // Verzeichnis einmal je Fassung aufbereiten
 const fertig = new WeakMap();
 export function moodleIndex(links) {
-  if (!links || typeof links !== 'object') return { dokumente: [], nachUrl: new Map() };
+  if (!links || typeof links !== 'object') return { dokumente: [], nachUrl: new Map(), nachSeite: new Map() };
   if (!fertig.has(links)) {
     const dokumente = Array.isArray(links.dokumente) ? links.dokumente : [];
-    fertig.set(links, { dokumente, nachUrl: new Map(dokumente.map((d) => [urlKern(d.url), d])) });
+    const nachSeite = new Map();
+    for (const d of dokumente) {
+      if (!d.seite) continue;
+      const k = urlKern(d.seite);
+      nachSeite.set(k, [...(nachSeite.get(k) || []), d]);
+    }
+    fertig.set(links, { dokumente, nachUrl: new Map(dokumente.map((d) => [urlKern(d.url), d])), nachSeite });
   }
   return fertig.get(links);
 }
 
 const IST_DATEI = /\/pluginfile\.php\//;
 const dicht = (s) => falte(s).replace(/ /g, '');
-// Dokument zum Titel, wenn es im Kurs genau ein passendes gibt: gleich geschrieben oder, bei Dateien,
+// Datei zu einer Moodle-Seite: die einzige auf dieser Seite, sonst (Ordner) die mit dem passenden Titel. Kennt das
+// Verzeichnis die Seite nicht, zählt der Titel im ganzen Kurs. Passend heißt gleich geschrieben oder, bei Dateien,
 // einer steckt im anderen („ASR A1.3 Sicherheitszeichen“ → „ASR-A1-3“). Bei mehreren wird nicht geraten.
-function nachTitel(ix, kurs, titel) {
-  const t = dicht(titel);
+function hinterSeite(ix, { url, kurs, titel }) {
+  const da = ix.nachSeite.get(urlKern(url));
+  if (da && da.length === 1) return da[0];
+  const t = dicht(titel.replace(/,?\s*(?:Seite|S\.)\s*\d+.*$/i, ''));
   if (t.length < 6) return null;
-  const imKurs = ix.dokumente.filter((d) => kursName(d.kurs) === kurs).map((d) => ({ d, x: dicht(d.titel) }));
-  const gleich = imKurs.filter(({ x }) => x === t);
-  const treffer = gleich.length ? gleich : imKurs.filter(({ d, x }) => IST_DATEI.test(d.url) && x.length >= 6 && (x.includes(t) || t.includes(x)));
+  const wahl = (da || ix.dokumente.filter((d) => kursName(d.kurs) === kurs)).map((d) => ({ d, x: dicht(d.titel) }));
+  const gleich = wahl.filter(({ x }) => x === t);
+  const treffer = gleich.length ? gleich : wahl.filter(({ d, x }) => IST_DATEI.test(d.url) && x.length >= 6 && (x.includes(t) || t.includes(x)));
   return treffer.length === 1 ? treffer[0].d : null;
 }
 
@@ -126,7 +135,7 @@ export function kursUrl(kurs, links) {
 export function dokumentZu(q, links) {
   const z = zerlegeTitel(q.titel, q.url);
   const ix = moodleIndex(links);
-  const d = ix.nachUrl.get(urlKern(q.url)) || (IST_DATEI.test(q.url) ? null : nachTitel(ix, z.kurs, z.titel.replace(/,?\s*(?:Seite|S\.)\s*\d+.*$/i, '')));
+  const d = ix.nachUrl.get(urlKern(q.url)) || (IST_DATEI.test(q.url) ? null : hinterSeite(ix, { ...z, url: q.url }));
   const b = d ? { ...z, ...d, kurs: kursName(d.kurs), bereich: d.bereich || z.bereich } : { ...z, url: q.url };
   return { ...b, kursUrl: kursUrl(b.kurs, links) };
 }
