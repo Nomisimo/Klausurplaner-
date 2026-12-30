@@ -66,3 +66,11 @@ test('Format-Beschreibung nennt alle Lernfelder, Themen und Formeln der App', ()
   }
   for (const f of FORMULAS) assert.ok(md.includes('`' + f.key + '`'), f.key);
 });
+
+test('Datei kann Aufgaben verbergen und wieder zeigen, auch ohne neue Aufgaben', () => {
+  const kopf = { format: 'pruefungsplaner-aufgaben', version: 1, autor: 'Lea', agent: 'Mensch' };
+  const r = parseImport({ ...kopf, verbergen: ['x.lea.a', 'x.lea.a', ' x.lea.b '], zeigen: [] });
+  assert.deepEqual([r.fehler, r.items, r.verbergen, r.zeigen], [[], [], ['x.lea.a', 'x.lea.b'], undefined]);
+  assert.match(parseImport({ ...kopf, aufgaben: [], verbergen: 'x.lea.a' }).fehler[0], /Liste von ids/);
+  assert.match(parseImport(kopf).fehler[0], /Liste "aufgaben"/);
+});

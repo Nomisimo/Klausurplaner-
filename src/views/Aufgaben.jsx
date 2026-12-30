@@ -43,24 +43,33 @@ export function ImportCard({ ctx }) {
   }
 
   const items = (res || []).flatMap((r) => r.items);
+  const ids = (art) => [...new Set((res || []).flatMap((r) => r[art] || []))];
+  const verbergen = ids('verbergen');
+  const zeigen = ids('zeigen');
+  const schalten = verbergen.length + zeigen.length;
 
   async function take() {
     setBusy(true);
     setErr('');
     try {
       if (server) {
-        const r = await store.importieren(items);
+        const r = await store.importieren(items, '', { ...(verbergen.length ? { verbergen } : {}), ...(zeigen.length ? { zeigen } : {}) });
+        const altServer = schalten > 0 && r.verbergen === undefined;
         setMsg(
           [
             `${r.neu} neu`,
             r.aktualisiert ? `${r.aktualisiert} geändert (gelten als korrigiert)` : '',
             r.grafik ? `${r.grafik} mit neuer Grafik, Quelle oder Verweisen (Lernstand bleibt)` : '',
+            r.verbergen ? `${r.verbergen} werden verborgen` : '',
+            r.zeigen ? `${r.zeigen} werden wieder gezeigt` : '',
+            r.unbekannt && r.unbekannt.length ? `${r.unbekannt.length} zum Verbergen oder Zeigen gibt es hier nicht` : '',
             r.unveraendert ? `${r.unveraendert} unverändert` : '',
             r.fehlerhaft.length ? `${r.fehlerhaft.length} fehlerhaft` : '',
           ]
             .filter(Boolean)
             .join(', ') + (r.meldung ? '. Die Datei liegt in den Meldungen und gilt, sobald sie freigegeben ist.' : '. Nichts einzureichen.'),
         );
+        if (altServer) setErr('Verbergen und Wiederzeigen per Datei braucht Planer-Server 0.14.0. Diese ids wurden nicht eingereicht.');
       } else {
         for (const it of items) await store.put('cards', it.id, it);
         setMsg(`${items.length} Aufgaben übernommen. Sie liegen bei deinen eigenen Aufgaben.`);
@@ -115,7 +124,12 @@ export function ImportCard({ ctx }) {
                 · Autor {r.autor} ({r.agent}){r.titel ? ` · ${r.titel}` : ''}
               </span>
             )}
-            <p>{r.items.length} Aufgaben lesbar.</p>
+            <p>
+              {r.items.length} Aufgaben lesbar.
+              {r.verbergen ? ` ${r.verbergen.length} sollen verborgen werden.` : ''}
+              {r.zeigen ? ` ${r.zeigen.length} sollen wieder erscheinen.` : ''}
+              {!server && (r.verbergen || r.zeigen) ? ' Verbergen und Wiederzeigen geht nur mit Server.' : ''}
+            </p>
             {r.fehler.length > 0 && (
               <details open>
                 <summary className="error">{r.fehler.length} Fehler (diese Aufgaben werden nicht übernommen)</summary>
@@ -138,9 +152,9 @@ export function ImportCard({ ctx }) {
             )}
           </div>
         ))}
-      {items.length > 0 && (
+      {items.length + (server ? schalten : 0) > 0 && (
         <button className="primary" disabled={busy} onClick={take}>
-          <Upload size={16} /> {items.length} Aufgaben {server ? 'einreichen' : 'übernehmen'}
+          <Upload size={16} /> {items.length + (server ? schalten : 0)} Aufgaben {server ? 'einreichen' : 'übernehmen'}
         </button>
       )}
       {msg && <p className="okmsg">{msg}</p>}

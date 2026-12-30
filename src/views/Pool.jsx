@@ -160,14 +160,14 @@ function PoolEintrag({ m, store, lexikon, onEdit, onLexikon, load }) {
       {art === 'lexikon' && <LexikonDiff m={m} jetzt={lexJetzt} />}
       {art === 'import' && (
         <p>
-          {[m.zahlen.neu && `${m.zahlen.neu} neu`, m.zahlen.aktualisiert && `${m.zahlen.aktualisiert} inhaltlich geändert (Lernstand beginnt neu)`, m.zahlen.grafik && `${m.zahlen.grafik} nur Grafik, Quelle oder Verweise geändert (Lernstand bleibt)`].filter(Boolean).join(', ')}
+          {[m.zahlen.neu && `${m.zahlen.neu} neu`, m.zahlen.aktualisiert && `${m.zahlen.aktualisiert} inhaltlich geändert (Lernstand beginnt neu)`, m.zahlen.grafik && `${m.zahlen.grafik} nur Grafik, Quelle oder Verweise geändert (Lernstand bleibt)`, m.zahlen.verbergen && `${m.zahlen.verbergen} werden für alle verborgen`, m.zahlen.zeigen && `${m.zahlen.zeigen} erscheinen wieder`].filter(Boolean).join(', ')}
         </p>
       )}
       {alsPaket && (
         <details onToggle={(e) => e.currentTarget.open && oeffnePaket()}>
           <summary>Ansehen{art === 'import' ? ' und auswählen' : ''}</summary>
           {!paket && a.busy && <Loader2 className="spin" size={18} />}
-          {paket && paket.aufgaben && <PaketListe liste={paket.aufgaben} wahl={wahl} setWahl={setWahl} />}
+          {paket && paket.aufgaben && <PaketListe liste={paket.aufgaben} wahl={wahl} setWahl={setWahl} aufgaben={store.tasks} />}
           {paket && art === 'inhalt' && <InhaltDiff p={paket} />}
         </details>
       )}
@@ -236,9 +236,9 @@ function InhaltDiff({ p }) {
   ));
 }
 
-const PAKET_ART = { neu: 'neu', aendern: 'inhaltlich geändert', grafik: 'Lernstand bleibt', gleich: 'schon so auf dem Server' };
+const PAKET_ART = { neu: 'neu', aendern: 'inhaltlich geändert', grafik: 'Lernstand bleibt', gleich: 'schon so auf dem Server', verbergen: 'wird verborgen', zeigen: 'erscheint wieder' };
 const SEITE = 30;
-function PaketListe({ liste, wahl, setWahl }) {
+function PaketListe({ liste, wahl, setWahl, aufgaben }) {
   const [mehr, setMehr] = useState(1);
   const [such, setSuch] = useState('');
   const moeglich = liste.filter((x) => x.art !== 'gleich');
@@ -278,7 +278,7 @@ function PaketListe({ liste, wahl, setWahl }) {
                   {x.konflikt ? ' · seitdem geändert' : ''}
                 </small>
               </summary>
-              {x.neu ? <Vorschau it={x.neu} /> : <Unterschiede felder={Object.fromEntries(Object.entries(x.aenderung).map(([f, neu]) => [f, { alt: x.basis[f], neu }]))} />}
+              {x.neu ? <Vorschau it={x.neu} /> : !x.aenderung ? <Vorschau it={(aufgaben || []).find((t) => t.id === x.id) || x} /> : <Unterschiede felder={Object.fromEntries(Object.entries(x.aenderung).map(([f, neu]) => [f, { alt: x.basis[f], neu }]))} />}
             </details>
           </li>
         ))}
