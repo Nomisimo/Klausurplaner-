@@ -1764,15 +1764,20 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .breit .pfad-oben { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
 .breit .pfad-oben .serie-karte { align-content: center; }
 /* Ein Pfad in weiten Kurven: feste Zeilenhöhe (BREIT in PfadView.jsx), der Titel steht neben dem Knoten zur Mitte hin */
-.breit .pfad-knoten { position: relative; gap: 0; }
-.breit .pfad-knoten li { height: 104px; }
-.breit .pfad-knoten li.linie { position: absolute; top: 0; left: 50%; height: auto; transform: translateX(-50%); }
-.pfad-linie path { fill: none; stroke: color-mix(in srgb, var(--farbe) 30%, var(--bg)); stroke-width: 12; stroke-linecap: round; }
+.breit .pfad-knoten { position: relative; display: block; padding: 0; }
+.breit .pfad-knoten li { position: absolute; left: 50%; width: 84px; margin-left: -42px; }
+.breit .pfad-knoten li.linie { top: 0; width: 0; margin: 0; transform: none; }
+.linie svg { display: block; overflow: visible; pointer-events: none; }
+.linie path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.linie .rand { stroke: color-mix(in srgb, var(--farbe) 55%, var(--bg)); stroke-width: 28; }
+.linie .band { stroke: color-mix(in srgb, var(--farbe) 26%, var(--bg)); stroke-width: 20; }
+.linie .mitte { stroke: color-mix(in srgb, var(--farbe) 60%, var(--bg)); stroke-width: 3; stroke-dasharray: 2 14; }
 .breit .knoten { background: var(--bg); }
 .breit .knoten.art-boss { border-radius: 26px; }
-.breit .knoten-titel { position: absolute; left: calc(100% + 14px); top: 42px; transform: translateY(-50%); width: max-content; max-width: 210px; margin: 0; text-align: left; font-size: 15px; line-height: 1.3; color: var(--ink); }
-.breit .rechts .knoten-titel { left: auto; right: calc(100% + 14px); text-align: right; }
-.breit .antje-am-knoten { top: 8px; }
+.breit .knoten-titel { position: absolute; top: 90px; left: 50%; transform: translateX(-50%); width: max-content; max-width: 190px; margin: 0; font-size: 15px; line-height: 1.3; color: var(--ink); }
+.breit .titel-rechts .knoten-titel { top: 42px; left: calc(100% + 14px); transform: translateY(-50%); text-align: left; }
+.breit .titel-links .knoten-titel { top: 42px; left: auto; right: calc(100% + 14px); transform: translateY(-50%); text-align: right; }
+.breit .antje-am-knoten { top: -58px; left: 10px; }
 
 /* Einstellungen, Konto, Server: links die Liste, rechts die Seite */
 .einst-raster { display: grid; grid-template-columns: 272px minmax(0, 1fr); gap: 28px; align-items: start; }
