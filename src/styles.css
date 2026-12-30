@@ -245,11 +245,19 @@ li.pick span { display: grid; gap: 2px; }
 .hero .ghost-btn { background: transparent; border: 1px solid rgba(255, 255, 255, 0.7); color: #fff; justify-content: center; }
 .fgroup { margin-top: 16px; }
 .fgroup h3 { font-size: 15px; color: var(--acc2); }
-li.frow { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0; }
-li.frow span { display: grid; gap: 2px; }
+.fs-liste > li { display: block; padding: 0; }
+.fs-zeile { width: 100%; display: flex; align-items: center; gap: 10px; background: none; border: 0; padding: 11px 0; text-align: left; color: var(--ink); cursor: pointer; }
+.fs-name { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.fs-zeile small { flex: none; color: var(--mute); font-size: 13px; }
+.fs-zeile > svg { flex: none; color: var(--mute); transition: transform 0.15s; }
+.fs-zeile > svg.auf { transform: rotate(180deg); }
+.fs-inhalt { display: grid; gap: 12px; padding: 2px 0 18px; min-width: 0; }
+.fs-inhalt > * { min-width: 0; margin: 0; }
+.fs-hinweis { font-size: 15px; }
+.fs-knoepfe { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 label.pg { display: flex; align-items: center; gap: 4px; color: var(--mute); font-size: 14px; }
 label.pg input { width: 64px; padding: 8px; }
-@media (max-width: 520px) { li.frow { grid-template-columns: minmax(0, 1fr) auto; } li.frow button { grid-column: 1 / -1; justify-self: start; } }
+.fs-knoepfe label.pg { margin-left: auto; }
 
 /* Server-Modus: Konto, Anmeldung, Sterne, Szenario, Korrektur-Hinweis */
 .konto-btn { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; color: var(--ink); cursor: pointer; font-size: 14px; }

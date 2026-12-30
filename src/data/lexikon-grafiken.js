@@ -1,50 +1,7 @@
 // Schaubilder für das Lexikon als SVG-Text. Gleicher Stil wie die Aufgaben-Grafiken:
 // heller Grund, dunkle Linien, Rot/Blau/Grün/Ocker als Akzente. Keine Skripte, keine externen Links.
 
-const INK = '#1b1b1b';
-const MU = '#6b6660';
-const ROT = '#b3483f';
-const BLAU = '#2f6fb3';
-const GRUEN = '#3d8a5a';
-const OCKER = '#c98a1b';
-const GRAU = '#8a8580';
-const HELL = '#ece7df';
-
-const FONT = `font-family="system-ui,-apple-system,'Segoe UI',sans-serif"`;
-const rund = (n) => Math.round(n * 10) / 10;
-
-const svg = (w, h, inner) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" ${FONT} font-size="12" fill="${INK}"><rect width="${w}" height="${h}" rx="8" fill="#faf8f5"/>${inner}</svg>`;
-
-// Text: o.a Ausrichtung (start|middle|end), o.s Größe, o.b fett, o.c Farbe, o.i kursiv
-const t = (x, y, s, o = {}) =>
-  `<text x="${rund(x)}" y="${rund(y)}" text-anchor="${o.a || 'middle'}"${o.s ? ` font-size="${o.s}"` : ''}${o.b ? ' font-weight="bold"' : ''}${o.i ? ' font-style="italic"' : ''}${o.c ? ` fill="${o.c}"` : ''}>${s}</text>`;
-const l = (x1, y1, x2, y2, c = INK, w = 1.8, extra = '') => `<line x1="${rund(x1)}" y1="${rund(y1)}" x2="${rund(x2)}" y2="${rund(y2)}" stroke="${c}" stroke-width="${w}"${extra}/>`;
-// Pfeil mit eigener Spitze (Marker färben sich in Bildern nicht überall mit)
-const spitze = (x1, y1, x2, y2, c, w) => {
-  const a = Math.atan2(y2 - y1, x2 - x1);
-  const h = 5 + w * 1.5;
-  const q = (d) => [x2 - h * Math.cos(a + d), y2 - h * Math.sin(a + d)];
-  return `<polygon points="${[[x2, y2], q(0.42), q(-0.42)].map((z) => z.map(rund).join(',')).join(' ')}" fill="${c}"/>`;
-};
-const pf = (x1, y1, x2, y2, c = INK, w = 1.8) => l(x1, y1, x2, y2, c, w) + spitze(x1, y1, x2, y2, c, w);
-const pf2 = (x1, y1, x2, y2, c = INK, w = 1.8) => pf(x1, y1, x2, y2, c, w) + spitze(x2, y2, x1, y1, c, w);
-const strich = (x1, y1, x2, y2, c = MU, w = 1.2) => l(x1, y1, x2, y2, c, w, ' stroke-dasharray="4 3"');
-const r = (x, y, w, h, f = 'none', s = INK, o = '') => `<rect x="${rund(x)}" y="${rund(y)}" width="${rund(w)}" height="${rund(h)}" fill="${f}" stroke="${s}" stroke-width="1.5"${o}/>`;
-const rr = (x, y, w, h, f, s = INK) => r(x, y, w, h, f, s, ' rx="6"');
-const k = (x, y, rad, f = 'none', s = INK, w = 1.5) => `<circle cx="${rund(x)}" cy="${rund(y)}" r="${rund(rad)}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`;
-const p = (d, s = INK, w = 1.8, f = 'none', extra = '') => `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"${extra}/>`;
-const poly = (pts, f, s = INK, w = 1.5) => `<polygon points="${pts.map((q) => q.map(rund).join(',')).join(' ')}" fill="${f}" stroke="${s}" stroke-width="${w}" stroke-linejoin="round"/>`;
-
-// Kurve aus Punkten
-const kurve = (f, x0, x1, n = 120) => {
-  let d = '';
-  for (let i = 0; i <= n; i++) {
-    const x = x0 + ((x1 - x0) * i) / n;
-    d += (i ? ' L' : 'M') + rund(x) + ' ' + rund(f(x));
-  }
-  return d;
-};
+import { INK, MU, ROT, BLAU, GRUEN, OCKER, GRAU, HELL, rund, svg, t, l, spitze, pf, pf2, strich, r, rr, k, p, poly, kurve } from './svg-helfer.js';
 
 // Merkdreieck: oben eine Größe, unten zwei. Abdecken, was gesucht ist.
 function dreieck(cx, top, oben, links, rechts, farbe) {
@@ -184,37 +141,6 @@ export const GRAFIKEN = {
       t(395, 218, '= √3 · 230 V', { s: 10, c: MU }),
   ),
 
-  'tn-s': svg(
-    460,
-    220,
-    rr(20, 36, 90, 100, '#fff') +
-      t(65, 56, 'Trafo', { s: 12, b: true }) +
-      [0, 1, 2].map((i) => {
-        const a = -Math.PI / 2 + (i * 2 * Math.PI) / 3;
-        return l(65, 96, 65 + 22 * Math.cos(a), 96 + 22 * Math.sin(a), INK, 2);
-      }).join('') +
-      t(65, 130, 'Sternpunkt', { s: 9, c: MU }) +
-      [
-        ['L1', 50, '#7a4a26'],
-        ['L2', 74, INK],
-        ['L3', 98, GRAU],
-        ['N', 122, BLAU],
-      ]
-        .map(([n, y, c]) => l(110, y, 400, y, c, 3) + t(410, y + 4, n, { a: 'start', b: true, c }))
-        .join('') +
-      l(150, 122, 150, 146, GRUEN, 2) +
-      k(150, 122, 3.5, INK, INK) +
-      l(150, 146, 400, 146, GRUEN, 3) +
-      l(150, 146, 400, 146, '#d8c21a', 3, ' stroke-dasharray="8 8"') +
-      t(410, 150, 'PE', { a: 'start', b: true, c: GRUEN }) +
-      l(65, 136, 65, 160, INK, 2) +
-      l(51, 160, 79, 160, INK, 2) +
-      l(56, 166, 74, 166, INK, 2) +
-      l(61, 172, 69, 172, INK, 2) +
-      t(84, 168, 'Betriebserder', { a: 'start', s: 10, c: MU }) +
-      t(270, 186, 'T: Sternpunkt geerdet · N: Körper über Schutzleiter', { s: 11, c: MU }) +
-      t(270, 204, 'S: N und PE ab Einspeisung getrennt (5 Leiter)', { s: 11, c: MU }),
-  ),
 
   schutzklassen: svg(
     460,
@@ -665,25 +591,6 @@ export const GRAFIKEN = {
       t(230, 186, 'Blende zu (große Blendenzahl) = weniger Licht, mehr Schärfentiefe', { s: 11, b: true }),
   ),
 
-  'pegel-abstand': svg(
-    460,
-    200,
-    k(40, 90, 9, INK, INK) +
-      [
-        [1, 100, 90],
-        [2, 94, 160],
-        [4, 88, 260],
-        [8, 82, 400],
-      ]
-        .map(([m, db, x], i) => {
-          const d = x - 40;
-          const a = Math.asin(Math.min(0.95, 55 / d));
-          const x1 = 40 + d * Math.cos(a);
-          return `<path d="M${rund(x1)} ${rund(90 - d * Math.sin(a))} A${d} ${d} 0 0 1 ${rund(x1)} ${rund(90 + d * Math.sin(a))}" fill="none" stroke="${BLAU}" stroke-width="1.8" opacity="${1 - i * 0.18}"/>` + t(x, 164, m + ' m', { s: 11, c: MU }) + t(x, 24, db + ' dB', { s: 12, b: true, c: BLAU });
-        })
-        .join('') +
-      t(230, 190, 'Punktquelle: Abstand verdoppeln = −6 dB · Linienquelle im Nahfeld: −3 dB', { s: 11, b: true }),
-  ),
 
   richtcharakteristik: (() => {
     const polar = (cx, cy, a, R) => {
@@ -750,10 +657,10 @@ export const GRAFIKEN = {
       pf(385, 100, 385, 170, BLAU, 2.5) +
       t(400, 170, 'F₂', { s: 14, b: true, c: BLAU, a: 'start' }) +
       pf2(80, 160, 228, 160, MU, 1) +
-      t(155, 176, 'Kraftarm a₁', { s: 11, c: MU }) +
+      t(155, 176, 'Kraftarm l₁', { s: 11, c: MU }) +
       pf2(232, 160, 383, 160, MU, 1) +
-      t(305, 176, 'Lastarm a₂', { s: 11, c: MU }) +
-      t(230, 194, 'F₁ · a₁ = F₂ · a₂   (Drehmoment M = F · a)', { s: 13, b: true }),
+      t(305, 176, 'Lastarm l₂', { s: 11, c: MU }) +
+      t(230, 194, 'F₁ · l₁ = F₂ · l₂   (Drehmoment M = F · l)', { s: 13, b: true }),
   ),
 
   anschlagwinkel: svg(

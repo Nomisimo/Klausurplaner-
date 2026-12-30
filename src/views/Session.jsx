@@ -5,6 +5,7 @@ import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from 
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
+import { seiteZu } from '../data/formelsammlung.js';
 import { Beschriften } from './Beschriften.jsx';
 import { MitLinks } from './ui.jsx';
 import { leseQuellen } from '../quellen.js';
@@ -388,7 +389,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const field = fieldById[it.lf];
   const formula = it.formula ? formulaByKey[it.formula] : null;
   const diagram = it.diagram || (formula && formula.diagram);
-  const page = formula && (ctx.data.settings.formulaPages || {})[formula.key];
+  const page = formula && seiteZu(ctx.data.settings, formula.key);
   // Formel vor dem Rechnen: bei Rechenwegen verblasst sie mit der Übung (zeigen → nur Seite → nur auf Knopfdruck)
   const rw = it && it.calc ? rechenwegVon(it) : null;
   const rwStufe = rw ? formelStufe(rwFortschritt(ctx.data.settings, rw.key)) : null;
@@ -652,7 +653,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 <div className="formula">
                   <FormelBlock formel={formula.f} zeichen={formula.vars} />
                   <span className="page">
-                    {page ? `Formelsammlung S. ${page}` : 'Formelsammlung, Seite noch offen'}
+                    {page ? `Formelsammlung S. ${page}` : 'Formelsammlung'}
                   </span>
                 </div>
               )}

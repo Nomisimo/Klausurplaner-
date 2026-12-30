@@ -114,12 +114,12 @@ function FormelBox({ r, settings, mitZeichen = true }) {
   return (
     <div className="formula rw-formel">
       <FormelBlock formel={r.formel} zeichen={mitZeichen && r.zeichen} />
-      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Formelsammlung, Seite noch offen'}</span>
+      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Formelsammlung'}</span>
     </div>
   );
 }
 
-function RechenwegSeite({ ctx, r, onBack }) {
+export function RechenwegSeite({ ctx, r, onBack }) {
   const s = ctx.data.settings;
   const p = fortschritt(s, r.key);
   const stufe = stufeVon(p);

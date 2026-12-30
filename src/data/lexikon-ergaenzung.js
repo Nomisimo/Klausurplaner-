@@ -2,6 +2,7 @@
 // Viele mit Schaubild (grafik: SVG aus lexikon-grafiken.js). Format wie in nachschlagewerk.js,
 // dazu themen (Themen aus docs/AUFGABEN-FORMAT.md) und siehe (ids verwandter Einträge).
 import { GRAFIKEN as G } from './lexikon-grafiken.js';
+import { FORMEL_GRAFIKEN as F } from './formel-grafiken.js';
 
 export const ERGAENZUNG = [
   // ── Elektrotechnik ──────────────────────────────────────────────
@@ -72,8 +73,6 @@ export const ERGAENZUNG = [
     themen: ['Schutzmaßnahmen', 'Drehstrom und Lastverteilung'],
     stichworte: ['TN-S', 'TN-C', 'TN-C-S', 'TT-System', 'IT-System', 'Netzsystem', 'Netzform', 'PEN'],
     text: 'Die Buchstaben sagen, wie das Netz geerdet ist.\n\n- 1. Buchstabe: T = Sternpunkt geerdet, I = isoliert\n- 2. Buchstabe: N = Körper über Schutzleiter mit dem Sternpunkt verbunden, T = Körper eigen geerdet\n- 3. Buchstabe: S = N und PE getrennt, C = kombiniert als PEN\n- In der Veranstaltungstechnik hinter dem Anschlusspunkt immer TN-S (5 Leiter)',
-    grafik: G['tn-s'],
-    bildtext: 'TN-S-System: Sternpunkt geerdet, N und PE getrennt',
     siehe: ['leiterfarben', 'rcd'],
     quelle: 'DIN VDE 0100-100; DIN VDE 0100-711',
   },
@@ -107,7 +106,7 @@ export const ERGAENZUNG = [
     fach: 'elektro',
     themen: ['Schutzmaßnahmen', 'Gefahren des Stroms'],
     stichworte: ['Basisschutz', 'Fehlerschutz', 'zusätzlicher Schutz', 'SELV', 'PELV', 'Schutzkleinspannung', 'Körperschluss', 'automatische Abschaltung', 'Schutztrennung', 'direktes Berühren', 'indirektes Berühren'],
-    text: 'Drei Stufen schützen gegen elektrischen Schlag.\n\n## Die drei Stufen\n\n- Basisschutz (gegen direktes Berühren): Isolierung, Abdeckung, Gehäuse\n- Fehlerschutz (bei indirektem Berühren, z. B. Körperschluss): automatische Abschaltung über Schutzleiter und Schutzorgan, doppelte Isolierung, Schutztrennung\n- Zusätzlicher Schutz: RCD 30 mA, Schutzpotentialausgleich\n\n## Außerdem wichtig\n\n- Schutzkleinspannung SELV/PELV: höchstens 50 V AC bzw. 120 V DC, aus Sicherheitstransformator\n- Körperschluss: Verbindung zwischen Außenleiter und Gehäuse',
+    text: 'Drei Stufen schützen gegen elektrischen Schlag.\n\n## Die drei Stufen\n\n- Basisschutz (gegen direktes Berühren): Isolierung, Abdeckung, Gehäuse\n- Fehlerschutz (bei indirektem Berühren, z. B. Körperschluss): automatische Abschaltung über Schutzleiter und Schutzorgan, doppelte Isolierung, Schutztrennung\n- Zusätzlicher Schutz: RCD 30 mA, zusätzlicher Schutzpotentialausgleich\n\n## Außerdem wichtig\n\n- Schutzkleinspannung SELV/PELV: höchstens 50 V AC bzw. 120 V DC, aus Sicherheitstransformator\n- Körperschluss: Verbindung zwischen Außenleiter und Gehäuse',
     siehe: ['schutzklassen', 'rcd', 'leitungsschutz'],
     quelle: 'DIN VDE 0100-410',
   },
@@ -135,7 +134,7 @@ export const ERGAENZUNG = [
     fach: 'elektro',
     themen: ['Spannungsfall', 'Leitungsdimensionierung'],
     stichworte: ['Spannungsfall', 'Spannungsabfall', 'Leitungslänge', 'Leitfähigkeit'],
-    text: 'Jede Leitung hat einen Widerstand. Bei langen Leitungen und hohen Strömen kommt am Verbraucher weniger Spannung an.\n\n## Berechnen\n\n- Wechselstrom: ΔU = 2 · l · I · cos φ / (κ · A)\n- Drehstrom: ΔU = √3 · l · I · cos φ / (κ · A)\n- κ Kupfer = 56 m/(Ω · mm²)\n\n## Grenzwerte\n\n- Grenzwert in mobilen Anlagen: höchstens 5 % (bei 230 V: 11,5 V, bei 400 V: 20 V)\n- Im Tabellenwerk der Berufsschule gilt strenger: höchstens 3 % (bei 230 V: 6,9 V)\n\n## Gegenmittel\n\n- Abhilfe: größerer Querschnitt, kürzere Leitung, Einspeisung näher an die Last',
+    text: 'Jede Leitung hat einen Widerstand. Bei langen Leitungen und hohen Strömen kommt am Verbraucher weniger Spannung an.\n\n## Berechnen\n\n- Gleichstrom: ΔU = 2 · l · I / (κ · A)\n- Wechselstrom: ΔU = 2 · l · I · cos φ / (κ · A)\n- Drehstrom: ΔU = √3 · l · I · cos φ / (κ · A)\n- κ Kupfer = 56 m/(Ω · mm²)\n\n## Grenzwerte\n\n- Grenzwert in mobilen Anlagen: höchstens 5 % (bei 230 V: 11,5 V, bei 400 V: 20 V)\n- Im Tabellenwerk der Berufsschule gilt strenger: höchstens 3 % (bei 230 V: 6,9 V)\n\n## Gegenmittel\n\n- Abhilfe: größerer Querschnitt, kürzere Leitung, Einspeisung näher an die Last',
     grafik: G.spannungsfall,
     bildtext: 'Spannungsfall auf einer Wechselstromleitung',
     siehe: ['leitungsbezeichnung'],
@@ -462,7 +461,7 @@ export const ERGAENZUNG = [
     fach: 'montage',
     themen: ['Kräfte und Hebel'],
     stichworte: ['Hebelgesetz', 'Drehmoment', 'Hebelarm', 'Kraftarm', 'Lastarm', 'Kippmoment', 'Standmoment', 'Auflagerkraft', 'Kippkante'],
-    text: 'Ein Hebel ist im Gleichgewicht, wenn die Drehmomente links und rechts gleich sind: F₁ · a₁ = F₂ · a₂.\n\n- Drehmoment M = F · a in Nm\n- Standsicherheit: Standmoment muss größer sein als Kippmoment (um die Kippkante)\n- Auflagerkräfte bei einem Träger: F_A = F · b / l, F_B = F · a / l\n- Gewichtskraft: F = m · g mit g ≈ 9,81 m/s² (1 kg ≈ 10 N)',
+    text: 'Ein Hebel ist im Gleichgewicht, wenn die Drehmomente links und rechts gleich sind: F₁ · l₁ = F₂ · l₂.\n\n- Drehmoment M = F · l in Nm\n- Standsicherheit: Standmoment muss größer sein als Kippmoment (um die Kippkante)\n- Auflagerkräfte bei einem Träger: F_A = F · b / l, F_B = F · a / l\n- Gewichtskraft: F = m · g mit g ≈ 9,81 m/s² (1 kg ≈ 10 N)',
     grafik: G.hebel,
     bildtext: 'Zweiseitiger Hebel',
     siehe: ['bridle', 'flaschenzug'],
@@ -839,8 +838,31 @@ export const ZU_BESTEHENDEN = {
   leiterfarben: { themen: ['Leitungen und Steckverbinder', 'Drehstrom und Lastverteilung'], siehe: ['netzsysteme', 'leitungsbezeichnung'] },
   dmx512: { grafik: G['dmx-kette'], bildtext: 'DMX-Linie mit Startadressen und Abschlusswiderstand', themen: ['DMX und Steuerung'], siehe: ['dimmer', 'subnetz'] },
   sicherheitszeichen: { grafik: G.sicherheitszeichen, bildtext: 'Arten von Sicherheitszeichen', themen: ['Rettungswege'], siehe: ['verbotszeichen', 'warnzeichen', 'gebotszeichen', 'rettungszeichen', 'brandschutzzeichen', 'sicherheitsbeleuchtung'] },
-  pegel: { grafik: G['pegel-abstand'], bildtext: 'Pegelabnahme mit der Entfernung', themen: ['Pegel und Dezibel', 'Lautsprechersysteme und Lärmschutz'], siehe: ['wellenlaenge', 'laermschutz'] },
+  pegel: { themen: ['Pegel und Dezibel', 'Lautsprechersysteme und Lärmschutz'], siehe: ['wellenlaenge', 'laermschutz'] },
   rettungswege: { grafik: G.rettungsweg, bildtext: 'Mindestbreite nach Personenzahl', themen: ['Rettungswege'], siehe: ['sicherheitszeichen', 'vstaettvo'] },
   'ohm-leistung': { grafik: G['ohm-dreieck'], bildtext: 'Merkdreiecke: Ohmsches Gesetz und Leistung', themen: ['Elektrische Grundgrößen', 'Reihen- und Parallelschaltung'], siehe: ['elektrische-leistung', 'reihe-parallel'] },
   anschlagwinkel: { grafik: G.anschlagwinkel, bildtext: 'Kraft im Strang wächst mit dem Neigungswinkel', themen: ['Anschlagmittel und Ablegereife', 'Bridle und Traversen'], siehe: ['ablegereife', 'bridle'] },
+};
+
+// Dieselben Schaubilder wie in der Formelsammlung, für Einträge ohne eigenes Bild oder mit unvollständigem
+export const AUS_FORMELSAMMLUNG = {
+  leiterfarben: [F.leiterfarben, 'Aderfarben in einer fünfadrigen Leitung'],
+  leitungsbezeichnung: [F.leitungscode, 'So liest man H07RN-F 5G2,5'],
+  leiterwiderstand: [F.leiterwiderstand, 'Länge und Querschnitt bestimmen den Widerstand'],
+  stromkreis: [F.stromkreis, 'Strommesser in Reihe, Spannungsmesser parallel'],
+  wirkungsgrad: [F.wirkungsgrad, 'Zugeführte Leistung, Nutzen und Verlust'],
+  ueberlastschutz: [F.dimensionierung, 'Betriebsstrom, Sicherung und Leitung in der richtigen Reihenfolge'],
+  leitungsschutz: [F['ls-kennlinie'], 'Auslösebereiche der Typen B, C und D'],
+  schutzmassnahmen: [F.beruehren, 'Direktes und indirektes Berühren'],
+  errichtungspruefung: [F.fehlerschleife, 'Fehlerschleife bei einem Körperschluss'],
+  netzsysteme: [F.netzsysteme, 'Die vier Netzsysteme im Vergleich'],
+  stromstecker: [F.cee, 'CEE-Steckdosen von vorn'],
+  'linsen-spiegel': [F.linse, 'Eine Sammellinse bildet den Gegenstand kopfüber ab'],
+  farbmischung: [F.farbmischung, 'Additive und subtraktive Farbmischung'],
+  equalizer: [F.filter, 'Tiefpass und Hochpass mit Grenzfrequenz'],
+  raumakustik: [F.absorption, 'Eine Wand wirft Schall zurück, schluckt ihn oder lässt ihn durch'],
+  pegel: [F.abstandsgesetz, 'Pegelabnahme bei Punktquelle und Linienquelle'],
+  'kraefte-zerlegen': [F['kraefte-zerlegen'], 'Waagerechter und senkrechter Anteil einer Kraft'],
+  traversen: [F.biegetraeger, 'Mittige Last biegt den Träger am stärksten'],
+  'geschwindigkeit-anlagen': [F.trommel, 'Umfangsgeschwindigkeit an der Seiltrommel'],
 };
