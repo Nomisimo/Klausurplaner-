@@ -321,9 +321,10 @@ def koerper(name):
 
 def tasse(b):
     leib = flaeche('M150 160Q170 170 193 160L191 192 180 209 163 210 152 200Z')
-    anker = leib & ist(b, 'W', 'WS', 'G3', 'G2')
-    anker = oeffnen(schliessen(anker, .8), .5)
-    b[leib] = NR['N']; b[weiten(anker, .3)] = NR['W']
+    # Der Anker ist im Motiv verschmiert, deshalb neu gezeichnet
+    anker = strich('M171 175L171 199', 2.6) | strich('M164 181L178 181', 2.4) | strich('M160 189Q161 200 171 200Q181 200 182 189', 2.6)
+    ring = strich('M171 170L171 170.1', 7.5) & ~strich('M171 170L171 170.1', 2.8)
+    b[leib] = NR['N']; b[anker | ring] = NR['W']
     return b
 def gurt(b):
     bereich = flaeche('M85 112L165 112 165 210 88 210Z')
