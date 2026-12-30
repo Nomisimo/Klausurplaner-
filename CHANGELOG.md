@@ -9,7 +9,7 @@
 ## [0.19.0]
 
 - Freunde: Such andere über ihren Namen und schick eine Anfrage. Nimmt die Person an, seht ihr voneinander Serie, Punkte der Woche und ob das Tagesziel geschafft ist. Prüfungsreife, Fehler und Antworten bleiben privat. Zu finden unten im neuen Tab „Freunde“, zusammen mit Spielen und Scoreboard.
-- Das Profil liegt jetzt oben links: Tipp auf dein Bild. Statistik, Material, Einstellungen und Konto stehen dort wie bisher.
+- Das Profil liegt jetzt oben links: Tipp auf dein Bild. Ein roter Punkt zeigt, wenn dort etwas wartet, zum Beispiel offene Meldungen für Admins. Statistik, Material, Einstellungen und Konto stehen dort wie bisher.
 - Scoreboard mit den Punkten seit Montag, der Serie und den Siegen. Deine Freunde stehen immer darin. In der Liste für alle auf dem Server stehst du nur, wenn du zustimmst.
 - Tages-Challenge: jeden Tag dieselben fünf Aufgaben für alle, ein Versuch. Danach siehst du, wie deine Freunde waren. Dazu gibt es ein Wort des Tages.
 - Sieben Spiele gegen Freunde: Blitzduell, Letzter im Rennen, Stimmt das?, Karriereleiter, Fachwort raten, Live-Quiz mit Code für die ganze Klasse und Tabu an einem Handy. Alle Fragen kommen aus den vorhandenen Aufgaben, die Begriffe aus dem Lexikon.

@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { UserRound } from 'lucide-react';
+import { ChevronRight, UserRound } from 'lucide-react';
 import { navVon } from '../App.jsx';
+import { profilNeu } from '../views/Profil.jsx';
 import { AntjeFigur } from './AntjeFigur.jsx';
 import { ProfilBild } from './ProfilBild.jsx';
 import { outfitMotiv } from '../truhen.js';
@@ -15,15 +16,18 @@ function KopfProfil({ ctx }) {
   const { settings } = ctx.data;
   const name = (ctx.store.konto && ctx.store.konto.name) || '';
   const an = navVon(ctx.tab) === 'profil';
+  const neu = profilNeu(ctx);
   return (
-    <button className={'kopf-profil' + (an ? ' on' : '')} aria-label="Profil" aria-current={an ? 'page' : undefined} onClick={() => ctx.go('profil')}>
+    <button className={'kopf-profil' + (an ? ' on' : '')} aria-label={neu ? `Profil, ${neu} offen` : 'Profil'} aria-current={an ? 'page' : undefined} onClick={() => ctx.go('profil')}>
       <span className="kopf-bild">
         {settings.avatar ? <ProfilBild avatar={settings.avatar} groesse={0} className="antje-kopf-figur" /> : settings.antje ? <AntjeFigur className="antje-kopf-figur" id={outfitMotiv(settings)} pose="begruessung" abwechseln={false} /> : name ? name[0].toUpperCase() : <UserRound size={22} />}
       </span>
       <span className="antje-kopf-name">
         <b>{name || 'Profil'}</b>
-        <small>Prüfungsplaner</small>
+        <small>Dein Profil</small>
       </span>
+      <ChevronRight className="kopf-pfeil" size={16} aria-hidden="true" />
+      {neu > 0 && <i className="tab-punkt" aria-hidden="true" />}
     </button>
   );
 }
