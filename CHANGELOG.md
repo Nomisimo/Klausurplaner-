@@ -2,6 +2,8 @@
 
 ## [Unveröffentlicht]
 
+- Deine eigene Antje als Profilbild: Im Profil auf das Bild tippen und Fell, Gesicht, Mütze, Kleidung und Hintergrund aussuchen. Helm, Friesennerz, Warnweste, Krone und die anderen Outfits aus den Truhen lassen sich frei kombinieren, sobald du sie gefunden hast. Das Bild steht auch oben in der App.
+- Das Profil zeigt deine Lerntage jetzt auch am Handy. Freunde sehen auf deinem Profil Bild, Level, Serie, gewonnene Spiele und Lerntage, aber keine Antworten oder Fehler. Braucht Planer-Server 0.15.0.
 - Statistik aufgeräumt: Die Lerntage stehen oben, jetzt mit Wochentag und Datum. Antippen zeigt, wie viele Aufgaben es an dem Tag waren. Darunter steht je Prüfungsbereich, wie viel sitzt, und welche Lernfelder am meisten Übung brauchen, mit Knopf zum Üben. Die Ringe, die Kurve bis zur Prüfung und die Chance-Balken sind weg.
 - Moodle-Links springen im Kurs an die Stelle, an der das Blatt, Video oder der Link liegt („Im Kurs zeigen“), im Moodle-Tab, bei Quellen und im Lexikon. Aktuelle Browser heben den Namen dort farbig hervor. Dafür muss man im Browser bei Moodle angemeldet sein. Kennt die App die Stelle nicht, steht dort „Kurs öffnen“. Mit Planer-Server 0.15.0 und verbundenem Moodle-Konto klappt es für mehr Dokumente. Dazu gehört eine neue `moodle-links.json`, die ein Admin hochlädt und freigibt.
 - Am Handy lassen sich Kurse in der Moodle-App öffnen: Schalter unter Lernen → Moodle, gilt nur für dieses Gerät. Die Moodle-App springt zum Abschnitt, nicht genau zum Blatt.

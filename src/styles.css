@@ -1506,12 +1506,13 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .s-body.rein { align-content: start; } /* kurze Aufgaben: Abstände nicht aufziehen */
 
 /* Profilbild und Antje-Designer */
+.woche-karte .kalender-block { max-width: 460px; }
 .profilbild { display: inline-block; flex: none; border-radius: 50%; overflow: hidden; line-height: 0; }
 .profilbild svg { width: 100%; height: 100%; display: block; }
 .profilbild-knopf { position: relative; flex: none; background: none; border: 0; padding: 0; min-height: 0; border-radius: 50%; box-shadow: none; }
 .profilbild-knopf .stift { position: absolute; right: -2px; bottom: -2px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--acc); color: #fff; border: 3px solid var(--bg); }
 .designer { display: grid; gap: 14px; }
-.designer-buehne { position: sticky; top: 0; z-index: 3; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; background: var(--bg); padding: 8px 0; }
+.designer-buehne { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 68px); z-index: 3; display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; align-items: center; background: var(--bg); padding: 8px 0; }
 .designer-bild { width: 132px; height: 132px; }
 .designer-knoepfe { display: grid; gap: 10px; }
 .designer-knoepfe button { justify-content: center; min-height: 46px; }

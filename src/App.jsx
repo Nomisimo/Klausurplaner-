@@ -48,12 +48,13 @@ const NAV = [
   { id: 'profil', label: 'Profil', icon: UserRound },
 ];
 const ALLE = ['heute', 'ueben', 'klausur', 'profil', ...LERNEN.map((l) => l.id), ...PROFIL_SEITEN];
+const istPerson = (h) => /^person\/[\w-]{1,60}$/.test(h); // Profil einer befreundeten Person: #person/<Konto-ID>
 const LERN_KEY = 'pruefungsplaner:lernen';
 
 function tabFromHash() {
   const h = (location.hash || '').slice(1);
   if (h === 'lernen') return letzterLernTab();
-  return ALLE.includes(h) ? h : 'heute';
+  return ALLE.includes(h) || istPerson(h) ? h : 'heute';
 }
 function letzterLernTab() {
   try {
@@ -63,7 +64,7 @@ function letzterLernTab() {
     return 'themen';
   }
 }
-export const navVon = (tab) => (LERNEN.some((l) => l.id === tab) ? 'lernen' : PROFIL_SEITEN.includes(tab) ? 'profil' : tab);
+export const navVon = (tab) => (LERNEN.some((l) => l.id === tab) ? 'lernen' : PROFIL_SEITEN.includes(tab) || istPerson(tab) ? 'profil' : tab);
 const navIndex = (tab) => NAV.findIndex((n) => n.id === navVon(tab));
 
 export function App({ store }) {

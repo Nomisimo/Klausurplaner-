@@ -38,6 +38,7 @@ import {
 } from 'lucide-react';
 import { ProfilBild } from '../components/ProfilBild.jsx';
 import { AntjeDesigner } from './AntjeDesigner.jsx';
+import { FreundProfil } from './FreundProfil.jsx';
 import { Ring, Kalender } from '../components/Fortschritt.jsx';
 import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
 import { Card } from './ui.jsx';
@@ -259,6 +260,15 @@ function Zurueck({ ctx, ziel, titel }) {
 
 function Unterseite({ ctx, seite }) {
   const [bid, kid] = seite.split('/');
+  if (bid === 'person')
+    return (
+      <div className="stack-v unterseite">
+        <button className="link back" onClick={() => (history.length > 1 ? history.back() : ctx.go('profil'))}>
+          <ChevronLeft size={18} /> Zurück
+        </button>
+        {server(ctx) ? <FreundProfil id={kid} /> : <p className="muted">Nur mit Server-Konto.</p>}
+      </div>
+    );
   const b = BEREICHE.find((x) => x.id === bid);
   if (b) {
     const k = kid && b.kinder.find((x) => x.id === kid);
