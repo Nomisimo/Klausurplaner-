@@ -1,7 +1,6 @@
 // Lernstand der Rechenwege: vier Stufen (Lektion, geführt, frei, gemischt) und Formel, die verblasst.
 // Gespeichert in settings.rechenwege = { key: { lektion, gefuehrt, frei: [{ tag, ok, hilfe }], erkannt, falschErkannt } }.
-import { seiteZu } from './data/formelsammlung.js';
-import { RECHENWEGE, rechenwegByKey, rechenwegVon, seitenKey } from './data/rechenwege.js';
+import { RECHENWEGE, rechenwegByKey, rechenwegVon } from './data/rechenwege.js';
 import { localDay } from './srs.js';
 
 export const GEFUEHRT_NOETIG = 2; // so oft geführt richtig, dann frei
@@ -29,7 +28,7 @@ export function stufeVon(p) {
   return 'sicher';
 }
 
-// Formel bei Rechnungen: zeigen → nur Seite (Knopf) → nur Knopf
+// Formel bei Rechnungen: zeigen → Knopf. Die Seitenzahl steht immer daneben.
 export function formelStufe(p) {
   if (stufeVon(p) === 'sicher') return 'knopf';
   return richtigOhneHilfe(p) < 2 ? 'zeigen' : 'seite';
@@ -163,8 +162,5 @@ export function einstreuen(liste, neu, rnd = Math.random) {
   }
   return out;
 }
-
-// Eigene Seitenzahl, sonst die aus der 7. Auflage
-export const seiteVon = (settings, r) => seiteZu(settings, seitenKey(r));
 
 export { RECHENWEGE, rechenwegByKey, rechenwegVon };

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Rechenaufgaben zeigen immer die Seite in der Formelsammlung, daneben steht der Knopf „Formel zeigen“. Er öffnet den Eintrag mit Schaubild, Formel und Zeichen, ohne die Aufgabe zu verlassen. Das gilt beim Lernen und in den Rechenwegen. Wie bisher zählt eine Aufgabe nicht für „sicher“, wenn du die Formel vor der Antwort öffnest.
+- Arbeitsblätter: Seitenzahl und Knopf stehen jetzt auch dort, beim Ausfüllen in der App und in der Auswertung. Gedruckt und im PDF steht die Seite unter der Aufgabe, bei der Lösung dazu der Name der Formel. Formeln, die nicht im Buch stehen, haben keine Seitenzahl.
+
 ## [0.20.0]
 
 - Neue Rolle Super-Admin, braucht Planer-Server 0.17.0. Beim Update des Servers werden alle bisherigen Admins Super-Admin, danach vergibt ein Super-Admin die Rolle unter Benutzer verwalten. Sicherungen und eigene App-Fassungen hochladen dürfen nur noch Super-Admins.

@@ -218,6 +218,14 @@ li.pick span { display: grid; gap: 2px; }
 .formula { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; background: var(--panel2); border-radius: 8px; padding: 10px 12px; }
 .formula small { color: var(--mute); }
 .formula .page { color: var(--acc2); font-weight: 600; font-size: 14px; }
+.formel-verweis { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.formel-verweis .page { font-weight: 600; font-size: 14px; }
+.formel-panel .panel-bg { z-index: 60; }
+.formel-panel .nach-panel { z-index: 61; }
+.formel-panel .fs-inhalt { clear: both; padding-top: 10px; }
+.arbeitsblatt .formel-verweis { margin-bottom: 6px; }
+.arbeitsblatt .formel-verweis .page { font-size: 12px; color: #444; }
+.ab-loesung-formel { font-size: 13px; margin: 6px 0; }
 
 /* Gesetzte Formeln (views/Formel.jsx, KaTeX). Wörter und Einheiten in Formeln behalten die Schrift der App. */
 .katex { font-size: 1.12em; line-height: 1.25; }
@@ -457,7 +465,7 @@ table.tabelle th { color: var(--mute); font-weight: 600; }
   body.druck-aktiv .app > *:not(main), body.druck-aktiv main > *:not(.stack-v), body.druck-aktiv .stack-v > *:not(.arbeitsblatt-bg) { display: none !important; }
   body.druck-aktiv .app { padding: 0 !important; }
   .arbeitsblatt-bg { position: static; background: #fff; padding: 0; overflow: visible; }
-  .ab-steuerung { display: none; }
+  .ab-steuerung, .formel-zeigen, .formel-panel { display: none !important; }
   .arbeitsblatt { margin: 0; padding: 0; max-width: none; }
   .ab-moodle a::after { content: ' (' attr(href) ')'; font-size: 9px; word-break: break-all; }
 }

@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { ChevronLeft, ChevronRight, Play, Shuffle, Check, X, BookOpen, Footprints, Calculator, Lightbulb, AlertTriangle, FileText } from 'lucide-react';
 import { fx, FormelKurz, FormelBlock, groesse } from './Formel.jsx';
+import { FormelVerweis } from './FormelEintrag.jsx';
+import { eintragZuWeg } from '../formelverweis.js';
 import { GRUPPEN } from '../data/rechenwege.js';
 import {
   RECHENWEGE,
@@ -24,7 +26,6 @@ import {
   gemischteAufgabe,
   gemischteAuswahl,
   formelStufe,
-  seiteVon,
 } from '../rechenwege.js';
 import { Diagram } from './Diagram.jsx';
 import { Grafik } from './Grafik.jsx';
@@ -110,11 +111,10 @@ export function Rechenwege({ ctx }) {
 }
 
 function FormelBox({ r, settings, mitZeichen = true }) {
-  const seite = seiteVon(settings, r);
   return (
     <div className="formula rw-formel">
       <FormelBlock formel={r.formel} zeichen={mitZeichen && r.zeichen} />
-      <span className="page">{seite ? `Formelsammlung S. ${seite}` : 'Formelsammlung'}</span>
+      <FormelVerweis eintrag={eintragZuWeg(r)} settings={settings} />
     </div>
   );
 }
@@ -399,8 +399,7 @@ function Gemischt({ ctx, onBack }) {
   if (!a) return null;
   const { r, it, optionen, erg } = a;
   const p = fortschritt(s, r.key);
-  const fs = formelStufe(p);
-  const seite = seiteVon(s, r);
+  const offen = formel || formelStufe(p) === 'zeigen';
 
   function waehle(x) {
     setWahl(x.key);
@@ -451,19 +450,11 @@ function Gemischt({ ctx, onBack }) {
       </div>
       {wahl && (
         <>
-          {fs === 'zeigen' || formel ? (
-            <FormelBox r={r} settings={s} mitZeichen={false} />
-          ) : (
-            <div className="formula rw-formel-zu">
-              {fs === 'seite' && <span className="page">{seite ? `Formel in der Formelsammlung S. ${seite}` : `Formel: ${r.name} in deiner Formelsammlung`}</span>}
-              {!check && (
-                <button className="small" id="rw-formel-zeigen" onClick={() => setFormel(true)}>
-                  Formel zeigen
-                </button>
-              )}
-              <small className="muted">Ohne Hilfe zählt es für „sicher“.</small>
-            </div>
-          )}
+          <div className={'formula ' + (offen ? 'rw-formel' : 'rw-formel-zu')}>
+            {offen && <FormelBlock formel={r.formel} />}
+            <FormelVerweis eintrag={eintragZuWeg(r)} settings={s} onAuf={() => !offen && !check && setFormel(true)} />
+            {!offen && <small className="muted">Ohne Hilfe zählt es für „sicher“.</small>}
+          </div>
           {erg && (
             <form className={'ergebnis' + (check ? '' : ' rw-fuss')} onSubmit={pruefen}>
               <label htmlFor="rw-erg">

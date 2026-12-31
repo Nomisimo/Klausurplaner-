@@ -2,6 +2,7 @@
 import { ergebnisAus, pruefe, zeigeErgebnis } from './ergebnis.js';
 import { review, recall, localDay, Rating } from './srs.js';
 import { spielstand, antwort } from './gamification.js';
+import { formelEintrag, seiteVonEintrag } from './formelverweis.js';
 
 const sid = (it) => it.stateId || it.id;
 
@@ -169,8 +170,14 @@ export function eintragen(store, examDay, liste, quelle = 'arbeitsblatt') {
   return n;
 }
 
+// Für PDF und Druck: Name der Formel und Seite in der Formelsammlung
+function formelAngabe(it, settings) {
+  const e = formelEintrag(it);
+  return e ? { formel: { name: e.name, seite: seiteVonEintrag(settings, e) } } : {};
+}
+
 // Inhalt eines Blatts, der ins PDF kommt, damit es sich später wieder einlesen lässt
-export function blattDaten({ titel, liste, optionen = {} }) {
+export function blattDaten({ titel, liste, optionen = {}, settings }) {
   return {
     format: 'pruefungsplaner-blatt',
     v: 1,
@@ -189,6 +196,7 @@ export function blattDaten({ titel, liste, optionen = {} }) {
       ...(it.ergebnis ? { ergebnis: it.ergebnis } : {}),
       ...(it.calc ? { calc: true } : {}),
       ...(it.kontext ? { kontext: it.kontext } : {}),
+      ...formelAngabe(it, settings),
       topic: it.topic,
       lf: it.lf,
     })),
