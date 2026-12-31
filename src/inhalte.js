@@ -20,6 +20,12 @@ export function ladeInhalt(name, neu = false) {
   return p;
 }
 
+// Gespeicherte Fassung frisch vom Server. Anders als ladeInhalt mit Fehler, wenn er nicht antwortet.
+export async function holeInhalt(name) {
+  const r = await api('GET', '/api/lernen/inhalte/' + name);
+  return (r && r.inhalt) || null;
+}
+
 export async function speichereInhalt(name, inhalt) {
   // Landet im Meldungen-Pool und gilt erst nach der Freigabe
   return api('PUT', '/api/lernen/inhalte/' + name, { inhalt });

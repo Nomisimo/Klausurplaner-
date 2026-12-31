@@ -33,4 +33,7 @@ export function pruefungstag(settings) {
   return s.examDay || BERUF.examDay;
 }
 
+// Wie viele Aufgaben zu welchem Beruf gehören, auch die mit 0: [{ id, kurz, n }]
+export const jeBerufGezaehlt = (items) => BERUFE.map((b) => ({ id: b.id, kurz: b.kurz, n: items.filter((it) => berufVonLf(it.lf) === b.id).length }));
+
 export const fuerBeruf = (items) => items.filter((it) => berufVonLf(it.lf) === BERUF.id);
