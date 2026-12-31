@@ -14,17 +14,21 @@ import { ziehe, instanz, istDynamisch } from '../dynamisch.js';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { tipps } from '../hilfe.js';
 import { klang } from '../klang.js';
-import { imLexikon } from '../data/faecher.js';
+import { imLexikon, gemeinsam } from '../data/faecher.js';
+import { waehlbareBerufe } from '../beruf.js';
 import { FIELDS } from '../data/curriculum.js';
-import { spielVon, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, SPROSSEN, SICHER } from '../spiele.js';
+import { spielVon, BEREICHE, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, SPROSSEN, SICHER } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
 
 // Punkte und Fehler nach einem Spiel verbuchen: { xp, truhen }
-function verbuchen(store, art, { richtig = 0, geschafft, fehler = [] }) {
+function verbuchen(ctx, art, { richtig = 0, geschafft, fehler = [] }) {
+  const { store } = ctx;
   const { settings, days } = store.data;
   const vorher = spielstand(settings, days).xp;
   const xp = spielXp(art, { richtig, geschafft });
-  store.putSettings({ ...gutschreiben(settings, days, xp), ...fehlerMerken(settings, fehler) });
+  // In gemischten Spielen kommen auch Fragen aus anderen Berufen vor: Die gehören nicht in die eigene Tagesrunde
+  const eigene = fehler.filter((id) => ctx.allItems.some((it) => it.id === id));
+  store.putSettings({ ...gutschreiben(settings, days, xp), ...fehlerMerken(settings, eigene) });
   if (!store.data.settings.antje || !xp) return { xp, truhen: [] };
   const auf = rundenTruhen(store.data.settings, store.data.days, { xpVorher: vorher });
   store.putSettings(auf.patch);
@@ -37,7 +41,7 @@ export function Spiel({ ctx, spiel, onClose }) {
     ctx.store.sync();
     onClose();
   };
-  if (spiel.art === 'tabu') return <Tabu onClose={onClose} />;
+  if (spiel.art === 'tabu') return <Tabu ctx={ctx} onClose={onClose} />;
   if (spiel.art === 'live') return <LiveQuiz ctx={ctx} onClose={zu} />;
   if (spiel.art === 'challenge') return <Challenge ctx={ctx} onClose={zu} />;
   if (spiel.art === 'wort') return <WortDesTages ctx={ctx} onClose={zu} />;
@@ -294,8 +298,8 @@ function Stimmt({ ctx, fragen, sek, onFertig }) {
 
 // ---------- Fachwort raten ----------
 const TASTEN = ['QWERTZUIOPÜ', 'ASDFGHJKLÖÄ', 'YXCVBNM'];
-function Fachwort({ ctx, titel, schluessel, versuche = 6, onFertig }) {
-  const w = useMemo(() => wortFuer(schluessel), [schluessel]);
+function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) {
+  const w = useMemo(() => wortFuer(schluessel, gemischt), [schluessel, gemischt]);
   const n = [...w.wort].length;
   const [reihen, setReihen] = useState([]);
   const [text, setText] = useState('');
@@ -457,7 +461,7 @@ function GegenFreunde({ ctx, id, onClose }) {
     setOffen(x);
     a.run(async () => {
       const spiel = await api('POST', pfad + 'antworten', x.body);
-      setFertig({ spiel, lohn: verbuchen(ctx.store, spiel.art, x.eigen), eigen: x.eigen });
+      setFertig({ spiel, lohn: verbuchen(ctx, spiel.art, x.eigen), eigen: x.eigen });
       setOffen(null);
       setD(null);
       setLos(false);
@@ -504,6 +508,7 @@ function GegenFreunde({ ctx, id, onClose }) {
           <p className="muted">gegen {gegner}</p>
           {spiel.art === 'blitzduell' && spiel.runden.length > 0 && <h2>{lfName(spiel.runden[spiel.runden.length - 1].lf)}</h2>}
           <p>{info.regel}</p>
+          {spiel.gemischt && <p className="muted">{info.gemischt}</p>}
           <button className="primary big breit" autoFocus onClick={() => setLos(true)}>
             Los
           </button>
@@ -511,7 +516,7 @@ function GegenFreunde({ ctx, id, onClose }) {
       </Rahmen>
     );
   if (spiel.art === 'fachwort')
-    return <Fachwort ctx={ctx} titel="Fachwort raten" schluessel={d.wort} versuche={d.versuche} onFertig={(x) => senden({ eigen: { richtig: x.geschafft ? 1 : 0, von: 1, geschafft: x.geschafft, fehler: [] }, body: x })} />;
+    return <Fachwort ctx={ctx} titel="Fachwort raten" schluessel={d.wort} gemischt={!!spiel.gemischt} versuche={d.versuche} onFertig={(x) => senden({ eigen: { richtig: x.geschafft ? 1 : 0, von: 1, geschafft: x.geschafft, fehler: [] }, body: x })} />;
   if (spiel.art === 'stimmt') return <Stimmt ctx={ctx} fragen={d.fragen} sek={d.sek} onFertig={gespielt} />;
   return <Quizlauf key={d.runde || 0} ctx={ctx} titel={spiel.name} art={spiel.art} fragen={d.fragen} sek={d.sek} onFertig={gespielt} />;
 }
@@ -578,7 +583,7 @@ function Challenge({ ctx, onClose }) {
     a.run(async () => {
       const neu = await api('POST', '/api/lernen/challenge', x);
       const richtig = neu.ich.punkte;
-      setEnde({ c: neu, lohn: verbuchen(ctx.store, 'challenge', { richtig, fehler: c.fragen.filter((_, i) => !ok(i)).map((y) => y.id) }) });
+      setEnde({ c: neu, lohn: verbuchen(ctx, 'challenge', { richtig, fehler: c.fragen.filter((_, i) => !ok(i)).map((y) => y.id) }) });
       setOffen(null);
     });
   };
@@ -673,7 +678,7 @@ function WortDesTages({ ctx, onClose }) {
     setOffen(x);
     a.run(async () => {
       const neu = await api('POST', '/api/lernen/challenge/wort', { ...x, tag: c.tag });
-      setEnde({ c: neu, lohn: verbuchen(ctx.store, 'fachwort', { geschafft: x.geschafft }) });
+      setEnde({ c: neu, lohn: verbuchen(ctx, 'fachwort', { geschafft: x.geschafft }) });
       setOffen(null);
     });
   };
@@ -712,6 +717,10 @@ function LiveQuiz({ ctx, onClose }) {
     setQ(x);
   };
   const lfs = useMemo(() => FIELDS.filter((f) => ctx.allItems.filter((it) => it.lf === f.id && it.type === 'mc').length >= 15), [ctx.allItems]);
+  const [mehrere, setMehrere] = useState(false); // Kann dieser Server verschiedene Berufe zusammen spielen lassen (ab 0.19.0)?
+  useEffect(() => {
+    if (waehlbareBerufe(ctx.store).length > 1) api('GET', '/api/lernen/freunde').then((f) => setMehrere(!!f.gemischt), () => {});
+  }, []);
   const phase = q && q.phase;
   const aktiv = !!q && phase !== 'ende';
   useEffect(() => {
@@ -748,7 +757,7 @@ function LiveQuiz({ ctx, onClose }) {
   useEffect(() => {
     if (phase !== 'ende' || lohn) return;
     const ich = q.spieler.find((p) => p.ich);
-    setLohn(verbuchen(ctx.store, 'live', { richtig: ich ? ich.richtig : 0, fehler: q.fehler || [] }));
+    setLohn(verbuchen(ctx, 'live', { richtig: ich ? ich.richtig : 0, fehler: q.fehler || [] }));
   }, [phase]);
   useEffect(() => {
     if (phase === 'loesung' && q.antwort) klang(q.antwort.ok ? 'richtig' : 'falsch', ctx.data.settings);
@@ -783,12 +792,22 @@ function LiveQuiz({ ctx, onClose }) {
           <p className="muted">10 Fragen. Alle antworten gleichzeitig, schnelle Antworten bringen mehr Punkte.</p>
           <select aria-label="Themen" value={lf} onChange={(e) => setLf(e.target.value)}>
             <option value="">Alle Themen</option>
-            {lfs.map((f) => (
-              <option key={f.id} value={f.id}>
-                {lfName(f.id)}
-              </option>
-            ))}
+            {mehrere && (
+              <optgroup label="Für verschiedene Berufe">
+                {BEREICHE.map((b) => (
+                  <option key={b}>{b}</option>
+                ))}
+              </optgroup>
+            )}
+            <optgroup label={mehrere ? 'Nur für deinen Beruf' : 'Lernfelder'}>
+              {lfs.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {lfName(f.id)}
+                </option>
+              ))}
+            </optgroup>
           </select>
+          {mehrere && !lf && <p className="muted small-text">Spielen verschiedene Berufe mit, kommen nur Fragen aus Technik, die beide lernen.</p>}
           <button className="big" disabled={a.busy} onClick={() => (setWeg(''), a.run(async () => nimm(await api('POST', '/api/lernen/live', lf ? { lf } : {}))))}>
             Quiz erstellen
           </button>
@@ -814,6 +833,7 @@ function LiveQuiz({ ctx, onClose }) {
               </span>
             ))}
           </div>
+          {q.gemischt && <p className="muted">{spielVon('live').gemischt}</p>}
           {q.chef ? (
             <button className="primary big breit" disabled={q.spieler.length < 2 || a.busy} onClick={() => a.run(async () => nimm(await api('POST', `/api/lernen/live/${q.code}/starten`, {})))}>
               Starten
@@ -883,12 +903,15 @@ function LiveQuiz({ ctx, onClose }) {
 // ---------- Tabu: ein Handy, zu zweit gemeinsam oder zwei Teams ----------
 const TABU_SEK = 60;
 const TABU_RUNDEN = 3;
-function Tabu({ onClose }) {
+function Tabu({ ctx, onClose }) {
+  const mehrere = waehlbareBerufe(ctx.store).length > 1;
+  const [gemischt, setGemischt] = useState(false); // nur Begriffe, die alle Berufe kennen
+  const stapel = (g) => mische(TABU.filter(g ? gemeinsam : imLexikon));
   const [teams, setTeams] = useState(0); // 0: noch nicht gewählt, 1: gemeinsam, 2: zwei Teams
   const [zug, setZug] = useState(0);
   const [laeuft, setLaeuft] = useState(false);
   const [punkte, setPunkte] = useState([0, 0]);
-  const [karten, setKarten] = useState(() => mische(TABU.filter(imLexikon)));
+  const [karten, setKarten] = useState(() => stapel(false));
   const [stopp, setStopp] = useState(false);
   const rest = useCountdown(TABU_SEK, laeuft ? zug : null, () => {
     setLaeuft(false);
@@ -900,7 +923,7 @@ function Tabu({ onClose }) {
   const karte = karten[0];
   const naechste = (n) => {
     setPunkte((p) => p.map((x, i) => (i === team ? x + n : x)));
-    setKarten((k) => (k.length > 1 ? k.slice(1) : mische(TABU.filter(imLexikon))));
+    setKarten((k) => (k.length > 1 ? k.slice(1) : stapel(gemischt)));
   };
   const name = (i) => (teams === 2 ? `Team ${i + 1}` : 'Ihr');
   if (!teams)
@@ -909,6 +932,12 @@ function Tabu({ onClose }) {
         <div className="spiel-start">
           <h1>Tabu</h1>
           <p>Eine Person erklärt den Begriff, ohne ihn oder die Wörter darunter zu sagen. Jede Runde dauert {TABU_SEK} Sekunden.</p>
+          {mehrere && (
+            <label className="schalter-zeile">
+              <span>Nur Technik, die beide Berufe lernen</span>
+              <input type="checkbox" className="ios-schalter" role="switch" checked={gemischt} onChange={(e) => (setGemischt(e.target.checked), setKarten(stapel(e.target.checked)))} />
+            </label>
+          )}
           <button className="primary big breit" onClick={() => setTeams(1)}>
             Zu zweit gemeinsam
           </button>

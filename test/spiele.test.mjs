@@ -4,6 +4,8 @@ import { WOERTER, TABU, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spie
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
+import { gemeinsam } from '../src/data/faecher.js';
+import { setzeBeruf } from '../src/data/curriculum.js';
 import { ziehe } from '../src/dynamisch.js';
 
 const heute = new Date(2026, 11, 30, 12);
@@ -15,6 +17,18 @@ test('Fachwörter: nur aus dem Lexikon, 5 bis 9 Buchstaben, für alle dasselbe',
   assert.equal(wortFuer('tag:2026-12-30').wort, wortFuer('tag:2026-12-30').wort);
   const tage = new Set(Array.from({ length: 60 }, (_, i) => wortFuer('tag:' + i).wort));
   assert.ok(tage.size > 40, 'die Wörter wechseln');
+});
+
+test('Spiele zwischen Berufen: gleiches Wort in jedem Beruf, nur aus gemeinsamer Technik, mit Hinweis je Spiel', () => {
+  const woerter = () => Array.from({ length: 40 }, (_, i) => wortFuer('s' + i, true));
+  const vt = woerter();
+  setzeBeruf('but');
+  assert.deepEqual(woerter(), vt);
+  setzeBeruf('vt');
+  assert.deepEqual([...new Set(vt.map((w) => w.fachId))].sort(), ['licht', 'medien', 'netzwerk', 'ton']);
+  assert.ok(new Set(vt.map((w) => w.wort)).size > 25, 'die Wörter wechseln');
+  assert.ok(TABU.filter(gemeinsam).length > 20);
+  for (const s of SPIELE) assert.ok(s.gemischt || s.id === 'tabu', s.id);
 });
 
 test('Fachwort: doppelte Buchstaben zählen nur so oft, wie sie vorkommen', () => {

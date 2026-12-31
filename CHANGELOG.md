@@ -1,5 +1,12 @@
 # Changelog
 
+## Unveröffentlicht
+
+- Spiele zwischen Berufen: Freunde aus Veranstaltungstechnik und Bild und Ton können jetzt gegeneinander spielen. Im Blitzduell, in der K.-o.-Runde und im Live-Quiz bekommen alle dieselben Fragen, nur aus Technik, die beide lernen (Ton, Licht, Kamera und Video, Netzwerk, Elektrotechnik). Bei Letzter im Rennen, Stimmt das? und Karriereleiter kommen die Fragen aus dem eigenen Beruf und sind für alle gleich schwer. Beim Fachwort raten kommt das Wort aus einem gemeinsamen Fach. Braucht Planer-Server 0.19.0.
+- Live-Quiz: Neben den Lernfeldern kannst du ein gemeinsames Thema wie Ton oder Licht wählen. Mit „Alle Themen“ stellt sich das Quiz beim Start darauf ein, wer mitspielt.
+- Tabu: Mit dem Schalter „Nur Technik, die beide Berufe lernen“ kommen nur Begriffe aus gemeinsamen Fächern.
+- Falsch beantwortete Fragen aus einem anderen Beruf landen nicht in deiner Tagesrunde.
+
 ## [0.22.0]
 
 - Bild und Ton hat eigene Sammelkarten: 12 neue mit Merkhilfe und Quelle, mindestens eine je Lernfeld, dazu XLR-Belegung, Stereo-Stecker und Delay-Line aus der Veranstaltungstechnik. Sammelheft und Truhen zeigen nur noch Karten des gewählten Berufs. Wer den Beruf wechselt, behält gesammelte Karten.
