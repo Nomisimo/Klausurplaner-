@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, tagesTruhe, levelTruhe, rundenTruhen, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, TRUHEN, REGELN } from '../src/truhen.js';
-import { KARTEN, OUTFITS, karten } from '../src/data/sammelkarten.js';
+import { KARTEN, OUTFITS, karten, outfits, outfitsZeigen } from '../src/data/sammelkarten.js';
 import { STICKER } from '../src/data/sticker.js';
 import { fieldById, setzeBeruf, berufVonLf } from '../src/data/curriculum.js';
 import { pfadAbschnitte } from '../src/pfad.js';
@@ -105,7 +105,7 @@ test('Kleine Truhe hat keine Holo-Karten, nichts kommt doppelt, volle Sammlung g
     assert.ok(r.eintrag.inhalt.length >= 1);
   }
   assert.equal(new Set(gesehen).size, gesehen.length);
-  assert.equal(gesehen.length, karten().length + OUTFITS.length);
+  assert.equal(gesehen.length, karten().length + outfits().length);
   for (const [art, max] of Object.entries(REGELN.maxVorrat)) assert.ok((s.vorrat[art] || 0) <= max);
 });
 
@@ -197,6 +197,25 @@ test('Karten je Beruf: Truhen und Heft zeigen nur passende, jedes Lernfeld in Bi
     assert.equal(l.length, 15);
     for (let i = 1; i <= 11; i++) assert.ok(l.some((k) => k.lf.includes('but' + i)), 'but' + i);
     for (let i = 0; i < 200; i++) for (const b of auslosen('gross', {}, { lf: 'but5' })) if (b.art === 'karte') assert.ok(l.some((k) => k.id === b.id));
+  } finally {
+    setzeBeruf('vt');
+  }
+});
+
+test('Outfits je Beruf: Truhen verlosen nur passende, gesammelte bleiben beim Wechsel sichtbar', () => {
+  const alle = () => {
+    let s = {};
+    for (let i = 0; i < 60; i++) s = { ...s, ...oeffnen({ id: 's:x:' + i, groesse: 'gross' }, s, {}, { heute }).patch };
+    return Object.keys(s.sammlung).filter((k) => k.startsWith('outfit:')).map((k) => k.slice(7)).sort();
+  };
+  const fuerAlle = ['doktorhut', 'friesennerz', 'krone', 'sonnenbrille'];
+  assert.deepEqual(alle(), [...fuerAlle, 'handschuhe', 'helm', 'klettergurt', 'warnweste'].sort()); // wie bisher
+  setzeBeruf('but');
+  try {
+    assert.deepEqual(alle(), [...fuerAlle, 'filmklappe', 'kamera', 'kopfhoerer', 'regiekappe', 'tonangel'].sort());
+    const ids = outfitsZeigen({ 'outfit:helm': 'x' }).map((o) => o.id);
+    assert.ok(ids.includes('helm') && !ids.includes('warnweste'));
+    assert.ok(outfitMotiv({ outfit: 'helm', sammlung: { 'outfit:helm': 'x' } }));
   } finally {
     setzeBeruf('vt');
   }

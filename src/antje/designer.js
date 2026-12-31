@@ -2,6 +2,7 @@
 // Die Teile stammen aus den Original-Motiven und sind dort sauber getrennt und nachgezogen (scripts/antje-baukasten.md).
 // Gespeichert in den Einstellungen als avatar = { fell, gesicht, … }, nur Kennungen aus TEILE, keine Farben und kein SVG.
 // Der Planer-Server lässt dieselben Felder durch (src/profil.js), Freunde sehen das Bild also ohne weitere Daten.
+import { outfitsZeigen } from '../data/sammelkarten.js';
 
 // f Fläche, s Schatten, t tief, b Bauch, bs Bauchschatten
 const FELL = {
@@ -52,6 +53,8 @@ const KOPF = {
   kapuze: { titel: 'Kapuze', truhe: 'friesennerz', farbe: ['jackeFarbe', 'kopfFarbe'] },
   doktorhut: { titel: 'Doktorhut', truhe: 'doktorhut', farbe: ['kopfFarbe'] },
   krone: { titel: 'Krone', truhe: 'krone', farbe: ['kopfFarbe'] },
+  kopfhoerer: { titel: 'Kopfhörer', truhe: 'kopfhoerer', farbe: ['kopfFarbe'] },
+  regiekappe: { titel: 'Regie-Kappe', truhe: 'regiekappe', farbe: ['kopfFarbe'] },
 };
 const KOERPER = {
   winken: { titel: 'Winken' },
@@ -64,6 +67,9 @@ const KOERPER = {
   klettergurt: { titel: 'Klettergurt', truhe: 'klettergurt' },
   handschuhe: { titel: 'VDE-Handschuhe', truhe: 'handschuhe' },
   umhang: { titel: 'Königsumhang', truhe: 'krone' },
+  kamera: { titel: 'Kamera', truhe: 'kamera' },
+  tonangel: { titel: 'Tonangel', truhe: 'tonangel' },
+  filmklappe: { titel: 'Filmklappe', truhe: 'filmklappe' },
 };
 
 const farbTeile = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, { titel: v.titel, farbfeld: v.f }]));
@@ -92,6 +98,12 @@ export function avatarNormal(avatar) {
 export const teilFrei = (feld, id, sammlung = {}) => {
   const t = TEILE[feld].teile[id];
   return !!t && (!t.truhe || !!(sammlung || {})[`outfit:${t.truhe}`]);
+};
+
+// Gesperrte Teile aus einem anderen Beruf nicht anbieten, die gibt es in den eigenen Truhen nicht. Gesammelte bleiben.
+export const teilSichtbar = (feld, id, sammlung) => {
+  const { truhe } = TEILE[feld].teile[id];
+  return !truhe || outfitsZeigen(sammlung).some((o) => o.id === truhe);
 };
 
 // Farbfelder nur anbieten, wenn das passende Teil an ist
@@ -145,6 +157,7 @@ export function avatarSvg(avatar, teile) {
   const ebenen = [
     [lageK, koerper, f(a.koerper === 'friesennerz' ? STOFF[a.jackeFarbe] : gelb)],
     ['', kopf, f(gelb)],
+    ...(a.kopf === 'kopfhoerer' ? [['', muetze, f(gelb)]] : []), // sitzt über der Mütze
     [a.kopf === 'muetze' ? '' : lageH, hut, f(hutStoff)],
   ];
   return (

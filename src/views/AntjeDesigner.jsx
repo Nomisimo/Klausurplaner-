@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Dices, Lock } from 'lucide-react';
-import { TEILE, avatarNormal, feldSichtbar, teilFrei, zufallsAvatar } from '../antje/designer.js';
+import { TEILE, avatarNormal, feldSichtbar, teilFrei, teilSichtbar, zufallsAvatar } from '../antje/designer.js';
 import { ProfilBild } from '../components/ProfilBild.jsx';
 
 const REITER = [
@@ -22,6 +22,7 @@ function Feld({ feld, avatar, sammlung, onWahl, onZu }) {
         {Object.entries(t.teile).map(([id, x]) => {
           const frei = teilFrei(feld, id, sammlung);
           const an = avatar[feld] === id;
+          if (!an && !teilSichtbar(feld, id, sammlung)) return null;
           if (farben) return <button key={id} className="designer-farbe" style={{ background: x.farbfeld }} aria-pressed={an} aria-label={x.titel} title={x.titel} onClick={() => onWahl(feld, id)} />;
           return (
             <button key={id} className={'designer-teil' + (frei ? '' : ' zu')} aria-pressed={an} aria-label={frei ? x.titel : `${x.titel}, noch nicht gefunden`} onClick={() => (frei ? onWahl(feld, id) : onZu(x))}>
