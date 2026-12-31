@@ -315,7 +315,7 @@ node scripts/lexikon-verlinken.mjs aufgaben.json            # nur Bericht
 node scripts/lexikon-verlinken.mjs aufgaben.json neu.json   # mit Verweisen speichern
 ```
 
-Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexikon hoch oder legt sie dort im Editor an. Felder: `id`, `titel`, `fach`, `themen` (Liste), `stichworte`, `text`, `tabelle`, `grafik` (sauberes SVG, ohne Skripte und Links), `bildtext`, `siehe` (ids), `quelle`. Gleiche id ersetzt einen eingebauten Eintrag, `"aus": true` blendet ihn aus.
+Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexikon hoch oder legt sie dort im Editor an. Felder: `id`, `titel`, `fach`, `themen` (Liste), `stichworte`, `text`, `tabelle`, `grafik` (sauberes SVG, ohne Skripte und Links), `bildtext`, `siehe` (ids), `quelle`. „Einträge ergänzen“ nimmt die Einträge der Datei zu den vorhandenen dazu, „Alle ersetzen“ löscht jede Server-Fassung, die nicht in der Datei steht. Gleiche id ersetzt einen eingebauten Eintrag, `"aus": true` blendet ihn aus.
 
 ## Lernfelder und Themen
 
