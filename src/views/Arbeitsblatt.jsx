@@ -12,6 +12,8 @@ import { optionBilder, svgZu } from '../zeichenbild.js';
 import { standbild } from '../standbild.js';
 import { MoodleLinks } from './Moodle.jsx';
 import { Quellen } from './Quellen.jsx';
+import { FormelVerweis } from './FormelEintrag.jsx';
+import { formelEintrag, seiteVonEintrag } from '../formelverweis.js';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
 import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
 
@@ -70,7 +72,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
       const { erzeugePdf } = await import('../pdfblatt.js');
       const { formelSetzer } = await import('../formelbild.js');
       setzer = formelSetzer();
-      const blatt = blattDaten({ titel: blattTitel, liste, optionen });
+      const blatt = blattDaten({ titel: blattTitel, liste, optionen, settings: ctx.data.settings });
       const bilder = await grafikenAlsPng(artikel.current, liste);
       const optionsBilder = await antwortenAlsPng(liste);
       const bytes = await erzeugePdf(blatt, { bilder, optionsBilder, loesungen: loes, setzer });
@@ -221,6 +223,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                     </div>
                     {it.kontext && <p className="pre ab-kontext">{fx(it.kontext)}</p>}
                     <p className="ab-frage pre">{fx(it.q)}</p>
+                    <FormelVerweis eintrag={formelEintrag(it)} settings={ctx.data.settings} />
                     {it.type === 'beschriften' ? (
                       <div className="ab-beschriften">
                         <div className="b-bild ab-grafik">
@@ -304,6 +307,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                     <p className="pre">{fx(it.a, { schritte: true })}</p>
                     {optionBilder(it) && <img className="ab-loesung-zeichen" src={svgUrl(svgZu(it.optionBilder[it.a]))} alt="" />}
                     {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(standbild(it.bildLoesung))} alt="" />}
+                    <LoesungFormel it={it} settings={ctx.data.settings} />
                     {it.quelle && <small>Quelle: <Quellen text={it.quelle} zeile /></small>}
                   </li>
                 ))}
@@ -312,6 +316,17 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
         )}
       </article>
     </div>
+  );
+}
+
+// Bei der Lösung steht auch der Name der Formel
+function LoesungFormel({ it, settings }) {
+  const e = formelEintrag(it);
+  if (!e) return null;
+  return (
+    <p className="ab-loesung-formel">
+      Formel: {e.name}{seiteVonEintrag(settings, e) && ','} <FormelVerweis eintrag={e} settings={settings} />
+    </p>
   );
 }
 
@@ -382,6 +397,7 @@ export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
             <p className="pre">
               <small>Lösung:</small> {fx(z.loesung || z.it.a, { schritte: true })}
             </p>
+            <LoesungFormel it={z.it} settings={ctx.data.settings} />
             {z.hinweis && <p className="muted">{z.hinweis}</p>}
             {z.abgleich && z.abgleich.fehlend.length > 0 && <p className="muted">Schnell-Abgleich: es fehlt vielleicht {z.abgleich.fehlend.slice(0, 4).join(', ')}.</p>}
             <div className="ab-wahl" role="radiogroup" aria-label="Ergebnis">
@@ -581,6 +597,7 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
           </div>
         )}
         <h1 className="q pre">{fx(it.q)}</h1>
+        <FormelVerweis eintrag={formelEintrag(it)} settings={ctx.data.settings} />
         {it.type === 'beschriften' ? (
           <div className="beschriften">
             <div className="b-bild">

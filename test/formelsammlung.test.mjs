@@ -8,7 +8,7 @@ import { RECHENWEGE, seitenKey } from '../src/data/rechenwege.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { formelZeilen, zeichenListe } from '../src/formel.js';
 import { safeSvg } from '../src/importformat.js';
-import { seiteVon } from '../src/rechenwege.js';
+import { eintragZuWeg, seiteVonEintrag } from '../src/formelverweis.js';
 
 test('Einträge: eindeutig, bekannte Gruppe, gültige Verweise', () => {
   const gruppen = new Set(FS_GRUPPEN.map((g) => g.id));
@@ -51,7 +51,7 @@ test('Schaubilder: sauberes SVG, keine Bilddateien, jedes wird benutzt', () => {
 test('Seitenzahlen: Vorgabe aus der 7. Auflage, eigene Eingabe geht vor', () => {
   const r = RECHENWEGE.find((x) => x.key === 'spannungsfall');
   assert.equal(seiteZu({}, 'du1'), '134');
-  assert.equal(seiteVon({}, r), '134');
+  assert.equal(seiteVonEintrag({}, eintragZuWeg(r)), '134');
   assert.equal(seiteZu({ formulaPages: { du1: '99' } }, ['du1', 'rw-spannungsfall']), '99');
   assert.equal(eigeneSeite({}, 'du1'), '');
   assert.equal(seiteZu(undefined, 'dmx'), '');

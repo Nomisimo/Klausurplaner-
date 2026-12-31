@@ -197,6 +197,7 @@ export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesu
       y -= 4;
       if (a.kontext) await schreibe(a.kontext, { size: 10, farbe: rgb(0.25, 0.25, 0.25) });
       await schreibe(a.q, { size: 11, f: fett, vorweg: `${nr}.` });
+      if (a.formel && a.formel.seite) await schreibe(`Formelsammlung S. ${a.formel.seite}`, { size: 9, farbe: rgb(0.35, 0.35, 0.35) });
       y -= 2;
       const bild = bilder[i];
       if (bild) {
@@ -292,6 +293,7 @@ export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesu
     page.drawLine({ start: { x: RAND, y }, end: { x: RAND + breite, y }, thickness: 0.7, color: rgb(0.55, 0.55, 0.55) });
     y -= 7;
     await schreibe(a.a, { ...stil, abstand: 4, schritte: true });
+    if (a.formel) await schreibe(`Formel: ${a.formel.name}${a.formel.seite ? `, Formelsammlung S. ${a.formel.seite}` : ''}`, { size: 9, farbe: rgb(0.35, 0.35, 0.35) });
     y -= 14;
   };
   if (loesungen) {

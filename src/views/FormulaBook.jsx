@@ -1,4 +1,4 @@
-import { FormelBlock, FormelKurz, fx } from './Formel.jsx';
+import { FormelKurz } from './Formel.jsx';
 import React, { useState, useEffect, useMemo } from 'react';
 import { BookMarked, Calculator, Camera, ChevronDown, Loader2, Play, Search } from 'lucide-react';
 import { BOOK, formulaByKey } from '../data/formulas.js';
@@ -8,8 +8,8 @@ import { getSample, readTocPages, aiError } from '../ai.js';
 import { shrinkImage } from '../extract.js';
 import { genTask } from '../endless.js';
 import { Card } from './ui.jsx';
-import { svgUrl } from './Grafik.jsx';
-import { LexTabelle, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
+import { EintragInhalt } from './FormelEintrag.jsx';
+import { NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { RechenwegSeite } from './Rechenwege.jsx';
 
 // Eigene Seitenzahl für einen Eintrag. Leer gelassen gilt die Seite aus der 7. Auflage.
@@ -27,16 +27,7 @@ function Inhalt({ e, settings, onSeite, onUeben, onWeg, lex, onLex }) {
   const weg = (e.rw || [])[0];
   return (
     <div className="fs-inhalt">
-      {e.g && (
-        <figure className="diagram lex-bild">
-          <img src={svgUrl(e.g)} alt={'Schaubild: ' + e.name} />
-        </figure>
-      )}
-      <div className="formula">
-        <FormelBlock formel={e.f} zeichen={e.z} />
-      </div>
-      {e.h && <p className="fs-hinweis">{fx(e.h)}</p>}
-      {e.tabelle && <LexTabelle tabelle={e.tabelle} />}
+      <EintragInhalt e={e} />
       <div className="fs-knoepfe">
         {(e.fk || []).map((k) => (
           <button key={k} type="button" className="small" aria-label={'Üben: ' + formulaByKey[k].name} onClick={() => onUeben(formulaByKey[k])}>

@@ -7,6 +7,8 @@ import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey, BOOK } from '../data/formulas.js';
 import { seiteZu } from '../data/formelsammlung.js';
+import { eintragZuFormel, eintragZuWeg, formelEintrag } from '../formelverweis.js';
+import { FormelVerweis } from './FormelEintrag.jsx';
 import { Beschriften } from './Beschriften.jsx';
 import { MitLinks } from './ui.jsx';
 import { leseQuellen } from '../quellen.js';
@@ -17,7 +19,7 @@ import { Grafik } from './Grafik.jsx';
 import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { useTastatur } from '../tastatur.js';
-import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet, seiteVon } from '../rechenwege.js';
+import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet } from '../rechenwege.js';
 import { instanz, istDynamisch } from '../dynamisch.js';
 import { waehleVariante, stelle, FORM_TEXT } from '../varianten.js';
 import { naechsteStufe } from '../luecken.js';
@@ -330,7 +332,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
   useEffect(() => {
     const on = (e) => {
-      if (document.querySelector('.moodle-pdf')) return; // darüber liegt ein geöffnetes Arbeitsblatt
+      if (document.querySelector('.moodle-pdf, .formel-panel')) return; // darüber liegt ein geöffnetes Arbeitsblatt oder die Formel
       if (done || !it || einfuehrung || etappe || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
       if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
       else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
@@ -392,10 +394,12 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const formula = it.formula ? formulaByKey[it.formula] : null;
   const diagram = it.diagram || (formula && formula.diagram);
   const page = formula && seiteZu(ctx.data.settings, formula.key);
-  // Formel vor dem Rechnen: bei Rechenwegen verblasst sie mit der Übung (zeigen → nur Seite → nur auf Knopfdruck)
+  // Formel vor dem Rechnen: bei Rechenwegen verblasst sie mit der Übung (zeigen → nur auf Knopfdruck). Die Seite steht immer da.
   const rw = it && it.calc ? rechenwegVon(it) : null;
   const rwStufe = rw ? formelStufe(rwFortschritt(ctx.data.settings, rw.key)) : null;
-  const rwSeite = rw ? seiteVon(ctx.data.settings, rw) : '';
+  const eintrag = formelEintrag(it);
+  const ansatz = rw ? { f: rw.formel, z: rw.zeichen } : formula ? { f: formula.f, z: formula.vars } : eintrag;
+  const formelOffen = formelHilfe || rwStufe === 'zeigen';
   const iv = phase === 'shown' ? preview(st, examDay) : null;
   const erg = it.type === 'card' ? ergebnisAus(it) : null;
   // Bewertung ohne Selbsteinschätzung: aus richtig/falsch bzw. Punkten und der Antwortzeit.
@@ -555,27 +559,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           />
         )}
 
-        {erg && phase === 'ask' && (rw || formula) && (
-          rw && (rwStufe === 'zeigen' || formelHilfe) ? (
-            <div className="formula rw-formel">
-              <FormelBlock formel={rw.formel} zeichen={rw.zeichen} />
-              <small>{rw.name}</small>
-              <span className="page">{rwSeite ? `Formelsammlung S. ${rwSeite}` : 'Formelsammlung'}</span>
-            </div>
-          ) : !rw && formelHilfe ? (
-            <div className="formula">
-              <FormelBlock formel={formula.f} zeichen={formula.vars} />
-              {page && <span className="page">Formelsammlung S. {page}</span>}
-            </div>
-          ) : (
-            <div className="formula rw-formel-zu">
-              {rw && rwStufe === 'seite' && <span className="page">{rwSeite ? `Formel: Formelsammlung S. ${rwSeite}` : `Formel: ${rw.name}, schlag sie in deiner Formelsammlung nach`}</span>}
-              <button type="button" className="small" id="formel-zeigen" onClick={() => setFormelHilfe(true)}>
-                Formel zeigen
-              </button>
-              {rw && <small className="muted">Ohne Hilfe zählt es für „sicher“.</small>}
-            </div>
-          )
+        {phase === 'ask' && eintrag && (
+          <div className={'formula ' + (formelOffen ? 'rw-formel' : 'rw-formel-zu')}>
+            {formelOffen && <FormelBlock formel={ansatz.f} zeichen={ansatz.z} />}
+            {formelOffen && rw && <small>{rw.name}</small>}
+            <FormelVerweis eintrag={eintrag} settings={ctx.data.settings} onAuf={() => !formelOffen && setFormelHilfe(true)} />
+            {rw && erg && !formelOffen && <small className="muted">Ohne Hilfe zählt es für „sicher“.</small>}
+          </div>
         )}
         {erg && phase !== 'ask' && eingabe.trim() && (
           <p className="ergebnis-eingabe">
@@ -648,15 +638,18 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 <div className="formula">
                   <FormelBlock formel={rw.formel} zeichen={rw.zeichen} />
                   <small>Rechenweg: {rw.name}</small>
-                  {rwSeite && <span className="page">Formelsammlung S. {rwSeite}</span>}
+                  <FormelVerweis eintrag={eintragZuWeg(rw)} settings={ctx.data.settings} />
                 </div>
               )}
               {formula && (
                 <div className="formula">
                   <FormelBlock formel={formula.f} zeichen={formula.vars} />
-                  <span className="page">
-                    {page ? `Formelsammlung S. ${page}` : 'Formelsammlung'}
-                  </span>
+                  <FormelVerweis eintrag={eintragZuFormel(formula.key)} settings={ctx.data.settings} />
+                </div>
+              )}
+              {!rw && !formula && eintrag && (
+                <div className="formula">
+                  <FormelVerweis eintrag={eintrag} settings={ctx.data.settings} />
                 </div>
               )}
               {it.erkl && (
