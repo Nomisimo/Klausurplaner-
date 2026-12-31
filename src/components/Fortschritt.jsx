@@ -65,7 +65,7 @@ export function Ring({ wert = 0, groesse = 96, dicke = 10, farbe, spur = 'var(--
 export function TageszielRing({ erledigt, ziel, groesse = 120 }) {
   const v = ziel ? erledigt / ziel : 0;
   return (
-    <Ring wert={v} groesse={groesse} dicke={12} farbe={v >= 1 ? '#59cd90' : '#f2b632'} label={`Tagesziel: ${erledigt} von ${ziel}`} className="tagesziel">
+    <Ring wert={v} groesse={groesse} dicke={12} farbe={v >= 1 ? '#59cd90' : '#f2b632'} label={`Tagesaufgaben: ${erledigt} von ${ziel}`} className="tagesziel">
       <b>{erledigt}</b>
       <small>von {ziel}</small>
     </Ring>

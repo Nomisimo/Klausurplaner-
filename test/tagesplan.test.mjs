@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { tagesaufgaben, festhalten, abhaken } from '../src/tagesplan.js';
+import { tagesaufgaben, festhalten, abhaken, rundeGeschafft } from '../src/tagesplan.js';
+import { leer as spielLeer, xpHeute, serieAktualisieren } from '../src/gamification.js';
 import { genItem, RECHENWEGE } from '../src/rechenwege.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
 
@@ -45,4 +46,27 @@ test('Tagesaufgaben: erzeugte Rechenwege, ausgeblendete Aufgaben und Unterwegs',
   assert.deepEqual([b.round.length, b.zurueckgestellt, b.fertig], [0, 1, false]);
   mache(d, calc);
   assert.ok(tagesaufgaben(ohneY, d, opts, heute).fertig);
+});
+
+test('Keine Aufgaben übrig ist noch kein Tagesziel, erst die fertige Runde zählt', () => {
+  const [x, y] = BASIS_ITEMS;
+  const d = leer();
+  // nichts eingeplant: 10 XP bleiben 10/50
+  const g = { ...spielLeer(), streak: 12, lastStreakDate: '2027-01-09', xpTage: { '2027-01-10': 10 } };
+  assert.equal(rundeGeschafft(d.settings, BASIS_ITEMS, heute), false);
+  assert.deepEqual([xpHeute(g, heute).ziel, xpHeute(g, heute).anteil, xpHeute(g, heute).einheit], [false, 0.2, '/50 XP']);
+  // Plan, dessen Aufgaben alle ausgeblendet wurden
+  Object.assign(d.settings, festhalten(d.settings, [x, y], heute));
+  assert.ok(tagesaufgaben([], d, opts, heute).round.length === 0);
+  assert.equal(rundeGeschafft(d.settings, [], heute), false);
+  // nach einer von zweien abgebrochen, dann fertig
+  mache(d, x);
+  assert.equal(rundeGeschafft(d.settings, BASIS_ITEMS, heute), false);
+  mache(d, y);
+  assert.equal(rundeGeschafft(d.settings, BASIS_ITEMS, heute), true);
+  assert.equal(rundeGeschafft(d.settings, BASIS_ITEMS, morgen), false);
+  // Runde fertig mit 10 XP: Serie, Tagesziel und XP-Ring sagen dasselbe
+  const s = serieAktualisieren(g, { rundeFertig: true, heute }).g;
+  assert.equal(s.streak, 13);
+  assert.deepEqual([xpHeute(s, heute).ziel, xpHeute(s, heute).anteil, xpHeute(s, heute).einheit], [true, 1, 'XP']);
 });

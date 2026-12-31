@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { spielstand, aktuelleSerie, TAGES_XP } from '../src/gamification.js';
+import { spielstand, aktuelleSerie, zielGeschafft, TAGES_XP } from '../src/gamification.js';
 import { geraetArt, geraetName, moeglich, gleicherSchluessel, schalten, zeitSetzen, zeitOk, zielAusNachricht, einstellungen, ZIELE } from '../src/mitteilungen.js';
 
 // Dieselben Fälle stehen im Planer-Server (test/mitteilungen.test.js, SERIE_FAELLE) gegen src/mitteilungen/fakten.js.
@@ -20,8 +20,7 @@ test('Mitteilungen: Serie und Tagesziel rechnen wie im Server', () => {
     const heute = new Date(f.heute + 'T12:00:00');
     const g = spielstand({ gamification: f.g }, {}, heute);
     assert.equal(aktuelleSerie(g, heute), f.serie, f.name);
-    // wie truhen.js: Tagesziel geschafft
-    assert.equal((g.xpTage[f.heute] || 0) >= TAGES_XP || g.lastStreakDate === f.heute, f.ziel, f.name);
+    assert.equal(zielGeschafft(g, heute), f.ziel, f.name);
   }
   assert.equal(TAGES_XP, 50, 'Server rechnet mit 50 XP');
   // Ohne gespeicherten Spielstand aus den Lerntagen, ab gestern

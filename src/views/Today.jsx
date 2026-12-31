@@ -7,6 +7,7 @@ import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js'
 import { neuProTag, naechsterBlock, empfehlungen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
 import { tagesaufgaben, festhalten } from '../tagesplan.js';
+import { spielstand, xpHeute, TAGES_XP } from '../gamification.js';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { Kalender, TageBalken } from '../components/Fortschritt.jsx';
@@ -30,6 +31,7 @@ export function Today({ ctx }) {
   const plan = useMemo(() => tagesaufgaben(items, data, { examDay, rechenwege: onTheGo ? 2 : 3 }), [items, ctx.store.version, examDay]);
   const tipps = empfehlungen(items, data).slice(0, ctx.breit ? 4 : 2);
   const today = data.days[localDay()] || {};
+  const tag = xpHeute(spielstand(data.settings, data.days));
   const examDate = parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
   const endlos = (
@@ -48,9 +50,13 @@ export function Today({ ctx }) {
       </div>
       {plan.fertig ? (
         <div className="ziel-geschafft" data-rundgang="tagesrunde">
-          <b>
-            <CheckCircle2 size={20} /> Tagesziel geschafft
-          </b>
+          {tag.ziel ? (
+            <b>
+              <CheckCircle2 size={20} /> Tagesziel geschafft
+            </b>
+          ) : (
+            <span>Keine Tagesaufgaben übrig. Noch {TAGES_XP - tag.xp} XP bis zum Tagesziel.</span>
+          )}
           {endlos}
         </div>
       ) : (

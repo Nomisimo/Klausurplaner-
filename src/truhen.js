@@ -6,7 +6,7 @@
 //   sammlung[<art>:<id>] = Tag               Sammelheft (karte, outfit, sticker)
 //   vorrat = { joker, doppel, schutz }       zum Einlösen
 // Belohnungen ändern nur den Spielstand. Lernstand (FSRS), Lernmodell und Tagesziel bleiben unberührt.
-import { spielstand, aktuelleSerie, level, TAGES_XP } from './gamification.js';
+import { spielstand, aktuelleSerie, level, zielGeschafft } from './gamification.js';
 import { localDay } from './srs.js';
 import { KARTEN, OUTFITS, karteVon, outfitVon } from './data/sammelkarten.js';
 import { STICKER } from './data/sticker.js';
@@ -117,9 +117,7 @@ export function tagesTruhe(settings = {}, days = {}, heute = new Date()) {
   const k = localDay(heute);
   const truhen = settings.truhen || {};
   const heuteSchon = truhen[`d:${k}`] || Object.entries(truhen).some(([id, t]) => id.startsWith('s:') && t.am === k);
-  // Geschafft heißt: genug XP oder Tagesrunde fertig, dann zählt der Tag zur Serie (auch ganz ohne richtige Antwort)
-  const geschafft = (g.xpTage[k] || 0) >= TAGES_XP || g.lastStreakDate === k;
-  if (heuteSchon || !geschafft) return null;
+  if (heuteSchon || !zielGeschafft(g, heute)) return null;
   const serie = aktuelleSerie(g, heute);
   const stufe = Math.floor(serie / REGELN.serieAlle) * REGELN.serieAlle;
   const id = `s:${plus(g.lastStreakDate || k, 1 - serie)}:${stufe}`;

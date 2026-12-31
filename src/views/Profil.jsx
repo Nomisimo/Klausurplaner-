@@ -40,7 +40,7 @@ import { ProfilBild } from '../components/ProfilBild.jsx';
 import { AntjeDesigner } from './AntjeDesigner.jsx';
 import { FreundProfil } from './FreundProfil.jsx';
 import { Ring, Kalender } from '../components/Fortschritt.jsx';
-import { spielstand, aktuelleSerie, heuteXp, level, TAGES_XP } from '../gamification.js';
+import { spielstand, aktuelleSerie, xpHeute, level } from '../gamification.js';
 import { Card } from './ui.jsx';
 import { Statistik, Markiert, EinstellungenLernplan, EinstellungenAntje, EinstellungenLernmodell, EinstellungenSprachmodell } from './Today.jsx';
 import { Lernzettel, MoodleBlaetter, MitServerVerbinden } from './Material.jsx';
@@ -380,7 +380,7 @@ export function Profil({ ctx, seite = 'profil' }) {
   const g = spielstand(data.settings, data.days);
   const l = level(g.xp);
   const serie = aktuelleSerie(g);
-  const xp = heuteXp(g);
+  const tag = xpHeute(g);
   const markiert = ctx.items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert).length;
   const lernen = [
     { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik' },
@@ -417,9 +417,9 @@ export function Profil({ ctx, seite = 'profil' }) {
           <small>{serie === 1 ? 'Tag' : 'Tage'}</small>
         </div>
         <div className="kachel">
-          <Ring wert={xp / TAGES_XP} groesse={34} dicke={5} farbe={xp >= TAGES_XP ? '#59cd90' : '#f2b632'} label={`${xp} von ${TAGES_XP} XP heute`} />
-          <b>{xp}</b>
-          <small>/{TAGES_XP} XP heute</small>
+          <Ring wert={tag.anteil} groesse={34} dicke={5} farbe={tag.farbe} label={tag.label} />
+          <b>{tag.xp}</b>
+          <small>{tag.einheit} heute</small>
         </div>
         <div className="kachel">
           <span className="kachel-icon">⭐</span>
@@ -509,7 +509,7 @@ export function SerieKarte({ ctx }) {
   const g = spielstand(data.settings, data.days);
   const l = level(g.xp);
   const serie = aktuelleSerie(g);
-  const xp = heuteXp(g);
+  const tag = xpHeute(g);
   return (
     <button className="serie-karte" onClick={() => ctx.go('profil')} aria-label="Serie und Punkte, zum Profil">
       <span className="serie-werte">
@@ -519,9 +519,9 @@ export function SerieKarte({ ctx }) {
           <small>{serie === 1 ? 'Tag' : 'Tage'}</small>
         </span>
         <span className="serie-wert">
-          <Ring wert={xp / TAGES_XP} groesse={26} dicke={4} farbe={xp >= TAGES_XP ? '#59cd90' : '#f2b632'} label={`${xp} von ${TAGES_XP} XP heute`} />
-          <b>{xp}</b>
-          <small>/{TAGES_XP} XP</small>
+          <Ring wert={tag.anteil} groesse={26} dicke={4} farbe={tag.farbe} label={tag.label} />
+          <b>{tag.xp}</b>
+          <small>{tag.einheit}</small>
         </span>
         <span className="serie-wert">
           <span>⭐</span>
