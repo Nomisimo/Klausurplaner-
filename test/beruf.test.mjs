@@ -3,7 +3,7 @@ import test, { afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import * as c from '../src/data/curriculum.js';
 import { faecher, fachById, fachVon, imLexikon } from '../src/data/faecher.js';
-import { waehlbareBerufe, aktiverBeruf, berufWechsel, pruefungstag, fuerBeruf } from '../src/beruf.js';
+import { waehlbareBerufe, aktiverBeruf, berufWechsel, pruefungstag, fuerBeruf, jeBerufGezaehlt } from '../src/beruf.js';
 import { normLf, parseImport } from '../src/importformat.js';
 import { areaStats, fieldStats } from '../src/srs.js';
 import { tagesaufgaben } from '../src/tagesplan.js';
@@ -117,6 +117,12 @@ test('Import: Lernfelder für Bild und Ton, „LF 3“ bleibt Veranstaltungstech
   assert.deepEqual(r.fehler, []);
   assert.equal(r.items[0].lf, 'but5');
   assert.ok(!r.hinweise.some((h) => /Standardthema/.test(h)));
+});
+
+test('Import-Vorschau zählt je Beruf, auch 0', () => {
+  const zahlen = (items) => jeBerufGezaehlt(items).map((b) => [b.kurz, b.n]);
+  assert.deepEqual(zahlen([{ lf: 'lf4' }, { lf: 'wiso' }, { lf: 'butwiso' }]), [['Veranstaltungstechnik', 2], ['Bild und Ton', 1]]);
+  assert.deepEqual(zahlen([{ lf: 'lf4' }]), [['Veranstaltungstechnik', 1], ['Bild und Ton', 0]]);
 });
 
 test('Korrekturen: Hinweis nur für Aufgaben aus dem eigenen Beruf', () => {

@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Aufgaben-Datei importieren: Vor dem Einreichen steht jetzt da, wie viele Aufgaben zu welchem Beruf gehen. Fehlt bei einer Aufgabe für Bild und Ton das „but“ vor dem Lernfeld, fällt das sofort auf.
+- Moodle-Links hochladen (Admins): Per Haken wählst du, für welche Berufe die `moodle-links.json` gilt, auch für mehrere zugleich. Voreingestellt ist dein eigener Beruf.
+
 ## [0.21.0]
 
 - Die App kann jetzt mehr als einen Beruf: Neben der Fachkraft für Veranstaltungstechnik gibt es Mediengestalter/in Bild und Ton mit eigenen Lernfeldern, Themen, Fächern und Prüfungsansicht. Gewählt wird beim ersten Start oder unter Meine Einstellungen → Beruf. Beim Wechseln bleibt der Lernstand erhalten, XP und Serie laufen weiter, Prüfungstag und Einstufung merkt sich die App je Beruf. Braucht Planer-Server 0.18.0. Für alle, die Veranstaltungstechnik lernen, ändert sich nichts.

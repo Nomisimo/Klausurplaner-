@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { FileJson, Upload, Copy, Download, Check, Filter } from 'lucide-react';
 import { parseImport, gruppen } from '../importformat.js';
 import FORMAT_DOC from '../../docs/AUFGABEN-FORMAT.md';
+import { jeBerufGezaehlt, waehlbareBerufe } from '../beruf.js';
 import { Card } from './ui.jsx';
 
 const PROMPT = (FORMAT_DOC.match(/## Prompt für deinen Agenten[\s\S]*?```text\n([\s\S]*?)```/) || [])[1] || '';
@@ -27,6 +28,7 @@ function download(name, text, type) {
 export function ImportCard({ ctx }) {
   const { store } = ctx;
   const server = store.mode === 'server';
+  const mehrereBerufe = waehlbareBerufe(store).length > 1;
   const [res, setRes] = useState(null); // [{ name, ...parseImport }]
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -130,6 +132,17 @@ export function ImportCard({ ctx }) {
               {r.zeigen ? ` ${r.zeigen.length} sollen wieder erscheinen.` : ''}
               {!server && (r.verbergen || r.zeigen) ? ' Verbergen und Wiederzeigen geht nur mit Server.' : ''}
             </p>
+            {r.items.length > 0 && (mehrereBerufe || jeBerufGezaehlt(r.items).some((b, j) => j && b.n)) && (
+              <p className="je-beruf">
+                Davon für{' '}
+                {jeBerufGezaehlt(r.items).map((b, j) => (
+                  <React.Fragment key={b.id}>
+                    {j ? ', ' : ''}
+                    {b.kurz}: <b>{b.n}</b>
+                  </React.Fragment>
+                ))}
+              </p>
+            )}
             {r.fehler.length > 0 && (
               <details open>
                 <summary className="error">{r.fehler.length} Fehler (diese Aufgaben werden nicht übernommen)</summary>
