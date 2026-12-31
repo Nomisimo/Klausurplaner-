@@ -1,7 +1,7 @@
 // Fächer wie die Kurse in Moodle (Berufsschule). Jedes Thema der Lernfelder gehört zu genau einem Fach.
 // Themen, die hier nicht stehen (z. B. aus Import-Dateien), landen beim Fach ihres Lernfelds.
 // Jeder Beruf hat eigene Fächer: faecher() gehört zum gewählten, fachById und fachVon kennen alle.
-import { BERUF, berufVonLf } from './curriculum.js';
+import { BERUF, BERUFE, berufVonLf } from './curriculum.js';
 
 const VT_FAECHER = [
   { id: 'elektro', name: 'Elektrotechnik', themen: { lf1: ['Elektrische Grundgrößen', 'Reihen- und Parallelschaltung', 'Leitungen und Steckverbinder'], lf2: '*', lf10: '*' } },
@@ -31,6 +31,10 @@ export const faecher = () => JE_BERUF[BERUF.id];
 export const lexikonFaecher = () => [...faecher(), ...VT_FAECHER.filter((f) => (BERUF.lexikon || []).includes(f.id))];
 // Eintrag zeigen? Ohne Fach oder mit unbekanntem Fach immer, sonst wäre er nirgends zu finden
 export const imLexikon = (e) => !fachById[e.fach] || lexikonFaecher().some((f) => f.id === e.fach);
+
+// Technikfächer, die alle Berufe lernen: für Spiele zwischen Berufen
+const GEMEINSAM = new Set(VT_FAECHER.map((f) => f.id).filter((id) => id !== 'wirtschaft' && BERUFE.slice(1).every((b) => (b.lexikon || []).includes(id))));
+export const gemeinsam = (e) => GEMEINSAM.has(e.fach);
 
 const STANDARD = { lf1: 'elektro', lf2: 'elektro', lf3: 'planorg', lf4: 'montage', lf5: 'licht', lf6: 'medien', lf7: 'montage', lf8: 'ton', lf9: 'planorg', lf10: 'elektro', lf11: 'planorg', wiso: 'wirtschaft' };
 

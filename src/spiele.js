@@ -3,7 +3,7 @@
 // In den Einstellungen: spielfehler = [ids]. Lernstand (FSRS) und Lernmodell bleiben unberührt,
 // denn unter Zeitdruck Geratenes sagt wenig darüber, was jemand kann.
 import { NACHSCHLAGEWERK } from './data/nachschlagewerk.js';
-import { fachById, imLexikon } from './data/faecher.js';
+import { fachById, imLexikon, gemeinsam } from './data/faecher.js';
 import { spielstand, serieAktualisieren } from './gamification.js';
 import { oeffnen, geoeffnet } from './truhen.js';
 import { localDay } from './srs.js';
@@ -11,16 +11,21 @@ import { localDay } from './srs.js';
 export const SERVER_ALT_SPIELE = 'Dafür braucht dein Planer-Server Version 0.15.0. Aktualisiere ihn und lade die App dann neu.';
 
 // max: so viele Freunde kann man einladen
+// gemischt: was passiert, wenn verschiedene Berufe zusammen spielen (Regeln im Planer-Server, src/freunde)
+const GLEICHE = 'Verschiedene Berufe: Alle bekommen dieselben Fragen, nur aus Technik, die beide lernen.';
+const EIGENE = 'Verschiedene Berufe: Du bekommst Fragen aus deinem Beruf, die anderen aus ihrem. Sie sind gleich schwer.';
 export const SPIELE = [
-  { id: 'blitzduell', name: 'Blitzduell', info: 'Abwechselnd Themen wählen, 3 Runden', personen: '2', max: 1, regel: '3 Fragen je Runde, 20 Sekunden pro Frage.' },
-  { id: 'ko', name: 'K.-o.-Runde', info: 'Turnier im Blitzduell', personen: '2 bis 8', max: 7, regel: '9 Fragen, 20 Sekunden pro Frage. Wer mehr richtig hat, kommt weiter. Bei Gleichstand zählt die Zeit.' },
-  { id: 'rennen', name: 'Letzter im Rennen', info: 'Der erste Fehler beendet es', personen: '2+', max: 19, regel: '20 Sekunden pro Frage. Beim ersten Fehler ist Schluss.' },
-  { id: 'stimmt', name: 'Stimmt das?', info: '60 Sekunden, richtig oder falsch', personen: '2+', max: 19, regel: 'So viele wie möglich in 60 Sekunden. Falsche ziehen einen Punkt ab.' },
-  { id: 'leiter', name: 'Karriereleiter', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
-  { id: 'fachwort', name: 'Fachwort raten', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
-  { id: 'live', name: 'Live-Quiz', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40' },
+  { id: 'blitzduell', name: 'Blitzduell', info: 'Abwechselnd Themen wählen, 3 Runden', personen: '2', max: 1, gemischt: GLEICHE, regel: '3 Fragen je Runde, 20 Sekunden pro Frage.' },
+  { id: 'ko', name: 'K.-o.-Runde', info: 'Turnier im Blitzduell', personen: '2 bis 8', max: 7, gemischt: 'Verschiedene Berufe: In jedem Duell bekommen beide dieselben Fragen, nur aus Technik, die beide lernen.', regel: '9 Fragen, 20 Sekunden pro Frage. Wer mehr richtig hat, kommt weiter. Bei Gleichstand zählt die Zeit.' },
+  { id: 'rennen', name: 'Letzter im Rennen', info: 'Der erste Fehler beendet es', personen: '2+', max: 19, gemischt: EIGENE, regel: '20 Sekunden pro Frage. Beim ersten Fehler ist Schluss.' },
+  { id: 'stimmt', name: 'Stimmt das?', info: '60 Sekunden, richtig oder falsch', personen: '2+', max: 19, gemischt: EIGENE, regel: 'So viele wie möglich in 60 Sekunden. Falsche ziehen einen Punkt ab.' },
+  { id: 'leiter', name: 'Karriereleiter', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, gemischt: EIGENE, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
+  { id: 'fachwort', name: 'Fachwort raten', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, gemischt: 'Verschiedene Berufe: Das Wort kommt aus einem Fach, das beide lernen.', regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
+  { id: 'live', name: 'Live-Quiz', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40', gemischt: GLEICHE },
   { id: 'tabu', name: 'Tabu', info: 'Erklären an einem Handy', personen: '2, ab 4 in Teams' },
 ];
+// Gemeinsame Technik im Live-Quiz und Blitzduell, Namen wie GEMEINSAM im Planer-Server (src/freunde/aufgaben.js)
+export const BEREICHE = ['Ton', 'Licht', 'Kamera und Video', 'Netzwerk', 'Elektrotechnik'];
 export const spielVon = (id) => SPIELE.find((s) => s.id === id);
 
 // Sprossen der Karriereleiter
@@ -74,11 +79,12 @@ export const WOERTER = (() => {
   return [...m.values()];
 })();
 // Gleicher Schlüssel (Tag oder Spiel), gleiches Wort für alle. Kommen Wörter dazu, ändert sich ein laufendes Spiel fast nie.
-export function wortFuer(schluessel) {
+// gemischt: nur Wörter aus Fächern, die alle Berufe lernen, sonst hätte jeder Beruf ein anderes
+export function wortFuer(schluessel, gemischt = false) {
   let beste = null;
   let hoch = -1;
   for (const w of WOERTER) {
-    if (!imLexikon({ fach: w.fachId })) continue;
+    if (!(gemischt ? gemeinsam : imLexikon)({ fach: w.fachId })) continue;
     const h = hash(`${schluessel}|${w.wort}`);
     if (h > hoch) [hoch, beste] = [h, w];
   }

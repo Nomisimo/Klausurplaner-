@@ -394,8 +394,9 @@ function NeuesSpiel({ ctx, spiel, onClose, onFertig }) {
   const [wahl, setWahl] = useState([]);
   const a = useAsync();
   const eins = spiel.max === 1;
-  // Spiele gehen nur im selben Beruf (Server ab 0.18.0, ältere liefern keinen Beruf)
-  const freunde = f.daten ? f.daten.freunde.filter((x) => x.beruf === f.daten.ich.beruf) : [];
+  // Zwischen Berufen spielen geht ab Server 0.19.0 (gemischt), davor nur im selben Beruf
+  const fremd = (x) => x.beruf !== f.daten.ich.beruf;
+  const freunde = f.daten ? f.daten.freunde.filter((x) => f.daten.gemischt || !fremd(x)) : [];
   const andere = f.daten ? f.daten.freunde.filter((x) => !freunde.includes(x)) : [];
   const umschalten = (id) => setWahl((w) => (eins ? [id] : w.includes(id) ? w.filter((x) => x !== id) : w.length < spiel.max ? [...w, id] : w));
   const los = () =>
@@ -419,7 +420,7 @@ function NeuesSpiel({ ctx, spiel, onClose, onFertig }) {
         )}
         {andere.length > 0 && (
           <p className="muted">
-            Spiele gehen nur mit Freunden aus deinem Beruf. {andere.map((x) => x.name).join(', ')} {andere.length === 1 ? 'lernt' : 'lernen'} für einen anderen.
+            Mit Freunden aus anderen Berufen spielst du erst ab Planer-Server 0.19.0. {andere.map((x) => x.name).join(', ')} {andere.length === 1 ? 'lernt' : 'lernen'} für einen anderen.
           </p>
         )}
         {freunde.length > 0 && (
@@ -428,9 +429,11 @@ function NeuesSpiel({ ctx, spiel, onClose, onFertig }) {
               {freunde.map((x) => (
                 <button key={x.id} className={'chip' + (wahl.includes(x.id) ? ' an' : '')} aria-pressed={wahl.includes(x.id)} onClick={() => umschalten(x.id)}>
                   {x.name}
+                  {fremd(x) && berufById[x.beruf] && <small> · {berufById[x.beruf].kurz}</small>}
                 </button>
               ))}
             </div>
+            {freunde.some((x) => fremd(x) && wahl.includes(x.id)) && <p className="muted">{spiel.gemischt}</p>}
             <Status a={a} />
             <button className="primary blatt-knopf" disabled={!wahl.length || a.busy} onClick={los}>
               {spiel.id === 'ko' ? 'Einladen' : 'Herausfordern'}
