@@ -32,7 +32,7 @@ import { einloesen, vorratVon, jokerStreichen, rundenTruhen } from '../truhen.js
 import { TruheDialog } from '../components/Truhe.jsx';
 import { fieldStats } from '../srs.js';
 import { knotenGeschafft } from '../pfad.js';
-import { abhaken, tagesaufgaben } from '../tagesplan.js';
+import { abhaken, rundeGeschafft, tagesaufgaben } from '../tagesplan.js';
 import { AntjeOverlay, Hochzaehlen } from '../components/AntjeOverlay.jsx';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
@@ -231,9 +231,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     const sp = gepasst ? { g: g0, wertung: 'falsch', xp: 0, combo: g0.combo } : antwort(g0, { rating: r, punkte: grade && !geholfen ? grade.punkte : undefined });
     // Doppelte Punkte zählen fürs Level, nicht fürs Tagesziel
     const bonus = doppelt.current ? sp.xp : 0;
-    store.putSettings({ gamification: bonus ? { ...sp.g, xp: sp.g.xp + bonus } : sp.g, ...abhaken(store.data.settings, roh) });
+    // Letzte Tagesaufgabe beantwortet: Der Tag zählt sofort zur Serie, auch wenn man die Runde nicht mehr abschließt
+    const haken = abhaken(store.data.settings, roh);
+    const serie = serieAktualisieren(bonus ? { ...sp.g, xp: sp.g.xp + bonus } : sp.g, { rundeFertig: rundeGeschafft({ ...store.data.settings, ...haken }, ctx.lernItems || []) });
+    const serieNeu = sp.serieNeu || serie.neu;
+    store.putSettings({ gamification: serie.g, ...haken });
     if ([3, 5, 10, 15, 20, 25].includes(sp.combo)) klang('combo', store.data.settings);
-    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp + bonus, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, xp: sp.xp + bonus, key: Date.now() }, ...(sp.serieNeu ? { serieNeu: sp.g.streak } : {}) }));
+    setSpiel((x) => ({ ...x, xp: x.xp + sp.xp + bonus, combo: sp.combo, bestCombo: Math.max(x.bestCombo, sp.combo), funke: { ...sp, xp: sp.xp + bonus, key: Date.now() }, ...(serieNeu ? { serieNeu: serie.g.streak } : {}) }));
     // Nicht gewusst: kommt nach ein paar anderen Aufgaben in leichterer Form wieder, höchstens zweimal.
     // Nach zwei Aufgaben in Folge kommt zuerst etwas, das sitzt.
     const schon = requeued.current.get(roh.id) || 0;
@@ -934,7 +938,7 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
     const { store } = ctx;
     let g = combo0(spielstand(store.data.settings, store.data.days));
     const xpVorher = g.xp - spiel.xp;
-    const s = serieAktualisieren(g, { rundeFertig: title === 'Tagesrunde' });
+    const s = serieAktualisieren(g, { rundeFertig: rundeGeschafft(store.data.settings, ctx.lernItems || []) });
     g = s.g;
     const fs = fieldStats(ctx.lernItems || [], store.data);
     const reife = {};

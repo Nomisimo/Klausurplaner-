@@ -4,7 +4,7 @@ import * as auswahl from '../auswahl.js';
 import { tagesaufgaben } from '../tagesplan.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
 import { pfadForm } from '../pfadlinie.js';
-import { spielstand, aktuelleSerie, heuteXp, TAGES_XP } from '../gamification.js';
+import { spielstand, aktuelleSerie, xpHeute } from '../gamification.js';
 import { daysUntil, localDay } from '../srs.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch } from '../antje/sprueche.js';
@@ -40,6 +40,7 @@ function Pfad({ ctx }) {
   const plan = useMemo(() => tagesaufgaben(items, data, { examDay }), [items, ctx.store.version, examDay]);
   const geuebt = !!(data.days[localDay()] || {}).n || plan.angefangen;
   const serie = aktuelleSerie(g);
+  const heute = xpHeute(g);
   const tage = Math.max(0, daysUntil(examDay));
   const hinRef = useRef(null);
 
@@ -80,12 +81,12 @@ function Pfad({ ctx }) {
         <AntjeFigur className="antje-kopf-bild" id={outfit} pose={geuebt ? 'richtig' : 'pause'} sprechen={1600} />
         <div className="antje-kopf-text">
           <p className="antje-blase gross">{gruss}</p>
-          <div className="tagesziel-balken" title={plan.fertig ? undefined : 'XP für die Serie'} data-rundgang={plan.fertig ? 'tagesrunde' : undefined}>
+          <div className="tagesziel-balken" title={heute.ziel ? undefined : 'XP für die Serie'} data-rundgang={plan.fertig ? 'tagesrunde' : undefined}>
             <div className="balken">
-              <i style={{ width: (plan.fertig ? 100 : Math.min(100, (heuteXp(g) / TAGES_XP) * 100)) + '%' }} />
+              <i style={{ width: heute.anteil * 100 + '%' }} />
             </div>
             <small>
-              {plan.fertig ? 'Tagesziel geschafft 🔥' : heuteXp(g) >= TAGES_XP ? 'Serie gesichert 🔥' : `${heuteXp(g)}/${TAGES_XP} XP`} · 🎯 {tage} Tage
+              {heute.ziel ? 'Tagesziel geschafft 🔥' : `${heute.xp}${heute.einheit}`} · 🎯 {tage} Tage
             </small>
           </div>
         </div>

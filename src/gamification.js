@@ -124,4 +124,13 @@ export function level(xp) {
 }
 
 export const heuteXp = (g, heute = new Date()) => g.xpTage[tagKey(heute)] || 0;
+// Tagesziel: genug XP oder der Tag zählt schon zur Serie (Tagesrunde fertig). Rechnet wie der Planer-Server (fakten.js).
+// Jede Anzeige fragt hier nach. Dass keine Tagesaufgaben übrig sind, reicht allein nicht.
+export const zielGeschafft = (g, heute = new Date()) => heuteXp(g, heute) >= TAGES_XP || g.lastStreakDate === tagKey(heute);
+// Für Ring und Zahl „XP heute“: Ist das Ziel geschafft, ist der Ring voll und „/50“ fällt weg.
+export function xpHeute(g, heute = new Date()) {
+  const xp = heuteXp(g, heute);
+  const ziel = zielGeschafft(g, heute);
+  return { xp, ziel, anteil: ziel ? 1 : xp / TAGES_XP, farbe: ziel ? '#59cd90' : '#f2b632', einheit: ziel ? 'XP' : `/${TAGES_XP} XP`, label: ziel ? `Tagesziel geschafft, ${xp} XP heute` : `${xp} von ${TAGES_XP} XP heute` };
+}
 export const combo0 = (g) => ({ ...g, combo: 0 });

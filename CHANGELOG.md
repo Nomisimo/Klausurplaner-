@@ -4,6 +4,8 @@
 
 - Rechenaufgaben zeigen immer die Seite in der Formelsammlung, daneben steht der Knopf „Formel zeigen“. Er öffnet den Eintrag mit Schaubild, Formel und Zeichen, ohne die Aufgabe zu verlassen. Das gilt beim Lernen und in den Rechenwegen. Wie bisher zählt eine Aufgabe nicht für „sicher“, wenn du die Formel vor der Antwort öffnest.
 - Arbeitsblätter: Seitenzahl und Knopf stehen jetzt auch dort, beim Ausfüllen in der App und in der Auswertung. Gedruckt und im PDF steht die Seite unter der Aufgabe, bei der Lösung dazu der Name der Formel. Formeln, die nicht im Buch stehen, haben keine Seitenzahl.
+- „Tagesziel geschafft“ steht nur noch da, wenn der Tag auch zur Serie zählt: ab 50 XP oder mit fertiger Tagesrunde. Bisher stand es schon da, sobald keine Tagesaufgaben übrig waren, auch bei 10 von 50 XP und ohne verlängerte Serie. Startseite, XP-Ring, Serie und Truhen richten sich jetzt nach derselben Regel.
+- Mit der letzten Tagesaufgabe zählt der Tag sofort zur Serie, egal in welcher Runde du sie machst und auch, wenn du die App danach gleich schließt. Brichst du die Tagesrunde vorher ab, zählt er erst ab 50 XP. Bisher reichte dafür eine einzige Aufgabe.
 
 ## [0.20.0]
 

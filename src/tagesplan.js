@@ -78,3 +78,16 @@ export function abhaken(settings, it, now = new Date()) {
   if (!p || !p.ids.includes(id) || (p.fertig || []).includes(id)) return {};
   return { tagesplan: { ...p, fertig: [...(p.fertig || []), id] } };
 }
+
+// Tagesrunde fertig: Es gab heute einen Plan, und jede Aufgabe daraus, die es noch gibt, ist beantwortet.
+// Ein leerer Plan oder lauter ausgeblendete Aufgaben zählen nicht.
+export function rundeGeschafft(settings, items, now = new Date()) {
+  const p = heutiger(settings, now);
+  if (!p) return false;
+  const fertig = new Set(p.fertig || []);
+  if (!p.ids.some((id) => fertig.has(id))) return false;
+  const offen = p.ids.filter((id) => !fertig.has(id));
+  if (!offen.length) return true;
+  const da = new Set(items.map((it) => it.id));
+  return !offen.some((id) => da.has(id) || (id.startsWith('rw-') && rechenwegByKey[id.slice(3)]));
+}
