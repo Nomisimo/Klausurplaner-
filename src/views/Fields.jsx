@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, ChevronRight, Play, Sparkles, Loader2, Trash2 } from 'lucide-react';
-import { FIELDS, fieldById, fieldLabel, areaById } from '../data/curriculum.js';
+import { BERUF, FIELDS, fieldById, fieldLabel, areaById } from '../data/curriculum.js';
 import { BASIS_LESSON_LIST, KNOWN_ERRORS } from '../data/basis.js';
 import { fieldStats, topicCoverage, recall } from '../srs.js';
 import { getSample, lessonForGap, applyCheck, aiError } from '../ai.js';
@@ -38,25 +38,27 @@ export function Fields({ ctx }) {
           );
         })}
       </div>
-      <Card>
-        <h2>Häufige Fehler in Lernzetteln</h2>
-        <table className="stack">
-          <thead>
-            <tr>
-              <th>Im Zettel</th>
-              <th>Richtig</th>
-            </tr>
-          </thead>
-          <tbody>
-            {KNOWN_ERRORS.map(([w, r]) => (
-              <tr key={w}>
-                <td>{w}</td>
-                <td>{r}</td>
+      {BERUF.id === 'vt' && (
+        <Card>
+          <h2>Häufige Fehler in Lernzetteln</h2>
+          <table className="stack">
+            <thead>
+              <tr>
+                <th>Im Zettel</th>
+                <th>Richtig</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </Card>
+            </thead>
+            <tbody>
+              {KNOWN_ERRORS.map(([w, r]) => (
+                <tr key={w}>
+                  <td>{w}</td>
+                  <td>{r}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Card>
+      )}
     </div>
   );
 }
@@ -115,25 +117,27 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
         </div>
       </Card>
 
-      <Card>
-        <h2>Lektionen</h2>
-        <ul className="list">
-          {lessons.map((l) => (
-            <li key={l.id}>
-              <button className="rowbtn" onClick={() => onLesson(l)}>
-                <span>
-                  <b>{l.title}</b>
-                  <small className="muted">
-                    {' '}
-                    · {l.topic} · {l.src === 'basis' ? 'Grundbestand' : l.src === 'ki' ? 'von Claude, prüfen' : 'aus deinem Material'}
-                  </small>
-                </span>
-                <ChevronRight size={18} />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Card>
+      {lessons.length > 0 && (
+        <Card>
+          <h2>Lektionen</h2>
+          <ul className="list">
+            {lessons.map((l) => (
+              <li key={l.id}>
+                <button className="rowbtn" onClick={() => onLesson(l)}>
+                  <span>
+                    <b>{l.title}</b>
+                    <small className="muted">
+                      {' '}
+                      · {l.topic} · {l.src === 'basis' ? 'Grundbestand' : l.src === 'ki' ? 'von Claude, prüfen' : 'aus deinem Material'}
+                    </small>
+                  </span>
+                  <ChevronRight size={18} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Card>
+      )}
 
       <Card>
         <h2>Themen laut Lehrplan</h2>

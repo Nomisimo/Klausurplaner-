@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Eye, EyeOff, X } from 'lucide-react';
-import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
+import { FIELDS, berufById, berufVonLf, fieldById, fieldLabel } from '../data/curriculum.js';
 import { RECHENWEGE } from '../data/rechenwege.js';
 import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { ARTEN, formAus, aufgabeAus, aenderungen, mitErgebnis } from '../editor-form.js';
@@ -19,7 +19,7 @@ const RECHENWEG_WAHL = [...RECHENWEGE].sort((a, b) => a.name.localeCompare(b.nam
 export function AufgabenEditor({ ctx, task, meldung, onClose }) {
   const { store } = ctx;
   const neu = !task;
-  const basis = useMemo(() => task || { type: 'card', lf: 'lf1', topic: fieldById.lf1.topics[0] }, [task]);
+  const basis = useMemo(() => task || { type: 'card', lf: FIELDS[0].id, topic: FIELDS[0].topics[0] }, [task]);
   const start = useMemo(() => formAus({ ...basis, ...((meldung && (meldung.neu || meldung.aenderung)) || {}) }), [basis, meldung]);
   const [f, setF] = useState(start);
   const [teil, setTeil] = useState('inhalt');
@@ -142,7 +142,7 @@ function Inhalt({ f, setF, set, neu, basis, themen }) {
         <label>
           Lernfeld
           <select value={f.lf} onChange={(e) => setF({ ...f, lf: e.target.value, topic: fieldById[e.target.value].topics[0] })}>
-            {FIELDS.map((x) => (
+            {berufById[berufVonLf(f.lf)].fields.map((x) => (
               <option key={x.id} value={x.id}>
                 {fieldLabel(x)} {x.title}
               </option>

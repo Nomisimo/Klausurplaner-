@@ -9,7 +9,7 @@
 //     nächsten Tagen. Das zählt zu den neuen Aufgaben des Tages, es werden nicht mehr.
 //   - Feste Stufen (stufen.js): Eine neue schwere Aufgabe wartet, bis die leichtere dazu gelöst ist.
 //   - Abdeckung: so viele neue pro Tag, dass alles drei Wochen vor der Prüfung einmal dran war.
-import { FIELDS, fieldById, fieldWeight } from './data/curriculum.js';
+import { BERUF, FIELDS, fieldById, fieldWeight } from './data/curriculum.js';
 import { recall, quality, State, daysUntil, localDay, parseDay } from './srs.js';
 import { gruppeVon } from './data/gruppen.js';
 import { wartetIn } from './stufen.js';
@@ -210,7 +210,7 @@ function rundeBis(items, data, opts = {}, now = new Date(), rnd = Math.random) {
   const m = modellAus(data.settings);
   const today = localDay(now);
   const day = data.days[today] || {};
-  const ziel = opts.newPerDay ?? neuProTag(items, data, opts.examDay || '2027-05-11', now).anzahl;
+  const ziel = opts.newPerDay ?? neuProTag(items, data, opts.examDay || BERUF.examDay, now).anzahl;
   const newLeft = Math.max(0, ziel - (day.fresh || 0));
   const endOfDay = parseDay(today).getTime() + DAY;
   const ts = themenStats(items, data, now);

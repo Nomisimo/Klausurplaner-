@@ -56,5 +56,10 @@ export function einstellungenMischen(ziel, quelle) {
   }
   const g = spielstandMischen(z.gamification, q.gamification);
   if (g) out.gamification = g;
+  // Der Prüfungstag gehört zum Beruf: Kommt der Beruf aus der Sicherung, kommt er von dort mit
+  if (q.beruf && !z.beruf) {
+    if (q.examDay) out.examDay = q.examDay;
+    else delete out.examDay;
+  }
   return out;
 }

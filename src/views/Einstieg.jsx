@@ -1,10 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
-import { FIELDS, fieldLabel } from '../data/curriculum.js';
+import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { modellAus, ausVerlauf } from '../lernmodell.js';
 import { EINSTIEG, neuerTest, naechsteFrage, antwort, stand, ergebnis, uebernehmen } from '../einstufung.js';
 import { review, Rating } from '../srs.js';
 import { pct } from './ui.jsx';
+import { BerufWahl } from './Beruf.jsx';
 import { Antje } from './Antje.jsx';
 import { vormerken } from '../rundfuehrung.js';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
@@ -111,6 +112,7 @@ export function Einstieg({ ctx, onDone }) {
               Ein kurzer Test findet Aufgaben, die zu dir passen: 24 bis 30 Fragen, sechs bis zehn Minuten. Nicht raten, sondern „Weiß ich nicht“ tippen.
             </p>
             <div className="form">
+              <BerufWahl ctx={ctx} />
               <label>
                 Tag der schriftlichen Prüfung
                 <input type="date" id="ein-tag" value={tag} onChange={(e) => e.target.value && setTag(e.target.value)} />
@@ -164,7 +166,7 @@ export function Einstieg({ ctx, onDone }) {
             <div className="ctx">
               <span className="ctx-lf">
                 Frage {n + (gewaehlt === null ? 1 : 0)}
-                {rest > 0 ? ` · noch etwa ${rest}` : ''} · {fieldLabel(FIELDS.find((f) => f.id === frage.lf))}
+                {rest > 0 ? ` · noch etwa ${rest}` : ''} · {fieldLabel(fieldById[frage.lf])}
               </span>
               <span className="ctx-topic">Thema: {frage.topic}</span>
             </div>
@@ -217,7 +219,7 @@ export function Einstieg({ ctx, onDone }) {
             <div className="rows einstufung-werte">
               {werte.map((w) => (
                 <div className="row" key={w.id}>
-                  <span className="lbl">{fieldLabel(FIELDS.find((f) => f.id === w.id))}</span>
+                  <span className="lbl">{fieldLabel(fieldById[w.id])}</span>
                   <div className="spanne" role="img" aria-label={`${pct(w.niveau)}, vermutlich zwischen ${pct(w.von)} und ${pct(w.bis)}`}>
                     <i style={{ left: w.von * 100 + '%', width: (w.bis - w.von) * 100 + '%' }} />
                     <b style={{ left: w.niveau * 100 + '%' }} />

@@ -1,7 +1,8 @@
 import React, { useState, useSyncExternalStore, useMemo, useEffect, useRef, useLayoutEffect } from 'react';
 import { Route, CalendarCheck, Dumbbell, ClipboardList, Users, Layers, BarChart3, Settings } from 'lucide-react';
 import { BASIS_ITEMS } from './data/basis.js';
-import { EXAM_DEFAULT } from './data/curriculum.js';
+import { BERUF, setzeBeruf } from './data/curriculum.js';
+import { aktiverBeruf, pruefungstag, fuerBeruf } from './beruf.js';
 import { activeItems, imLernplan } from './srs.js';
 import { schutzAnwenden } from './truhen.js';
 import { Today } from './views/Today.jsx';
@@ -41,7 +42,7 @@ const LERNEN = [
   { id: 'themen', label: 'Themen', View: Themen },
   { id: 'lernfelder', label: 'Lernfelder', View: Fields },
   { id: 'lexikon', label: 'Lexikon', View: Nachschlagen },
-  { id: 'rechenwege', label: 'Rechnen', View: Rechenwege },
+  { id: 'rechenwege', label: 'Rechnen', View: Rechenwege, wenn: () => BERUF.rechnen },
   { id: 'moodle', label: 'Moodle', View: MoodleKatalog, wenn: (ctx) => darfMoodle(ctx.store) && (ctx.store.mode === 'server' || !!(ctx.data.settings.moodleLinks || {}).dokumente || moodleBlaetter(ctx.allItems).length > 0) },
 ];
 const NAV = [
@@ -78,6 +79,7 @@ export function App({ store }) {
     () => store.version || 0,
   );
   const data = store.data;
+  setzeBeruf(aktiverBeruf(store)); // vor allem anderen: Lernfelder, Fächer und Prüfung gehören zum Beruf
   const [tab, setTab] = useState(tabFromHash);
   const [session, setSession] = useState(null); // { title, items, more }
   const [spiel, setSpiel] = useState(null); // { art, id? }: Spiel gegen Freunde, Challenge, Live-Quiz, Tabu
@@ -154,10 +156,11 @@ export function App({ store }) {
     setTab(t);
   }
 
-  // Im Server-Modus kommen die Aufgaben vom Server. Solange dort noch nichts liegt, der eingebaute Grundbestand.
+  // Im Server-Modus kommen die Aufgaben vom Server. Solange dort noch nichts liegt, der eingebaute Grundbestand (nur Veranstaltungstechnik).
   const allItems = useMemo(() => {
-    const base = store.tasks && store.tasks.length ? store.tasks.filter((t) => !t.verborgen) : BASIS_ITEMS;
-    return activeItems(base, data);
+    const eigene = fuerBeruf(store.tasks || []);
+    const base = eigene.length ? eigene.filter((t) => !t.verborgen) : BASIS_ITEMS;
+    return fuerBeruf(activeItems(base, data));
   }, [store.version]);
   const items = useMemo(() => filterItems(allItems, data.settings.aus || []), [allItems]);
   const lernItems = useMemo(() => items.filter(imLernplan), [items]);
@@ -167,7 +170,7 @@ export function App({ store }) {
     items,
     lernItems, // ohne freiwillige Aufgaben: Tagesrunde, Lernpfad, Prüfungsreife
     allItems,
-    examDay: data.settings.examDay || EXAM_DEFAULT,
+    examDay: pruefungstag(data.settings),
     zeigeEinstieg: () => setEinstieg(true),
     zeigeRundfuehrung: () => setRundfuehrung(true),
     tab,
@@ -210,7 +213,7 @@ export function App({ store }) {
   const settingsDa = store.mode !== 'db' || store.loaded.has('settings');
   const m = data.settings.modell;
   if (settingsDa && haftungOffen(data.settings)) return <Haftung ctx={ctx} />;
-  if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg ctx={ctx} onDone={() => setEinstieg(false)} />;
+  if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg key={BERUF.id} ctx={ctx} onDone={() => setEinstieg(false)} />;
 
   const antje = !!data.settings.antje;
   const nav = NAV.filter((t) => !t.wenn || t.wenn(store)).map((t) => (antje && t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route } : t));
@@ -245,7 +248,7 @@ export function App({ store }) {
         {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
         {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
         {bereich && bereiche.length > 1 && <Segmente werte={bereiche} aktiv={bereich.id} onWahl={(t) => ctx.go(t)} />}
-        <main key={tab} className={'ansicht ' + richtung.current}>
+        <main key={BERUF.id + tab} className={'ansicht ' + richtung.current}>
           {inhalt}
         </main>
         <Seitenleiste ctx={ctx} punkte={leiste} aktiv={bereich ? 'einstellungen' : tab === 'statistik' ? tab : aktiv} />

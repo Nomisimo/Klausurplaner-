@@ -1,6 +1,6 @@
 // Standard-Format für Aufgaben-Dateien (Beschreibung: docs/AUFGABEN-FORMAT.md).
 // Wandelt eine Datei in Aufgaben der App um und meldet, was nicht passt.
-import { FIELDS } from './data/curriculum.js';
+import { ALLE_FIELDS, fieldById } from './data/curriculum.js';
 import { FORMULAS } from './data/formulas.js';
 import { rechenwegByKey } from './data/rechenwege.js';
 import { istZeichen } from './zeichenbild.js';
@@ -29,14 +29,16 @@ export const DIAGRAMME = {
   zeichen: ['id'],
 };
 
-const fieldIds = new Set(FIELDS.map((f) => f.id));
+const fieldIds = new Set(ALLE_FIELDS.map((f) => f.id));
 const formulaKeys = new Set(FORMULAS.map((f) => f.key));
 const str = (x, max = 4000) => (x === undefined || x === null ? '' : String(x).trim().slice(0, max));
 
-// "LF 8", "lf8", 8, "WiSo" → "lf8" / "wiso"
+// "LF 8", "lf8", 8, "WiSo" → "lf8" / "wiso", für Mediengestalter/in Bild und Ton "but3", "BuT LF 3", "BuT WiSo" → "but3" / "butwiso"
 export function normLf(x) {
   const s = str(x).toLowerCase().replace(/[\s_-]/g, '');
   if (s === 'wiso' || s === 'wirtschaftundsozialkunde') return 'wiso';
+  const bt = s.match(/^but(?:lf|lernfeld)?(wiso|\d{1,2})$/);
+  if (bt) return [`but${bt[1] === 'wiso' ? bt[1] : Number(bt[1])}`].find((id) => fieldIds.has(id)) || '';
   const m = s.match(/^(?:lf|lernfeld)?(\d{1,2})$/);
   return m && fieldIds.has('lf' + Number(m[1])) ? 'lf' + Number(m[1]) : '';
 }
@@ -298,8 +300,8 @@ export function parseImport(input) {
     try {
       if (!a || typeof a !== 'object') throw new Error('ist kein Objekt');
       const lf = normLf(a.lf);
-      if (!lf) throw new Error(`lf "${str(a.lf)}" gibt es nicht (lf1 bis lf11 oder wiso)`);
-      const field = FIELDS.find((f) => f.id === lf);
+      if (!lf) throw new Error(`lf "${str(a.lf)}" gibt es nicht (lf1 bis lf11 oder wiso, für Bild und Ton but1 bis but11 oder butwiso)`);
+      const field = fieldById[lf];
       const thema = str(a.thema, 120);
       if (!thema) throw new Error('thema fehlt');
       if (!field.topics.includes(thema)) hinweise.push(`${wo}: Thema "${thema}" ist kein Standardthema von ${lf}`);

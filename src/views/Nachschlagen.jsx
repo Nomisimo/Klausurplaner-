@@ -6,7 +6,8 @@ import { useMoodle } from './Moodle.jsx';
 import { BlattOeffnen } from './MoodleKatalog.jsx';
 import { materialZu, hatVideo, MAX_MATERIAL } from '../data/lexikon-material.js';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
-import { FAECHER, fachById } from '../data/faecher.js';
+import { fachById, imLexikon, lexikonFaecher } from '../data/faecher.js';
+import { BERUF } from '../data/curriculum.js';
 import { ZEICHEN, zeichenById, nummer } from '../data/zeichen.js';
 import { useInhalt } from '../inhalte.js';
 import { kursKurz } from '../moodle.js';
@@ -14,7 +15,7 @@ import { fx } from './Formel.jsx';
 import { MitLinks, useOhneScrollen } from './ui.jsx';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
 
-// Eingebaute Einträge plus die vom Server. Gleiche id ersetzt, aus: true blendet aus.
+// Eingebaute Einträge plus die vom Server, die zum Beruf passen. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
   const srv = useInhalt(store, 'nachschlagewerk');
   return useMemo(() => {
@@ -25,8 +26,8 @@ export function useNachschlagewerk(store) {
       // Die Zeichentafel gehört zur App, der Server kennt sie nicht
       else m.set(e.id, { ...e, ...(m.has(e.id) && m.get(e.id).zeichen ? { zeichen: m.get(e.id).zeichen } : {}), herkunft: 'server' });
     }
-    return [...m.values()].sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
-  }, [srv]);
+    return [...m.values()].filter(imLexikon).sort((a, b) => a.titel.localeCompare(b.titel, 'de'));
+  }, [srv, BERUF.id]);
 }
 
 export { passendeEintraege };
@@ -336,7 +337,7 @@ export function Nachschlagen({ ctx }) {
   const hits = s ? gefiltert.filter((e) => [e.titel, e.text, ...(e.stichworte || [])].some((x) => String(x || '').toLowerCase().includes(s))) : gefiltert;
   const zeichenHits = s.length >= 2 && (herkunft === 'alle' || herkunft === 'eingebaut') ? ZEICHEN.filter((z) => [z.name, z.aussehen, z.info, nummer(z)].some((x) => x.toLowerCase().includes(s))) : [];
   const tafeln = kuratiert.filter((e) => e.zeichen);
-  const gruppen = [...FAECHER.map((f) => [f.name, hits.filter((e) => e.fach === f.id && (s || !e.zeichen))]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
+  const gruppen = [...lexikonFaecher().map((f) => [f.name, hits.filter((e) => e.fach === f.id && (s || !e.zeichen))]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
   const zahl = (h) => (h === 'alle' ? alle.length : alle.filter((e) => e.herkunft === h).length);
   return (
     <div className={'stack-v lexikon' + (auf && ctx.breit ? ' mit-eintrag' : '')}>

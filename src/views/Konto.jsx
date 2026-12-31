@@ -4,6 +4,7 @@ import { Grafik, istAnimiert, schaubildVon } from './Grafik.jsx';
 import { api, logout, serverUrl, token } from '../server-api.js';
 import { ausschalten as mitteilungenAus } from '../mitteilungen.js';
 import { zusammenfassung, zusammenfassungText, dateiname, zielAnmelden, pruefen, einspielen, startZuordnung, zuordnungCheck, sicherungHolen, ohnePasswort, zuordnungSenden, lernstandMitnehmen } from '../sicherung.js';
+import { fuerBeruf } from '../beruf.js';
 import { BASIS_ITEMS } from '../data/basis.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Card, useAsync, Status, Eingereicht } from './ui.jsx';
@@ -192,7 +193,7 @@ function Katalog({ ctx, store, onEdit, admin }) {
     if (m.art && m.art !== 'meldung') wartet.add(m.aufgabe);
     else meldungenJe.set(m.aufgabe, (meldungenJe.get(m.aufgabe) || 0) + 1);
   }
-  const alle = store.tasks || [];
+  const alle = fuerBeruf(store.tasks || []);
   const s = q.trim().toLowerCase();
   const hits = alle
     .filter((t) => !!t.verborgen === nurVerborgen)

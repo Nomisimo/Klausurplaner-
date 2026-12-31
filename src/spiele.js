@@ -3,7 +3,7 @@
 // In den Einstellungen: spielfehler = [ids]. Lernstand (FSRS) und Lernmodell bleiben unberührt,
 // denn unter Zeitdruck Geratenes sagt wenig darüber, was jemand kann.
 import { NACHSCHLAGEWERK } from './data/nachschlagewerk.js';
-import { fachById } from './data/faecher.js';
+import { fachById, imLexikon } from './data/faecher.js';
 import { spielstand, serieAktualisieren } from './gamification.js';
 import { oeffnen, geoeffnet } from './truhen.js';
 import { localDay } from './srs.js';
@@ -68,7 +68,7 @@ export const WOERTER = (() => {
     for (const w of [e.titel, ...(e.stichworte || [])]) {
       if (!/^[A-ZÄÖÜ][a-zäöü]{4,8}$/.test(w)) continue;
       const wort = w.toUpperCase();
-      if (!m.has(wort) && !DOPPELT.has(wort)) m.set(wort, { wort, eintrag: e.id, titel: e.titel, satz: satzZu(e.text, w), tipp: satzZu(e.text, w).replace(new RegExp(w, 'gi'), '▁▁▁'), fach: (fachById[e.fach] || {}).name || '' });
+      if (!m.has(wort) && !DOPPELT.has(wort)) m.set(wort, { wort, eintrag: e.id, titel: e.titel, satz: satzZu(e.text, w), tipp: satzZu(e.text, w).replace(new RegExp(w, 'gi'), '▁▁▁'), fach: (fachById[e.fach] || {}).name || '', fachId: e.fach });
     }
   }
   return [...m.values()];
@@ -78,6 +78,7 @@ export function wortFuer(schluessel) {
   let beste = null;
   let hoch = -1;
   for (const w of WOERTER) {
+    if (!imLexikon({ fach: w.fachId })) continue;
     const h = hash(`${schluessel}|${w.wort}`);
     if (h > hoch) [hoch, beste] = [h, w];
   }
@@ -109,7 +110,7 @@ export const TABU = NACHSCHLAGEWERK.map((e) => {
     if (verboten.length === 5) break;
     if (stamm(s) !== stamm(begriff) && !verboten.some((v) => stamm(v) === stamm(s))) verboten.push(s);
   }
-  return { id: e.id, begriff, verboten };
+  return { id: e.id, begriff, verboten, fach: e.fach };
 }).filter((k) => k.verboten.length >= 3 && !/[,?]/.test(k.begriff) && k.begriff.split(/\s+/).length <= 3);
 
 // ---------- Punkte ----------

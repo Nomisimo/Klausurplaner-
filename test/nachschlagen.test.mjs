@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
-import { FAECHER } from '../src/data/faecher.js';
+import { faecher as faecherVon } from '../src/data/faecher.js';
 import { pruefeNachschlag } from '../src/inhalte.js';
 
 // passendeEintraege steckt in einer .jsx-Datei; die Logik hier nachgebaut wäre doppelt, daher nur Daten und Prüfung.
 test('Eingebaute Einträge: eindeutige ids, bekanntes Fach, Quelle', () => {
   const ids = new Set();
-  const faecher = new Set(FAECHER.map((f) => f.id));
+  const faecher = new Set(faecherVon().map((f) => f.id));
   for (const e of NACHSCHLAGEWERK) {
     assert.ok(!ids.has(e.id), e.id);
     ids.add(e.id);

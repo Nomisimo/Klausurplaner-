@@ -8,7 +8,7 @@ import { neuProTag, naechsterBlock, empfehlungen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
 import { tagesaufgaben, festhalten } from '../tagesplan.js';
 import { spielstand, xpHeute, TAGES_XP } from '../gamification.js';
-import { FIELDS, fieldLabel } from '../data/curriculum.js';
+import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { Kalender, TageBalken } from '../components/Fortschritt.jsx';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
@@ -415,7 +415,7 @@ export function Markiert({ ctx }) {
       {liste.map(([topic, t]) => (
         <details key={topic}>
           <summary>
-            <b>{topic}</b> <span className="muted">· {fieldLabel(FIELDS.find((f) => f.id === t.lf) || { id: t.lf })} · {t.items.length}</span>
+            <b>{topic}</b> <span className="muted">· {fieldLabel(fieldById[t.lf] || { id: t.lf })} · {t.items.length}</span>
             <button className="small" onClick={(e) => (e.preventDefault(), ctx.startSession(topic, t.items))}>
               <Play size={14} /> Lernen
             </button>

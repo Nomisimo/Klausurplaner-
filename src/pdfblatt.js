@@ -1,6 +1,7 @@
 // Ausfüllbares PDF für Arbeitsblätter (pdf-lib, läuft im Browser) und Einlesen des ausgefüllten PDFs.
 // Im PDF steckt der Inhalt des Blatts (Betreff), damit es sich ohne Server wieder auswerten lässt.
 import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { BERUF } from './data/curriculum.js';
 import { zerlege } from './formel.js';
 import { fzText } from './formelzeichen.js';
 import { nachStufen, pruefeBlattDaten } from './arbeitsblatt.js';
@@ -175,7 +176,7 @@ export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesu
   };
   neueSeite();
   await schreibe('Arbeitsblatt: ' + blatt.titel, { size: 18, f: fett, abstand: 6 });
-  const kopf = pdfText(`Fachkraft für Veranstaltungstechnik · ${blatt.datum.split('-').reverse().join('.')} · Name:`, font);
+  const kopf = pdfText(`${BERUF.name} · ${blatt.datum.split('-').reverse().join('.')} · Name:`, font);
   await schreibe(kopf, { size: 10, farbe: rgb(0.3, 0.3, 0.3) });
   const nameFeld = form.createTextField('name');
   const nx = RAND + font.widthOfTextAtSize(kopf, 10) + 6;

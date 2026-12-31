@@ -2,6 +2,7 @@
 // Er entsteht aus dem Verzeichnis im Server-Inhalt „moodle“ (kurse, dokumente, siehe scripts/moodle-index.mjs)
 // und aus den Links in den Quellen der Aufgaben. Ohne Verzeichnis bleiben die Dokumente aus den Quellen.
 import { leseQuellen } from './quellen.js';
+import { BERUF } from './data/curriculum.js';
 import { fachVon } from './data/faecher.js';
 
 const IST_MOODLE = /^https?:\/\/lms\.lernen\.hamburg\//i;
@@ -63,6 +64,7 @@ const BEREICH_FACH = [
   ['planorg', /plan.?org|planung|projektmanagement|gefährdung|urheber|arbeitsschutz|packliste/i],
 ];
 function fachAus({ kurs, bereich }) {
+  if (BERUF.id !== 'vt') return ''; // die Kurse der anderen Berufe kennt die App noch nicht
   if (kurs === KURZ.WuG) return 'wirtschaft';
   const f = BEREICH_FACH.find(([, re]) => re.test(bereich));
   return f ? f[0] : kurs === 'LS09' ? 'netzwerk' : '';

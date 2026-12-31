@@ -1,6 +1,6 @@
 # Prüfungsplaner
 
-Lern-App für die Abschlussprüfung **Fachkraft für Veranstaltungstechnik** (IHK, schriftlich ab 11. Mai 2027).
+Lern-App für die Abschlussprüfung **Fachkraft für Veranstaltungstechnik** (IHK, schriftlich ab 11. Mai 2027). **Mediengestalter/in Bild und Ton** (schriftlich am 12. Mai 2027) ist vorbereitet und bleibt verborgen, bis ein Admin den Beruf auf dem Server öffnet.
 Aufbau wie Netzwerkplaner und Stromplaner: React 18, esbuild, alles in einer HTML-Datei.
 
 ## Phase 1: Lernen
@@ -83,7 +83,8 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 
 | Datei | Inhalt |
 | --- | --- |
-| `src/data/curriculum.js` | Prüfungsbereiche, Gewichte, Lernfelder und Themen |
+| `src/data/curriculum.js` | Berufe mit Prüfungsbereichen, Gewichten, Lernfeldern und Themen. Ein weiterer Beruf kommt hier, in `faecher.js` und in `src/berufe.js` im Planer-Server dazu |
+| `src/beruf.js` | Berufswahl: wer welchen Beruf wählen kann, was beim Wechsel mitgeht |
 | `src/data/basis.js` | Grundbestand an Lektionen, Karten, offenen Fragen; bekannte Fehler aus Lernzetteln |
 | `src/srs.js` | FSRS, Tagesrunde, Prüfungsreife |
 | `src/lernmodell.js` | Lernmodell: Kompetenz je Lernfeld/Thema (Elo), Schwierigkeit, Antwortqualität |

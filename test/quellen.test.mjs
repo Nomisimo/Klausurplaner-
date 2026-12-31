@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { quellenVon, filterItems, gruppen, quelleKey } from '../src/importformat.js';
-import { fachVon, themenImFach, FAECHER } from '../src/data/faecher.js';
+import { fachVon, themenImFach, faecher as faecherVon } from '../src/data/faecher.js';
 import { pruefeMoodle } from '../src/inhalte.js';
 import { BASIS_ITEMS } from '../src/data/basis.js';
 import { FORMULAS } from '../src/data/formulas.js';
@@ -28,9 +28,9 @@ test('Aufgabe fällt erst weg, wenn alle ihre Quellen abgewählt sind', () => {
 });
 
 test('Jede Aufgabe des Grundbestands hat ein Fach, jedes Fach hat Themen', () => {
-  const ids = new Set(FAECHER.map((f) => f.id));
+  const ids = new Set(faecherVon().map((f) => f.id));
   for (const it of BASIS_ITEMS) assert.ok(ids.has(fachVon(it.lf, it.topic)), it.id);
-  for (const f of FAECHER) assert.ok(themenImFach(f.id, BASIS_ITEMS).length > 0, f.id);
+  for (const f of faecherVon()) assert.ok(themenImFach(f.id, BASIS_ITEMS).length > 0, f.id);
 });
 
 test('Rechenaufgaben aus dem Formelkatalog haben eine Quelle', () => {

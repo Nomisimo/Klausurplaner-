@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck, SlidersHorizontal, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
-import { fieldById, fieldLabel } from '../data/curriculum.js';
+import { BERUF, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
 import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { optionBilder, svgZu } from '../zeichenbild.js';
@@ -194,7 +194,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
         <header>
           <h1>Arbeitsblatt: {blattTitel}</h1>
           <p>
-            Fachkraft für Veranstaltungstechnik · {datum} · Name: ______________________
+            {BERUF.name} · {datum} · Name: ______________________
           </p>
         </header>
         {!liste.length && <p>Zu dieser Suche gibt es keine Aufgaben.</p>}

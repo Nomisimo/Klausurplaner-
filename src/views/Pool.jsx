@@ -221,7 +221,7 @@ function LexikonDiff({ m, jetzt }) {
 }
 
 function InhaltDiff({ p }) {
-  if (p.name === 'moodle') return <Unterschiede felder={{ moodle: { alt: p.bisher, neu: p.inhalt } }} />;
+  if (p.name.startsWith('moodle')) return <Unterschiede felder={{ moodle: { alt: p.bisher, neu: p.inhalt } }} />;
   const alt = new Map(((p.bisher && p.bisher.eintraege) || []).map((e) => [e.id, e]));
   const neu = new Map((p.inhalt.eintraege || []).map((e) => [e.id, e]));
   const zeilen = [...new Set([...alt.keys(), ...neu.keys()])].filter((id) => !wertGleich(alt.get(id), neu.get(id)));

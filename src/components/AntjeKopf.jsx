@@ -8,7 +8,6 @@ import { outfitMotiv } from '../truhen.js';
 import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie, xpHeute, level } from '../gamification.js';
 import { localDay, daysUntil } from '../srs.js';
-import { EXAM_DEFAULT } from '../data/curriculum.js';
 import { Ring, Kalender } from './Fortschritt.jsx';
 
 // Oben links: das Bild der Person öffnet das Profil. Ohne eigenes Profilbild Antje, ohne Antje-Modus der Anfangsbuchstabe.
@@ -62,7 +61,7 @@ export function AntjeKopf({ ctx }) {
 export function KopfOhneAntje({ ctx }) {
   const g = spielstand(ctx.data.settings, ctx.data.days);
   const serie = aktuelleSerie(g);
-  const tage = Math.max(0, daysUntil(ctx.data.settings.examDay || EXAM_DEFAULT));
+  const tage = Math.max(0, daysUntil(ctx.examDay));
   return (
     <div className="kopf-schlicht">
       <KopfProfil ctx={ctx} />
