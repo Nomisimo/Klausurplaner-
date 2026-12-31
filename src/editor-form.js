@@ -1,4 +1,5 @@
 // Formular des Aufgaben-Editors: Aufgabe → Eingabefelder → Aufgabe. Ohne React, damit es sich testen lässt.
+import { FIELDS } from './data/curriculum.js';
 import { parseZahl } from './ergebnis.js';
 import { DIAGRAMME, safeSvg } from './importformat.js';
 import { schaubildVon } from './schaubild.js';
@@ -21,7 +22,7 @@ export function formAus(t) {
   const begriffe = new Set((t.felder || []).map((f) => f.a));
   return {
     art: artVon(t),
-    lf: t.lf || 'lf1',
+    lf: t.lf || FIELDS[0].id,
     topic: t.topic || '',
     kontext: t.kontext || '',
     q: t.q || '',

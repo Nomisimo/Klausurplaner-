@@ -1,6 +1,6 @@
 // Claude-Anbindung über die Claude-Seite (capability "sample").
 // Austauschbar gehalten: später kann hier ein eigener API-Schlüssel stehen.
-import { FIELDS, fieldLabel } from './data/curriculum.js';
+import { BERUF, FIELDS, fieldLabel } from './data/curriculum.js';
 import { KNOWN_ERRORS } from './data/basis.js';
 
 let samplePromise;
@@ -32,10 +32,10 @@ export function toItems(r) {
   ];
 }
 
-const FIELD_LIST = FIELDS.map((f) => `${f.id} = ${fieldLabel(f)} ${f.title} (Themen: ${f.topics.join('; ')})`).join('\n');
+const fieldList = () => FIELDS.map((f) => `${f.id} = ${fieldLabel(f)} ${f.title} (Themen: ${f.topics.join('; ')})`).join('\n');
 const ERRORS = KNOWN_ERRORS.map(([w, r]) => `- falsch: "${w}" → richtig: ${r}`).join('\n');
 
-const ROLE = `Du bist Prüfer und Lerncoach für die IHK-Abschlussprüfung "Fachkraft für Veranstaltungstechnik" (Deutschland). Antworte auf Deutsch, sachlich und knapp. Normen, Grenzwerte und Formeln nur nennen, wenn du sicher bist; sonst als "prüfen" kennzeichnen.`;
+const rolle = () => `Du bist Prüfer und Lerncoach für die IHK-Abschlussprüfung "${BERUF.name}" (Deutschland). Antworte auf Deutsch, sachlich und knapp. Normen, Grenzwerte und Formeln nur nennen, wenn du sicher bist; sonst als "prüfen" kennzeichnen.`;
 
 async function askJson(prompt, opts = {}) {
   const sample = await getSample();
@@ -52,7 +52,7 @@ async function askJson(prompt, opts = {}) {
 }
 
 export async function gradeOpen({ q, a, answer }) {
-  const prompt = `${ROLE}
+  const prompt = `${rolle()}
 
 Bewerte die Antwort eines Prüflings auf eine offene Prüfungsaufgabe mit 0 bis 10 Punkten, wie ein IHK-Prüfer. Halte dich an die Musterlösung und deren Punkteverteilung; gleichwertige richtige Antworten zählen auch.
 
@@ -85,23 +85,23 @@ ${ERRORS}
 - Widerspricht das Material dem Stand der Technik, schreib die richtige Fassung und nenne die Stelle unter "zweifel".`;
 
 export async function analyzeMaterial({ text, images, name }) {
-  const prompt = `${ROLE}
+  const prompt = `${rolle()}
 
 Hier ist ${images && images.length ? 'ein Foto/Scan' : 'ein Ausschnitt'} aus den Lernzetteln eines Azubis (Datei: ${name || 'ohne Namen'}).
 Ordne es einem Lernfeld zu und mach daraus eine kurze Lektion und Übungsaufgaben.
 
 Lernfelder (id = Name):
-${FIELD_LIST}
+${fieldList()}
 
 ${ITEM_RULES}
 
 ${text ? `Material:\n"""\n${text}\n"""` : 'Das Material steht im Bild. Lies den Text vollständig ab.'}
 
 Gib nur JSON zurück:
-{"titel": "kurzer Titel", "lf": "lf1".."lf11" oder "wiso", "thema": "eines der Themen des Lernfelds oder ein kurzes eigenes", "text": ${images && images.length ? '"der abgelesene Text, sinngemäß vollständig"' : '""'}, "punkte": ["Kernaussage", ...höchstens 10], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "...", "quelle": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false, "quelle": "..."}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false, "quelle": "..."}], "zweifel": [{"stelle": "...", "korrektur": "..."}]}
+{"titel": "kurzer Titel", "lf": eine der ids oben, "thema": "eines der Themen des Lernfelds oder ein kurzes eigenes", "text": ${images && images.length ? '"der abgelesene Text, sinngemäß vollständig"' : '""'}, "punkte": ["Kernaussage", ...höchstens 10], "mc": [{"q": "...", "a": "...", "falsch": ["...", "...", "..."], "erkl": "...", "quelle": "..."}], "karten": [{"q": "...", "a": "...", "erkl": "...", "rechnen": false, "quelle": "..."}], "offene": [{"q": "...", "a": "Musterlösung mit Punkten", "erkl": "...", "rechnen": false, "quelle": "..."}], "zweifel": [{"stelle": "...", "korrektur": "..."}]}
 Höchstens 4 Multiple-Choice-Fragen, 12 Karten und 3 offene Fragen.`;
   const r = await askJson(prompt, { modelTier: 'complex', images: images && images.length ? images : undefined });
-  const lf = FIELDS.some((f) => f.id === r.lf) ? r.lf : 'lf1';
+  const lf = FIELDS.some((f) => f.id === r.lf) ? r.lf : FIELDS[0].id;
   const arr = (x) => (Array.isArray(x) ? x : []);
   return {
     titel: String(r.titel || name || 'Material'),
@@ -121,7 +121,7 @@ export async function checkItems(items) {
   const list = items
     .map((it, i) => `${i}. [${label[it.type]}] F: ${it.q}\n   A: ${it.a}${it.options ? `\n   Falsche Optionen: ${it.options.slice(1).join(' | ')}` : ''}\n   Erklärung: ${it.erkl || '-'}`)
     .join('\n');
-  const prompt = `${ROLE}
+  const prompt = `${rolle()}
 
 Prüfe diese Übungsaufgaben auf fachliche Fehler (Formeln, Einheiten, Normen, Grenzwerte, Rechenergebnisse). Rechne Rechenaufgaben nach. Bei Auswahlfragen darf keine falsche Option ebenfalls richtig sein. Ist eine Frage ohne Zusammenhang unverständlich, formuliere sie so um, dass sie für sich steht.
 
@@ -135,7 +135,7 @@ Liste nur Aufgaben mit ok=false auf.`;
 
 // Lücke im Lehrplan mit einer kurzen Lektion füllen (klar als KI-Inhalt markiert).
 export async function lessonForGap(field, topic) {
-  const prompt = `${ROLE}
+  const prompt = `${rolle()}
 
 Schreibe eine kurze Lektion zum Thema "${topic}" im ${fieldLabel(field)} "${field.title}" für die schriftliche Abschlussprüfung. Stütze dich auf amtliche Regeln (Gesetze, DGUV, DIN VDE, MVStättV), nenne sie beim Namen.
 
@@ -174,7 +174,7 @@ export async function applyCheck(items) {
 export async function explainMore(it) {
   const sample = await getSample();
   if (!sample) throw { code: 'not_granted', message: 'Claude ist hier nicht verfügbar.' };
-  const prompt = `${ROLE}
+  const prompt = `${rolle()}
 
 Ein Azubi lernt für die Abschlussprüfung und versteht diese Aufgabe noch nicht richtig.
 Thema: ${it.topic}
@@ -182,14 +182,14 @@ Frage: ${it.q}
 Lösung: ${it.a}
 ${it.erkl ? 'Kurze Erklärung: ' + it.erkl : ''}
 
-Erkläre in höchstens 120 Wörtern, warum die Lösung stimmt. Gib ein konkretes Beispiel aus der Veranstaltungstechnik${it.calc ? ' und rechne es Schritt für Schritt mit Einheiten vor' : ''}, und zum Schluss eine kurze Merkhilfe. Nur Fließtext und einfache Zeilenumbrüche, kein Markdown.`;
+Erkläre in höchstens 120 Wörtern, warum die Lösung stimmt. Gib ein konkretes Beispiel aus ${BERUF.gebiet}${it.calc ? ' und rechne es Schritt für Schritt mit Einheiten vor' : ''}, und zum Schluss eine kurze Merkhilfe. Nur Fließtext und einfache Zeilenumbrüche, kein Markdown.`;
   const r = await sample(prompt, { modelTier: 'default' });
   return r.text.trim();
 }
 
 // Frische Fragen für „Einfach lernen“, ohne die vorhandenen zu wiederholen.
 export async function freshQuestions(field, knownQuestions, { noCalc } = {}) {
-  const prompt = `${ROLE}
+  const prompt = `${rolle()}
 
 Schreibe neue Übungsaufgaben für ${fieldLabel(field)} "${field.title}" (Themen: ${field.topics.join('; ')}).
 Wiederhole keine dieser vorhandenen Fragen:

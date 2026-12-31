@@ -4,6 +4,7 @@
 //          über Transformers.js, einmal ca. 120 MB, danach im Browser-Cache). Web und Desktop.
 // Stufe 2: Mini-LLM (Qwen2.5-1.5B-Instruct über WebLLM, ca. 1 GB, braucht WebGPU) nur für Feedback-Text, nur am PC.
 // Die Bibliotheken kommen erst beim Einschalten vom CDN, die App-Datei bleibt klein.
+import { BERUF } from './data/curriculum.js';
 import { schluesselwoerter } from './arbeitsblatt.js';
 
 export const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/dist/transformers.min.js';
@@ -284,7 +285,7 @@ export async function feedbackLokal(antwort, it, punkte) {
     temperature: 0.3,
     max_tokens: 160,
     messages: [
-      { role: 'system', content: 'Du bist eine freundliche Ausbilderin für Fachkräfte für Veranstaltungstechnik. Antworte auf Deutsch in höchstens drei kurzen Sätzen: was gut war, was fehlt, ein Tipp. Erfinde keine Fakten, halte dich an die Musterlösung.' },
+      { role: 'system', content: `Du bist eine freundliche Ausbilderin (Beruf: ${BERUF.name}). Antworte auf Deutsch in höchstens drei kurzen Sätzen: was gut war, was fehlt, ein Tipp. Erfinde keine Fakten, halte dich an die Musterlösung.` },
       { role: 'user', content: `Frage: ${it.q}\nMusterlösung: ${it.a}\nAntwort der Person: ${antwort}\nBewertung: ${punkte}/10` },
     ],
   });

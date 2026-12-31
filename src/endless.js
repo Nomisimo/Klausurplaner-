@@ -2,7 +2,7 @@
 // Lernmodell, eine Rechenaufgabe mit Zufallszahlen aus dem Formelkatalog je Block und
 // regelmäßig frische Fragen von Claude für das schwächste Lernfeld.
 import { FORMULAS, BOOK } from './data/formulas.js';
-import { fieldById } from './data/curriculum.js';
+import { BERUF, fieldById } from './data/curriculum.js';
 import { fieldStats, recall } from './srs.js';
 import { fieldWeight } from './data/curriculum.js';
 import { naechsterBlock } from './auswahl.js';
@@ -82,7 +82,7 @@ export function makeEndless(ctx, { noCalc }) {
     // Rechenaufgaben mit Zufallswerten und wechselnden Szenarien: eine je Block, mehr,
     // wenn nichts Neues mehr da ist. Die gehen nie aus.
     const nochNeu = items.some((it) => !cur.state[it.stateId || it.id] && (!noCalc || !it.calc));
-    if (!noCalc) for (let i = 0; i < (nochNeu ? 1 : 3); i++) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, genTask(pickFormula(cur)));
+    if (!noCalc && BERUF.rechnen) for (let i = 0; i < (nochNeu ? 1 : 3); i++) out.splice(Math.floor(Math.random() * (out.length + 1)), 0, genTask(pickFormula(cur)));
     // Rechenwege, die heute dran sind: einer je Block, auch unterwegs
     out = einstreuen(out, rechenwegAufgaben(items, cur.settings || {}, 1));
     const plan = { freshTotal: items.filter((it) => !cur.state[it.stateId || it.id]).length };

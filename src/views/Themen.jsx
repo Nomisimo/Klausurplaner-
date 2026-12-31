@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ChevronLeft, Play, Printer } from 'lucide-react';
 import { Arbeitsblatt } from './Arbeitsblatt.jsx';
-import { FAECHER, fachById, themenImFach } from '../data/faecher.js';
+import { faecher, fachById, themenImFach } from '../data/faecher.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { recall, imLernplan } from '../srs.js';
 import { Bar, pct, Card } from './ui.jsx';
@@ -59,7 +59,7 @@ export function Themen({ ctx }) {
         </button>
       </div>
       <div className="fields">
-        {FAECHER.map((f) => {
+        {faecher().map((f) => {
           const its = ctx.lernItems.filter((it) => themenImFach(f.id, [it]).length);
           const s = stats(its, ctx.data);
           return (

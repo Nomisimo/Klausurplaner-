@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { ExternalLink, Plus, Upload, X } from 'lucide-react';
-import { FAECHER } from '../data/faecher.js';
-import { FIELDS } from '../data/curriculum.js';
+import { faecher as faecherVon } from '../data/faecher.js';
+import { BERUF, FIELDS } from '../data/curriculum.js';
 import { linkOk } from '../quellen.js';
 import { appLink, istMoodle } from '../moodle.js';
 import { inMoodleApp } from '../moodle-konto.js';
@@ -12,8 +12,11 @@ import { useInhalt, speichereInhalt, pruefeMoodle } from '../inhalte.js';
 
 // Moodle-Links: vom Server (für alle, Admin pflegt sie) oder, falls der Server sie nicht kennt,
 // in den eigenen Einstellungen (nur für dieses Konto, wird mit dem Lernstand synchronisiert).
+// Jeder Beruf hat eigene Links: „moodle“ (Veranstaltungstechnik) und „moodle-but“. In den eigenen Einstellungen nur der erste.
+const inhaltName = () => (BERUF.id === 'vt' ? 'moodle' : `moodle-${BERUF.id}`);
 export function useMoodle(ctx) {
-  const srv = useInhalt(ctx.store, 'moodle');
+  const srv = useInhalt(ctx.store, inhaltName());
+  if (BERUF.id !== 'vt') return srv;
   return srv || (ctx.data && ctx.data.settings && ctx.data.settings.moodleLinks) || null;
 }
 
@@ -64,11 +67,12 @@ export async function moodleSpeichern(ctx, text, alt) {
   const admin = store.mode === 'server' && store.konto && store.konto.rolle === 'admin';
   if (admin) {
     if (!store.freigabe) throw new Error(SERVER_ALT);
-    await speichereInhalt('moodle', links);
-    if (ctx.data.settings.moodleLinks) await store.putSettings({ moodleLinks: null });
+    await speichereInhalt(inhaltName(), links);
+    if (BERUF.id === 'vt' && ctx.data.settings.moodleLinks) await store.putSettings({ moodleLinks: null });
     await store.sync();
     return `${n} Moodle-Links liegen in den Meldungen. Nach der Freigabe sehen sie alle Konten.`;
   }
+  if (BERUF.id !== 'vt') throw new Error('Moodle-Links für diesen Beruf kann nur ein Admin hochladen.');
   await store.putSettings({ moodleLinks: links });
   return `${n} Moodle-Links für dein Konto gespeichert.`;
 }
@@ -78,12 +82,12 @@ export function MoodleUpload({ ctx, knapp }) {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
-  const eigene = !useInhalt(ctx.store, 'moodle') && ctx.data.settings.moodleLinks;
+  const eigene = !useInhalt(ctx.store, inhaltName()) && BERUF.id === 'vt' && ctx.data.settings.moodleLinks;
   return (
     <div className="moodle-upload">
       {!knapp && (
         <p className="muted">
-          JSON mit faecher (Fach-ID → Liste aus titel und url) und themen (Thema → Liste), dazu kurse und dokumente für die Suche. Fach-IDs: elektro, licht, medien, netzwerk, ton, montage, planorg, wirtschaft. Die
+          JSON mit faecher (Fach-ID → Liste aus titel und url) und themen (Thema → Liste), dazu kurse und dokumente für die Suche. Fach-IDs: {faecherVon().map((f) => f.id).join(', ')}. Die
           Links kommen nicht ins öffentliche Repo.
         </p>
       )}
@@ -121,7 +125,7 @@ export function MoodleUpload({ ctx, knapp }) {
   );
 }
 
-const THEMEN = [...new Set(FIELDS.flatMap((f) => f.topics))].sort((a, b) => a.localeCompare(b, 'de'));
+const themenListe = () => [...new Set(FIELDS.flatMap((f) => f.topics))].sort((a, b) => a.localeCompare(b, 'de'));
 const alsZeilen = (m) => ['faecher', 'themen'].flatMap((teil) => Object.entries((m && m[teil]) || {}).flatMap(([k, l]) => l.map((x) => ({ ziel: `${teil}:${k}`, titel: x.titel, url: x.url }))));
 function ausZeilen(zeilen) {
   const out = { faecher: {}, themen: {} };
@@ -141,7 +145,7 @@ export function KursLinks({ ctx }) {
   const zeilen = eigene || start;
   const a = useAsync();
   const setze = (i, patch) => setEigene(zeilen.map((z, j) => (j === i ? { ...z, ...patch } : z)));
-  const themen = [...new Set([...THEMEN, ...zeilen.filter((z) => z.ziel.startsWith('themen:')).map((z) => z.ziel.slice(7))])];
+  const themen = [...new Set([...themenListe(), ...zeilen.filter((z) => z.ziel.startsWith('themen:')).map((z) => z.ziel.slice(7))])];
   const kaputt = zeilen.some((z) => !linkOk(z.url) || (z.titel.trim() && !z.url.trim()));
   return (
     <Card>
@@ -150,7 +154,7 @@ export function KursLinks({ ctx }) {
         <div key={i} className="kurs-zeile">
           <select value={z.ziel} aria-label={`Fach oder Thema ${i + 1}`} onChange={(e) => setze(i, { ziel: e.target.value })}>
             <optgroup label="Fächer">
-              {FAECHER.map((f) => (
+              {faecherVon().map((f) => (
                 <option key={f.id} value={'faecher:' + f.id}>
                   {f.name}
                 </option>
@@ -172,7 +176,7 @@ export function KursLinks({ ctx }) {
         </div>
       ))}
       <div className="actions">
-        <button className="small" onClick={() => setEigene([...zeilen, { ziel: 'faecher:' + FAECHER[0].id, titel: '', url: '' }])}>
+        <button className="small" onClick={() => setEigene([...zeilen, { ziel: 'faecher:' + faecherVon()[0].id, titel: '', url: '' }])}>
           <Plus size={15} /> Kurs-Link
         </button>
         <button className="primary small" disabled={!eigene || a.busy || kaputt || !zeilen.some((z) => z.url.trim())} onClick={() => a.run(() => moodleSpeichern(ctx, JSON.stringify(ausZeilen(zeilen)), m), (t) => t).then((r) => r && setEigene(null))}>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ProfilBild } from '../components/ProfilBild.jsx';
 import { Kalender } from '../components/Fortschritt.jsx';
+import { berufById } from '../data/curriculum.js';
 import { level } from '../gamification.js';
 import { api } from '../server-api.js';
 import { Card } from './ui.jsx';
@@ -37,7 +38,10 @@ export function FreundProfil({ id, breit }) {
         <ProfilBild avatar={p.avatar} groesse={120} />
         <div>
           <h1 className="page">{p.name}</h1>
-          <p className="muted">Level {level(p.xp).level}</p>
+          <p className="muted">
+            Level {level(p.xp).level}
+            {berufById[p.beruf] ? ` · ${berufById[p.beruf].name}` : ''}
+          </p>
         </div>
       </div>
       <div className="profil-kacheln">

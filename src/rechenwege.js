@@ -1,5 +1,6 @@
 // Lernstand der Rechenwege: vier Stufen (Lektion, geführt, frei, gemischt) und Formel, die verblasst.
 // Gespeichert in settings.rechenwege = { key: { lektion, gefuehrt, frei: [{ tag, ok, hilfe }], erkannt, falschErkannt } }.
+import { BERUF } from './data/curriculum.js';
 import { RECHENWEGE, rechenwegByKey, rechenwegVon } from './data/rechenwege.js';
 import { localDay } from './srs.js';
 
@@ -132,6 +133,7 @@ export function gemischteAufgabe(items, settings, rnd = Math.random) {
 // Für Tagesrunde, Unterwegs und „Einfach lernen“: Rechenwege, die heute dran sind.
 // Frei geübte, die heute noch nicht ohne Hilfe richtig waren, und sichere, die fällig sind.
 export function heuteDran(settings, now = new Date()) {
+  if (!BERUF.rechnen) return [];
   const heute = localDay(now);
   return RECHENWEGE.filter((r) => {
     const p = fortschritt(settings, r.key);

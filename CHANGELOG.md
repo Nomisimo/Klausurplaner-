@@ -1,7 +1,10 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.21.0]
 
+- Die App kann jetzt mehr als einen Beruf: Neben der Fachkraft für Veranstaltungstechnik gibt es Mediengestalter/in Bild und Ton mit eigenen Lernfeldern, Themen, Fächern und Prüfungsansicht. Gewählt wird beim ersten Start oder unter Meine Einstellungen → Beruf. Beim Wechseln bleibt der Lernstand erhalten, XP und Serie laufen weiter, Prüfungstag und Einstufung merkt sich die App je Beruf. Braucht Planer-Server 0.18.0. Für alle, die Veranstaltungstechnik lernen, ändert sich nichts.
+- Bild und Ton ist noch leer und deshalb verborgen. Admins sehen es als Vorschau und öffnen es später für alle: Server-Einstellungen → Berufe. Die Verwaltung (Aufgaben, Moodle-Katalog) zeigt immer den Beruf, den du gerade gewählt hast. Rechenwege und Formelsammlung gibt es dort noch nicht, das Lexikon zeigt nur passende Fächer.
+- Freunde können verschiedene Berufe lernen. Spiele, Live-Quiz und Tages-Challenge gehen nur im selben Beruf.
 - Rechenaufgaben zeigen immer die Seite in der Formelsammlung, daneben steht der Knopf „Formel zeigen“. Er öffnet den Eintrag mit Schaubild, Formel und Zeichen, ohne die Aufgabe zu verlassen. Das gilt beim Lernen und in den Rechenwegen. Wie bisher zählt eine Aufgabe nicht für „sicher“, wenn du die Formel vor der Antwort öffnest.
 - Arbeitsblätter: Seitenzahl und Knopf stehen jetzt auch dort, beim Ausfüllen in der App und in der Auswertung. Gedruckt und im PDF steht die Seite unter der Aufgabe, bei der Lösung dazu der Name der Formel. Formeln, die nicht im Buch stehen, haben keine Seitenzahl.
 - „Tagesziel geschafft“ steht nur noch da, wenn der Tag auch zur Serie zählt: ab 50 XP oder mit fertiger Tagesrunde. Bisher stand es schon da, sobald keine Tagesaufgaben übrig waren, auch bei 10 von 50 XP und ohne verlängerte Serie. Startseite, XP-Ring, Serie und Truhen richten sich jetzt nach derselben Regel.

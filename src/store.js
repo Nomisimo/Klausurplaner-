@@ -7,6 +7,8 @@
 import { api, serverUrl, token, wantsLocal, desktop, forgetToken } from './server-api.js';
 import { mitStandard } from './dynamisch.js';
 import { inhalteNeuLaden } from './inhalte.js';
+import { berufVonLf } from './data/curriculum.js';
+import { aktiverBeruf } from './beruf.js';
 import { geraetName } from './mitteilungen.js';
 
 export const LISTS = ['state', 'cards', 'lessons', 'materials', 'days'];
@@ -36,6 +38,7 @@ export class Store {
     this.konto = null;
     this.freigabe = false; // kann der Server Meldungen-Pool, Freigabe und Verlauf (ab 0.9.0)?
     this.superAdmin = false; // kennt der Server Super-Admins (ab 0.17.0)?
+    this.berufe = null; // für alle offene Berufe, null: Server kennt nur die Veranstaltungstechnik (vor 0.18.0)
     this.offen = 0; // offene Einträge im Pool (nur für Admins)
     this.spiele = undefined; // offene Spiele, Einladungen, Anfragen; undefined: Server kann das nicht (vor 0.15.0)
     this.pending = new Map();
@@ -198,6 +201,7 @@ export class Store {
       this.konto = ich.konto;
       this.freigabe = !!ich.freigabe;
       this.superAdmin = !!ich.superAdmin;
+      this.berufe = ich.berufe || null;
       this.applyFortschritt(f);
       this.setTasks(a);
       this.note = '';
@@ -214,7 +218,7 @@ export class Store {
         this.loginNote = e.message;
         return this.emit();
       }
-      Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, superAdmin: !!c.superAdmin, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
+      Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, superAdmin: !!c.superAdmin, berufe: c.berufe || null, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
       for (const p of c.pending || []) this.pending.set(`${p.liste}/${p.id}`, p);
       this.pendingSettings = !!c.pendingSettings;
       this.note = 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
@@ -261,7 +265,8 @@ export class Store {
       const sid = t.stateId || t.id;
       if (this.data.state[sid]) this.del('state', sid);
     }
-    const notes = reset.map((t) => {
+    const beruf = aktiverBeruf(this);
+    const notes = reset.filter((t) => berufVonLf(t.lf) === beruf).map((t) => {
       const k = [...this.korrekturen].reverse().find((x) => x.id === t.id && x.version === t.version);
       return { id: t.id, q: mitStandard(t).q, notiz: k ? k.notiz : '', von: k ? k.von : '', zeit: k ? k.zeit : new Date().toISOString() };
     });
@@ -384,7 +389,7 @@ export class Store {
         for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY) && k !== CACHE_KEY + this.konto.id) localStorage.removeItem(k);
         localStorage.setItem(
           CACHE_KEY + this.konto.id,
-          JSON.stringify({ konto: this.konto, freigabe: this.freigabe, superAdmin: this.superAdmin, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
+          JSON.stringify({ konto: this.konto, freigabe: this.freigabe, superAdmin: this.superAdmin, berufe: this.berufe, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
         );
       } catch (e) {
         /* Speicher voll: Server hat ohnehin alles */

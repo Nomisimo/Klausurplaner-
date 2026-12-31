@@ -1,6 +1,6 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ExternalLink, FileText, FolderOpen, Play, Search } from 'lucide-react';
-import { FAECHER, fachById } from '../data/faecher.js';
+import { faecher as faecherVon, fachById } from '../data/faecher.js';
 import { mitStandard } from '../dynamisch.js';
 import { ARTEN, findeBlaetter, istMoodle, moodleBlaetter, moodleIndex, passtFilter, schoenerTitel, stelle, urlKern } from '../moodle.js';
 import { beiStellen, inMoodleApp, istDatei, ladeStellen, setzeMoodleApp, stellenDa } from '../moodle-konto.js';
@@ -149,7 +149,7 @@ export function MoodleKatalog({ ctx }) {
   };
   const kursListe = [...new Set(blaetter.map((b) => b.kurs).filter(Boolean))];
   const bereiche = kurs ? [...new Set(blaetter.filter((b) => b.kurs === kurs).map((b) => b.bereich).filter(Boolean))] : [];
-  const faecher = FAECHER.filter((f) => blaetter.some((b) => b.fach === f.id) || ((links && links.faecher && links.faecher[f.id]) || []).length);
+  const faecher = faecherVon().filter((f) => blaetter.some((b) => b.fach === f.id) || ((links && links.faecher && links.faecher[f.id]) || []).length);
   const kursLinks = fach && links ? (links.faecher || {})[fach] || [] : [];
   // Ohne Suche nach Kurs und Bereich gegliedert, mit Suche steht das Beste oben
   const gruppen = [];

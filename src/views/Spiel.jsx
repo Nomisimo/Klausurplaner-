@@ -14,6 +14,7 @@ import { ziehe, instanz, istDynamisch } from '../dynamisch.js';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { tipps } from '../hilfe.js';
 import { klang } from '../klang.js';
+import { imLexikon } from '../data/faecher.js';
 import { FIELDS } from '../data/curriculum.js';
 import { spielVon, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, SPROSSEN, SICHER } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
@@ -887,7 +888,7 @@ function Tabu({ onClose }) {
   const [zug, setZug] = useState(0);
   const [laeuft, setLaeuft] = useState(false);
   const [punkte, setPunkte] = useState([0, 0]);
-  const [karten, setKarten] = useState(() => mische(TABU));
+  const [karten, setKarten] = useState(() => mische(TABU.filter(imLexikon)));
   const [stopp, setStopp] = useState(false);
   const rest = useCountdown(TABU_SEK, laeuft ? zug : null, () => {
     setLaeuft(false);
@@ -899,7 +900,7 @@ function Tabu({ onClose }) {
   const karte = karten[0];
   const naechste = (n) => {
     setPunkte((p) => p.map((x, i) => (i === team ? x + n : x)));
-    setKarten((k) => (k.length > 1 ? k.slice(1) : mische(TABU)));
+    setKarten((k) => (k.length > 1 ? k.slice(1) : mische(TABU.filter(imLexikon))));
   };
   const name = (i) => (teams === 2 ? `Team ${i + 1}` : 'Ihr');
   if (!teams)

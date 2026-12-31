@@ -45,7 +45,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 |---|---|---|
 | `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ändert sich nur die `grafik`, ist das keine inhaltliche Korrektur: alle sehen die neue Grafik, der Lernstand bleibt. Ohne `id` bildet die App eine aus der Frage. Auf dem Server ist jede ID eindeutig. Sie steht beim Lernen unter der Aufgabe und im Aufgabenkatalog (Konto), damit man Fehler genau einer Aufgabe zuordnen kann. |
 | `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung`, `beschriften` oder `szenario` (siehe unten). `beschriften` braucht statt `antwort` die `felder` |
-| `lf` | ja | Lernfeld: `lf1` bis `lf11` oder `wiso` (auch `"LF 4"` oder `4` geht) |
+| `lf` | ja | Lernfeld: `lf1` bis `lf11` oder `wiso` (auch `"LF 4"` oder `4` geht). Für Mediengestalter/in Bild und Ton `but1` bis `but11` oder `butwiso`. Das Lernfeld legt fest, zu welchem Beruf die Aufgabe gehört |
 | `thema` | ja | ein Thema aus der Tabelle unten. Ein anderes Thema geht auch, wird aber beim Import angemerkt. |
 | `frage` | ja | die Aufgabe, so wie sie in der Prüfung stehen könnte. Mit allen Werten, die man zum Lösen braucht. |
 | `antwort` | ja | richtige Antwort bzw. Musterlösung. Bei Rechnungen mit Rechenweg und Einheit. |
@@ -319,6 +319,8 @@ Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexik
 
 ## Lernfelder und Themen
 
+### Fachkraft für Veranstaltungstechnik
+
 | lf | Lernfeld | Themen (Wert für "thema") |
 |---|---|---|
 | `lf1` | LF 1 Geräte und Bauelemente bereitstellen | Elektrische Grundgrößen; Reihen- und Parallelschaltung; Leitungen und Steckverbinder; Audiosignale und Kabel; Optik und Scheinwerfertypen |
@@ -333,6 +335,25 @@ Eigene Einträge lädt ein Admin unter Profil → Server-Einstellungen → Lexik
 | `lf10` | LF 10 Veranstaltungen technisch planen | Leistungsarten; Drehstrom und Lastverteilung; Leitungsdimensionierung; Spannungsfall; Errichtungsprüfung |
 | `lf11` | LF 11 Veranstaltungen sicherheitstechnisch planen | Arbeitsschutzrecht; Gefährdungsbeurteilung; Verantwortung und Delegation; Unterweisung; Sicherheitskonzept |
 | `wiso` | WiSo Wirtschafts- und Sozialkunde | Ausbildungsvertrag und BBiG; Arbeitszeit und Jugendschutz; Verträge und Geschäftsfähigkeit; Betriebsrat und Tarifrecht; Sozialversicherung |
+
+### Mediengestalter/in Bild und Ton
+
+Nach dem KMK-Rahmenlehrplan vom 13.12.2019. Neue Aufgaben kommen nur aus Arbeitsblättern, nicht frei geschrieben.
+
+| lf | Lernfeld | Themen (Wert für "thema") |
+|---|---|---|
+| `but1` | LF 1 Beruf und Betrieb präsentieren | Medienlandschaft und Rundfunksystem; Rundfunkrecht; Arbeitszeit und Vertragsrecht |
+| `but2` | LF 2 Bild- und Tonaufnahmegeräte einrichten | Kameraaufbau und Stative; Mikrofone und Mischpulte; Weißabgleich und Monitorabgleich; Video- und Audiopegel; Stromversorgung und Schutzklassen |
+| `but3` | LF 3 Bild- und Tonaufnahmen durchführen | Einstellungsgrößen und Bildkomposition; Blende, Belichtung und Schärfentiefe; 3-Punkt-Ausleuchtung; Persönlichkeitsrechte und Drehgenehmigung; Disposition und Materiallisten |
+| `but4` | LF 4 Bild- und Tonmaterial bearbeiten und bereitstellen | Codecs und Dateiformate; Synchronität und Kontinuität; Speichermedien und Dateiorganisation; Netzwerkkonfiguration; Urheber- und Nutzungsrecht |
+| `but5` | LF 5 Tonproduktionen durchführen | Stereomikrofonierung; Abtastrate und Bittiefe; Dynamik, Filter und Effekte; Tonmontage und Mischung; Pressekodex |
+| `but6` | LF 6 Aufnahmen mit Regieeinrichtungen durchführen | Blockschaltplan; Netzwerkkomponenten; Scheinwerfer und Leuchtmittel; Lichtrichtungen und Filter; Kamerakennlinie und Videopegel; Persönliche Schutzausrüstung |
+| `but7` | LF 7 Grafische Animationen produzieren und einbinden | Titel und Bauchbinden; Ebenen und Keyframes; Masken und Keying; Hardwarekonfiguration; Arbeitsrecht und Ergonomie |
+| `but8` | LF 8 Nicht-fiktionale Produktionen durchführen | Journalistische Formate; Recherche; Interviewtechniken; Recht am eigenen Bild; Kontribution und Distribution |
+| `but9` | LF 9 Fiktionale Kurzformate realisieren | Dramaturgie und Figuren; Drehbuch und Storyboard; Kamerabewegung; Montageformen und Erzählzeit; Lichtkonzept und Farbpsychologie |
+| `but10` | LF 10 Studioproduktionen durchführen | Ablaufplan, Floorplan und Lichtplan; Bildmischer und Key-Verfahren; Signalverteilung und Streaming; Kommandosprache; Drahtlostechnik; Lichtpult und Netzwerktypen |
+| `but11` | LF 11 Medienprojekte konzipieren und realisieren | Medienprojekt |
+| `butwiso` | WiSo Wirtschafts- und Sozialkunde | Ausbildungsvertrag und BBiG; Arbeitszeit und Jugendschutz; Verträge und Geschäftsfähigkeit; Betriebsrat und Tarifrecht; Sozialversicherung |
 
 ## Formeln (Wert für „formel“)
 

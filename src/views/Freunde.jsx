@@ -7,7 +7,7 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { ProfilBild } from '../components/ProfilBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
 import { outfitVon } from '../data/sammelkarten.js';
-import { fieldById, fieldLabel } from '../data/curriculum.js';
+import { BERUF, berufById, fieldById, fieldLabel } from '../data/curriculum.js';
 import { SPIELE, spielVon, restzeit, turnierPreis, SERVER_ALT_SPIELE } from '../spiele.js';
 
 export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff };
@@ -394,6 +394,9 @@ function NeuesSpiel({ ctx, spiel, onClose, onFertig }) {
   const [wahl, setWahl] = useState([]);
   const a = useAsync();
   const eins = spiel.max === 1;
+  // Spiele gehen nur im selben Beruf (Server ab 0.18.0, ältere liefern keinen Beruf)
+  const freunde = f.daten ? f.daten.freunde.filter((x) => x.beruf === f.daten.ich.beruf) : [];
+  const andere = f.daten ? f.daten.freunde.filter((x) => !freunde.includes(x)) : [];
   const umschalten = (id) => setWahl((w) => (eins ? [id] : w.includes(id) ? w.filter((x) => x !== id) : w.length < spiel.max ? [...w, id] : w));
   const los = () =>
     a.run(async () => {
@@ -414,10 +417,15 @@ function NeuesSpiel({ ctx, spiel, onClose, onFertig }) {
             </button>
           </>
         )}
-        {f.daten && f.daten.freunde.length > 0 && (
+        {andere.length > 0 && (
+          <p className="muted">
+            Spiele gehen nur mit Freunden aus deinem Beruf. {andere.map((x) => x.name).join(', ')} {andere.length === 1 ? 'lernt' : 'lernen'} für einen anderen.
+          </p>
+        )}
+        {freunde.length > 0 && (
           <>
             <div className="wahl-chips" role="group" aria-label="Wer spielt mit?">
-              {f.daten.freunde.map((x) => (
+              {freunde.map((x) => (
                 <button key={x.id} className={'chip' + (wahl.includes(x.id) ? ' an' : '')} aria-pressed={wahl.includes(x.id)} onClick={() => umschalten(x.id)}>
                   {x.name}
                 </button>
@@ -493,6 +501,7 @@ function FreundeListe({ ctx }) {
                   <small className="muted">
                     🔥 {x.serie} · ⭐ {x.woche} diese Woche{x.turniere ? ` · 🏆 ${x.turniere}` : ''}
                   </small>
+                  {x.beruf && x.beruf !== BERUF.id && berufById[x.beruf] && <small className="muted">{berufById[x.beruf].name}</small>}
                   {x.ziel && <small className="ziel-ok">Tagesziel geschafft</small>}
                 </span>
               </button>

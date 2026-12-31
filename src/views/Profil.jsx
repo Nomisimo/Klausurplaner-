@@ -35,7 +35,11 @@ import {
   Bell,
   Compass,
   Pencil,
+  Briefcase,
 } from 'lucide-react';
+import { BERUF } from '../data/curriculum.js';
+import { waehlbareBerufe } from '../beruf.js';
+import { EinstellungBeruf, VerwaltungBerufe } from './Beruf.jsx';
 import { ProfilBild } from '../components/ProfilBild.jsx';
 import { AntjeDesigner } from './AntjeDesigner.jsx';
 import { FreundProfil } from './FreundProfil.jsx';
@@ -103,7 +107,7 @@ const LERNZETTEL = {
   View: Lernzettel,
   titelImInhalt: true,
 };
-const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', info: () => 'Formeln mit Schaubild und Buchseite', View: FormulaBook, titelImInhalt: true };
+const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', info: () => 'Formeln mit Schaubild und Buchseite', wenn: () => BERUF.rechnen, View: FormulaBook, titelImInhalt: true };
 
 // tun statt View: Der Punkt öffnet keine Seite, sondern startet etwas.
 // Bereiche des Profils. Jeder Bereich ist eine kurze Liste, jeder Punkt darin eine eigene Seite,
@@ -116,6 +120,7 @@ const BEREICHE = [
     icon: Settings,
     farbe: '#8e8e93',
     kinder: [
+      { id: 'beruf', titel: 'Beruf', icon: Briefcase, farbe: '#a77de8', wenn: (ctx) => waehlbareBerufe(ctx.store).length > 1, info: () => BERUF.name, View: EinstellungBeruf },
       {
         id: 'lernplan',
         titel: 'Lernplan',
@@ -153,8 +158,8 @@ const BEREICHE = [
         info: (ctx) => (ctx.data.settings.lokaleKi ? 'Sprachmodell an' : 'Sprachmodell aus'),
         View: EinstellungenSprachmodell,
       },
-      { ...AUSWAHL, wenn: server },
-      { ...FORMELN, wenn: server },
+      { ...AUSWAHL, wenn: (ctx) => server(ctx) && ctx.allItems.length > 0 },
+      { ...FORMELN, wenn: (ctx) => server(ctx) && BERUF.rechnen },
       { id: 'rundfuehrung', titel: 'Rundführung', icon: Compass, farbe: '#3fa7d6', info: () => 'Die App noch mal zeigen lassen', tun: (ctx) => ctx.zeigeRundfuehrung() },
       { id: 'version', titel: 'App-Version', icon: Info, farbe: '#8e8e93', info: () => APP_VERSION, View: VersionCard, titelImInhalt: true },
     ],
@@ -219,6 +224,7 @@ const BEREICHE = [
       { id: 'moodle', gruppe: 'Inhaltsverwaltung', titel: 'Moodle-Katalog', icon: Link, farbe: '#f2b632', View: VerwaltungMoodle, titelImInhalt: true },
       { id: 'grundbestand', gruppe: 'Inhaltsverwaltung', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', View: VerwaltungGrundbestand, titelImInhalt: true },
       { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', View: VerwaltungKonten, titelImInhalt: true },
+      { id: 'berufe', gruppe: 'Server', titel: 'Berufe', icon: Briefcase, farbe: '#ff6a2b', wenn: (ctx) => !!ctx.store.berufe, info: () => 'Welche Berufe alle wählen können', View: VerwaltungBerufe, titelImInhalt: true },
       { id: 'webapp', gruppe: 'Server', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', View: VerwaltungWebApp, titelImInhalt: true },
       { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', wenn: (ctx) => darfSichern(ctx.store), View: VerwaltungUmzug, titelImInhalt: true },
     ],

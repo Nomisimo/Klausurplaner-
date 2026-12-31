@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Eye, EyeOff, Loader2, Pencil, Plus, Trash2, Undo2, Upload } from 'lucide-react';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
-import { FAECHER, fachById } from '../data/faecher.js';
+import { lexikonFaecher, fachById } from '../data/faecher.js';
 import { FIELDS } from '../data/curriculum.js';
 import { safeSvg, slug } from '../importformat.js';
 import { useInhalt, speichereInhalt, pruefeNachschlag } from '../inhalte.js';
@@ -12,7 +12,7 @@ import { Card, useAsync, Status, Eingereicht } from './ui.jsx';
 import { VerlaufListe } from './Verlauf.jsx';
 import { Reiter, QuellenFeld, MehrfachWahl, SvgFeld, EditorFuss } from './Eingaben.jsx';
 
-const THEMEN = [...new Set(FIELDS.flatMap((f) => f.topics))].sort((a, b) => a.localeCompare(b, 'de')).map((t) => [t, t]);
+const themenListe = () => [...new Set(FIELDS.flatMap((f) => f.topics))].sort((a, b) => a.localeCompare(b, 'de')).map((t) => [t, t]);
 const EINGEBAUT = new Map(NACHSCHLAGEWERK.map((e) => [e.id, e]));
 const LEER = { id: '', titel: '', fach: '', themen: [], stichworte: [], text: '', quelle: '' };
 
@@ -116,7 +116,7 @@ export function LexikonEditor({ ctx, eintrag, meldung, onClose }) {
                 Fach
                 <select value={f.fach} onChange={set('fach')}>
                   <option value="">Sonstiges</option>
-                  {FAECHER.map((x) => (
+                  {lexikonFaecher().map((x) => (
                     <option key={x.id} value={x.id}>
                       {x.name}
                     </option>
@@ -157,7 +157,7 @@ export function LexikonEditor({ ctx, eintrag, meldung, onClose }) {
               </div>
               <div className="feld">
                 Themen
-                <MehrfachWahl werte={f.themen} optionen={THEMEN} onChange={set('themen')} name="Thema" />
+                <MehrfachWahl werte={f.themen} optionen={themenListe()} onChange={set('themen')} name="Thema" />
               </div>
               <div className="feld">
                 Siehe auch

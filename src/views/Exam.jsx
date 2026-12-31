@@ -1,8 +1,9 @@
 import React from 'react';
-import { AREAS } from '../data/curriculum.js';
+import { AREAS, BERUF } from '../data/curriculum.js';
 import { Card } from './ui.jsx';
 
 export function Exam() {
+  const { praktisch, stand, bestanden, hilfsmittel } = BERUF.pruefung;
   return (
     <div className="stack-v klausur">
       <h1 className="page">Klausur</h1>
@@ -19,33 +20,26 @@ export function Exam() {
             </tr>
           </thead>
           <tbody>
-            {AREAS.map((a) => (
-              <tr key={a.id}>
+            {[...AREAS, ...praktisch].map((a) => (
+              <tr key={a.name}>
                 <td>{a.name}</td>
                 <td>{a.weight} %</td>
                 <td>{a.time}</td>
                 <td>{a.tasks}</td>
               </tr>
             ))}
-            <tr>
-              <td>Projekt realisieren + Fachgespräch</td>
-              <td>50 %</td>
-              <td>35 h + max. 30 min</td>
-              <td>Betrieblicher Auftrag mit Dokumentation</td>
-            </tr>
           </tbody>
         </table>
-        <p className="src">Nach PAL-Übersicht Winter 2026/27, kann sich für Sommer 2027 noch ändern.</p>
+        <p className="src">{stand}</p>
       </Card>
       <Card>
         <h2>Bestanden ist nur, wenn alles zutrifft</h2>
         <ul className="points">
-          <li>Gesamtergebnis mindestens „ausreichend“</li>
-          <li>Projekt und Energieversorgung jeweils mindestens „ausreichend“</li>
-          <li>mindestens zwei weitere Bereiche „ausreichend“</li>
-          <li>kein Bereich „ungenügend“</li>
+          {bestanden.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
         </ul>
-        <p className="muted">Hilfsmittel laut PAL: Formelsammlung, Tabellenbuch, gedruckte MVStättV, Wörterbuch, Zeichenwerkzeug, nicht programmierbarer Taschenrechner. In WiSo keine.</p>
+        <p className="muted">{hilfsmittel}</p>
       </Card>
     </div>
   );
