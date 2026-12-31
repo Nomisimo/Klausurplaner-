@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KARTEN, OUTFITS } from '../data/sammelkarten.js';
+import { karten, OUTFITS } from '../data/sammelkarten.js';
 import { STICKER } from '../data/sticker.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { KarteDialog, KarteKlein } from '../components/HoloKarte.jsx';
@@ -36,15 +36,16 @@ function Bereich({ titel, art, liste, hat, children, an, onWahl }) {
 export function Sammelheft({ ctx }) {
   const { settings } = ctx.data;
   const hat = settings.sammlung || {};
+  const liste = karten(); // nur die des gewählten Berufs, gesammelte aus dem anderen bleiben gespeichert
   const [karte, setKarte] = useState(null);
   return (
     <>
       <section>
         <h2>
-          Sammelkarten <small className="muted">{KARTEN.filter((k) => hat[`karte:${k.id}`]).length} von {KARTEN.length}</small>
+          Sammelkarten <small className="muted">{liste.filter((k) => hat[`karte:${k.id}`]).length} von {liste.length}</small>
         </h2>
         <ul className="karten-raster">
-          {KARTEN.map((k, i) => (
+          {liste.map((k, i) => (
             <li key={k.id}>
               {hat[`karte:${k.id}`] ? (
                 <KarteKlein karte={k} n={i} onClick={() => setKarte(k)} />

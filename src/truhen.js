@@ -8,7 +8,7 @@
 // Belohnungen ändern nur den Spielstand. Lernstand (FSRS), Lernmodell und Tagesziel bleiben unberührt.
 import { spielstand, aktuelleSerie, level, zielGeschafft } from './gamification.js';
 import { localDay } from './srs.js';
-import { KARTEN, OUTFITS, karteVon, outfitVon } from './data/sammelkarten.js';
+import { karten, OUTFITS, karteVon, outfitVon } from './data/sammelkarten.js';
 import { STICKER } from './data/sticker.js';
 
 // ---- Hier drehen: Häufigkeit und Inhalt ----
@@ -52,7 +52,7 @@ export function geoeffnet(settings = {}, id) {
   return am ? { am: typeof am === 'string' ? am : '', inhalt: [{ art: 'xp', menge: 50 }] } : null;
 }
 
-const sammelbar = (art) => ({ karte: KARTEN, outfit: OUTFITS, sticker: STICKER })[art];
+const sammelbar = (art) => ({ karte: karten(), outfit: OUTFITS, sticker: STICKER })[art];
 
 // Wie viele Tagestruhen zuletzt hintereinander nur XP hatten
 export function pechstraehne(settings = {}) {

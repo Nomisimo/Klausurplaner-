@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Bild und Ton hat eigene Sammelkarten: 12 neue mit Merkhilfe und Quelle, mindestens eine je Lernfeld, dazu XLR-Belegung, Stereo-Stecker und Delay-Line aus der Veranstaltungstechnik. Sammelheft und Truhen zeigen nur noch Karten des gewählten Berufs. Wer den Beruf wechselt, behält gesammelte Karten.
+- 11 neue Antje-Bilder für Bild und Ton, unter anderem mit Tonangel, Filmklappe, in der Bildregie und vor dem Greenscreen.
+
 ## [0.21.0]
 
 - Die App kann jetzt mehr als einen Beruf: Neben der Fachkraft für Veranstaltungstechnik gibt es Mediengestalter/in Bild und Ton mit eigenen Lernfeldern, Themen, Fächern und Prüfungsansicht. Gewählt wird beim ersten Start oder unter Meine Einstellungen → Beruf. Beim Wechseln bleibt der Lernstand erhalten, XP und Serie laufen weiter, Prüfungstag und Einstufung merkt sich die App je Beruf. Braucht Planer-Server 0.18.0. Für alle, die Veranstaltungstechnik lernen, ändert sich nichts.

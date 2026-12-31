@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { truheOeffnen, oeffnen, geoeffnet, doppelSchalten, belohnungText, auslosen, tagesTruhe, levelTruhe, rundenTruhen, schutzAnwenden, jokerStreichen, einloesen, outfitMotiv, TRUHEN, REGELN } from '../src/truhen.js';
-import { KARTEN, OUTFITS } from '../src/data/sammelkarten.js';
+import { KARTEN, OUTFITS, karten } from '../src/data/sammelkarten.js';
 import { STICKER } from '../src/data/sticker.js';
-import { fieldById } from '../src/data/curriculum.js';
+import { fieldById, setzeBeruf, berufVonLf } from '../src/data/curriculum.js';
 import { pfadAbschnitte } from '../src/pfad.js';
 import { aktuelleSerie, xpFuerLevel } from '../src/gamification.js';
 import { einstellungenMischen } from '../src/einstellungen-mischen.js';
@@ -105,7 +105,7 @@ test('Kleine Truhe hat keine Holo-Karten, nichts kommt doppelt, volle Sammlung g
     assert.ok(r.eintrag.inhalt.length >= 1);
   }
   assert.equal(new Set(gesehen).size, gesehen.length);
-  assert.equal(gesehen.length, KARTEN.length + OUTFITS.length);
+  assert.equal(gesehen.length, karten().length + OUTFITS.length);
   for (const [art, max] of Object.entries(REGELN.maxVorrat)) assert.ok((s.vorrat[art] || 0) <= max);
 });
 
@@ -186,4 +186,18 @@ test('Doppelte Punkte lassen sich an- und ohne Verlust wieder ausschalten', () =
   const aus = { ...an, ...doppelSchalten(an) };
   assert.deepEqual([aus.doppelAktiv, aus.vorrat.doppel], [false, 1]);
   assert.equal(doppelSchalten({}), null);
+});
+
+test('Karten je Beruf: Truhen und Heft zeigen nur passende, jedes Lernfeld in Bild und Ton hat eine', () => {
+  assert.equal(karten().length, 17); // Veranstaltungstechnik wie bisher
+  assert.ok(karten().every((k) => k.lf.some((lf) => berufVonLf(lf) === 'vt')));
+  setzeBeruf('but');
+  try {
+    const l = karten();
+    assert.equal(l.length, 15);
+    for (let i = 1; i <= 11; i++) assert.ok(l.some((k) => k.lf.includes('but' + i)), 'but' + i);
+    for (let i = 0; i < 200; i++) for (const b of auslosen('gross', {}, { lf: 'but5' })) if (b.art === 'karte') assert.ok(l.some((k) => k.id === b.id));
+  } finally {
+    setzeBeruf('vt');
+  }
 });
