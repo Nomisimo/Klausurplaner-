@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.22.1]
+
+- Lexikon-Datei hochladen (Admins): „Einträge ergänzen“ nimmt neue Einträge dazu und lässt alle anderen stehen, auch die anderer Berufe. Bisher ersetzte eine Datei immer alle Server-Fassungen. Das geht weiter über „Alle ersetzen“.
+
 ## [0.22.0]
 
 - Bild und Ton hat eigene Sammelkarten: 12 neue mit Merkhilfe und Quelle, mindestens eine je Lernfeld, dazu XLR-Belegung, Stereo-Stecker und Delay-Line aus der Veranstaltungstechnik. Sammelheft und Truhen zeigen nur noch Karten des gewählten Berufs. Wer den Beruf wechselt, behält gesammelte Karten.

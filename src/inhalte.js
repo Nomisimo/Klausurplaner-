@@ -121,3 +121,10 @@ export function pruefeNachschlag(x) {
   });
   return { eintraege };
 }
+
+// Datei zu den Server-Fassungen dazunehmen: gleiche id ersetzt nur diesen Eintrag, alle anderen bleiben
+export function ergaenzeNachschlag(alt, neu) {
+  const m = new Map(((alt && alt.eintraege) || []).map((e) => [e.id, e]));
+  for (const e of neu.eintraege) m.set(e.id, e);
+  return { eintraege: [...m.values()] };
+}

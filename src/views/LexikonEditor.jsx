@@ -4,7 +4,7 @@ import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { lexikonFaecher, fachById } from '../data/faecher.js';
 import { FIELDS } from '../data/curriculum.js';
 import { safeSvg, slug } from '../importformat.js';
-import { useInhalt, speichereInhalt, pruefeNachschlag } from '../inhalte.js';
+import { useInhalt, speichereInhalt, pruefeNachschlag, ergaenzeNachschlag, holeInhalt } from '../inhalte.js';
 import { leseQuellen, schreibeQuellen, linkOk } from '../quellen.js';
 import { FELD_NAMEN, wertGleich, standDavor } from '../unterschied.js';
 import { Eintrag, useNachschlagewerk } from './Nachschlagen.jsx';
@@ -205,6 +205,25 @@ export function LexikonEditor({ ctx, eintrag, meldung, onClose }) {
   );
 }
 
+function DateiKnopf({ a, onDatei, children }) {
+  return (
+    <label className="file small">
+      {a.busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />} {children}
+      <input
+        type="file"
+        accept=".json,application/json"
+        hidden
+        disabled={a.busy}
+        onChange={(e) => {
+          const f = e.target.files[0];
+          e.target.value = '';
+          if (f) onDatei(f);
+        }}
+      />
+    </label>
+  );
+}
+
 // Server-Einstellungen → Lexikon: alle Einträge suchen, bearbeiten, neu anlegen
 export function LexikonVerwaltung({ ctx }) {
   const { store } = ctx;
@@ -236,6 +255,13 @@ export function LexikonVerwaltung({ ctx }) {
     el.click();
     setTimeout(() => URL.revokeObjectURL(url), 5000);
   }
+  const einreichen = (f, ergaenzen) =>
+    a.run(async () => {
+      const neu = pruefeNachschlag(JSON.parse(await f.text()));
+      // Zum Ergänzen die Fassung frisch holen. Antwortet der Server nicht, bricht es ab, statt etwas zu verlieren.
+      await speichereInhalt('nachschlagewerk', ergaenzen ? ergaenzeNachschlag(await holeInhalt('nachschlagewerk'), neu) : neu);
+      await store.sync();
+    }, 'Die Datei liegt in den Meldungen und gilt, sobald sie freigegeben ist.');
   if (edit) return <LexikonEditor key={edit.eintrag ? edit.eintrag.id : 'neu'} ctx={ctx} eintrag={edit.eintrag} onClose={zu} />;
   return (
     <>
@@ -278,29 +304,17 @@ export function LexikonVerwaltung({ ctx }) {
         {!hits.length && <p className="muted">Nichts gefunden.</p>}
         <details>
           <summary>Mehrere Einträge als Datei</summary>
-          <p className="muted">Eine Datei ersetzt alle Server-Fassungen auf einmal. Lade vorher die jetzige herunter und ergänze sie. Das Format steht im Aufgaben-Format, Abschnitt Lexikon.</p>
+          <p className="muted">„Einträge ergänzen“ nimmt die Einträge aus einer <code>lexikon.json</code> dazu: Gleiche id ersetzt nur diesen Eintrag, alle anderen bleiben, auch die anderer Berufe. „Alle ersetzen“ löscht jede Server-Fassung, die nicht in der Datei steht. Das Format steht im Aufgaben-Format, Abschnitt Lexikon.</p>
           <div className="actions">
             <button className="small" onClick={export_}>
               <Download size={15} /> Server-Fassungen herunterladen
             </button>
-            <label className="file small">
-              {a.busy ? <Loader2 className="spin" size={15} /> : <Upload size={15} />} lexikon.json einreichen
-              <input
-                type="file"
-                accept=".json,application/json"
-                hidden
-                disabled={a.busy}
-                onChange={(e) => {
-                  const f = e.target.files[0];
-                  e.target.value = '';
-                  if (f)
-                    a.run(async () => {
-                      await speichereInhalt('nachschlagewerk', pruefeNachschlag(JSON.parse(await f.text())));
-                      await store.sync();
-                    }, 'Die Datei liegt in den Meldungen und gilt, sobald sie freigegeben ist.');
-                }}
-              />
-            </label>
+            <DateiKnopf a={a} onDatei={(f) => einreichen(f, true)}>
+              Einträge ergänzen
+            </DateiKnopf>
+            <DateiKnopf a={a} onDatei={(f) => einreichen(f, false)}>
+              Alle ersetzen
+            </DateiKnopf>
           </div>
           <Status a={a} />
         </details>

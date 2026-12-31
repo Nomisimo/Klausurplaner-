@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { faecher as faecherVon } from '../src/data/faecher.js';
-import { pruefeNachschlag } from '../src/inhalte.js';
+import { pruefeNachschlag, ergaenzeNachschlag } from '../src/inhalte.js';
 
 // passendeEintraege steckt in einer .jsx-Datei; die Logik hier nachgebaut wäre doppelt, daher nur Daten und Prüfung.
 test('Eingebaute Einträge: eindeutige ids, bekanntes Fach, Quelle', () => {
@@ -25,6 +25,15 @@ test('Lexikon vom Server wird geprüft', () => {
   assert.equal(r.eintraege[1].aus, true);
   assert.throws(() => pruefeNachschlag({ eintraege: [{ titel: 'ohne id' }] }));
   assert.throws(() => pruefeNachschlag({}));
+});
+
+test('Lexikon-Datei ergänzt: gleiche id ersetzt, alle anderen Einträge bleiben', () => {
+  const alt = { eintraege: [{ id: 'vt', titel: 'VT' }, { id: 'aus', titel: 'Aus', aus: true }, { id: 'x', titel: 'alt' }] };
+  const neu = { eintraege: [{ id: 'x', titel: 'neu' }, { id: 'bt', titel: 'BT' }] };
+  assert.deepEqual(ergaenzeNachschlag(alt, neu).eintraege.map((e) => [e.id, e.titel]), [['vt', 'VT'], ['aus', 'Aus'], ['x', 'neu'], ['bt', 'BT']]);
+  assert.equal(ergaenzeNachschlag(alt, neu).eintraege[1].aus, true);
+  assert.equal(alt.eintraege[2].titel, 'alt');
+  assert.deepEqual(ergaenzeNachschlag(null, neu), neu); // noch keine Fassung auf dem Server
 });
 
 test('Jedes Standardthema hat einen festen Eintrag, Schaubilder sind sauberes SVG, Verweise stimmen', async () => {
