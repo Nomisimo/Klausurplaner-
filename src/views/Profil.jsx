@@ -77,7 +77,7 @@ import { EinstellungenMitteilungen } from './Mitteilungen.jsx';
 import { Nutzung, Nutzer } from './Nutzung.jsx';
 import { Sammelheft } from './Sammelheft.jsx';
 import { vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
-import { KARTEN } from '../data/sammelkarten.js';
+import { karten } from '../data/sammelkarten.js';
 import { koSiege } from '../spiele.js';
 import { rolleText } from '../nutzung.js';
 
@@ -390,7 +390,7 @@ export function Profil({ ctx, seite = 'profil' }) {
   const markiert = ctx.items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert).length;
   const lernen = [
     { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik' },
-    data.settings.antje ? { ziel: 'sammelheft', icon: Gift, farbe: '#f2b632', titel: 'Sammelheft', info: () => `${KARTEN.filter((k) => (data.settings.sammlung || {})[`karte:${k.id}`]).length}/${KARTEN.length}` } : null,
+    data.settings.antje ? { ziel: 'sammelheft', icon: Gift, farbe: '#f2b632', titel: 'Sammelheft', info: () => `${karten().filter((k) => (data.settings.sammlung || {})[`karte:${k.id}`]).length}/${karten().length}` } : null,
     markiert ? { ziel: 'markiert', icon: Bookmark, farbe: '#3fa7d6', titel: 'Markierte Aufgaben', info: () => `${markiert} gemerkt` } : null,
   ].filter(Boolean);
   const bereiche = BEREICHE.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: x.id }));
