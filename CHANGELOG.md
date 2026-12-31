@@ -1,6 +1,6 @@
 # Changelog
 
-## Unveröffentlicht
+## [0.22.1]
 
 - Lexikon-Datei hochladen (Admins): „Einträge ergänzen“ nimmt neue Einträge dazu und lässt alle anderen stehen, auch die anderer Berufe. Bisher ersetzte eine Datei immer alle Server-Fassungen. Das geht weiter über „Alle ersetzen“.
 
