@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.21.0]
 
 - Die App kann jetzt mehr als einen Beruf: Neben der Fachkraft für Veranstaltungstechnik gibt es Mediengestalter/in Bild und Ton mit eigenen Lernfeldern, Themen, Fächern und Prüfungsansicht. Gewählt wird beim ersten Start oder unter Meine Einstellungen → Beruf. Beim Wechseln bleibt der Lernstand erhalten, XP und Serie laufen weiter, Prüfungstag und Einstufung merkt sich die App je Beruf. Braucht Planer-Server 0.18.0. Für alle, die Veranstaltungstechnik lernen, ändert sich nichts.
 - Bild und Ton ist noch leer und deshalb verborgen. Admins sehen es als Vorschau und öffnen es später für alle: Server-Einstellungen → Berufe. Die Verwaltung (Aufgaben, Moodle-Katalog) zeigt immer den Beruf, den du gerade gewählt hast. Rechenwege und Formelsammlung gibt es dort noch nicht, das Lexikon zeigt nur passende Fächer.
