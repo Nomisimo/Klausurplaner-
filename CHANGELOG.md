@@ -4,6 +4,7 @@
 
 - Bild und Ton hat eigene Sammelkarten: 12 neue mit Merkhilfe und Quelle, mindestens eine je Lernfeld, dazu XLR-Belegung, Stereo-Stecker und Delay-Line aus der Veranstaltungstechnik. Sammelheft und Truhen zeigen nur noch Karten des gewählten Berufs. Wer den Beruf wechselt, behält gesammelte Karten.
 - 11 neue Antje-Bilder für Bild und Ton, unter anderem mit Tonangel, Filmklappe, in der Bildregie und vor dem Greenscreen.
+- Kleidung je Beruf für die eigene Antje: Bild und Ton sammelt Kamera, Kopfhörer, Tonangel, Filmklappe und Regie-Kappe, Veranstaltungstechnik wie bisher Schutzhelm, Warnweste, VDE-Handschuhe und Klettergurt. Friesennerz, Sonnenbrille, Doktorhut und Krone gibt es für beide. Wer den Beruf wechselt, behält alles Gesammelte und kann es weiter anziehen.
 
 ## [0.21.0]
 

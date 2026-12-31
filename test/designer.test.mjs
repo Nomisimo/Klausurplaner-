@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TEILE, STANDARD, avatarNormal, avatarSvg, teilFrei, zufallsAvatar } from '../src/antje/designer.js';
+import { TEILE, STANDARD, avatarNormal, avatarSvg, teilFrei, teilSichtbar, zufallsAvatar } from '../src/antje/designer.js';
 import { BAUKASTEN } from '../src/antje/baukasten.js';
 import { ladeMotiv } from '../src/antje/figur.js';
 import { OUTFITS, outfitVon } from '../src/data/sammelkarten.js';
@@ -48,4 +48,12 @@ test('Zufall nimmt nur freigeschaltete Teile', () => {
     const a = zufallsAvatar({}, () => z);
     for (const [feld, id] of Object.entries(a)) assert.ok(teilFrei(feld, id, {}), `${feld}: ${id}`);
   }
+});
+
+test('Designer zeigt gesperrte Teile nur aus dem eigenen Beruf, gesammelte immer', () => {
+  assert.equal(teilSichtbar('koerper', 'winken', {}), true);
+  assert.equal(teilSichtbar('koerper', 'warnweste', {}), true);
+  assert.equal(teilSichtbar('koerper', 'umhang', {}), true);
+  assert.equal(teilSichtbar('koerper', 'kamera', {}), false);
+  assert.equal(teilSichtbar('koerper', 'kamera', { 'outfit:kamera': '2026-12-31' }), true);
 });

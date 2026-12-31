@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { karten, OUTFITS } from '../data/sammelkarten.js';
+import { karten, outfitsZeigen } from '../data/sammelkarten.js';
 import { STICKER } from '../data/sticker.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { KarteDialog, KarteKlein } from '../components/HoloKarte.jsx';
@@ -62,7 +62,7 @@ export function Sammelheft({ ctx }) {
       <Bereich
         titel="Outfits"
         art="outfit"
-        liste={OUTFITS}
+        liste={outfitsZeigen(hat)}
         hat={hat}
         an={settings.outfit || ''}
         onWahl={(o) => ctx.store.putSettings({ outfit: settings.outfit === o.id ? '' : o.id })}

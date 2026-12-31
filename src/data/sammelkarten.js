@@ -70,15 +70,26 @@ export const KARTEN = [
 export const karten = () => KARTEN.filter((k) => k.lf.some((lf) => berufVonLf(lf) === BERUF.id));
 export const karteVon = (id) => KARTEN.find((k) => k.id === id);
 
-// Outfits: vorhandene Antje-Motive, die man im Pfad und im Kopf „anziehen“ kann
+// Outfits: vorhandene Antje-Motive, die man im Pfad und im Kopf „anziehen“ kann. Jedes schaltet Teile für die
+// Profil-Antje frei (truhe in antje/designer.js). beruf: liegt nur dort in den Truhen, ohne Angabe bei allen.
+// outfits() sind die des gewählten Berufs, OUTFITS alle.
 export const OUTFITS = [
-  { id: 'helm', titel: 'Schutzhelm', motiv: 'antje_081_vt_schutzhelm_klemmbrett' },
+  { id: 'helm', titel: 'Schutzhelm', beruf: 'vt', motiv: 'antje_081_vt_schutzhelm_klemmbrett' },
   { id: 'friesennerz', titel: 'Friesennerz', motiv: 'antje_033_gelber_friesennerz' },
-  { id: 'warnweste', titel: 'Warnweste', motiv: 'antje_150_absperrgitter_warnweste_fisch' },
-  { id: 'handschuhe', titel: 'VDE-Handschuhe', motiv: 'antje_102_vt_isolierhandschuhe_vde' },
-  { id: 'klettergurt', titel: 'Klettergurt', motiv: 'antje_097_vt_klettergurt_psa' },
+  { id: 'warnweste', titel: 'Warnweste', beruf: 'vt', motiv: 'antje_150_absperrgitter_warnweste_fisch' },
+  { id: 'handschuhe', titel: 'VDE-Handschuhe', beruf: 'vt', motiv: 'antje_102_vt_isolierhandschuhe_vde' },
+  { id: 'klettergurt', titel: 'Klettergurt', beruf: 'vt', motiv: 'antje_097_vt_klettergurt_psa' },
+  { id: 'kamera', titel: 'Kamera', beruf: 'but', motiv: 'antje_101_vt_videokamera_medienserver' },
+  { id: 'kopfhoerer', titel: 'Kopfhörer', beruf: 'but', motiv: 'antje_212_bt_on_air_kopfhoerer' },
+  { id: 'tonangel', titel: 'Tonangel', beruf: 'but', motiv: 'antje_205_bt_tonangel_aussenaufnahme' },
+  { id: 'filmklappe', titel: 'Filmklappe', beruf: 'but', motiv: 'antje_209_bt_filmklappe_szene' },
+  { id: 'regiekappe', titel: 'Regie-Kappe', beruf: 'but', motiv: 'antje_213_bt_regiekappe' },
   { id: 'sonnenbrille', titel: 'Sonnenbrille', motiv: 'antje_003_sonnenbrille_daumen_hoch' },
   { id: 'doktorhut', titel: 'Doktorhut', motiv: 'antje_020_doktorhut_abschluss' },
   { id: 'krone', titel: 'Krone und Umhang', motiv: 'antje_129_erfolg_krone_umhang' },
 ];
+const passt = (o) => !o.beruf || o.beruf === BERUF.id;
+export const outfits = () => OUTFITS.filter(passt);
+// Zum Anziehen: die des gewählten Berufs und alles, was schon gesammelt ist, auch aus einem anderen Beruf
+export const outfitsZeigen = (sammlung) => OUTFITS.filter((o) => passt(o) || !!(sammlung || {})[`outfit:${o.id}`]);
 export const outfitVon = (id) => OUTFITS.find((o) => o.id === id);

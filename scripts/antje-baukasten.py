@@ -369,6 +369,122 @@ def cape(b):
     return b
 KSONDER = {'kaffee': tasse, 'klettergurt': gurt, 'handschuhe': kasten, 'friesennerz': jacke, 'warnweste': weste, 'umhang': cape}
 
+# ---- Neu gezeichnete Teile ----
+# Für Bild und Ton. Kopfbedeckungen: untere Mützenenden bei (80, 150) und (160, 150). Körper: Halsmitte (120, 120), Hals 75 breit,
+# sichtbar ist im runden Bild etwa bis y = 180, an den Seiten nach unten hin immer weniger.
+def form(b, d, k, rand=2.4, M=None):
+    f = flaeche(d, M)
+    if rand: b[weiten(f, rand)] = NR['L']
+    b[f] = NR[k]
+def linie(b, d, breite, k='L', rand=0, M=None):
+    if rand: b[strich(d, breite + 2 * rand, M)] = NR['L']
+    b[strich(d, breite, M)] = NR[k]
+def kreisform(x, y, rx, ry=None):
+    ry = ry or rx; k = .5523
+    return (f'M{x - rx} {y}C{x - rx} {y - ry * k} {x - rx * k} {y - ry} {x} {y - ry}C{x + rx * k} {y - ry} {x + rx} {y - ry * k} {x + rx} {y}'
+            f'C{x + rx} {y + ry * k} {x + rx * k} {y + ry} {x} {y + ry}C{x - rx * k} {y + ry} {x - rx} {y + ry * k} {x - rx} {y}Z')
+def eckig(x, y, w, h, r=4):
+    a, c = x + w, y + h
+    return f'M{x + r} {y}L{a - r} {y}Q{a} {y} {a} {y + r}L{a} {c - r}Q{a} {c} {a - r} {c}L{x + r} {c}Q{x} {c} {x} {c - r}L{x} {y + r}Q{x} {y} {x + r} {y}Z'
+def gedreht(grad, x, y):
+    c, s = np.cos(np.radians(grad)), np.sin(np.radians(grad))
+    return [[c, -s, x - c * x + s * y], [s, c, y - s * x - c * y]]
+def pfote(b, x, y, seite, grad=0):
+    """Pfote, die etwas von der Seite festhält. seite: 1 Finger zeigen nach rechts, -1 nach links"""
+    M = np.array(gedreht(grad, x, y))
+    form(b, f'M{x - 9 * seite} {y - 11}Q{x + 3 * seite} {y - 15} {x + 9 * seite} {y - 10}Q{x + 13 * seite} {y - 6} {x + 10 * seite} {y - 3}Q{x + 14 * seite} {y + 1} {x + 10 * seite} {y + 4}Q{x + 12 * seite} {y + 10} {x + 5 * seite} {y + 12}Q{x - 4 * seite} {y + 14} {x - 10 * seite} {y + 10}Q{x - 15 * seite} {y} {x - 9 * seite} {y - 11}Z', 'F', M=M)
+    for dy in (-3, 4): linie(b, f'M{x + 10 * seite} {y + dy}L{x + 2 * seite} {y + dy + .5}', 1.9, M=M)
+def rumpf():
+    b = np.zeros((N, N), np.uint8)
+    # Schultern, Bauch und Schatten
+    form(b, 'M86 100L154 100C158 122 178 134 186 160C192 180 195 210 196 250L44 250C45 210 48 180 54 160C62 134 82 122 86 100Z', 'F')
+    b[flaeche('M54 160C48 180 45 210 44 250L58 250C58 210 60 184 70 158Q66 150 62 146Q57 152 54 160Z')] = NR['S']
+    b[flaeche(kreisform(120, 184, 40, 46))] = NR['B']
+    return b
+def kamera():
+    b = rumpf()
+    for s in (1, -1):  # Unterarme
+        x = lambda v: 120 + s * v
+        linie(b, f'M{x(-58)} 178Q{x(-62)} 192 {x(-40)} 172', 19, 'F', 2.4)
+    form(b, eckig(97, 126, 46, 12, 4), 'G2')       # Griff
+    b[flaeche(eckig(105, 131, 30, 8, 2))] = NR['L']
+    form(b, eckig(80, 136, 80, 46, 7), 'G1')
+    b[flaeche(eckig(80, 136, 80, 8, 4))] = NR['G2']
+    form(b, 'M96 140L144 140 141 182 99 182Z', 'G3')  # Gegenlichtblende
+    b[flaeche('M101 144.5L139 144.5 136.5 178 103.5 178Z')] = NR['L']
+    form(b, kreisform(120, 161, 13.5), 'N', 2)
+    b[flaeche(kreisform(120, 161, 7.5))] = NR['L']
+    b[flaeche(kreisform(115, 156, 3.4))] = NR['W']
+    form(b, kreisform(152, 141, 2.8), 'R', 1.6)  # Aufnahmelicht
+    pfote(b, 78, 163, 1, -8); pfote(b, 162, 163, -1, 8)
+    return b
+def filmklappe():
+    b = rumpf()
+    M = gedreht(-4, 120, 160)
+    form(b, 'M70 146L170 146 170 192 70 192Z', 'G1', M=M)
+    form(b, 'M70 146L170 146 170 157 70 157Z', 'W', M=M)
+    O = np.array(gedreht(-9, 71, 145))
+    form(b, 'M70 133L170 133 170 144 70 144Z', 'W', M=O)
+    for i in range(5):
+        x = 74 + i * 20
+        b[flaeche(f'M{x} 146L{x + 10} 146 {x + 4} 157 {x - 6 if i else 70} 157Z', M)] = NR['L']
+        b[flaeche(f'M{x - 4} 133L{x + 6} 133 {x + 12} 144 {x + 2} 144Z', O)] = NR['L']
+    form(b, kreisform(75, 145, 2.6), 'J', 1.6, M)
+    form(b, 'M112 164L112 182 129 173Z', 'J', 0, M)
+    for x in (92, 146): linie(b, f'M{x - 6} 168L{x + 6} 168M{x - 6} 176L{x + 3} 176', 2.2, 'G3', M=M)
+    pfote(b, 68, 172, 1, -6); pfote(b, 173, 165, -1, 6)
+    return b
+def tonangel():
+    b = rumpf()
+    arme = ('M76 150C52 132 44 100 50 66Q52 44 58 26', 'M164 150C188 132 196 100 190 70Q188 52 181 38')
+    for a in arme: linie(b, a, 20, 'F', 2.4)
+    b[flaeche('M84 118L156 118 172 160 68 160Z')] = NR['F']
+    b[flaeche(kreisform(120, 184, 40, 46))] = NR['B']
+    linie(b, 'M26 15L202 39.5', 4, 'G2', 2.2)
+    linie(b, 'M20 14L34 16', 7, 'G1', 1.6)
+    # Mikrofon im Fellwindschutz
+    z = []
+    for i in range(36):
+        w = i / 36 * 2 * np.pi; r = 1 if i % 2 else .84
+        z.append(f'{np.cos(w) * 13.5 * r + 202:.1f} {np.sin(w) * 25 * r + 58:.1f}')
+    G = gedreht(-14, 202, 58)
+    form(b, 'M' + 'L'.join(z) + 'Z', 'G2', M=G)
+    linie(b, 'M198 46L196 51M206 44L207 49M203 57L201 62M195 62L194 67M208 64L208 69M200 72L199 76', 2, 'G1', M=G)
+    linie(b, 'M202 28L202 38', 4, 'L')
+    for x, y, g in ((57, 20, 8), (181, 37, -8)):
+        T = gedreht(g, x, y)
+        form(b, eckig(x - 11, y - 11, 22, 24, 9), 'F', M=T)
+        b[flaeche(f'M{x - 9} {y + 8}L{x + 9} {y + 8} {x + 9} {y + 18} {x - 9} {y + 18}Z', T)] = NR['F']
+        linie(b, f'M{x - 3.5} {y - 11}L{x - 3.5} {y}M{x + 3.5} {y - 11}L{x + 3.5} {y}', 1.9, M=T)
+    return b
+def kopfhoerer():
+    b = np.zeros((N, N), np.uint8)
+    linie(b, 'M71 162C64 80 176 80 169 162', 8, 'G1', 2.4)
+    linie(b, 'M86 115C98 95 142 95 154 115', 2.6, 'G3')
+    for s in (1, -1):
+        x = lambda v: 120 + s * v
+        T = gedreht(-6 * s, x(-50), 166)
+        form(b, eckig(min(x(-59), x(-41)), 147, 18, 38, 8), 'G2', M=T)
+        form(b, eckig(min(x(-64), x(-50)), 150, 14, 32, 7), 'N', M=T)
+        linie(b, f'M{x(-59)} 158L{x(-59)} 170', 2.4, 'G3', M=T)
+    return b
+def regiekappe():
+    b = np.zeros((N, N), np.uint8)
+    M = [[1, 0, 0], [0, .74, 32]]  # flacher, damit die Augen frei bleiben
+    form(b, 'M75 153C72 112 92 88 120 88C148 88 168 112 165 153Q120 138 75 153Z', 'M', M=M)
+    b[flaeche('M75 153C72 112 92 88 120 88C104 94 90 116 90 148Q82 150 75 153Z', M)] = NR['MS']
+    linie(b, 'M96 145C96 118 104 98 120 89C136 98 144 118 144 145', 1.8, M=M)
+    form(b, kreisform(120, 88, 5, 3), 'M', M=M)
+    form(b, 'M78 151Q120 131 162 151Q160 160 148 158Q120 151 92 158Q80 160 78 151Z', 'MS', M=M)
+    linie(b, 'M88 151Q120 139 152 151', 2, 'MH', M=M)
+    form(b, eckig(98.5, 109, 45, 18, 4), 'W', 2)
+    linie(b, 'M104.5 125L104.5 116Q111 115 110 119Q109.500 121 105 121L110 125M118.5 116L114 116 114 125 118.500 125M114 120.500L117.5 120.500M127.500 117.5Q124 114.5 122 118Q120.500 122 123.500 125Q127 126 127.500 121.500L125.5 121.500M131 116L131 125M138 116L134.500 116 134.500 125 138 125M134.500 120.500L137.500 120.500', 1.6, M=[[1, 0, -.3], [0, 1, -2.5]])
+    return b
+NEU = {'koerper': {'kamera': kamera, 'filmklappe': filmklappe, 'tonangel': tonangel}, 'hut': {'kopfhoerer': kopfhoerer, 'regiekappe': regiekappe}}
+def neu(name):
+    art = next(a for a in NEU if name in NEU[a])
+    return name, {art: spuren(NEU[art][name]())}
+
 # ---- Nachziehen ----
 def kurven(m):
     if not m.any(): return ''
@@ -402,17 +518,18 @@ def spuren(b):
     aus['rand'] = kurven(oeffnen(voll, 1.6))
     return {k: v for k, v in aus.items() if v}
 
-def bauen(a): return a[0], globals()[a[0]](a[1])
+def bauen(a): return a[0], (neu if a[1] in NEU.get(a[0], {}) else globals()[a[0]])(a[1])
 
 if __name__ == '__main__':
+    TEILE = (('kopf', GES), ('hut', [*HUT, *NEU['hut']]), ('koerper', [*KOE, *NEU['koerper']]))
     ROH, ziel = sys.argv[1], sys.argv[2]
     nur = set(sys.argv[3:]) if ziel.endswith('.json') else set()  # nur einzelne Teile neu, zum Ausprobieren
-    auftrag = [(f, n) for f, t in (('kopf', GES), ('hut', HUT), ('koerper', KOE)) for n in t if not nur or n in nur]
+    auftrag = [(f, n) for f, t in TEILE for n in t if not nur or n in nur]
     try: erg = json.load(open(ziel)) if nur else {}
     except FileNotFoundError: erg = {}
     with Pool(4) as pool:
         for art, (n, d) in pool.imap_unordered(bauen, auftrag): erg.setdefault(art, {})[n] = d
-    for f, t in (('kopf', GES), ('hut', HUT), ('koerper', KOE)): erg[f] = {n: erg[f][n] for n in t if n in erg.get(f, {})}
+    for f, t in TEILE: erg[f] = {n: erg[f][n] for n in t if n in erg.get(f, {})}
     text = json.dumps(erg, separators=(',', ':'))
     if ziel.endswith('.js'):
         b64 = base64.b64encode(zlib.compress(text.encode(), 9)).decode()
