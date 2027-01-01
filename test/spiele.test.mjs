@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen, mitPlatz } from '../src/spiele.js';
+import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen, mitPlatz, rueckfall, farbeVon } from '../src/spiele.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
@@ -135,4 +135,18 @@ test('Siegertreppchen: gleich viele Punkte, gleicher Platz', () => {
   assert.deepEqual(plaetze(900, 500, 100), [1, 2, 3]);
   assert.deepEqual(plaetze(900, 900, 100, 100), [1, 1, 3, 3]);
   assert.deepEqual(plaetze(900, 500, 500), [1, 2, 2]);
+});
+
+test('Karriereleiter: Rückfall auf die letzte sichere Sprosse', () => {
+  assert.deepEqual([0, 3, 4, 7, 8, 11].map(rueckfall), [0, 0, 4, 4, 8, 8]);
+});
+
+test('Spielfarben: jedes Spiel hat eine eigene, weiße Schrift bleibt lesbar', () => {
+  const hell = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
+  assert.equal(new Set(SPIELE.map((s) => s.farbe)).size, SPIELE.length);
+  for (const f of [...SPIELE.map((s) => s.farbe), farbeVon('challenge')]) assert.ok(1.05 / (hell(f) + 0.05) >= 3, f);
+});
+
+test('Fachwort: Überschriften aus dem Lexikon sind kein Tipp', () => {
+  for (const w of WOERTER) assert.ok(w.satz && !w.satz.startsWith('#'), w.wort);
 });

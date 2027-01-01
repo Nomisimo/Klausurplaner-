@@ -1614,7 +1614,7 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .erg-gewonnen { background: color-mix(in srgb, var(--gruen) 22%, var(--panel2)); border-color: var(--gruen); }
 .spiel-raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 10px; }
 .spiel-kachel { display: grid; justify-items: start; align-content: start; gap: 4px; text-align: left; padding: 14px; border-radius: 16px; line-height: 1.3; }
-.spiel-kachel svg { color: var(--acc2); }
+.spiel-symbol { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: var(--spiel); color: #fff; margin-bottom: 4px; }
 .spiel-kachel .personen { display: inline-flex; align-items: center; gap: 4px; color: var(--mute); margin-top: auto; padding-top: 4px; }
 .spiel-kachel .personen svg { color: inherit; }
 .rangliste { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; width: 100%; text-align: left; }
@@ -1645,7 +1645,7 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 
 .spiel .s-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .spiel-uhr { height: 6px; background: var(--panel2); }
-.spiel-uhr i { display: block; height: 100%; background: #1cb0f6; transition: width 0.1s linear; }
+.spiel-uhr i { display: block; height: 100%; background: var(--spiel); transition: width 0.1s linear; }
 .spiel-uhr i.knapp { background: var(--rot); }
 .spiel .frage-text { font-size: 20px; line-height: 1.35; margin: 0; }
 .spiel-start { display: grid; gap: 12px; text-align: center; padding-top: 6vh; }
@@ -1654,13 +1654,6 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .spiel-feedback.ok { background: color-mix(in srgb, var(--gruen) 20%, var(--panel)); }
 .spiel-feedback.nein { background: color-mix(in srgb, var(--rot) 20%, var(--panel)); }
 .themen-wahl button { justify-content: center; text-align: center; }
-.leiter { display: grid; gap: 4px; justify-items: center; }
-.leiter-sprossen { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; width: 100%; }
-.leiter-sprossen i { height: 10px; border-radius: 4px; background: var(--panel2); }
-.leiter-sprossen i.sicher { box-shadow: inset 0 0 0 2px var(--gruen); }
-.leiter-sprossen i.da { background: var(--gruen); }
-.leiter-sprossen i.jetzt { background: #f2b632; }
-.leiter small { display: inline-flex; gap: 4px; align-items: center; font-weight: 600; }
 .leiter-aktionen { margin-top: 0; justify-content: center; }
 .wort-satz { margin: 0; font-size: 15px; }
 .aussage { touch-action: pan-y; display: grid; gap: 12px; text-align: center; min-height: 34vh; align-content: center; }
@@ -1677,9 +1670,9 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .wort-gitter { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 46px)); gap: 5px; justify-content: center; }
 .wort-gitter span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 8px; font-weight: 700; font-size: clamp(16px, 5.5vw, 24px); }
 .wort-gitter .voll { border-color: var(--mute); }
-.b-da, .t-da { background: #4f9d69 !important; border-color: #4f9d69 !important; color: #fff; }
-.b-wo, .t-wo { background: #b58a1d !important; border-color: #b58a1d !important; color: #fff; }
-.b-nein, .t-nein { background: var(--panel2) !important; color: var(--mute); opacity: 0.7; }
+.t-da { background: #4f9d69 !important; border-color: #4f9d69 !important; color: #fff; }
+.t-wo { background: #b58a1d !important; border-color: #b58a1d !important; color: #fff; }
+.t-nein { background: var(--panel2) !important; color: var(--mute); opacity: 0.7; }
 .tastatur { display: grid; gap: 6px; }
 .tastatur > div { display: flex; gap: 4px; justify-content: center; }
 .tastatur button { flex: 1 1 0; max-width: 44px; min-height: 48px; padding: 0; justify-content: center; font-weight: 600; border-radius: 8px; touch-action: manipulation; }
@@ -1744,6 +1737,87 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .spiel-feedback { position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); z-index: 4; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); }
 .spiel form.ergebnis button { justify-content: center; }
 .person-knopf { flex: 1; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0; background: none; border: 0; box-shadow: none; text-align: left; color: inherit; }
+
+/* Minispiele: Kulisse, Duell, Countdown, Effekte. --spiel ist die Farbe des Spiels (farbe in spiele.js). */
+.session.spiel { isolation: isolate; position: relative; background: linear-gradient(color-mix(in srgb, var(--spiel) 30%, var(--bg)), color-mix(in srgb, var(--spiel) 7%, var(--bg)) 60%); }
+.spiel .s-top { background: color-mix(in srgb, var(--spiel) 28%, var(--glas)); border-bottom-color: transparent; }
+.spiel .s-top .icon-btn { color: var(--ink); }
+.spiel .muted { color: color-mix(in srgb, var(--ink) 72%, var(--mute)); }
+.kulisse { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; color: var(--spiel); }
+.kulisse svg { position: absolute; bottom: 0; left: 0; opacity: 0.28; }
+/* Zwei Scheinwerfer, die langsam schwenken */
+.kulisse i { position: absolute; top: -12vh; width: 46vmin; height: 105vh; left: 4%; transform-origin: 50% 0; clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); background: linear-gradient(color-mix(in srgb, var(--spiel) 60%, #fff), transparent 82%); opacity: 0.17; transform: rotate(-20deg); animation: scheinwerfer 9s ease-in-out infinite alternate; }
+.kulisse i + i { left: auto; right: 4%; --von: 20deg; --bis: 7deg; animation-duration: 11s; transform: rotate(20deg); }
+@keyframes scheinwerfer { from { transform: rotate(var(--von, -20deg)); } to { transform: rotate(var(--bis, -7deg)); } }
+
+.gegenueber { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; width: 100%; max-width: 460px; margin: 8px auto; }
+.ecke { display: grid; justify-items: center; gap: 10px; text-align: center; }
+.ecke b { line-height: 1.2; overflow-wrap: anywhere; }
+.ecke-bilder { display: flex; justify-content: center; }
+.ecke .profilbild, .ecke .freund-figur { width: clamp(84px, 27vw, 128px); height: clamp(84px, 27vw, 128px); box-shadow: 0 0 0 4px var(--spiel), 0 10px 26px rgba(0, 0, 0, 0.35); }
+.ecke.viele .profilbild, .ecke.viele .freund-figur { width: clamp(44px, 14vw, 78px); height: clamp(44px, 14vw, 78px); }
+.ecke.viele .ecke-bilder > * + * { margin-left: clamp(-22px, -5vw, -18px); }
+.ecke.links { animation: ecke-rein 0.5s var(--feder) both; --x: -60vw; }
+.ecke.rechts { animation: ecke-rein 0.5s var(--feder) both; --x: 60vw; }
+@keyframes ecke-rein { from { transform: translateX(var(--x)); } to { transform: none; } }
+.spiel:has(.gegenueber) { overflow-x: clip; }
+.vs { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; background: var(--spiel); color: #fff; font-size: 22px; font-weight: 900; font-style: italic; transform: rotate(-8deg); animation: vs-knall 0.45s var(--feder) 0.35s both; }
+@keyframes vs-knall { from { opacity: 0; transform: scale(2.6) rotate(-24deg); } to { opacity: 1; transform: rotate(-8deg); } }
+.app .auftakt, .auftakt { display: grid; align-content: center; justify-items: center; gap: 24px; min-height: 64dvh; width: 100%; padding: 0; border: 0; background: none !important; box-shadow: none; }
+.auftakt > b { min-height: 1em; font-size: clamp(110px, 36vw, 190px); line-height: 1; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--ink); text-shadow: 0 8px 0 var(--spiel); animation: zahl-rein 0.7s var(--sanft) both; }
+.auftakt .ecke, .auftakt .vs { animation: none; }
+@keyframes zahl-rein { 0% { opacity: 0; transform: scale(2.2); } 30% { opacity: 1; transform: none; } 80% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(0.7); } }
+
+.uhr-zahl { min-width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--rot); color: #fff; font-size: 20px; font-weight: 800; animation: uhr-puls 0.5s var(--feder); }
+.spiel-uhr.eng { animation: uhr-eng 1s ease-in-out infinite; }
+@keyframes uhr-puls { from { transform: scale(1.55); } to { transform: none; } }
+@keyframes uhr-eng { 50% { box-shadow: 0 0 16px 3px var(--rot); } }
+
+.treffer { position: fixed; z-index: 12; left: 0; right: 0; top: 34vh; display: grid; justify-items: center; gap: 6px; pointer-events: none; animation: treffer-flug 1.1s var(--sanft) both; }
+.treffer b { font-size: 64px; line-height: 1; font-weight: 900; --r: var(--gruen-d); color: #fff; text-shadow: 3px 0 var(--r), -3px 0 var(--r), 0 3px var(--r), 0 -3px var(--r), 2px 2px var(--r), -2px 2px var(--r), 2px -2px var(--r), -2px -2px var(--r), 0 7px var(--r); }
+.treffer .minus { --r: var(--rot-d); }
+.treffer span { padding: 6px 14px; border-radius: 999px; background: linear-gradient(135deg, #f2b632, #ef8a3c); color: #1b1b1b; font-weight: 800; font-size: 18px; }
+/* Bei „Stimmt das?“ läuft die Zeit weiter: unter die Knöpfe, damit die nächste Karte frei bleibt */
+.stimmt-knoepfe { position: relative; }
+.stimmt-knoepfe .treffer { position: absolute; top: calc(100% + 24px); }
+@keyframes treffer-flug { 0% { opacity: 0; transform: translateY(40px) scale(0.5); } 22% { opacity: 1; transform: scale(1.12); } 34% { transform: none; } 65% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-30px); } }
+
+.spiel-antje { flex: none; width: 60px; height: 60px; margin-block: -14px -4px; animation: kachel-pop 0.4s var(--feder) both; }
+.spiel-antje.gross { width: 130px; height: 130px; margin: 0; justify-self: center; }
+
+.spiel-feld { display: grid; gap: 14px; align-content: start; }
+.leiter-feld { display: grid; grid-template-columns: clamp(58px, 17vw, 92px) minmax(0, 1fr); gap: 14px; align-items: start; }
+.leiter-ziel { color: color-mix(in srgb, var(--spiel) 45%, var(--ink)); }
+.turm { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 84px); padding-top: 52px; }
+.turm-leiter { position: relative; height: clamp(300px, 56dvh, 500px); display: flex; flex-direction: column-reverse; justify-content: space-around; border-inline: 6px solid color-mix(in srgb, var(--spiel) 55%, var(--panel2)); border-radius: 6px; }
+.turm-leiter i { height: 7px; display: grid; place-items: center; background: color-mix(in srgb, var(--spiel) 35%, var(--panel2)); transition: background-color 0.3s; }
+.turm-leiter i.da { background: var(--gruen); }
+.turm-leiter i.jetzt { background: var(--gold); }
+.turm-leiter i.sicher { height: 12px; }
+.turm-leiter i svg { padding: 2px; width: 22px; height: 22px; border-radius: 50%; background: var(--bg); color: var(--gruen); }
+.turm-figur { position: absolute; left: 50%; width: 62px; height: 62px; margin-left: -31px; transition: bottom 0.55s var(--feder); }
+.turm-figur > * { width: 100%; height: 100%; }
+.turm-figur.faellt { transition: bottom 0.7s cubic-bezier(0.5, 0, 0.9, 0.6); animation: turm-fall 0.7s ease-in; }
+@keyframes turm-fall { 50% { transform: rotate(-28deg); } }
+
+.wort-gitter span { background-color: color-mix(in srgb, var(--bg) 55%, transparent); }
+.wort-gitter .b-da { background-color: #4f9d69; border-color: #4f9d69; color: #fff; }
+.wort-gitter .b-wo { background-color: #b58a1d; border-color: #b58a1d; color: #fff; }
+.wort-gitter .b-nein { background-color: var(--panel2); color: var(--mute); }
+.wort-gitter .voll { animation: uhr-puls 0.12s ease-out; }
+.wort-gitter .dreht { animation: wort-wende 0.42s linear calc(var(--j) * 180ms) both; }
+@keyframes wort-wende { 0% { transform: none; background-color: var(--bg); color: var(--ink); } 49.9% { transform: rotateX(90deg); background-color: var(--bg); color: var(--ink); } 50% { transform: rotateX(90deg); } 100% { transform: none; } }
+
+.spiel .aussage { padding: 20px 16px; border-radius: 22px; border: 2px solid color-mix(in srgb, var(--spiel) 60%, var(--line)); background: var(--panel); box-shadow: 0 5px 0 color-mix(in srgb, var(--spiel) 45%, var(--line)); animation: karte-rein 0.28s var(--sanft); }
+.spiel .tabu-karte { border-color: color-mix(in srgb, var(--spiel) 60%, var(--line)); animation: karte-rein 0.28s var(--sanft); }
+.spiel .rangliste li { background: color-mix(in srgb, var(--panel) 82%, transparent); }
+.spiel .rangliste li.ich { box-shadow: inset 0 0 0 2px var(--spiel); }
+.live-bereit b { animation: uhr-puls 0.5s var(--feder); }
+.live-plus { animation: kachel-pop 0.5s var(--feder); }
+@media (prefers-reduced-motion: reduce) {
+  .kulisse i, .ecke, .vs, .uhr-zahl, .spiel-uhr.eng, .spiel-antje, .turm-figur, .wort-gitter span, .spiel .aussage, .spiel .tabu-karte, .live-bereit b, .live-plus { animation: none !important; transition: none !important; }
+  .treffer { display: none; }
+}
 
 /* ============================================================
    PC-Ansicht. Alles hier gilt erst ab 900 px, das Handy bleibt unberührt.

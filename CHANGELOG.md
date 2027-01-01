@@ -2,6 +2,12 @@
 
 ## [Unveröffentlicht]
 
+- Minispiele: Jedes Spiel hat jetzt eine eigene Farbe und eine Bühne im Hintergrund, mit Scheinwerfern, die langsam schwenken.
+- Minispiele: Vor einem Spiel steht ihr euch mit euren Profilbildern gegenüber, dann zählt es 3, 2, 1 herunter. Tippen überspringt. Wie deine Freunde ihre Antje gestaltet haben, zeigt es ab Planer-Server 0.21.0.
+- Minispiele: Punkte fliegen hoch, ab drei richtigen Antworten am Stück wird die Serie gefeiert, und in den letzten fünf Sekunden zählt die Uhr groß mit. Im Antje-Modus jubelt oder tröstet Antje.
+- Karriereleiter: Antje klettert eine richtige Leiter hoch und rutscht bei einem Fehler auf die letzte sichere Sprosse.
+- Fachwort raten: Die Buchstaben drehen sich nacheinander um. Außerdem ist der Tipp keine Zwischenüberschrift mehr.
+- Wer auf dem Gerät weniger Bewegung eingestellt hat, spielt ohne Countdown und Animationen.
 - Tabu: Es kommen nur noch Begriffe, die sich gut erklären lassen. Sperrige Titel wie „Reihen- und Parallelschaltung“, Normen und Abkürzungen sind raus, dafür gibt es 165 ausgesuchte Begriffe aus dem Lexikon.
 - Tabu: Auf jeder Karte steht groß, ob du den Begriff als Pantomime zeigst oder mit Synonymen erklärst. Bei Pantomime gibt es keine verbotenen Wörter, weil du gar nicht sprichst.
 - Minispiele: Die Endbildschirme stehen auf dem Handy jetzt mittig statt am oberen Rand, auch der Zwischenstand im Blitzduell.

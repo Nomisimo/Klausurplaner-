@@ -18,8 +18,9 @@ import { klang } from '../klang.js';
 import { imLexikon, gemeinsam } from '../data/faecher.js';
 import { waehlbareBerufe } from '../beruf.js';
 import { FIELDS, BERUF, fieldById } from '../data/curriculum.js';
-import { spielVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN, SICHER } from '../spiele.js';
+import { spielVon, farbeVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
+import { Kulisse, Gegenueber, Auftakt, Treffer, serieAus, trefferKlang, SpielAntje, LeiterTurm, ruhig } from '../components/SpielBuehne.jsx';
 
 // Punkte und Fehler nach einem Spiel verbuchen: { xp, truhen }
 function verbuchen(ctx, art, { richtig = 0, geschafft, fehler = [] }) {
@@ -49,23 +50,40 @@ export function Spiel({ ctx, spiel, onClose }) {
   return <GegenFreunde ctx={ctx} id={spiel.id} onClose={zu} />;
 }
 
-function Rahmen({ titel, rechts, onZu, balken, children, className = '' }) {
+// Hülle aller Spielbildschirme: Farbe und Kulisse des Spiels
+function Buehne({ art, className = '', children }) {
   return (
-    <div className={'session spiel ' + className}>
+    <div className={'session spiel ' + className} style={{ '--spiel': farbeVon(art) }}>
+      <Kulisse art={art} />
+      {children}
+    </div>
+  );
+}
+
+// rest: Sekunden, solange die Uhr läuft. In den letzten fünf zählt sie groß mit.
+function Rahmen({ art, titel, rechts, onZu, balken, rest, children, className }) {
+  const eng = rest > 0 && rest <= 5;
+  return (
+    <Buehne art={art} className={className}>
       <header className="s-top">
         <button className="icon-btn" aria-label="Schließen" onClick={onZu}>
           <X size={24} />
         </button>
         <b className="grow">{titel}</b>
+        {eng && (
+          <b className="uhr-zahl" key={Math.ceil(rest)} aria-hidden="true">
+            {Math.ceil(rest)}
+          </b>
+        )}
         {rechts}
       </header>
       {balken !== undefined && (
-        <div className="spiel-uhr" role="timer" aria-label="Restzeit">
+        <div className={'spiel-uhr' + (eng ? ' eng' : '')} role="timer" aria-label="Restzeit">
           <i style={{ width: Math.max(0, Math.min(1, balken)) * 100 + '%' }} className={balken < 0.25 ? 'knapp' : ''} />
         </div>
       )}
       <div className="s-body">{children}</div>
-    </div>
+    </Buehne>
   );
 }
 
@@ -150,7 +168,8 @@ function Quizlauf({ ctx, titel, art, fragen, sek, onFertig }) {
   const einFehler = art === 'rennen' || art === 'leiter';
   const offen = wahl === undefined;
   const rest = useCountdown(sek, offen ? nr : null, () => antwort(null));
-  const richtig = lauf.current.antworten.filter((a, i) => a === fragen[i].a).length;
+  const stand = () => lauf.current.antworten.map((a, i) => a === fragen[i].a);
+  const richtig = stand().filter(Boolean).length;
 
   const ende = () => {
     if (lauf.current.aus) return;
@@ -177,7 +196,7 @@ function Quizlauf({ ctx, titel, art, fragen, sek, onFertig }) {
     l.antworten.push(o);
     l.zeiten.push(Math.min(sek, (Date.now() - l.ab) / 1000));
     setWahl(o);
-    klang(o === f.a ? 'richtig' : 'falsch', ctx.data.settings);
+    trefferKlang(o === f.a, serieAus(stand()), ctx.data.settings);
     l.t = setTimeout(() => weiterRef.current(), o === f.a ? 900 : 2600);
   }
   useEffect(() => () => clearTimeout(lauf.current.t), []);
@@ -189,32 +208,45 @@ function Quizlauf({ ctx, titel, art, fragen, sek, onFertig }) {
   }, [nr, lexikon]);
   return (
     <Rahmen
+      art={art}
       titel={titel}
       balken={rest / sek}
+      rest={offen ? rest : 0}
       onZu={() => setStopp(true)}
       rechts={<span className="chip">{art === 'rennen' ? <><Check size={14} /> {richtig}</> : `${nr + 1}/${fragen.length}`}</span>}
     >
-      {art === 'leiter' && <Leiter stufe={nr} />}
-      <Frage ctx={ctx} f={f} wahl={wahl} loesung={offen ? undefined : f.a} weg={weg} onWahl={antwort} />
-      {tipp && <p className="tipp">{fx(tipp)}</p>}
-      {art === 'leiter' && offen && (
-        <div className="actions leiter-aktionen">
-          <button className="small" disabled={!joker.halb || f.optionen.length < 3} onClick={() => (setJoker({ ...joker, halb: false }), setWeg(jokerStreichen(f.optionen, f.a)))}>
-            50:50
-          </button>
-          <button className="small" disabled={!joker.tipp || !lexTipp} onClick={() => (setJoker({ ...joker, tipp: false }), setTipp(lexTipp))}>
-            <Lightbulb size={16} /> Lexikon
-          </button>
-          {nr > 0 && (
-            <button className="small" onClick={ende}>
-              Mit {nr} aufhören
-            </button>
+      <div className={art === 'leiter' ? 'leiter-feld' : 'spiel-feld'}>
+        {art === 'leiter' && <LeiterTurm stufe={nr} ok={offen ? undefined : wahl === f.a} settings={ctx.data.settings} />}
+        <div className="spiel-feld">
+          {art === 'leiter' && (
+            <b className="leiter-ziel">
+              Sprosse {nr + 1}: {SPROSSEN[nr]}
+            </b>
+          )}
+          <Frage ctx={ctx} f={f} wahl={wahl} loesung={offen ? undefined : f.a} weg={weg} onWahl={antwort} />
+          {tipp && <p className="tipp">{fx(tipp)}</p>}
+          {art === 'leiter' && offen && (
+            <div className="actions leiter-aktionen">
+              <button className="small" disabled={!joker.halb || f.optionen.length < 3} onClick={() => (setJoker({ ...joker, halb: false }), setWeg(jokerStreichen(f.optionen, f.a)))}>
+                50:50
+              </button>
+              <button className="small" disabled={!joker.tipp || !lexTipp} onClick={() => (setJoker({ ...joker, tipp: false }), setTipp(lexTipp))}>
+                <Lightbulb size={16} /> Lexikon
+              </button>
+              {nr > 0 && (
+                <button className="small" onClick={ende}>
+                  Mit {nr} aufhören
+                </button>
+              )}
+            </div>
           )}
         </div>
-      )}
+      </div>
+      {!offen && <Treffer nr={nr} wert={wahl === f.a ? 1 : 0} serie={serieAus(stand())} />}
       {!offen && (
         <div className={'spiel-feedback ' + (wahl === f.a ? 'ok' : 'nein')} role="status">
-          <b>{wahl === f.a ? 'Richtig' : wahl === null ? 'Zeit um' : 'Falsch'}</b>
+          <SpielAntje settings={ctx.data.settings} pose={wahl === f.a ? 'richtig' : 'trost'} />
+          <b className="grow">{wahl === f.a ? 'Richtig' : wahl === null ? 'Zeit um' : 'Falsch'}</b>
           <button className="small" onClick={weiter}>
             Weiter
           </button>
@@ -222,21 +254,6 @@ function Quizlauf({ ctx, titel, art, fragen, sek, onFertig }) {
       )}
       {stopp && <Aufhoeren text={einFehler ? 'Was du geschafft hast, zählt.' : 'Die übrigen Fragen zählen als falsch.'} onNein={() => setStopp(false)} onJa={ende} />}
     </Rahmen>
-  );
-}
-
-function Leiter({ stufe }) {
-  return (
-    <div className="leiter" aria-label={`Sprosse ${stufe + 1} von ${SPROSSEN.length}: ${SPROSSEN[stufe]}`}>
-      <div className="leiter-sprossen">
-        {SPROSSEN.map((s, i) => (
-          <i key={s} className={(i < stufe ? 'da' : i === stufe ? 'jetzt' : '') + (SICHER.includes(i + 1) ? ' sicher' : '')} />
-        ))}
-      </div>
-      <small>
-        {SPROSSEN[stufe]} {SICHER.includes(stufe + 1) && <ShieldCheck size={14} aria-label="sichere Sprosse" />}
-      </small>
-    </div>
   );
 }
 
@@ -256,18 +273,19 @@ function Stimmt({ ctx, fragen, sek, onFertig }) {
   const rest = useCountdown(sek, 0, ende);
   const f = fragen[nr];
   const it = useMemo(() => aufgabeZu(ctx, f), [nr]);
+  const stand = () => l.current.antworten.map((a, i) => a === fragen[i].stimmt);
   const antwort = (a) => {
     if (l.current.aus || l.current.antworten.length > nr) return;
     l.current.antworten.push(a);
     const ok = a === f.stimmt;
-    klang(ok ? 'richtig' : 'falsch', ctx.data.settings);
+    trefferKlang(ok, serieAus(stand()), ctx.data.settings);
     setBlitz(ok ? 'ok' : 'nein');
     if (nr + 1 >= fragen.length) ende();
     else setNr(nr + 1);
   };
-  const richtig = l.current.antworten.filter((a, i) => a === fragen[i].stimmt).length;
+  const richtig = stand().filter(Boolean).length;
   return (
-    <Rahmen titel="Stimmt das?" balken={rest / sek} onZu={() => setStopp(true)} rechts={<span className={'chip blitz-' + blitz} key={nr}>{Math.max(0, 2 * richtig - l.current.antworten.length)}</span>}>
+    <Rahmen art="stimmt" titel="Stimmt das?" balken={rest / sek} rest={rest} onZu={() => setStopp(true)} rechts={<span className={'chip blitz-' + blitz} key={nr}>{Math.max(0, 2 * richtig - l.current.antworten.length)}</span>}>
       <div
         className="aussage"
         key={nr}
@@ -285,6 +303,7 @@ function Stimmt({ ctx, fragen, sek, onFertig }) {
         <h2>{fx(f.gezeigt)}</h2>
       </div>
       <div className="stimmt-knoepfe">
+        {blitz && <Treffer nr={nr} wert={blitz === 'ok' ? 1 : -1} serie={serieAus(stand())} />}
         <button className="big nein" onClick={() => antwort(false)}>
           <X size={22} /> Stimmt nicht
         </button>
@@ -309,8 +328,11 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
   const wertung = reihen.map((r) => bewerteWort(r, w.wort));
   const geschafft = reihen[reihen.length - 1] === w.wort;
   const fertig = geschafft || reihen.length >= versuche;
+  const [dreht, setDreht] = useState(false); // die letzte Reihe deckt sich gerade auf, bis dahin verrät auch die Tastatur nichts
+  const wende = useRef(0);
+  useEffect(() => () => clearTimeout(wende.current), []);
   const farbe = {};
-  reihen.forEach((r, i) => [...r].forEach((c, j) => { if (farbe[c] !== 'da') farbe[c] = wertung[i][j] === 'nein' ? farbe[c] || 'nein' : wertung[i][j]; }));
+  reihen.slice(0, dreht ? -1 : undefined).forEach((r, i) => [...r].forEach((c, j) => { if (farbe[c] !== 'da') farbe[c] = wertung[i][j] === 'nein' ? farbe[c] || 'nein' : wertung[i][j]; }));
   const sek = useRef(0);
   const taste = (c) => {
     if (fertig || stopp) return;
@@ -319,7 +341,16 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
       sek.current = Math.round((Date.now() - ab.current) / 1000);
       setReihen([...reihen, text]);
       setText('');
-      klang(text === w.wort ? 'fertig' : 'tipp', ctx.data.settings);
+      const auf = () => {
+        setDreht(false);
+        klang(text === w.wort ? 'fertig' : 'tipp', ctx.data.settings);
+      };
+      clearTimeout(wende.current);
+      if (ruhig()) auf();
+      else {
+        setDreht(true);
+        wende.current = setTimeout(auf, n * 180 + 420);
+      }
     } else if (c === 'WEG') setText((t) => t.slice(0, -1));
     else if (text.length < n) setText((t) => t + c);
   };
@@ -340,20 +371,20 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
   }, []);
   const abgeben = (g) => onFertig({ geschafft: g, versuche: g ? reihen.length : versuche, sek: sek.current || Math.round((Date.now() - ab.current) / 1000) });
   return (
-    <Rahmen titel={titel} onZu={() => (fertig ? abgeben(geschafft) : setStopp(true))} rechts={<span className="chip">{Math.min(versuche, reihen.length + 1)}/{versuche}</span>}>
+    <Rahmen art="fachwort" titel={titel} onZu={() => (fertig ? abgeben(geschafft) : setStopp(true))} rechts={<span className="chip">{Math.min(versuche, reihen.length + 1)}/{versuche}</span>}>
       <p className="muted wort-tipp">{w.fach ? `${w.fach}, ` : ''}{n} Buchstaben</p>
       {!fertig && <p className="tipp wort-satz">{fx(w.tipp)}</p>}
       <div className="wort-gitter" style={{ '--n': n }} role="img" aria-label={reihen.map((r, i) => `${r}: ${wertung[i].map((x) => ({ da: 'richtig', wo: 'woanders', nein: 'nicht dabei' })[x]).join(', ')}`).join('. ') || 'Noch kein Versuch'}>
         {Array.from({ length: versuche }, (_, i) => {
           const zeile = i < reihen.length ? reihen[i] : i === reihen.length ? text : '';
           return Array.from({ length: n }, (_, j) => (
-            <span key={`${i}-${j}`} className={i < reihen.length ? 'b-' + wertung[i][j] : zeile[j] ? 'voll' : ''}>
+            <span key={`${i}-${j}`} className={i < reihen.length ? `b-${wertung[i][j]}${dreht && i === reihen.length - 1 ? ' dreht' : ''}` : zeile[j] ? 'voll' : ''} style={{ '--j': j }}>
               {zeile[j] || ''}
             </span>
           ));
         })}
       </div>
-      {!fertig && (
+      {(!fertig || dreht) && (
         <div className="tastatur">
           {TASTEN.map((r, i) => (
             <div key={r}>
@@ -376,8 +407,9 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
           ))}
         </div>
       )}
-      {fertig && (
+      {fertig && !dreht && (
         <div className="wort-ende">
+          <SpielAntje settings={ctx.data.settings} pose={geschafft ? 'jubel' : 'trost'} gross />
           <h2>{geschafft ? 'Geschafft!' : `Es war ${w.wort}`}</h2>
           <div className="card">
             <b>{w.titel}</b>
@@ -431,8 +463,8 @@ function useNachladen(pfad, aktiv, nimm) {
   }, [pfad, aktiv]);
 }
 
-// nochmal: { onKlick, busy } für einen zweiten Knopf. treppchen: Eigenschaften für das Siegertreppchen. Titel, Lohn und Liste kommen erst, wenn alle Plätze stehen.
-function Ende({ titel, text, lohn, onClose, children, sieg, treppchen, nochmal }) {
+// antje: Antje oben im Bild, als { settings, pose }. nochmal: { onKlick, busy } für einen zweiten Knopf. treppchen: Eigenschaften für das Siegertreppchen. Titel, Lohn und Liste kommen erst, wenn alle Plätze stehen.
+function Ende({ art, antje, titel, text, lohn, onClose, children, sieg, treppchen, nochmal }) {
   const [warten, setWarten] = useState(!!treppchen);
   const knopf = useRef(null);
   useEffect(() => {
@@ -440,9 +472,10 @@ function Ende({ titel, text, lohn, onClose, children, sieg, treppchen, nochmal }
   }, [warten]);
   const [truhen, setTruhen] = useState(lohn.truhen);
   return (
-    <div className="session spiel">
+    <Buehne art={art}>
       <div className={'s-body center ende' + (warten ? ' wartet-noch' : '')}>
         {sieg && !treppchen && <Konfetti />}
+        {antje && !treppchen && <SpielAntje {...antje} gross />}
         <div role="status">
           <h1 className="ende-titel" key={warten ? 'w' : titel}>
             {warten ? 'Das Siegertreppchen' : titel}
@@ -473,14 +506,14 @@ function Ende({ titel, text, lohn, onClose, children, sieg, treppchen, nochmal }
         </div>
       </div>
       {!warten && truhen.length > 0 && <TruheDialog key={truhen[0].id} {...truhen[0]} neu onClose={() => setTruhen(truhen.slice(1))} />}
-    </div>
+    </Buehne>
   );
 }
 
 // Abgeben mit neuem Versuch, falls das Netz weg ist: Gespieltes geht nicht verloren
-function Abgeben({ titel, a, onNochmal, onClose }) {
+function Abgeben({ art, titel, a, onNochmal, onClose }) {
   return (
-    <div className="session spiel">
+    <Buehne art={art}>
       <div className="s-body center">
         <h1>{titel}</h1>
         {a.err ? (
@@ -497,13 +530,13 @@ function Abgeben({ titel, a, onNochmal, onClose }) {
           <p className="muted">Wird gesendet …</p>
         )}
       </div>
-    </div>
+    </Buehne>
   );
 }
 
 function GegenFreunde({ ctx, id, onClose }) {
   const [d, setD] = useState(null); // Antwort von /start
-  const [los, setLos] = useState(false);
+  const [los, setLos] = useState(false); // false, 'zaehlt' (Countdown) oder true
   const [offen, setOffen] = useState(null); // noch nicht abgegebene Antworten
   const [fertig, setFertig] = useState(null); // { spiel, lohn }
   const a = useAsync();
@@ -528,14 +561,15 @@ function GegenFreunde({ ctx, id, onClose }) {
     const ok = (f, i) => (art === 'stimmt' ? antworten[i] === f.stimmt : antworten[i] === f.a);
     const gefragt = d.fragen.slice(0, antworten.length);
     const eigen = { richtig: gefragt.filter(ok).length, von: gefragt.length, fehler: gefragt.filter((f, i) => !ok(f, i)).map((f) => f.id) };
-    senden({ eigen, body: { antworten, sek: art === 'blitzduell' ? zeiten : zeiten.reduce((s, x) => s + x, 0) } });
+    senden({ art, eigen, body: { antworten, sek: art === 'blitzduell' ? zeiten : zeiten.reduce((s, x) => s + x, 0) } });
   };
 
-  if (offen) return <Abgeben titel="Geschafft" a={a} onNochmal={() => senden(offen)} onClose={onClose} />;
-  if (fertig) return <SpielErgebnis {...fertig} onClose={onClose} onWeiter={() => (setFertig(null), laden())} />;
+  const settings = ctx.data.settings;
+  if (offen) return <Abgeben art={offen.art} titel="Geschafft" a={a} onNochmal={() => senden(offen)} onClose={onClose} />;
+  if (fertig) return <SpielErgebnis {...fertig} settings={settings} onClose={onClose} onWeiter={() => (setFertig(null), laden())} />;
   if (!d)
     return (
-      <Rahmen titel="Spiel" onZu={onClose}>
+      <Rahmen art="blitzduell" titel="Spiel" onZu={onClose}>
         {a.err ? <Status a={a} /> : <p className="muted">Lädt …</p>}
       </Rahmen>
     );
@@ -544,11 +578,11 @@ function GegenFreunde({ ctx, id, onClose }) {
   const gegner = spiel.spieler.filter((p) => !p.ich).map((p) => p.name).join(', ');
   if (spiel.tun === 'thema')
     return (
-      <Rahmen titel={`${spiel.name} gegen ${gegner}`} onZu={onClose} rechts={<span className="chip">Runde {spiel.runden.length + 1}/3</span>}>
+      <Rahmen art={spiel.art} titel={`${spiel.name} gegen ${gegner}`} onZu={onClose} rechts={<span className="chip">Runde {spiel.runden.length + 1}/3</span>}>
         <h2>Such ein Thema aus</h2>
         <div className="mc themen-wahl">
           {spiel.themen.map((lf) => (
-            <button key={lf} disabled={a.busy} onClick={() => a.run(async () => { setD(await api('POST', pfad + 'thema', { lf })); setLos(true); })}>
+            <button key={lf} disabled={a.busy} onClick={() => a.run(async () => { setD(await api('POST', pfad + 'thema', { lf })); setLos('zaehlt'); })}>
               {lfName(lf)}
             </button>
           ))}
@@ -556,29 +590,37 @@ function GegenFreunde({ ctx, id, onClose }) {
         <Status a={a} />
       </Rahmen>
     );
+  if (los === 'zaehlt')
+    return (
+      <Rahmen art={spiel.art} titel={spiel.name} onZu={onClose}>
+        <Auftakt settings={settings} onFertig={() => setLos(true)}>
+          <Gegenueber spieler={spiel.spieler} settings={settings} />
+        </Auftakt>
+      </Rahmen>
+    );
   if (!los)
     return (
-      <Rahmen titel={spiel.name} onZu={onClose}>
+      <Rahmen art={spiel.art} titel={spiel.name} onZu={onClose}>
         <div className="spiel-start">
           <h1>{info.name}</h1>
-          <p className="muted">gegen {gegner}</p>
+          <Gegenueber spieler={spiel.spieler} settings={settings} />
           {spiel.art === 'blitzduell' && spiel.runden.length > 0 && <h2>{lfName(spiel.runden[spiel.runden.length - 1].lf)}</h2>}
           <p>{info.regel}</p>
           {spiel.gemischt && <p className="muted">{info.gemischt}</p>}
-          <button className="primary big breit" autoFocus onClick={() => setLos(true)}>
+          <button className="primary big breit" autoFocus onClick={() => setLos(spiel.art === 'fachwort' ? true : 'zaehlt')}>
             Los
           </button>
         </div>
       </Rahmen>
     );
   if (spiel.art === 'fachwort')
-    return <Fachwort ctx={ctx} titel="Fachwort raten" schluessel={d.wort} gemischt={!!spiel.gemischt} versuche={d.versuche} onFertig={(x) => senden({ eigen: { richtig: x.geschafft ? 1 : 0, von: 1, geschafft: x.geschafft, fehler: [] }, body: x })} />;
+    return <Fachwort ctx={ctx} titel="Fachwort raten" schluessel={d.wort} gemischt={!!spiel.gemischt} versuche={d.versuche} onFertig={(x) => senden({ art: 'fachwort', eigen: { richtig: x.geschafft ? 1 : 0, von: 1, geschafft: x.geschafft, fehler: [] }, body: x })} />;
   if (spiel.art === 'stimmt') return <Stimmt ctx={ctx} fragen={d.fragen} sek={d.sek} onFertig={gespielt} />;
   return <Quizlauf key={d.runde || 0} ctx={ctx} titel={spiel.name} art={spiel.art} fragen={d.fragen} sek={d.sek} onFertig={gespielt} />;
 }
 
 const punkteText = (art) => (p) => (!p.ergebnis ? (p.abgelehnt ? 'nicht dabei' : p.gespielt ? 'fertig' : 'noch offen') : art === 'fachwort' ? (p.ergebnis.geschafft ? `${p.ergebnis.versuche}. Versuch` : 'nicht geschafft') : art === 'leiter' ? (p.ergebnis.punkte ? SPROSSEN[p.ergebnis.punkte - 1] : 'keine Sprosse') : `${p.ergebnis.punkte}`);
-function SpielErgebnis({ spiel: anfang, lohn, eigen, onClose, onWeiter }) {
+function SpielErgebnis({ settings, spiel: anfang, lohn, eigen, onClose, onWeiter }) {
   const [spiel, setSpiel] = useState(anfang);
   useNachladen(`/api/lernen/spiele/${anfang.id}`, spiel.stand === 'laeuft' && !spiel.dran, setSpiel);
   const ich = spiel.spieler.find((p) => p.ich);
@@ -587,10 +629,10 @@ function SpielErgebnis({ spiel: anfang, lohn, eigen, onClose, onWeiter }) {
   const titel = spiel.stand === 'fertig' ? (ich.sieger ? 'Gewonnen!' : spiel.spieler.some((p) => p.sieger) ? 'Diesmal nicht' : 'Unentschieden') : spiel.art === 'fachwort' ? (eigen.geschafft ? 'Geschafft!' : 'Knapp daneben') : `${eigen.richtig} von ${eigen.von} richtig`;
   if (spiel.art === 'blitzduell' && anfang.dran)
     return (
-      <Rahmen titel={spiel.name} onZu={onClose} className="zwischenstand">
+      <Rahmen art={spiel.art} titel={spiel.name} onZu={onClose} className="zwischenstand">
         <div className="spiel-start">
           <h1>{titel}</h1>
-          <Rangliste liste={liste} wert={punkteText(spiel.art)} />
+          <Rangliste bilder liste={liste} wert={punkteText(spiel.art)} />
           <button className="primary big breit" autoFocus onClick={onWeiter}>
             Nächste Runde
           </button>
@@ -598,8 +640,8 @@ function SpielErgebnis({ spiel: anfang, lohn, eigen, onClose, onWeiter }) {
       </Rahmen>
     );
   return (
-    <Ende titel={titel} sieg={spiel.stand === 'fertig' && ich.sieger} lohn={lohn} onClose={onClose} text={spiel.stand !== 'laeuft' ? '' : spiel.dran ? 'Du bist wieder dran.' : 'Jetzt sind die anderen dran. Der Stand hier aktualisiert sich von selbst.'}>
-      <Rangliste liste={liste} wert={punkteText(spiel.art)} />
+    <Ende art={spiel.art} antje={{ settings, pose: spiel.stand === 'laeuft' ? 'kaffee' : ich.sieger ? 'pokal' : 'trost' }} titel={titel} sieg={spiel.stand === 'fertig' && ich.sieger} lohn={lohn} onClose={onClose} text={spiel.stand !== 'laeuft' ? '' : spiel.dran ? 'Du bist wieder dran.' : 'Jetzt sind die anderen dran. Der Stand hier aktualisiert sich von selbst.'}>
+      <Rangliste bilder liste={liste} wert={punkteText(spiel.art)} />
       {spiel.dran && (
         <button className="primary big" onClick={onWeiter}>
           Nächste Runde
@@ -641,7 +683,7 @@ function Challenge({ ctx, onClose }) {
     l.current.sek += (Date.now() - l.current.ab) / 1000;
     l.current.antworten.push(x);
     setWahl(zeigen);
-    klang(ok(nr) ? 'richtig' : 'falsch', ctx.data.settings);
+    trefferKlang(ok(nr), serieAus(l.current.antworten.map((_, i) => ok(i))), ctx.data.settings);
   };
   const senden = (x) => {
     setOffen(x);
@@ -662,16 +704,16 @@ function Challenge({ ctx, onClose }) {
     return undefined;
   };
 
-  if (offen) return <Abgeben titel="Tages-Challenge" a={a} onNochmal={() => senden(offen)} onClose={onClose} />;
+  if (offen) return <Abgeben art="challenge" titel="Tages-Challenge" a={a} onNochmal={() => senden(offen)} onClose={onClose} />;
   if (ende)
     return (
-      <Ende titel={`${ende.c.ich.punkte} von ${ende.c.fragen.length} richtig`} sieg={ende.c.ich.punkte === ende.c.fragen.length} lohn={ende.lohn} onClose={onClose} text={ende.c.liste.length > 1 ? '' : 'Von deinen Freunden hat heute noch niemand mitgemacht.'}>
+      <Ende art="challenge" antje={{ settings: ctx.data.settings, pose: ende.c.ich.punkte === ende.c.fragen.length ? 'pokal' : 'statistik' }} titel={`${ende.c.ich.punkte} von ${ende.c.fragen.length} richtig`} sieg={ende.c.ich.punkte === ende.c.fragen.length} lohn={ende.lohn} onClose={onClose} text={ende.c.liste.length > 1 ? '' : 'Von deinen Freunden hat heute noch niemand mitgemacht.'}>
         {ende.c.liste.length > 1 && <Rangliste liste={ende.c.liste} wert={(x) => `${x.punkte} · ${x.sek} s`} />}
       </Ende>
     );
   if (!c || nr < 0)
     return (
-      <Rahmen titel="Tages-Challenge" onZu={onClose}>
+      <Rahmen art="challenge" titel="Tages-Challenge" onZu={onClose}>
         {!c && (a.err ? <Status a={a} /> : <p className="muted">Lädt …</p>)}
         {c && (
           <div className="spiel-start">
@@ -686,7 +728,7 @@ function Challenge({ ctx, onClose }) {
       </Rahmen>
     );
   return (
-    <Rahmen titel="Tages-Challenge" onZu={() => setStopp(true)} rechts={<span className="chip">{nr + 1}/{c.fragen.length}</span>}>
+    <Rahmen art="challenge" titel="Tages-Challenge" onZu={() => setStopp(true)} rechts={<span className="chip">{nr + 1}/{c.fragen.length}</span>}>
       {!f.rechnen && <Frage key={f.id} ctx={ctx} f={f} wahl={wahl} loesung={beantwortet ? f.a : undefined} onWahl={(o) => antwort(o)} />}
       {f.rechnen && (
         <>
@@ -717,8 +759,10 @@ function Challenge({ ctx, onClose }) {
       )}
       {beantwortet && (
         <>
+          <Treffer nr={nr} wert={ok(nr) ? 1 : 0} serie={serieAus(l.current.antworten.map((_, i) => ok(i)))} />
           <div className={'spiel-feedback ' + (ok(nr) ? 'ok' : 'nein')} role="status">
-            <b>{ok(nr) ? 'Richtig' : f.rechnen && erg ? `Falsch, es sind ${zeigeErgebnis(erg)}` : 'Falsch'}</b>
+            <SpielAntje settings={ctx.data.settings} pose={ok(nr) ? 'richtig' : 'trost'} />
+            <b className="grow">{ok(nr) ? 'Richtig' : f.rechnen && erg ? `Falsch, es sind ${zeigeErgebnis(erg)}` : 'Falsch'}</b>
             <button className="primary" autoFocus onClick={weiter}>
               Weiter
             </button>
@@ -748,18 +792,18 @@ function WortDesTages({ ctx, onClose }) {
       setOffen(null);
     });
   };
-  if (offen) return <Abgeben titel="Wort des Tages" a={a} onNochmal={() => senden(offen)} onClose={onClose} />;
+  if (offen) return <Abgeben art="fachwort" titel="Wort des Tages" a={a} onNochmal={() => senden(offen)} onClose={onClose} />;
   if (ende) {
     const { ich, liste } = ende.c.wort;
     return (
-      <Ende titel={ich.geschafft ? `Geschafft im ${ich.versuche}. Versuch` : 'Morgen kommt ein neues Wort'} sieg={ich.geschafft} lohn={ende.lohn} onClose={onClose}>
+      <Ende art="fachwort" antje={{ settings: ctx.data.settings, pose: ich.geschafft ? 'pokal' : 'trost' }} titel={ich.geschafft ? `Geschafft im ${ich.versuche}. Versuch` : 'Morgen kommt ein neues Wort'} sieg={ich.geschafft} lohn={ende.lohn} onClose={onClose}>
         {liste.length > 1 && <Rangliste liste={liste} wert={(x) => (x.geschafft ? `${x.versuche}. Versuch` : 'nicht geschafft')} />}
       </Ende>
     );
   }
   if (!c)
     return (
-      <Rahmen titel="Wort des Tages" onZu={onClose}>
+      <Rahmen art="fachwort" titel="Wort des Tages" onZu={onClose}>
         {a.err ? <Status a={a} /> : <p className="muted">Lädt …</p>}
       </Rahmen>
     );
@@ -871,7 +915,7 @@ function LiveQuiz({ ctx, onClose }) {
 
   if (!q)
     return (
-      <Rahmen titel="Live-Quiz" onZu={onClose}>
+      <Rahmen art="live" titel="Live-Quiz" onZu={onClose}>
         {weg && <p className="warn">{weg}</p>}
         <form
           className="card live-code"
@@ -956,7 +1000,7 @@ function LiveQuiz({ ctx, onClose }) {
 
   if (phase === 'warten')
     return (
-      <Rahmen titel="Live-Quiz" onZu={verlassen}>
+      <Rahmen art="live" titel="Live-Quiz" onZu={verlassen}>
         <div className="live-warten">
           <small className="muted">Code</small>
           <div className="live-zahl">{q.code}</div>
@@ -998,6 +1042,8 @@ function LiveQuiz({ ctx, onClose }) {
     const sieg = gewertet && platz === 1;
     return lohn ? (
       <Ende
+        art="live"
+        antje={{ settings: ctx.data.settings, pose: sieg ? 'pokal' : 'trost' }}
         titel={sieg ? 'Gewonnen!' : gewertet ? `Platz ${platz} von ${liste.length}` : 'Diesmal ohne Punkte'}
         sieg={sieg}
         lohn={lohn}
@@ -1020,12 +1066,12 @@ function LiveQuiz({ ctx, onClose }) {
   const meine = q.antwort ? q.antwort.a : wahl && wahl.nr === q.nr ? wahl.o : undefined;
   const ich = q.spieler.find((p) => p.ich);
   return (
-    <Rahmen titel={`Frage ${q.nr + 1} von ${q.von}`} onZu={() => setStopp(true)} balken={phase === 'frage' ? (bereit ? 1 : (q.bis - zeit) / 1000 / q.sek) : 0} rechts={<span className="chip">{ich.punkte.toLocaleString('de-DE')}</span>}>
+    <Rahmen art="live" rest={phase === 'frage' && !bereit && meine === undefined ? (q.bis - zeit) / 1000 : 0} titel={`Frage ${q.nr + 1} von ${q.von}`} onZu={() => setStopp(true)} balken={phase === 'frage' ? (bereit ? 1 : (q.bis - zeit) / 1000 / q.sek) : 0} rechts={<span className="chip">{ich.punkte.toLocaleString('de-DE')}</span>}>
       {bereit ? (
         <div className="live-bereit" key={q.nr}>
           <Trophy size={36} />
           <h2>{lfName(q.frage.lf)}</h2>
-          <b>{Math.max(1, Math.ceil((q.ab - zeit) / 1000))}</b>
+          <b key={Math.ceil((q.ab - zeit) / 1000)}>{Math.max(1, Math.ceil((q.ab - zeit) / 1000))}</b>
         </div>
       ) : (
         <Frage
@@ -1048,6 +1094,7 @@ function LiveQuiz({ ctx, onClose }) {
       )}
       {phase === 'loesung' && (
         <>
+          <SpielAntje settings={ctx.data.settings} pose={q.antwort && q.antwort.ok ? 'richtig' : 'trost'} gross />
           <p className={'live-plus ' + (q.antwort && q.antwort.ok ? 'ok' : 'nein')} role="status">
             {q.antwort ? (q.antwort.ok ? `+${q.antwort.punkte}` : 'Falsch') : 'Keine Antwort'}
           </p>
@@ -1099,7 +1146,7 @@ function Tabu({ ctx, onClose }) {
   const name = (i) => (teams === 2 ? `Team ${i + 1}` : 'Ihr');
   if (!teams)
     return (
-      <Rahmen titel="Tabu" onZu={onClose}>
+      <Rahmen art="tabu" titel="Tabu" onZu={onClose}>
         <div className="spiel-start">
           <h1>Tabu</h1>
           <p>Eine Person erklärt Begriffe, die anderen raten. Jede Runde dauert {TABU_SEK} Sekunden. Auf jeder Karte steht, wie erklärt wird:</p>
@@ -1129,14 +1176,14 @@ function Tabu({ ctx, onClose }) {
   if (zug >= zuege) {
     const gleich = punkte[0] === punkte[1];
     return (
-      <Ende titel={teams === 1 ? `${punkte[0]} Punkte zusammen` : gleich ? 'Unentschieden' : `Team ${punkte[0] > punkte[1] ? 1 : 2} gewinnt!`} sieg lohn={{ xp: 0, truhen: [] }} onClose={onClose}>
+      <Ende art="tabu" antje={{ settings: ctx.data.settings, pose: 'jubel' }} titel={teams === 1 ? `${punkte[0]} Punkte zusammen` : gleich ? 'Unentschieden' : `Team ${punkte[0] > punkte[1] ? 1 : 2} gewinnt!`} sieg lohn={{ xp: 0, truhen: [] }} onClose={onClose}>
         {teams === 2 && <Rangliste liste={[0, 1].map((i) => ({ name: name(i), p: punkte[i] })).sort((x, y) => y.p - x.p)} wert={(x) => x.p} />}
       </Ende>
     );
   }
   if (!laeuft)
     return (
-      <Rahmen titel="Tabu" onZu={() => (zug ? setStopp(true) : onClose())} rechts={<span className="chip">{teams === 2 ? `${punkte[0]}:${punkte[1]}` : punkte[0]}</span>}>
+      <Rahmen art="tabu" titel="Tabu" onZu={() => (zug ? setStopp(true) : onClose())} rechts={<span className="chip">{teams === 2 ? `${punkte[0]}:${punkte[1]}` : punkte[0]}</span>}>
         <div className="spiel-start">
           <h1>{teams === 2 ? `${name(team)} ist dran` : zug % 2 ? 'Jetzt erklärt die andere Person' : 'Wer erklärt?'}</h1>
           <p className="muted">
@@ -1150,7 +1197,7 @@ function Tabu({ ctx, onClose }) {
       </Rahmen>
     );
   return (
-    <Rahmen titel={name(team)} balken={rest / TABU_SEK} onZu={() => setStopp(true)} rechts={<span className="chip">{punkte[team]}</span>}>
+    <Rahmen art="tabu" titel={name(team)} balken={rest / TABU_SEK} rest={rest} onZu={() => setStopp(true)} rechts={<span className="chip">{punkte[team]}</span>}>
       <div className="tabu-karte" key={karte.id}>
         <TabuArt art={karte.art} />
         <h1 lang="de">{karte.begriff}</h1>
