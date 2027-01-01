@@ -64,6 +64,7 @@ test('Punkte aus Spielen zählen für Tag und Serie, Lernstand bleibt', () => {
   assert.equal(spielXp('rennen', { richtig: 40 }), 50);
   assert.equal(spielXp('blitzduell', { richtig: 3 }), 15);
   assert.equal(spielXp('fachwort', { richtig: 1 }), 0);
+  assert.deepEqual([3, 90].map((richtig) => spielXp('waben', { richtig })), [6, 50]);
   const s = { gamification: { xp: 100, streak: 2, lastStreakDate: '2026-12-29', xpTage: { '2026-12-30': 10 } } };
   const p = gutschreiben(s, {}, 50, heute);
   assert.deepEqual(Object.keys(p), ['gamification']);
@@ -117,7 +118,7 @@ test('Restzeit und Spieleliste', () => {
   assert.equal(restzeit('2026-01-01T12:00:00Z', Date.parse('2026-01-01T11:30:00Z')), 'noch 30 Min.');
   assert.equal(restzeit('2026-01-02T12:00:00Z', Date.parse('2026-01-01T12:00:00Z')), 'noch 24 Std.');
   assert.equal(restzeit('2026-01-04T12:00:00Z', Date.parse('2026-01-01T12:00:00Z')), 'noch 3 Tage');
-  assert.equal(SPIELE.length, 9);
+  assert.equal(SPIELE.length, 10);
   assert.equal(SPROSSEN.length, 12);
 });
 

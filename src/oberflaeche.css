@@ -478,3 +478,44 @@ button.stufe-wer { background: none; border: 0; padding: 0 0 8px; font-size: 15p
 .ende-ring { margin: 18px 0 2px; }
 .ende-ring .ring-innen b { font-size: 34px; letter-spacing: -0.035em; }
 .ring.voll svg { overflow: visible; }
+
+/* Wortwabe: Felder aus Glas. --f ist die Breite eines Felds, die Höhe folgt daraus. */
+.wabe-spiel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; width: 100%; max-width: 460px; margin-inline: auto; }
+.wabe-stand { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 100%; min-height: 84px; align-content: start; }
+.wabe-stufe { display: flex; align-items: center; gap: 12px; }
+.wabe-stufen { flex: 1; display: flex; gap: 4px; }
+.wabe-stufen i { flex: 1; height: 8px; border-radius: 8px; background: linear-gradient(#ffb340, #ffb340) no-repeat 0 / calc(var(--voll) * 100%) 100%, var(--fuell); transition: background-size 0.4s; }
+.wabe-spiel .wabe-woerter { display: flex; gap: 6px; overflow-x: auto; min-height: 32px; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, #000 92%, transparent); mask: linear-gradient(90deg, #000 92%, transparent); }
+.wabe-woerter li { flex: none; padding: 5px 12px; border-radius: 999px; background: var(--fuell); font-size: 14px; font-weight: 600; letter-spacing: 0.02em; }
+.wabe-woerter .fach { background: #ffb340; color: #201300; }
+.wabe-eingabe { min-height: 44px; display: grid; place-items: center; }
+.wabe-eingabe b { font-size: clamp(22px, 8vw, 34px); line-height: 44px; letter-spacing: 0.06em; overflow-wrap: anywhere; text-align: center; }
+.wabe-eingabe .mitte { color: #ffb340; }
+.wabe-eingabe em { font-style: normal; font-weight: 700; font-size: 18px; padding: 7px 16px; border-radius: 999px; background: var(--fuell); animation: kachel-pop 0.25s var(--feder) both; }
+.wabe-eingabe em.ok { background: color-mix(in srgb, var(--gruen) 38%, transparent); }
+.wabe { --f: min(30vw, 124px, 15dvh); --h: calc(var(--f) * 0.867); position: relative; width: calc(var(--f) * 2.5); height: calc(var(--h) * 3); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.wabe.n4 { height: calc(var(--h) * 2); }
+.wabe.n5 { height: calc(var(--h) * 2.5); }
+.wabe.n7 { --f: min(30vw, 120px, 13dvh); height: calc(var(--h) * 3.5); }
+.app .wabe-feld, .wabe-feld { position: absolute; left: 50%; top: calc(var(--h) * 1.5); width: var(--f); height: var(--h); min-height: 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none; display: grid; place-items: center; translate: calc(-50% + var(--x) * var(--f)) calc(-50% + var(--y) * var(--h)); touch-action: manipulation; transition: scale 0.12s; clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+.wabe.n4 .wabe-feld { top: calc(var(--h) * 1); }
+.wabe-feld svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: rgba(255, 255, 255, 0.14); stroke: rgba(255, 255, 255, 0.3); stroke-width: 1.5; }
+.wabe-feld b { position: relative; font-size: calc(var(--f) * 0.3); font-weight: 750; }
+.wabe-feld.mitte svg { fill: #ffb340; stroke: #ffd48a; }
+.wabe-feld.mitte b { color: #201300; }
+.wabe-feld:active, .wabe-feld.an { scale: 0.92; }
+.wabe-feld.an:not(.mitte) svg { fill: rgba(255, 179, 64, 0.4); stroke: #ffb340; }
+.wabe-spur { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; fill: none; stroke: #fff; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+:root[data-theme='light'] .wabe-spur { stroke: #7a4700; }
+:root[data-theme='light'] .wabe-feld.an:not(.mitte) svg { fill: #ffe0ac; stroke: #b86e00; }
+:root[data-theme='light'] .wabe-feld:not(.mitte) svg { fill: rgba(255, 255, 255, 0.72); stroke: rgba(0, 0, 0, 0.12); }
+:root[data-theme='light'] .wabe-eingabe .mitte { color: #a25f00; }
+.wabe-knoepfe { display: flex; gap: 10px; align-items: center; width: 100%; max-width: 380px; }
+.wabe-knoepfe .rund { width: 52px; height: 52px; }
+.wabe-knoepfe .rund[aria-pressed='true'] { background: #ffb340; color: #201300; }
+.wabe-knoepfe .big { flex: 1; justify-content: center; }
+.wabe-spiel .wabe-fertig { min-height: 44px; color: var(--ink); }
+.wabe-loesung { text-align: center; max-width: 460px; }
+.wabe-loesung b { display: block; font-size: 22px; margin: 4px 0; overflow-wrap: anywhere; }
+.wabe-loesung p { margin: 0; }
+@media (prefers-reduced-motion: reduce) { .wabe-eingabe em { animation: none; } .wabe-feld, .wabe-stufen i { transition: none; } }

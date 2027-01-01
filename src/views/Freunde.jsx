@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, Dices, UserPlus, Check, X, Search, ChevronDown, ChevronLeft, Play, Users } from 'lucide-react';
+import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, Dices, Hexagon, UserPlus, Check, X, Search, ChevronDown, ChevronLeft, Play, Users } from 'lucide-react';
 import { api } from '../server-api.js';
 import { Card, KopfAktion, useAsync, Status } from './ui.jsx';
 import { Segmente } from '../App.jsx';
@@ -12,7 +12,7 @@ import { SPIELE, spielVon, restzeit, turnierPreis, SERVER_ALT_SPIELE } from '../
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
 
-export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff, brett: Dices };
+export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff, brett: Dices, waben: Hexagon };
 export const FREUNDE_SEITEN = ['spiele', 'freunde', 'scoreboard'];
 const SEITEN = [
   { id: 'spiele', label: 'Spiele' },
@@ -531,7 +531,9 @@ function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
   const a = useAsync();
   const eins = spiel.max === 1;
   const brett = spiel.id === 'brett';
-  const zuAlt = brett && !!f.daten && !f.daten.brett; // ohne Server 0.21.0 nur an einem Handy
+  const wabe = spiel.id === 'waben';
+  // Ältere Server kennen das Spiel noch nicht: Dann geht es nur an einem Handy oder allein
+  const zuAlt = (brett || wabe) && !!f.daten && !f.daten[spiel.id];
   // Zwischen Berufen spielen geht ab Server 0.19.0 (gemischt), davor nur im selben Beruf
   const fremd = (x) => x.beruf !== f.daten.ich.beruf;
   const freunde = f.daten && !zuAlt ? f.daten.freunde.filter((x) => f.daten.gemischt || !fremd(x)) : [];
@@ -548,7 +550,7 @@ function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
         <h2 id="neu-h">{spiel.name}</h2>
         <p className="muted">{spiel.regel}</p>
         {!f.daten && <Laden d={f} />}
-        {zuAlt && <p className="muted">Gegen Freunde geht es ab Planer-Server 0.21.0.</p>}
+        {zuAlt && <p className="muted">Gegen Freunde geht es ab Planer-Server {wabe ? '0.23.0' : '0.21.0'}.</p>}
         {f.daten && !zuAlt && !f.daten.freunde.length && (
           <>
             <p>Du hast hier noch keine Freunde.</p>
@@ -582,6 +584,11 @@ function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
         {brett && (
           <button className="blatt-knopf" onClick={() => ctx.startSpiel({ art: 'brett' })}>
             Zusammen an einem Handy
+          </button>
+        )}
+        {wabe && (
+          <button className="blatt-knopf" onClick={() => ctx.startSpiel({ art: 'waben' })}>
+            Allein spielen
           </button>
         )}
       </div>

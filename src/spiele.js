@@ -22,6 +22,7 @@ export const SPIELE = [
   { id: 'stimmt', name: 'Stimmt das?', farbe: '#7c5ce0', info: '60 Sekunden, richtig oder falsch', personen: '2+', max: 19, gemischt: EIGENE, regel: 'So viele wie möglich in 60 Sekunden. Falsche ziehen einen Punkt ab.' },
   { id: 'leiter', name: 'Karriereleiter', farbe: '#2b7fd0', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, gemischt: EIGENE, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
   { id: 'fachwort', name: 'Fachwort raten', farbe: '#16877f', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, gemischt: 'Verschiedene Berufe: Das Wort kommt aus einem Fach, das beide lernen.', regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
+  { id: 'waben', name: 'Wortwabe', farbe: '#b86e00', info: 'Viele Wörter aus wenigen Buchstaben', personen: '1+', max: 19, gemischt: 'Verschiedene Berufe: Die Buchstaben kommen aus einem Fach, das beide lernen.', regel: 'Tippe oder wische Wörter ab 4 Buchstaben. Der Buchstabe in der Mitte muss immer dabei sein, jeder darf mehrmals vorkommen. Gegen Freunde habt ihr 3 Minuten.' },
   { id: 'live', name: 'Live-Quiz', farbe: '#d13f86', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40', gemischt: GLEICHE },
   { id: 'brett', name: 'Der Weg zur Show', farbe: '#8a5a3c', info: 'Brettspiel vom Lager bis zur Bühne', personen: '2 bis 6', max: 5, gemischt: 'Verschiedene Berufe: Jede Person bekommt Fragen aus ihrem Beruf.', regel: 'Jeder spielt am eigenen Handy, wann er Zeit hat. Würfeln, Frage beantworten, weiter. Wer zuerst auf der Bühne steht, gewinnt.' },
   { id: 'tabu', name: 'Tabu', farbe: '#cf4036', info: 'Erklären an einem Handy', personen: '2, ab 4 in Teams' },
@@ -58,7 +59,7 @@ export function zufallAus(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-const hash = (s) => {
+export const hash = (s) => {
   let h = 2166136261;
   for (const c of s) h = Math.imul(h ^ c.codePointAt(0), 16777619);
   h ^= h >>> 15;
@@ -77,7 +78,7 @@ export function mische(liste, rnd = Math.random) {
 // ---------- Fachwort raten ----------
 const DOPPELT = new Set(['SAFETYS', 'SAFETIES', 'PRESETS']); // Mehrzahl, das Wort selbst ist schon dabei
 // Der Satz aus dem Lexikon, in dem das Wort steht, sonst der erste
-function satzZu(text, wort) {
+export function satzZu(text, wort) {
   const l = text.split(/\n+|(?<=[a-zäöüß)]{2}[.!?])\s+(?=[A-ZÄÖÜ])/).filter((s) => !/^\s*#/.test(s)).map((s) => s.replace(/^\s*-\s*/, '').trim()).filter(Boolean);
   return l.find((s) => s.toLowerCase().includes(wort.toLowerCase())) || l[0];
 }
@@ -131,9 +132,10 @@ const eintragFach = new Map(NACHSCHLAGEWERK.map((e) => [e.id, e.fach]));
 export const TABU = KARTEN.map((k) => ({ ...k, id: `${k.eintrag}:${k.begriff}`, fach: eintragFach.get(k.eintrag) }));
 
 // ---------- Punkte ----------
-export const XP = { challenge: 10, frage: 5, wort: 20, max: 50 };
+export const XP = { challenge: 10, frage: 5, wort: 20, wabe: 2, max: 50 };
 export function spielXp(art, { richtig = 0, geschafft = false } = {}) {
   if (art === 'fachwort') return geschafft ? XP.wort : 0;
+  if (art === 'waben') return Math.min(XP.max, richtig * XP.wabe);
   return art === 'challenge' ? richtig * XP.challenge : Math.min(XP.max, richtig * XP.frage);
 }
 // XP gutschreiben: zählt für Serie und Wochenpunkte, wie beim Lernen. Ohne Joker und doppelte Punkte.
