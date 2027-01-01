@@ -59,7 +59,7 @@ test('Material: bekannte Einträge, sichere Links ohne Dopplung, nichts aus der 
   const { MATERIAL, MAX_MATERIAL, materialZu, hatVideo } = await import('../src/data/lexikon-material.js');
   const ids = new Set(NACHSCHLAGEWERK.map((e) => e.id));
   for (const [id, liste] of Object.entries(MATERIAL)) {
-    assert.ok(ids.has(id), id);
+    assert.ok(ids.has(id) || id.startsWith('bt-'), id); // Bild und Ton liegt auf dem Server
     assert.ok(liste.length <= MAX_MATERIAL, id);
     assert.equal(new Set(liste.map((m) => m.url)).size, liste.length, id);
     for (const m of liste) {
@@ -70,6 +70,19 @@ test('Material: bekannte Einträge, sichere Links ohne Dopplung, nichts aus der 
   }
   assert.deepEqual(materialZu('constructor'), []);
   assert.ok(hatVideo('rcd') && !hatVideo('safety'));
+});
+
+test('Videos: Player-Adressen für YouTube und Vimeo, sonst Link nach außen', async () => {
+  const { einbettung, spieltInApp } = await import('../src/video.js');
+  const src = (u) => (einbettung(u) || {}).src;
+  assert.match(src('https://www.youtube.com/watch?v=pumMJ_8VwRo&t=220s'), /^https:\/\/www\.youtube-nocookie\.com\/embed\/pumMJ_8VwRo\?.*start=220/);
+  assert.match(src('https://youtu.be/uIDQLMgJZrw?t=1m5s'), /embed\/uIDQLMgJZrw\?.*start=65/);
+  assert.match(src('https://www.youtube.com/playlist?list=PLHZD33csOYTQ-x'), /embed\/videoseries\?.*list=PLHZD33csOYTQ-x/);
+  assert.match(src('https://vimeo.com/328401888'), /^https:\/\/player\.vimeo\.com\/video\/328401888\?/);
+  for (const u of ['https://www.ardmediathek.de/video/x', 'https://youtube.com.example.org/watch?v=pumMJ_8VwRo', 'https://www.youtube.com/watch?v=a/../b', 'http://youtu.be/uIDQLMgJZrw', 'javascript:alert(1)', '']) assert.equal(einbettung(u), null, u);
+  const w = (protocol, rest) => ({ location: { protocol }, ...rest });
+  assert.ok(spieltInApp(w('https:')) && spieltInApp(w('file:', { ppDesktop: {} })));
+  assert.ok(!spieltInApp(w('file:')) && !spieltInApp(w('https:', { claude: {} })));
 });
 
 test('Moodle-Links: Abschnitt „lexikon“ wird geprüft und behalten', async () => {

@@ -1250,6 +1250,13 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .lex-material a:not(.knopf-link) { display: flex; gap: 8px; align-items: center; min-height: 40px; color: var(--acc2); }
 .lex-material a svg { flex: none; }
 .lex-blatt { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; padding: 6px 0; overflow-wrap: anywhere; }
+.video-zeile { display: flex; gap: 8px; align-items: center; justify-content: flex-start; min-height: 44px; padding: 4px 0; background: none; border: 0; color: var(--acc2); font-weight: inherit; text-align: left; overflow-wrap: anywhere; }
+.video-zeile svg { flex: none; }
+.video { flex: 1 1 100%; min-width: 0; margin: 6px 0; }
+.video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; background: #000; }
+.video-fuss { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; }
+.video-fuss a { display: flex; gap: 6px; align-items: center; min-height: 44px; color: var(--acc2); font-size: 14px; }
+.einf-videos { margin: 0 0 12px; }
 .lex-bild { margin: 8px 0 12px; }
 .lex-bild img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; border-radius: 6px; }
 .lex-bild figcaption { font-size: 13px; color: var(--mute); text-align: center; margin-top: 6px; }
@@ -1439,6 +1446,8 @@ details.herkunft dl .breit { grid-column: 1 / -1; }
 .mp-seiten { display: grid; gap: 12px; justify-content: safe center; }
 .mp-seite { background: #fff; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4); }
 .mp-flaeche, .mp-flaeche canvas { display: block; width: 100%; height: 100%; }
+.mp-video { display: block; width: 100%; max-width: 1100px; max-height: 100%; margin: 0 auto; background: #000; }
+.mp-hinweis { color: #fff; text-align: center; max-width: 520px; margin: 12px auto; }
 .mp-bild { display: block; margin: 0 auto; background: #fff; }
 .druck-seiten { display: none; }
 @media print {

@@ -100,6 +100,7 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
 | `src/quellen.js`, `src/moodle.js` | Quellen mit Links lesen, Moodle-Katalog und seine Suche |
 | `scripts/moodle-index.mjs` | Verzeichnis aller Moodle-Dokumente für die `moodle-links.json` bauen |
+| `src/video.js`, `src/views/Video.jsx` | Videos in der App abspielen (YouTube, Vimeo), lädt erst beim Antippen |
 | `src/data/lexikon-material.js` | Öffentliche Videos und Erklärseiten je Lexikon-Eintrag. Infoblätter aus Moodle liegen auf dem Server (Inhalt `moodle`, Abschnitt `lexikon`) |
 | `src/editor-form.js`, `src/unterschied.js` | Aufgaben-Editor: Formular und Aufgabe, Vergleich alt/neu |
 | `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |
