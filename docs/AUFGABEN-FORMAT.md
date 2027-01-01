@@ -8,7 +8,7 @@ Kurz:
 - Gut bewertete Aufgaben (Sterne 1 bis 5, die alle mit Konto vergeben können) kommen beim Lernen zuerst dran.
 - Oben stehen **autor** (dein Name) und **agent** (womit die Aufgaben erstellt wurden). Beides erscheint bei jeder Aufgabe in der Quellenzeile, z. B. „Quelle: DGUV V 17 · Autor: Lea (ChatGPT)“.
 - Jede Aufgabe hat einen **typ**, ein Lernfeld **lf**, ein **thema**, eine **frage**, eine **antwort**, eine **erklaerung** und eine **quelle**.
-- Es gibt fünf Typen: **auswahl**, **karte**, **offen**, **rechnung** und **szenario**. Jede Aufgabe kann eine **grafik** haben.
+- Es gibt sieben Typen: **auswahl**, **karte**, **offen**, **rechnung**, **beschriften**, **verbinden** und **szenario**. Jede Aufgabe kann eine **grafik** haben.
 - In der App wählt jede Person unter **Profil → Meine Einstellungen → Welche Aufgaben nutzen?** (ohne Server: Material und Import), wessen Aufgaben (Autor) und welche Agenten sie sehen will.
 
 Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.json).
@@ -44,7 +44,7 @@ Ein vollständiges Beispiel steht in [beispiel-aufgaben.json](beispiel-aufgaben.
 | Feld | Pflicht | Inhalt |
 |---|---|---|
 | `id` | empfohlen | eigene, eindeutige Kennung in deiner Datei, z. B. `rig-001`. Lädst du die Datei später mit derselben `id` neu hoch, gilt die Aufgabe als **korrigiert**: alle sehen die neue Fassung, und der Lernstand dazu fängt bei 0 an. Ändert sich nur die `grafik`, ist das keine inhaltliche Korrektur: alle sehen die neue Grafik, der Lernstand bleibt. Ohne `id` bildet die App eine aus der Frage. Auf dem Server ist jede ID eindeutig. Sie steht beim Lernen unter der Aufgabe und im Aufgabenkatalog (Konto), damit man Fehler genau einer Aufgabe zuordnen kann. |
-| `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung`, `beschriften` oder `szenario` (siehe unten). `beschriften` braucht statt `antwort` die `felder` |
+| `typ` | ja | `auswahl`, `karte`, `offen`, `rechnung`, `beschriften`, `verbinden` oder `szenario` (siehe unten). Statt `antwort` braucht `beschriften` die `felder` und `verbinden` die `paare` |
 | `lf` | ja | Lernfeld: `lf1` bis `lf11` oder `wiso` (auch `"LF 4"` oder `4` geht). Für Mediengestalter/in Bild und Ton `but1` bis `but11` oder `butwiso`. Das Lernfeld legt fest, zu welchem Beruf die Aufgabe gehört |
 | `thema` | ja | ein Thema aus der Tabelle unten. Ein anderes Thema geht auch, wird aber beim Import angemerkt. |
 | `frage` | ja | die Aufgabe, so wie sie in der Prüfung stehen könnte. Mit allen Werten, die man zum Lösen braucht. |
@@ -122,7 +122,7 @@ Wie `karte`, aber die App zeigt sie nicht im Unterwegs-Modus, und es gibt ein Ei
 
 ### szenario (Situationsaufgabe)
 
-Eine Ausgangslage wie in der Prüfung, dazu mehrere Teilaufgaben. Jede Teilaufgabe hat einen eigenen `typ` (`auswahl`, `karte`, `offen`, `rechnung` oder `beschriften`) mit `frage`, `antwort` usw. Die App zeigt die Ausgangslage über jeder Teilaufgabe. `lf` und `thema` gelten für alle Teilaufgaben; `quelle` und `grafik` auch, solange eine Teilaufgabe keine eigenen hat.
+Eine Ausgangslage wie in der Prüfung, dazu mehrere Teilaufgaben. Jede Teilaufgabe hat einen eigenen `typ` (`auswahl`, `karte`, `offen`, `rechnung`, `beschriften` oder `verbinden`) mit `frage`, `antwort` usw. Die App zeigt die Ausgangslage über jeder Teilaufgabe. `lf` und `thema` gelten für alle Teilaufgaben; `quelle` und `grafik` auch, solange eine Teilaufgabe keine eigenen hat.
 
 ```json
 {
@@ -158,6 +158,25 @@ Die App zeigt die Grafik mit nummerierten Stellen. Die Begriffe darunter zieht m
 ```
 
 Tipp für die Lage: In der `viewBox` gerechnet ist `x` = Punkt-x / Breite · 100. Die Stelle markiert die Mitte der Nummer; lieber neben das Teil setzen als genau darauf, damit nichts verdeckt wird.
+
+### verbinden (Seite A mit Seite B verbinden)
+
+Links stehen Begriffe, rechts ihre Gegenstücke, beide Seiten gemischt. Man zieht einen Strich oder tippt beides nacheinander an. `paare`: 2 bis 8 Einträge mit `links` (höchstens 200 Zeichen, nichts doppelt) und `rechts` (höchstens 120 Zeichen). Dasselbe `rechts` darf bei mehreren Paaren stehen, zum Beispiel bei zwei Gruppen. `falsch` sind optionale Ablenker für die rechte Seite (zusammen höchstens 10 Gegenstücke). Am besten kurz schreiben, am Handy stehen beide Seiten nebeneinander. Braucht einen Planer-Server nach 0.21.0.
+
+```json
+{
+  "id": "leitung-isolierung", "typ": "verbinden", "lf": "lf1", "thema": "Leitungen und Steckverbinder",
+  "frage": "Verbinden Sie das Kurzzeichen mit dem Werkstoff.",
+  "paare": [
+    { "links": "V", "rechts": "PVC" },
+    { "links": "R", "rechts": "Gummi" },
+    { "links": "N", "rechts": "Chloropren-Kautschuk" }
+  ],
+  "falsch": ["Silikon"],
+  "erklaerung": "H07RN-F hat also Adern aus Gummi und einen Mantel aus Chloropren.",
+  "quelle": "Arbeitsblatt Leitungsbezeichnung"
+}
+```
 
 ## Grafik
 

@@ -7,6 +7,7 @@ import { istDynamisch, leseDynamik, fremdePlatzhalter, instanz, standardWerte } 
 import { leseQuellen, schreibeQuellen, linkOk } from './quellen.js';
 import { wertGleich } from './unterschied.js';
 import { istZeichen } from './zeichenbild.js';
+import { MAX_PAARE, alsText, lesePaare, rechtsAus } from './verbinden.js';
 
 export const ARTEN = [
   ['card', 'Karte'],
@@ -14,12 +15,13 @@ export const ARTEN = [
   ['calc', 'Rechnung'],
   ['open', 'Offene Frage'],
   ['beschriften', 'Beschriften'],
+  ['verbinden', 'Verbinden'],
 ];
 export const artVon = (t) => (t.type === 'card' && t.calc ? 'calc' : t.type);
 const zeilen = (l) => (l || []).map((x) => String(x));
 
 export function formAus(t) {
-  const begriffe = new Set((t.felder || []).map((f) => f.a));
+  const begriffe = new Set([...(t.felder || []).map((f) => f.a), ...(t.paare || []).map((p) => p.r)]);
   return {
     art: artVon(t),
     lf: t.lf || FIELDS[0].id,
@@ -30,7 +32,8 @@ export function formAus(t) {
     falsch: t.type === 'mc' ? zeilen((t.options || []).slice(1)) : ['', '', ''],
     bilder: t.type === 'mc' && t.optionBilder ? (t.options || []).map((o) => String(t.optionBilder[o] || '').replace(/\s*\n\s*/g, ' ')).join('\n') : '',
     felder: (t.felder || []).map((f) => ({ ...f })),
-    ablenker: t.type === 'beschriften' ? zeilen((t.options || []).filter((o) => !begriffe.has(o))) : [],
+    paare: t.paare ? t.paare.map((p) => ({ ...p })) : [{ l: '', r: '' }, { l: '', r: '' }, { l: '', r: '' }],
+    ablenker: t.type === 'beschriften' || t.type === 'verbinden' ? zeilen((t.options || []).filter((o) => !begriffe.has(o))) : [],
     erkl: t.erkl || '',
     quellen: leseQuellen(t.quelle),
     lexikon: [...(t.lexikon || [])],
@@ -54,6 +57,7 @@ export function aufgabeAus(f, alt = {}) {
   const fehler = [];
   const pruefe = (ok, teil, text) => ok || fehler.push({ teil, text });
   const beschriften = f.art === 'beschriften';
+  const verbinden = f.art === 'verbinden';
   const out = {
     type: f.art === 'calc' ? 'card' : f.art,
     calc: f.art === 'calc' ? true : alt.type === 'card' ? null : leerZu(alt.calc),
@@ -61,10 +65,11 @@ export function aufgabeAus(f, alt = {}) {
     topic: f.topic.trim(),
     kontext: f.kontext.trim(),
     q: f.q.trim(),
-    a: beschriften ? f.felder.map((x, i) => `${i + 1}: ${x.a.trim()}`).join(' · ') : f.a.trim(),
+    a: beschriften ? f.felder.map((x, i) => `${i + 1}: ${x.a.trim()}`).join(' · ') : verbinden ? alsText(f.paare.map((p) => ({ l: p.l.trim(), r: p.r.trim() }))) : f.a.trim(),
     options: null,
     optionBilder: null,
     felder: null,
+    paare: null,
     erkl: f.erkl.trim(),
     quelle: schreibeQuellen(f.quellen),
     lexikon: f.lexikon.length ? f.lexikon : null,
@@ -83,7 +88,7 @@ export function aufgabeAus(f, alt = {}) {
   };
   pruefe(out.q, 'inhalt', 'Die Frage fehlt.');
   pruefe(out.topic, 'inhalt', 'Das Thema fehlt.');
-  if (!beschriften) pruefe(out.a, 'inhalt', f.art === 'open' ? 'Die Musterlösung fehlt.' : 'Die richtige Antwort fehlt.');
+  if (!beschriften && !verbinden) pruefe(out.a, 'inhalt', f.art === 'open' ? 'Die Musterlösung fehlt.' : 'Die richtige Antwort fehlt.');
 
   if (f.art === 'mc') {
     const falsch = f.falsch.map((x) => x.trim()).filter(Boolean);
@@ -104,6 +109,15 @@ export function aufgabeAus(f, alt = {}) {
     pruefe(f.gArt === 'svg' && f.svg.trim(), 'grafik', 'Beschriften braucht ein eigenes SVG.');
     pruefe(f.felder.length >= 2 && f.felder.length <= 12, 'grafik', 'Beschriften braucht 2 bis 12 Stellen in der Grafik.');
     pruefe(begriffe.every(Boolean), 'grafik', 'Jede Stelle braucht einen Begriff.');
+  }
+  if (verbinden) {
+    try {
+      out.paare = lesePaare(f.paare);
+      out.options = rechtsAus(out.paare, f.ablenker.map((x) => x.trim()).filter(Boolean));
+    } catch (e) {
+      const voll = f.paare.every((p) => p.l.trim() && p.r.trim());
+      pruefe(false, 'inhalt', voll ? `Verbinden braucht 2 bis ${MAX_PAARE} Paare, links nichts doppelt und rechts mindestens zwei verschiedene.` : 'Jedes Paar braucht links und rechts einen Text.');
+    }
   }
   for (const x of f.quellen) pruefe(linkOk(x.url), 'einordnung', `Der Link „${x.url}“ muss mit https:// oder http:// beginnen.`);
 

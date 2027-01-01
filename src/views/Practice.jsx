@@ -11,6 +11,7 @@ const TYPEN = [
   ['mc', 'Auswahl'],
   ['card', 'Karten'],
   ['open', 'Offen'],
+  ['verbinden', 'Verbinden'],
   ['zeichen', 'Symbole'],
 ];
 const ARTEN = [

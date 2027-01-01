@@ -5,6 +5,7 @@ import { BERUF } from './data/curriculum.js';
 import { zerlege } from './formel.js';
 import { fzText } from './formelzeichen.js';
 import { nachStufen, pruefeBlattDaten } from './arbeitsblatt.js';
+import { BUCHSTABEN } from './verbinden.js';
 
 const A4 = [595.28, 841.89];
 const RAND = 50;
@@ -194,7 +195,7 @@ export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesu
     for (const a of stufe.items) {
       const i = index.get(a);
       nr++;
-      platz(60);
+      platz(a.type === 'verbinden' ? 50 + a.paare.length * 24 + a.options.length * 18 : 60); // Verbinden braucht beide Seiten auf einem Blatt
       y -= 4;
       if (a.kontext) await schreibe(a.kontext, { size: 10, farbe: rgb(0.25, 0.25, 0.25) });
       await schreibe(a.q, { size: 11, f: fett, vorweg: `${nr}.` });
@@ -258,6 +259,36 @@ export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesu
           t.addToPage(page, { x: RAND + 26, y: y - 16, width: 220, height: 17, borderWidth: 0.6, borderColor: rgb(0.5, 0.5, 0.5) });
           y -= 21;
         });
+      } else if (a.type === 'verbinden') {
+        // Links ein Feld für den Buchstaben, darunter die Gegenstücke mit Buchstaben
+        const stil = { size: 10.5, f: font, farbe: rgb(0, 0, 0) };
+        const zeile = async (txt, x) => {
+          const zeilen = await zeilenVon(txt, { ...stil, breite: breite - x });
+          platz(Math.max(21, zeilen.reduce((h, z) => h + z.hoch + Math.max(2.5, z.tief + 2), 0)));
+          const oben = y;
+          const male = async () => {
+            for (const z of zeilen) {
+              await zeichne(z, RAND + x, y - z.hoch, stil);
+              y -= z.hoch + Math.max(2.5, z.tief + 2);
+            }
+          };
+          return { oben, male };
+        };
+        for (const [k, p] of a.paare.entries()) {
+          const { oben, male } = await zeile(p.l, 44);
+          const t = form.createTextField(`v${i}_${k}`);
+          t.addToPage(page, { x: RAND + 6, y: oben - 14, width: 28, height: 16, borderWidth: 0.6, borderColor: rgb(0.5, 0.5, 0.5) });
+          await male();
+          y = Math.min(y, oben - 20);
+        }
+        y -= 4;
+        for (const [k, o] of (a.options || []).entries()) {
+          const { oben, male } = await zeile(o, 24);
+          page.drawText(BUCHSTABEN[k], { x: RAND + 6, y: oben - 10, size: 10.5, font: fett });
+          await male();
+          y -= 2;
+        }
+        y -= 6;
       } else if (a.ergebnis || a.calc) {
         platz(84);
         page.drawText('Rechenweg:', { x: RAND + 6, y: y - 10, size: 9.5, font, color: rgb(0.35, 0.35, 0.35) });
@@ -293,7 +324,8 @@ export async function erzeugePdf(blatt, { bilder = {}, optionsBilder = {}, loesu
     y -= 12 + 5;
     page.drawLine({ start: { x: RAND, y }, end: { x: RAND + breite, y }, thickness: 0.7, color: rgb(0.55, 0.55, 0.55) });
     y -= 7;
-    await schreibe(a.a, { ...stil, abstand: 4, schritte: true });
+    if (a.type === 'verbinden') for (const p of a.paare) await schreibe(`${p.l} → ${p.r}`, { ...stil, abstand: 2, vorweg: BUCHSTABEN[a.options.indexOf(p.r)] + ':' });
+    else await schreibe(a.a, { ...stil, abstand: 4, schritte: true });
     if (a.formel) await schreibe(`Formel: ${a.formel.name}${a.formel.seite ? `, Formelsammlung S. ${a.formel.seite}` : ''}`, { size: 9, farbe: rgb(0.35, 0.35, 0.35) });
     y -= 14;
   };
@@ -345,6 +377,7 @@ export async function lesePdf(bytes) {
       });
       antworten[i] = an.length === 1 ? an[0] : an.length ? '__mehrere__' : '';
     } else if (a.type === 'beschriften') antworten[i] = (a.felder || []).map((f, k) => text(`b${i}_${k}`));
+    else if (a.type === 'verbinden') antworten[i] = a.paare.map((p, k) => (a.options || [])[BUCHSTABEN.indexOf(text(`v${i}_${k}`).trim().toUpperCase().charAt(0) || '-')] || '');
     else if (a.ergebnis || a.calc) antworten[i] = text(`e${i}`) || '';
     else antworten[i] = text(`t${i}`);
   });

@@ -37,7 +37,7 @@ export function verdecke(text, it) {
 }
 
 function lexikonTipp(it, eintraege) {
-  if (optionBilder(it) || it.type === 'beschriften') return null;
+  if (optionBilder(it) || it.type === 'beschriften' || it.type === 'verbinden') return null;
   const e = eintragZu(eintraege, it);
   if (!e || !e.text) return null;
   const frage = woerter(it.q);
@@ -60,7 +60,7 @@ function anfang(it) {
     const falsch = it.options.filter((o) => o !== it.a);
     return falsch.length > 1 ? { art: 'streichen', option: falsch[Math.floor(Math.random() * falsch.length)] } : null;
   }
-  if (it.type === 'beschriften') return null;
+  if (it.type === 'beschriften' || it.type === 'verbinden') return null;
   if (it.type === 'luecke') return it.auswahl ? null : { art: 'anfang', titel: 'So fangen die Wörter an', text: it.luecke.woerter.map((w) => w.slice(0, 2) + ' …').join(', ') };
   if (it.calc) {
     // „I = Q / t = 6 As / 2 s = 3 A“ → „I = Q / t“: der Ansatz ohne Zahlen

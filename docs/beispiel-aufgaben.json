@@ -74,6 +74,45 @@
           "formel": "lastverteilung"
         }
       ]
+    },
+    {
+      "id": "vb-ld-werkstoff",
+      "typ": "verbinden",
+      "lf": "lf1",
+      "thema": "Leitungen und Steckverbinder",
+      "frage": "Was sagen die Kurzzeichen in einer Leitungsbezeichnung wie H07RN-F über Spannung und Werkstoff?",
+      "paare": [
+        {
+          "links": "05",
+          "rechts": "Nennspannung 300/500 V"
+        },
+        {
+          "links": "07",
+          "rechts": "Nennspannung 450/750 V"
+        },
+        {
+          "links": "V",
+          "rechts": "PVC"
+        },
+        {
+          "links": "R",
+          "rechts": "Gummi"
+        },
+        {
+          "links": "N",
+          "rechts": "Chloropren-Kautschuk (Neopren)"
+        },
+        {
+          "links": "Z",
+          "rechts": "Halogenfreie, vernetzte Polymermischung"
+        }
+      ],
+      "erklaerung": "Der erste Buchstabe nach der Spannung steht für die Aderisolierung, der zweite für den Mantel. H07RN-F hat also Adern aus Gummi und einen Mantel aus Chloropren.",
+      "quelle": "Umgebaut zum Verbinden, zum Arbeitsblatt: Moodle VT4a LS05, Elektrotechnik: AA1 Leitungsbezeichnung – https://lms.lernen.hamburg/pluginfile.php/14626724/mod_folder/content/0/AA1%20Leitungsbezeichnung.pdf",
+      "lexikon": [
+        "leitungsbezeichnung",
+        "leiterfarben"
+      ]
     }
   ]
 }

@@ -4,13 +4,14 @@ import { ALLE_FIELDS, fieldById } from './data/curriculum.js';
 import { FORMULAS } from './data/formulas.js';
 import { rechenwegByKey } from './data/rechenwege.js';
 import { istZeichen } from './zeichenbild.js';
+import { alsText, lesePaare, rechtsAus } from './verbinden.js';
 import { leseDynamik, fremdePlatzhalter, instanz, standardWerte, PLATZHALTER } from './dynamisch.js';
 
 export const FORMAT = 'pruefungsplaner-aufgaben';
 export const FORMAT_VERSION = 1;
 // Mehrere Quellen mit langen Links (Moodle) brauchen Platz. Bis 0.8.7 waren es 300 Zeichen, das hat Links abgeschnitten.
 const MAX_QUELLE = 2000;
-export const TYPEN = ['auswahl', 'karte', 'offen', 'rechnung', 'szenario'];
+export const TYPEN = ['auswahl', 'karte', 'offen', 'rechnung', 'beschriften', 'verbinden', 'szenario'];
 export const DIAGRAMME = {
   kreis: ['U', 'I', 'P', 'R'],
   reihe: ['R1', 'R2'],
@@ -122,9 +123,10 @@ function einzeln(a, base, warn) {
   const typ = str(a.typ).toLowerCase();
   const frage = str(a.frage);
   const antwort = str(a.antwort);
-  if (!['auswahl', 'karte', 'offen', 'rechnung', 'beschriften'].includes(typ)) throw new Error(`typ "${typ || '(leer)'}" gibt es nicht`);
+  if (!['auswahl', 'karte', 'offen', 'rechnung', 'beschriften', 'verbinden'].includes(typ)) throw new Error(`typ "${typ || '(leer)'}" gibt es nicht`);
   if (!frage) throw new Error('frage fehlt');
   if (typ === 'beschriften') return beschriften(a, base, frage, warn);
+  if (typ === 'verbinden') return verbinden(a, base, frage, warn);
   if (!antwort) throw new Error('antwort fehlt');
   const it = {
     ...base,
@@ -216,6 +218,22 @@ function beschriften(a, base, frage, warn) {
   if (lex.length) it.lexikon = lex;
   if (a.zusatz === true) it.zusatz = true;
   if (a.variablen) warn('beschriften kann keine variablen, ohne übernommen');
+  delete it._dyn;
+  if (!it.erkl) warn('erklaerung fehlt');
+  if (!it.quelle) warn('quelle fehlt');
+  return it;
+}
+
+// Verbinden: Seite A mit Seite B. paare: [{ links, rechts }]; falsch: Ablenker für die rechte Seite.
+function verbinden(a, base, frage, warn) {
+  const paare = lesePaare(a.paare);
+  const falsch = (Array.isArray(a.falsch) ? a.falsch : []).map((x) => str(x, 120)).filter(Boolean);
+  const it = { ...base, ...grafik(a.grafik, warn), type: 'verbinden', q: frage, a: alsText(paare), erkl: str(a.erklaerung), paare, options: rechtsAus(paare, falsch) };
+  if (a.quelle) it.quelle = str(a.quelle, MAX_QUELLE);
+  const lex = lexikonIds(a.lexikon, warn);
+  if (lex.length) it.lexikon = lex;
+  if (a.zusatz === true) it.zusatz = true;
+  if (a.variablen) warn('verbinden kann keine variablen, ohne übernommen');
   delete it._dyn;
   if (!it.erkl) warn('erklaerung fehlt');
   if (!it.quelle) warn('quelle fehlt');

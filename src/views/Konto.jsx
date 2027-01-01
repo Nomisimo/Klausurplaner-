@@ -167,6 +167,7 @@ const kurz = (q) => (q.length > 140 ? q.slice(0, 140) + ' …' : q);
 
 export function typName(t) {
   if (t.type === 'beschriften') return 'Beschriften';
+  if (t.type === 'verbinden') return 'Verbinden';
   if (t.kontext) return 'Szenario';
   if (t.bild || t.diagram) return 'Grafik';
   if (t.calc) return 'Rechnung';
@@ -253,7 +254,7 @@ function Katalog({ ctx, store, onEdit, admin }) {
         </select>
         <select value={typ} onChange={filter(setTyp)} aria-label="Typ">
           <option value="">alle Typen</option>
-          {['Auswahl', 'Karte', 'Offen', 'Rechnung', 'Szenario', 'Grafik', 'Beschriften'].map((x) => (
+          {['Auswahl', 'Karte', 'Offen', 'Rechnung', 'Szenario', 'Grafik', 'Beschriften', 'Verbinden'].map((x) => (
             <option key={x}>{x}</option>
           ))}
         </select>

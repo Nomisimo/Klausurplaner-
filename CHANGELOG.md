@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.26.0]
 
 - Karten beantwortest du jetzt schriftlich, und die App bewertet sie mit derselben Bewertung wie offene Fragen. „Antwort zeigen“ und danach selbst entscheiden gibt es dort nicht mehr. Ist die Antwort nur ein Wert wie „6 dB“, vergleicht die App ihn direkt. Auch der Freitext auf Arbeitsblättern wird so bewertet.
 - Am PC ist die App jetzt für den PC gebaut statt eine große Handy-App: links eine Leiste aus Glas, daneben Liste, Inhalt und Einzelheiten nebeneinander, mit kleineren Knöpfen und Zeilen. Am Handy ändert sich nichts.
@@ -9,6 +9,7 @@
 - PC: In der Lernrunde steht die Frage mit Bild links, Antworten und Erklärung stehen rechts. Nichts verdeckt mehr die Aufgabe.
 - PC: Im Lexikon bleibt die Liste stehen, der Eintrag öffnet sich groß daneben. Beim Üben lassen sich mehrere Lernfelder zusammen wählen. Spiele, Freunde und Bestenliste stehen auf einer Seite, die Statistik passt auf einen Blick.
 - PC: Strg K (Mac: ⌘ K) sucht in Themen, Lexikon, Lernfeldern und Seiten. Dazu kommen Tasten: Enter startet, 1 bis 4 antwortet, T zeigt einen Tipp, W heißt „Weiß ich nicht“, G „Nur geraten“, M markiert, Pfeiltasten wechseln das Thema und / springt in die Lexikon-Suche.
+- Neue Aufgabenart „Verbinden“: Links steht zum Beispiel H07RN-F, rechts die Bedeutung, und du ziehst einen Strich dazwischen oder tippst beides nacheinander an. Ob alles stimmt, prüft die App selbst. Die Inhalte stammen aus deinen Arbeitsblättern und dem bisherigen Aufgabenbestand. Die Art lässt sich beim freien Üben auswählen und kommt auch auf Arbeitsblättern und im PDF vor. Braucht Planer-Server 0.22.0.
 - Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
 - Keine Emojis mehr: Flamme, Stern, Pokal, Eiswürfel, Joker und alle anderen sind jetzt eigene, bunt gezeichnete Icons und sehen auf jedem Gerät gleich aus.
 - Android-App: Sie sieht jetzt aus wie eine Android-App. Die Leiste unten sitzt fest am Rand, Titel stehen links neben dem Android-Pfeil, Schalter, Listen, Reiter und Rückfragen folgen Googles Material Design, und die Schrift ist die deines Handys. Farben je Bereich und Antje bleiben. Auf iPhone, PC und im Browser ändert sich nichts.

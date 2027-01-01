@@ -11,6 +11,7 @@ import { eintragZuFormel, eintragZuWeg, formelEintrag } from '../formelverweis.j
 import { Ring } from '../components/Fortschritt.jsx';
 import { FormelVerweis } from './FormelEintrag.jsx';
 import { Beschriften } from './Beschriften.jsx';
+import { PaarListe, Verbinden } from './Verbinden.jsx';
 import { MitLinks } from './ui.jsx';
 import { leseQuellen } from '../quellen.js';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
@@ -511,6 +512,18 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           />
         )}
 
+        {it.type === 'verbinden' && (
+          <Verbinden
+            key={'v' + idx}
+            it={it}
+            fertig={phase === 'shown'}
+            onPruefen={(r) => {
+              setBeschr(r);
+              setPhase('shown');
+            }}
+          />
+        )}
+
         {it.type === 'luecke' && (
           <Luecken
             key={'l' + idx}
@@ -636,7 +649,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               {it.type !== 'mc' && (
                 <>
                   <h3>{it.type === 'open' || it.type === 'luecke' ? 'Musterlösung' : 'Antwort'}</h3>
-                  <p>{fx(it.a, { schritte: true })}</p>
+                  {it.type === 'verbinden' ? <PaarListe paare={it.paare} /> : <p>{fx(it.a, { schritte: true })}</p>}
                 </>
               )}
               {rwFormel && !formula && (
@@ -737,6 +750,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       ) : (
         it.type !== 'mc' &&
         it.type !== 'beschriften' &&
+        it.type !== 'verbinden' &&
         it.type !== 'luecke' &&
         phase === 'ask' && (
           <div className="s-fuss">
@@ -865,7 +879,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, gepasst, geholfen,
     : geholfen && urteil === 'richtig'
       ? 'Mit Hilfe, zählt als teilweise.'
       : beschr && urteil !== 'richtig'
-      ? `${beschr.richtig} von ${beschr.gesamt} ${it.type === 'luecke' ? 'Lücken richtig' : 'richtig beschriftet'}.`
+      ? `${beschr.richtig} von ${beschr.gesamt} ${it.type === 'luecke' ? 'Lücken richtig' : it.type === 'verbinden' ? 'richtig verbunden' : 'richtig beschriftet'}.`
       : grade
         ? `${grade.punkte} von 10 Punkten.`
         : '';

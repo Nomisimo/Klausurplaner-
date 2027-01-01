@@ -91,7 +91,7 @@ export function zielzeit(it, st) {
   if (it.type === 'open') return 150;
   if (it.type === 'mc') return 20;
   if (it.type === 'luecke') return it.auswahl ? 30 : 45;
-  if (it.type === 'beschriften') return 60;
+  if (it.type === 'beschriften' || it.type === 'verbinden') return 60;
   return 25;
 }
 
