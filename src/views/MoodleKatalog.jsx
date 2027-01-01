@@ -8,7 +8,7 @@ import { einbettung } from '../video.js';
 import { istHandy } from '../local-ai.js';
 import { MoodleKnopf, useMoodle } from './Moodle.jsx';
 import { MoodleDatei, MoodleKontoZeile } from './MoodlePdf.jsx';
-import { Video } from './Video.jsx';
+import { Video, VideoKnopf } from './Video.jsx';
 import { Card } from './ui.jsx';
 import { fx } from './Formel.jsx';
 
@@ -67,14 +67,7 @@ export function BlattOeffnen({ ctx, blatt, knapp }) {
 // Video aus der Schul-Moodle als Zeile zum Antippen, wie Video.jsx. Es läuft über das verbundene Moodle-Konto.
 export function MoodleVideo({ ctx, blatt }) {
   const [auf, setAuf] = useState(false);
-  const inhalt = (
-    <>
-      <SquarePlay size={18} aria-label="Video:" />{' '}
-      <span>
-        {blatt.titel} <small className="muted">Moodle{blatt.kurs ? ' ' + kursKurz(blatt.kurs) : ''}</small>
-      </span>
-    </>
-  );
+  const inhalt = <VideoKnopf titel={blatt.titel} von={'Moodle' + (blatt.kurs ? ' ' + kursKurz(blatt.kurs) : '')} />;
   if (ctx.store.mode !== 'server' || !darfMoodle(ctx.store))
     return (
       <a className="video-zeile" href={blatt.url} target="_blank" rel="noopener noreferrer">
@@ -83,7 +76,7 @@ export function MoodleVideo({ ctx, blatt }) {
     );
   return (
     <>
-      <button type="button" className="video-zeile" onClick={() => setAuf(true)}>
+      <button type="button" className="video-zeile" aria-label={`Video abspielen: ${blatt.titel}, Moodle`} onClick={() => setAuf(true)}>
         {inhalt}
       </button>
       {auf && <MoodleDatei url={blatt.url} titel={blatt.titel} kurs={<ImKurs ctx={ctx} {...blatt} />} onClose={() => setAuf(false)} />}

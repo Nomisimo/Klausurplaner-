@@ -13,7 +13,7 @@ import { Beschriften } from './Beschriften.jsx';
 import { MitLinks } from './ui.jsx';
 import { leseQuellen } from '../quellen.js';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
-import { AufgabenVideo, NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
+import { NachschlagLinks, NachschlagPanel, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 import { Grafik } from './Grafik.jsx';
 import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
@@ -667,7 +667,6 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 </div>
               )}
               <NachschlagLinks ctx={ctx} it={it} onOpen={setNach} />
-              <AufgabenVideo key={'v' + idx} ctx={ctx} it={it} />
               {moreText && moreText !== '…' && (
                 <div className="erkl">
                   <h3>

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { setzeVideosImmer, videosImmer } from '../video.js';
 import { Play, CheckCircle2, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { Antje, antjeAn } from './Antje.jsx';
@@ -344,8 +345,33 @@ export function EinstellungenLernplan({ ctx }) {
         <span>Kurze Einführung vor neuen Themen</span>
         <input type="checkbox" className="ios-schalter" role="switch" id="set-einfuehrungen" checked={!!s.einfuehrungen} onChange={(e) => ctx.store.putSettings({ einfuehrungen: e.target.checked })} />
       </label>
+      <VideoSchalter />
       <p className="muted">Hamburg: 11./12. Mai 2027, Anmeldeschluss 1. Februar 2027</p>
     </div>
+  );
+}
+
+// Gilt je Gerät. Am PC stehen Videos ohnehin gleich als Player da.
+function VideoSchalter() {
+  const [an, setAn] = useState(videosImmer);
+  return (
+    <>
+      <label className="schalter-zeile">
+        <span>Videos immer gleich laden, auch mit mobilen Daten</span>
+        <input
+          type="checkbox"
+          className="ios-schalter"
+          role="switch"
+          id="set-videos"
+          checked={an}
+          onChange={(e) => {
+            setzeVideosImmer(e.target.checked);
+            setAn(e.target.checked);
+          }}
+        />
+      </label>
+      <p className="muted">Gilt für dieses Gerät. iPhone und iPad verraten der App nicht, ob du im WLAN bist. Dort laden Videos sonst erst beim Antippen.</p>
+    </>
   );
 }
 

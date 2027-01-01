@@ -2,8 +2,8 @@
 
 ## [Unveröffentlicht]
 
-- Videos von YouTube und Vimeo stehen im Lexikon und auf der Einführungskarte gleich als Player da, ohne Antippen einer Zeile. Abgespielt wird erst, wenn du auf Abspielen tippst. Der Player lädt dafür schon beim Anzeigen etwas von YouTube oder Vimeo.
-- Nach der Antwort auf eine Aufgabe steht unter der Erklärung ein Video zum Thema, wenn es eins gibt.
+- Videos von YouTube und Vimeo stehen im Lexikon und auf der Einführungskarte gleich als Player da. Abgespielt wird erst, wenn du auf Abspielen tippst. Der Player lädt dafür schon beim Anzeigen etwas von YouTube oder Vimeo.
+- Mit mobilen Daten oder im Datensparmodus lädt nichts vor, dann steht dort ein großer Abspielknopf. Android erkennt das selbst. iPhone und iPad verraten die Verbindung nicht und zeigen immer den Knopf. Unter Meine Einstellungen → Lernplan lässt sich das Vorladen für ein Gerät immer einschalten.
 
 ## [0.24.0]
 

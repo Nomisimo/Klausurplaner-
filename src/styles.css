@@ -1250,8 +1250,10 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 .lex-material a:not(.knopf-link) { display: flex; gap: 8px; align-items: center; min-height: 40px; color: var(--acc2); }
 .lex-material a svg { flex: none; }
 .lex-blatt { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; justify-content: space-between; padding: 6px 0; overflow-wrap: anywhere; }
-.video-zeile { display: flex; gap: 8px; align-items: center; justify-content: flex-start; min-height: 44px; padding: 4px 0; background: none; border: 0; color: var(--acc2); font-weight: inherit; text-align: left; overflow-wrap: anywhere; }
-.video-zeile svg { flex: none; }
+.video-zeile, .lex-material a.video-zeile { flex: 1 1 100%; display: flex; gap: 12px; align-items: center; justify-content: flex-start; width: 100%; min-height: 64px; margin: 4px 0; padding: 10px 12px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; color: inherit; font-weight: inherit; text-align: left; text-decoration: none; overflow-wrap: anywhere; }
+.video-zeile > span:last-child { min-width: 0; }
+.video-zeile small { display: block; }
+.video-play { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--acc); color: #fff; }
 .video { flex: 1 1 100%; min-width: 0; margin: 6px 0; }
 .video iframe { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; border-radius: 8px; background: #000; }
 .video-fuss { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; justify-content: space-between; }

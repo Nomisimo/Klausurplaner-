@@ -1,27 +1,36 @@
 import React, { useState } from 'react';
-import { ExternalLink, SquarePlay, X } from 'lucide-react';
-import { einbettung, spieltInApp } from '../video.js';
+import { ExternalLink, Play, X } from 'lucide-react';
+import { darfVorladen, einbettung, spieltInApp } from '../video.js';
 
-// direkt: gleich der Player. Er lädt, sobald er in die Nähe des Bildschirms kommt, und spielt erst auf Antippen.
-// Sonst eine Zeile zum Antippen (lange Listen, weitere Videos), danach der Player an derselben Stelle.
-// Ohne Internet oder wenn sich das Video nicht einbetten lässt, bleibt der Link in den Browser.
+// Inhalt des Abspielknopfs, auch für Videodateien aus Moodle
+export const VideoKnopf = ({ titel, von }) => (
+  <>
+    <span className="video-play" aria-hidden="true">
+      <Play size={20} fill="currentColor" />
+    </span>
+    <span>
+      <b>{titel}</b>
+      {von && <small className="muted">{von}</small>}
+    </span>
+  </>
+);
+
+// Video als Abspielknopf, nach dem Antippen der Player an derselben Stelle. Vorher geht keine Anfrage raus.
+// direkt: im WLAN steht gleich der Player da und wartet auf den Tipp auf Abspielen (siehe darfVorladen).
+// Lässt sich das Video nicht einbetten, öffnet es der Browser.
 export function Video({ url, titel, direkt = false }) {
-  const [an, setAn] = useState(false);
-  const [netz] = useState(() => navigator.onLine !== false);
-  const e = spieltInApp() && (netz || !direkt) ? einbettung(url, !direkt) : null;
+  const [an, setAn] = useState(() => (direkt && darfVorladen() ? 'bereit' : ''));
+  const e = spieltInApp() ? einbettung(url, an === 'spielt') : null;
   if (!e)
     return (
       <a className="video-zeile" href={url} target="_blank" rel="noopener noreferrer">
-        <SquarePlay size={18} aria-label="Video" /> <span>{titel}</span>
+        <VideoKnopf titel={titel} von="Öffnet im Browser" />
       </a>
     );
-  if (!an && !direkt)
+  if (!an)
     return (
-      <button type="button" className="video-zeile" onClick={() => setAn(true)}>
-        <SquarePlay size={18} aria-label="Video abspielen:" />{' '}
-        <span>
-          {titel} <small className="muted">{e.anbieter}</small>
-        </span>
+      <button type="button" className="video-zeile" aria-label={`Video abspielen: ${titel}, ${e.anbieter}`} onClick={() => setAn('spielt')}>
+        <VideoKnopf titel={titel} von={e.anbieter} />
       </button>
     );
   return (
@@ -29,18 +38,18 @@ export function Video({ url, titel, direkt = false }) {
       <iframe
         src={e.src}
         title={titel}
-        loading={direkt ? 'lazy' : undefined}
+        loading={an === 'bereit' ? 'lazy' : undefined}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
       />
       <div className="video-fuss">
-        {direkt && <span>{titel}</span>}
+        {an === 'bereit' && <span>{titel}</span>}
         <a href={url} target="_blank" rel="noopener noreferrer">
           <ExternalLink size={15} aria-hidden="true" /> Bei {e.anbieter} öffnen
         </a>
-        {!direkt && (
-          <button type="button" className="small link" onClick={() => setAn(false)}>
+        {an === 'spielt' && (
+          <button type="button" className="small link" onClick={() => setAn('')}>
             <X size={15} aria-hidden="true" /> Schließen
           </button>
         )}
