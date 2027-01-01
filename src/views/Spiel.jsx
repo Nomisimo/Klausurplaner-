@@ -21,6 +21,8 @@ import { FIELDS, BERUF, fieldById } from '../data/curriculum.js';
 import { spielVon, farbeVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
 import { Brettspiel } from './Brettspiel.jsx';
+import { Wabe, WabeAllein } from './Wortwabe.jsx';
+import { wabeFuer } from '../waben.js';
 import { Kulisse, Gegenueber, Auftakt, Treffer, serieAus, trefferKlang, SpielAntje, LeiterTurm, ruhig } from '../components/SpielBuehne.jsx';
 import { useZurueck } from '../zurueck.js';
 
@@ -46,6 +48,7 @@ export function Spiel({ ctx, spiel, onClose }) {
     onClose();
   };
   if (spiel.art === 'brett') return <Brettspiel ctx={ctx} id={spiel.id} onClose={zu} />;
+  if (spiel.art === 'waben') return <WabeAllein ctx={ctx} onClose={onClose} />;
   if (spiel.art === 'tabu') return <Tabu ctx={ctx} onClose={onClose} />;
   if (spiel.art === 'live') return <LiveQuiz ctx={ctx} onClose={zu} />;
   if (spiel.art === 'challenge') return <Challenge ctx={ctx} onClose={zu} />;
@@ -91,7 +94,7 @@ export function Rahmen({ art, titel, rechts, onZu, balken, rest, children, class
   );
 }
 
-function Aufhoeren({ text, onJa, onNein }) {
+export function Aufhoeren({ text, onJa, onNein }) {
   useZurueck(onNein, { ebene: 1 });
   return (
     <div className="modal-bg" onClick={onNein}>
@@ -110,7 +113,7 @@ function Aufhoeren({ text, onJa, onNein }) {
 }
 
 // Restzeit in Sekunden. Null: Uhr steht. onUm läuft einmal, wenn die Zeit um ist.
-function useCountdown(sek, lauf, onUm) {
+export function useCountdown(sek, lauf, onUm) {
   const [rest, setRest] = useState(sek);
   const um = useRef(onUm);
   um.current = onUm;
@@ -622,6 +625,8 @@ function GegenFreunde({ ctx, id, onClose }) {
     );
   if (spiel.art === 'fachwort')
     return <Fachwort ctx={ctx} titel="Fachwort raten" schluessel={d.wort} gemischt={!!spiel.gemischt} versuche={d.versuche} onFertig={(x) => senden({ art: 'fachwort', eigen: { richtig: x.geschafft ? 1 : 0, von: 1, geschafft: x.geschafft, fehler: [] }, body: x })} />;
+  if (spiel.art === 'waben')
+    return <Wabe key={d.wort} ctx={ctx} wabe={wabeFuer(d.wort, !!spiel.gemischt)} sek={d.sek} onFertig={(x) => senden({ art: 'waben', eigen: { richtig: x.woerter, fehler: [] }, body: { punkte: x.punkte, woerter: x.woerter } })} />;
   if (spiel.art === 'stimmt') return <Stimmt ctx={ctx} fragen={d.fragen} sek={d.sek} onFertig={gespielt} />;
   return <Quizlauf key={d.runde || 0} ctx={ctx} titel={spiel.name} art={spiel.art} fragen={d.fragen} sek={d.sek} onFertig={gespielt} />;
 }
@@ -633,7 +638,7 @@ function SpielErgebnis({ settings, spiel: anfang, lohn, eigen, onClose, onWeiter
   const ich = spiel.spieler.find((p) => p.ich);
   const wert = (p) => (p.ergebnis ? p.ergebnis.punkte * 1000 - (p.ergebnis.sek || 0) : -1);
   const liste = [...spiel.spieler].sort((x, y) => (y.sieger ? 1 : 0) - (x.sieger ? 1 : 0) || wert(y) - wert(x));
-  const titel = spiel.stand === 'fertig' ? (ich.sieger ? 'Gewonnen!' : spiel.spieler.some((p) => p.sieger) ? 'Diesmal nicht' : 'Unentschieden') : spiel.art === 'fachwort' ? (eigen.geschafft ? 'Geschafft!' : 'Knapp daneben') : `${eigen.richtig} von ${eigen.von} richtig`;
+  const titel = spiel.stand === 'fertig' ? (ich.sieger ? 'Gewonnen!' : spiel.spieler.some((p) => p.sieger) ? 'Diesmal nicht' : 'Unentschieden') : spiel.art === 'fachwort' ? (eigen.geschafft ? 'Geschafft!' : 'Knapp daneben') : spiel.art === 'waben' ? (eigen.richtig === 1 ? '1 Wort' : `${eigen.richtig} Wörter`) : `${eigen.richtig} von ${eigen.von} richtig`;
   if (spiel.art === 'blitzduell' && anfang.dran)
     return (
       <Rahmen art={spiel.art} titel={spiel.name} onZu={onClose} className="zwischenstand">
