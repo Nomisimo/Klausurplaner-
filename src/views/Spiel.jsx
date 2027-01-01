@@ -1094,10 +1094,12 @@ function LiveQuiz({ ctx, onClose }) {
       )}
       {phase === 'loesung' && (
         <>
-          <SpielAntje settings={ctx.data.settings} pose={q.antwort && q.antwort.ok ? 'richtig' : 'trost'} gross />
-          <p className={'live-plus ' + (q.antwort && q.antwort.ok ? 'ok' : 'nein')} role="status">
-            {q.antwort ? (q.antwort.ok ? `+${q.antwort.punkte}` : 'Falsch') : 'Keine Antwort'}
-          </p>
+          <div className="live-ergebnis">
+            <SpielAntje settings={ctx.data.settings} pose={q.antwort && q.antwort.ok ? 'richtig' : 'trost'} />
+            <p className={'live-plus ' + (q.antwort && q.antwort.ok ? 'ok' : 'nein')} role="status">
+              {q.antwort ? (q.antwort.ok ? `+${q.antwort.punkte}` : 'Falsch') : 'Keine Antwort'}
+            </p>
+          </div>
           {q.nr + 1 < q.von ? (
             <Rangliste liste={q.spieler.slice(0, 5)} wert={(p) => p.punkte.toLocaleString('de-DE')} />
           ) : (

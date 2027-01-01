@@ -1814,6 +1814,8 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .spiel .rangliste li.ich { box-shadow: inset 0 0 0 2px var(--spiel); }
 .live-bereit b { animation: uhr-puls 0.5s var(--feder); }
 .live-plus { animation: kachel-pop 0.5s var(--feder); }
+.live-ergebnis { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.live-ergebnis .spiel-antje { margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   .kulisse i, .ecke, .vs, .uhr-zahl, .spiel-uhr.eng, .spiel-antje, .turm-figur, .wort-gitter span, .spiel .aussage, .spiel .tabu-karte, .live-bereit b, .live-plus { animation: none !important; transition: none !important; }
   .treffer { display: none; }
