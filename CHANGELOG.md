@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Minispiele: Die Endbildschirme stehen auf dem Handy jetzt mittig statt am oberen Rand, auch der Zwischenstand im Blitzduell.
+
 ## [0.24.0]
 
 - Schatztruhe: Tippst du am Ende auf eine Sammelkarte, öffnet sie sich wieder über dem ganzen Bildschirm. Bisher rutschte sie unter den Knopf „Einsammeln“ und hatte beim Kippen einen schwarzen Kasten um sich.

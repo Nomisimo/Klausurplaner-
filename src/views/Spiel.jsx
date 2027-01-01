@@ -529,7 +529,7 @@ function SpielErgebnis({ spiel, lohn, eigen, onClose, onWeiter }) {
   const titel = spiel.stand === 'fertig' ? (ich.sieger ? 'Gewonnen!' : spiel.spieler.some((p) => p.sieger) ? 'Diesmal nicht' : 'Unentschieden') : spiel.art === 'fachwort' ? (eigen.geschafft ? 'Geschafft!' : 'Knapp daneben') : `${eigen.richtig} von ${eigen.von} richtig`;
   if (spiel.art === 'blitzduell' && spiel.dran)
     return (
-      <Rahmen titel={spiel.name} onZu={onClose}>
+      <Rahmen titel={spiel.name} onZu={onClose} className="zwischenstand">
         <div className="spiel-start">
           <h1>{titel}</h1>
           <Rangliste liste={liste} wert={punkteText(spiel.art)} />
