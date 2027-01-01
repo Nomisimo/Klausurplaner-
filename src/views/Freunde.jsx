@@ -11,6 +11,7 @@ import { BERUF, berufById, fieldById, fieldLabel } from '../data/curriculum.js';
 import { SPIELE, spielVon, restzeit, turnierPreis, SERVER_ALT_SPIELE } from '../spiele.js';
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
+import { auffrischen } from '../auffrischen.js';
 
 export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff, brett: Dices };
 export const FREUNDE_SEITEN = ['spiele', 'freunde', 'scoreboard'];
@@ -24,25 +25,47 @@ export const lfName = (lf) => (fieldById[lf] ? `${fieldLabel(fieldById[lf])} ${f
 // Kann dieser Server Freunde und Spiele? Ohne Konto oder mit altem Server bleibt alles ausgeblendet.
 export const spieleDa = (store) => store.mode === 'server' && store.spiele !== undefined;
 
-// Daten vom Server, die sich durch andere ändern: beim Öffnen laden und alle 20 Sekunden auffrischen
+// Daten vom Server, die sich durch andere ändern: beim Öffnen laden und dann von selbst auffrischen.
+// Spiele, Einladungen und Freundschaftsanfragen kommen schnell, der Rest gemächlicher.
+// Nur der Abschnitt mit diesen Daten zeichnet sich neu, daten bleibt dasselbe Objekt, solange sich nichts geändert hat.
+const TAKT = { spiele: 5000, freunde: 5000 };
 function useDaten(pfad) {
   const [daten, setDaten] = useState(null);
   const [fehler, setFehler] = useState('');
-  const laden = () =>
-    api('GET', '/api/lernen/' + pfad).then(
-      (d) => {
-        setDaten(d);
-        setFehler('');
-      },
-      (e) => setFehler(e.status === 404 ? SERVER_ALT_SPIELE : e.message),
+  const [, setRunde] = useState(0); // Restzeiten laufen auch ohne neue Daten weiter
+  const nr = useRef(0);
+  const da = useRef(false);
+  const setze = (d) => {
+    nr.current++; // ein Abruf von vorher ist jetzt veraltet
+    da.current = true;
+    setDaten((alt) => (JSON.stringify(alt) === JSON.stringify(d) ? alt : d));
+    setRunde((n) => n + 1);
+    setFehler('');
+  };
+  const laden = () => {
+    const n = ++nr.current;
+    return api('GET', '/api/lernen/' + pfad).then(
+      (d) => n === nr.current && setze(d),
+      // Ein kurzer Aussetzer beim Auffrischen lässt den letzten Stand stehen
+      (e) => n === nr.current && !da.current && setFehler(e.status === 404 ? SERVER_ALT_SPIELE : e.message),
     );
+  };
   useEffect(() => {
+    da.current = false;
     setDaten(null);
-    laden();
-    const t = setInterval(() => document.visibilityState === 'visible' && laden(), 20000);
-    return () => clearInterval(t);
+    const stopp = auffrischen(laden, TAKT[pfad] || 20000);
+    return () => {
+      stopp();
+      nr.current++;
+    };
   }, [pfad]);
-  return { daten, setDaten, fehler, laden };
+  return { daten, setDaten: setze, fehler, laden };
+}
+// Hat sich bei den Spielen oder Anfragen etwas getan, stimmt auch der Punkt am Tab gleich
+function usePunkt(store, daten) {
+  useEffect(() => {
+    if (daten) store.sync();
+  }, [daten]);
 }
 
 const Laden = ({ d }) => (d.fehler ? <p className="error">{d.fehler}</p> : <p className="muted">Lädt …</p>);
@@ -95,6 +118,7 @@ function SpieleSeite({ ctx }) {
   const [truhe, setTruhe] = useState(null);
   const a = useAsync();
   const { store } = ctx;
+  usePunkt(store, sp.daten);
 
   // Gewonnene K.-o.-Runde: Preis einmal abholen
   useEffect(() => {
@@ -260,6 +284,7 @@ function SpieleSeite({ ctx }) {
 // Freunde am PC: alle auf einen Blick, offene Anfragen gleich dabei
 function FreundeKurz({ ctx, onDuell }) {
   const f = useDaten('freunde');
+  usePunkt(ctx.store, f.daten);
   const a = useAsync();
   const annehmen = (id) =>
     a.run(async () => {
@@ -334,6 +359,7 @@ export function DuBistDran({ ctx }) {
 function Dran({ ctx }) {
   const sp = useDaten('spiele');
   const ch = useDaten('challenge');
+  usePunkt(ctx.store, sp.daten);
   const dran = sp.daten ? sp.daten.spiele.filter((s) => s.dran) : [];
   const challenge = ch.daten && !ch.daten.ich && ch.daten.fragen.length > 0;
   if (!dran.length && !challenge) return null;
@@ -592,6 +618,7 @@ function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
 // ---------- Freunde ----------
 function FreundeListe({ ctx }) {
   const f = useDaten('freunde');
+  usePunkt(ctx.store, f.daten);
   const a = useAsync();
   const [weg, setWeg] = useState(null); // Rückfrage vor dem Entfernen
   const [bearbeiten, setBearbeiten] = useState(false);

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Neue Spielrunden, Einladungen und Freundschaftsanfragen tauchen von selbst auf, ohne Neuladen: auf der Seite „Freunde“ nach höchstens etwa 5 Sekunden und sofort, wenn du in die App zurückkommst. Nur dieser Abschnitt aktualisiert sich, der Rest der Seite bleibt stehen. Der Punkt am Tab „Freunde“ erscheint auf allen anderen Seiten nach höchstens etwa 10 Sekunden.
+
 ## [0.26.0]
 
 - Karten beantwortest du jetzt schriftlich, und die App bewertet sie mit derselben Bewertung wie offene Fragen. „Antwort zeigen“ und danach selbst entscheiden gibt es dort nicht mehr. Ist die Antwort nur ein Wert wie „6 dB“, vergleicht die App ihn direkt. Auch der Freitext auf Arbeitsblättern wird so bewertet.
