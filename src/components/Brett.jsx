@@ -101,12 +101,13 @@ export function Brett({ frei, spieler, orte, dran, sprung, kamera, ring }) {
 
 // ---------- Würfel ----------
 const AUGEN = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
-// So muss der Würfel stehen, damit die Zahl vorn liegt
+// So muss der Würfel stehen, damit die Zahl vorn liegt. Das Stylesheet kippt sie danach nach oben.
 const DREHUNG = { 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
 export function Wuerfel({ augen, nr, liegt }) {
   const [x, y] = DREHUNG[augen];
   return (
     <div className={'wuerfel-ort' + (liegt ? ' liegt' : '')} key={nr} aria-hidden="true">
+      {liegt && <b className="wuerfel-zahl">{augen}</b>}
       <div className="wuerfel-platz">
         <div className="wuerfel" style={{ '--wx': x + 'deg', '--wy': y + 'deg' }}>
           {[1, 2, 3, 4, 5, 6].map((n) => (
