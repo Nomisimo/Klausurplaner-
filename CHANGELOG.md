@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Fachwort raten und Wort des Tages: Jedes Wort hat jetzt eigene, verständliche Hinweise. Bisher stand dort ein Satz aus dem Lexikon, der oft gar nichts mit dem Wort zu tun hatte. Nach zwei Fehlversuchen kommt ein leichterer Hinweis dazu, nach vier der erste Buchstabe. Am Ende steht, was das Wort bedeutet.
+
 ## [0.26.0]
 
 - Karten beantwortest du jetzt schriftlich, und die App bewertet sie mit derselben Bewertung wie offene Fragen. „Antwort zeigen“ und danach selbst entscheiden gibt es dort nicht mehr. Ist die Antwort nur ein Wert wie „6 dB“, vergleicht die App ihn direkt. Auch der Freitext auf Arbeitsblättern wird so bewertet.
