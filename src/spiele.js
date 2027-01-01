@@ -22,7 +22,7 @@ export const SPIELE = [
   { id: 'rennen', name: 'Letzter im Rennen', farbe: '#2f8f4e', info: 'Der erste Fehler beendet es', personen: '2+', max: 19, gemischt: EIGENE, regel: '20 Sekunden pro Frage. Beim ersten Fehler ist Schluss.' },
   { id: 'stimmt', name: 'Stimmt das?', farbe: '#7c5ce0', info: '60 Sekunden, richtig oder falsch', personen: '2+', max: 19, gemischt: EIGENE, regel: 'So viele wie möglich in 60 Sekunden. Falsche ziehen einen Punkt ab.' },
   { id: 'leiter', name: 'Karriereleiter', farbe: '#2b7fd0', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, gemischt: EIGENE, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
-  { id: 'fachwort', name: 'Fachwort raten', farbe: '#16877f', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, gemischt: 'Verschiedene Berufe: Das Wort kommt aus einem Fach, das beide lernen.', regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Nach 2 und 4 Fehlversuchen gibt es einen weiteren Hinweis.' },
+  { id: 'fachwort', name: 'Fachwort raten', farbe: '#16877f', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, gemischt: 'Verschiedene Berufe: Das Wort kommt aus einem Fach, das beide lernen.', regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
   { id: 'live', name: 'Live-Quiz', farbe: '#d13f86', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40', gemischt: GLEICHE },
   { id: 'brett', name: 'Der Weg zur Show', farbe: '#8a5a3c', info: 'Brettspiel vom Lager bis zur Bühne', personen: '2 bis 6', max: 5, gemischt: 'Verschiedene Berufe: Jede Person bekommt Fragen aus ihrem Beruf.', regel: 'Jeder spielt am eigenen Handy, wann er Zeit hat. Würfeln, Frage beantworten, weiter. Wer zuerst auf der Bühne steht, gewinnt.' },
   { id: 'tabu', name: 'Tabu', farbe: '#cf4036', info: 'Erklären an einem Handy', personen: '2, ab 4 in Teams' },
@@ -94,8 +94,6 @@ export const WOERTER = (() => {
   }
   return [...m.values()];
 })();
-// Hinweise nach so vielen Fehlversuchen: erst die Umschreibung, nach 2 ein leichterer, nach 4 der erste Buchstabe
-export const hinweise = (w, fehler) => ({ saetze: fehler >= 2 ? [w.tipp, w.tipp2] : [w.tipp], anfang: fehler >= 4 ? w.wort[0] : '' });
 // Gleicher Schlüssel (Tag oder Spiel), gleiches Wort für alle. Kommen Wörter dazu, ändert sich ein laufendes Spiel fast nie.
 // gemischt: nur Wörter aus Fächern, die alle Berufe lernen, sonst hätte jeder Beruf ein anderes
 export function wortFuer(schluessel, gemischt = false) {

@@ -18,7 +18,7 @@ import { klang } from '../klang.js';
 import { imLexikon, gemeinsam } from '../data/faecher.js';
 import { waehlbareBerufe } from '../beruf.js';
 import { FIELDS, BERUF, fieldById } from '../data/curriculum.js';
-import { spielVon, farbeVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, hinweise, bewerteWort, mische, TABU, TABU_ART, SPROSSEN } from '../spiele.js';
+import { spielVon, farbeVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
 import { Brettspiel } from './Brettspiel.jsx';
 import { Kulisse, Gegenueber, Auftakt, Treffer, serieAus, trefferKlang, SpielAntje, LeiterTurm, ruhig } from '../components/SpielBuehne.jsx';
@@ -336,7 +336,6 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
   const [dreht, setDreht] = useState(false); // die letzte Reihe deckt sich gerade auf, bis dahin verrät auch die Tastatur nichts
   const wende = useRef(0);
   useEffect(() => () => clearTimeout(wende.current), []);
-  const hilfe = hinweise(w, reihen.length - (dreht || geschafft ? 1 : 0));
   const farbe = {};
   reihen.slice(0, dreht ? -1 : undefined).forEach((r, i) => [...r].forEach((c, j) => { if (farbe[c] !== 'da') farbe[c] = wertung[i][j] === 'nein' ? farbe[c] || 'nein' : wertung[i][j]; }));
   const sek = useRef(0);
@@ -378,10 +377,10 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
   const abgeben = (g) => onFertig({ geschafft: g, versuche: g ? reihen.length : versuche, sek: sek.current || Math.round((Date.now() - ab.current) / 1000) });
   return (
     <Rahmen art="fachwort" titel={titel} onZu={() => (fertig ? abgeben(geschafft) : setStopp(true))} rechts={<span className="chip">{Math.min(versuche, reihen.length + 1)}/{versuche}</span>}>
-      <p className="muted wort-tipp">{w.fach ? `${w.fach}, ` : ''}{n} Buchstaben{hilfe.anfang && !fertig && <b>: {hilfe.anfang} …</b>}</p>
+      <p className="muted wort-tipp">{w.fach ? `${w.fach}, ` : ''}{n} Buchstaben</p>
       {(!fertig || dreht) && (
-        <div className="tipp wort-satz" role="status">
-          {hilfe.saetze.map((t) => <p key={t}>{fx(t)}</p>)}
+        <div className="tipp wort-satz">
+          {[w.tipp, w.tipp2].map((t) => <p key={t}>{fx(t)}</p>)}
         </div>
       )}
       <div className="wort-gitter" style={{ '--n': n }} role="img" aria-label={reihen.map((r, i) => `${r}: ${wertung[i].map((x) => ({ da: 'richtig', wo: 'woanders', nein: 'nicht dabei' })[x]).join(', ')}`).join('. ') || 'Noch kein Versuch'}>

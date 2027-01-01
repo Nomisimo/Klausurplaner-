@@ -1,4 +1,4 @@
-// Hinweise für „Fachwort raten“, je Wort zwei: [Umschreibung ab dem Start, leichterer Hinweis nach zwei Fehlversuchen].
+// Hinweise für „Fachwort raten“, je Wort zwei Sätze: [Umschreibung, Eselsbrücke]. Beide stehen von Anfang an da und bleiben bis zum Ende gleich.
 // Jeder beschreibt genau dieses Wort und muss ohne den Lexikon-Eintrag verständlich sein. Der Inhalt richtet sich nach dem Lexikon.
 // Das Wort selbst darf nicht vorkommen. Kommt ein Wort ins Lexikon dazu, braucht es hier eine Zeile, das prüft test/spiele.test.mjs.
 export const TIPPS = {

@@ -2,7 +2,7 @@
 
 ## [Unveröffentlicht]
 
-- Fachwort raten und Wort des Tages: Jedes Wort hat jetzt eigene, verständliche Hinweise. Bisher stand dort ein Satz aus dem Lexikon, der oft gar nichts mit dem Wort zu tun hatte. Nach zwei Fehlversuchen kommt ein leichterer Hinweis dazu, nach vier der erste Buchstabe. Am Ende steht, was das Wort bedeutet.
+- Fachwort raten und Wort des Tages: Jedes Wort hat jetzt eigene, verständliche Hinweise. Bisher stand dort ein Satz aus dem Lexikon, der oft gar nichts mit dem Wort zu tun hatte. Er steht von Anfang an da und bleibt bis zum letzten Versuch gleich. Am Ende steht, was das Wort bedeutet.
 
 ## [0.26.0]
 

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, hinweise, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen, mitPlatz, rueckfall, farbeVon } from '../src/spiele.js';
+import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen, mitPlatz, rueckfall, farbeVon } from '../src/spiele.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
@@ -162,10 +162,4 @@ test('Fachwort: jedes Wort hat zwei eigene Hinweise, die es nicht verraten', () 
   assert.deepEqual(Object.keys(TIPPS).filter((w) => !da.has(w)), [], 'Hinweise ohne Wort');
   const alle = WOERTER.flatMap((w) => [w.tipp, w.tipp2]);
   assert.equal(new Set(alle).size, alle.length);
-});
-
-test('Fachwort: weitere Hinweise kommen nach 2 und 4 Fehlversuchen', () => {
-  const w = WOERTER.find((x) => x.wort === 'LUMEN');
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map((n) => hinweise(w, n).saetze.length), [1, 1, 2, 2, 2, 2]);
-  assert.deepEqual([3, 4].map((n) => hinweise(w, n).anfang), ['', 'L']);
 });
