@@ -3,6 +3,7 @@ import { Dices, Plus, X } from 'lucide-react';
 import { fx } from './Formel.jsx';
 import { Rahmen, Frage, Ende, verbuchen } from './Spiel.jsx';
 import { Rangliste } from './Freunde.jsx';
+import { BrettFreunde } from './BrettFreunde.jsx';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { Brett, FigurBild, Wuerfel, FIGUR_IDS, warte, useLebt } from '../components/Brett.jsx';
 import { ruhig, trefferKlang } from '../components/SpielBuehne.jsx';
@@ -12,7 +13,7 @@ import { waehlbareBerufe } from '../beruf.js';
 import { BERUF, berufVonLf } from '../data/curriculum.js';
 import { ZIEL, FRAGE_PLUS, MIN_SPIELER, MAX_SPIELER, PANNEN, bereichVon, passt, neuesSpiel, wuerfeln, ziehen, antworten, weiter, schritte, platzierung, brauchbar } from '../brettspiel.js';
 
-const TITEL = 'Der Weg zur Show';
+export const TITEL = 'Der Weg zur Show';
 
 // Ein angefangenes Spiel bleibt auf diesem Gerät liegen, bis es zu Ende ist
 const schluessel = (store) => 'brettspiel' + (store.konto && store.konto.id ? ':' + store.konto.id : '');
@@ -33,8 +34,11 @@ function sichern(store, s) {
   }
 }
 
+// id: Partie gegen Freunde auf dem Server, sonst an einem Handy
+export const Brettspiel = ({ id, ...rest }) => (id ? <BrettFreunde key={id} id={id} {...rest} /> : <EinHandy {...rest} />);
+
 // Brettspiel an einem Handy, 2 bis 6 Personen reihum
-export function Brettspiel({ ctx, onClose }) {
+function EinHandy({ ctx, onClose }) {
   const [spiel, setSpiel] = useState(null);
   const [lohn, setLohn] = useState(null);
   const [nr, setNr] = useState(0);
@@ -151,20 +155,12 @@ function Start({ ctx, onStart, onClose }) {
   );
 }
 
-// ---------- Die Partie ----------
-function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
-  const [frei, setFrei] = useState(null);
+// ---------- Figuren bewegen ----------
+// felder: wo sie am Anfang stehen
+export function useFiguren(felder, settings) {
   const lebt = useLebt();
-  const { settings } = ctx.data;
-  const [orte, setOrte] = useState(() => spiel.spieler.map((p) => ({ f: p.feld })));
-  const [zug, setZug] = useState(null); // läuft gerade: { augen, nr, rollt }
+  const [orte, setOrte] = useState(() => felder.map((f) => ({ f })));
   const [sprung, setSprung] = useState(0);
-  const nr = useRef(0);
-  const laeuft = useRef(false);
-  const { dran, ereignis } = spiel;
-  const p = spiel.spieler[dran];
-  const it = useMemo(() => (ereignis && ereignis.art === 'frage' ? [...ctx.allItems, ...(ctx.store.tasks || [])].find((x) => x.id === ereignis.id) : null), [ereignis && ereignis.id]);
-
   const rueck = (i, o) => setOrte((l) => l.map((x, k) => (k === i ? o : x)));
   // Figur Punkt für Punkt bewegen
   async function gehe(i, punkte, ms, huepfen) {
@@ -181,13 +177,11 @@ function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
     setSprung(0);
     return undefined;
   }
-  // von: alter Stand, nach: neuer Stand. Zeigt den Weg, der dazwischen liegt.
-  async function zeigeWeg(von, nach, art) {
-    const i = von.dran;
-    const a = von.spieler[i].feld;
-    const b = nach.spieler[i].feld;
+  // Person i von Feld a nach Feld b
+  async function zeigeWeg(i, a, b, art) {
     if (a === b) return;
-    if (art === 'kabel') await gehe(i, [...KABELWEG[a].map((q) => ({ p: q })), { f: b }], 90);
+    if (art === 'sprung') await gehe(i, [{ f: b }], 120);
+    else if (art === 'kabel') await gehe(i, [...KABELWEG[a].map((q) => ({ p: q })), { f: b }], 90);
     else if (art === 'leiter') await gehe(i, [1, 2, 3, 4, 5].map((k) => ({ p: PUNKTE[a].map((v, n) => v + ((PUNKTE[b][n] - v) * k) / 6) })).concat({ f: b }), 190, true);
     else await gehe(i, schritte(a, b).map((f) => ({ f })), 300, true);
     if (b === ZIEL && lebt.current) {
@@ -196,6 +190,21 @@ function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
       if (!ruhig()) await warte(900);
     }
   }
+  return { orte, sprung, zeigeWeg, lebt };
+}
+
+// ---------- Die Partie ----------
+function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
+  const [frei, setFrei] = useState(null);
+  const { settings } = ctx.data;
+  const { orte, sprung, zeigeWeg, lebt } = useFiguren(spiel.spieler.map((p) => p.feld), settings);
+  const [zug, setZug] = useState(null); // läuft gerade: { augen, nr, rollt }
+  const nr = useRef(0);
+  const laeuft = useRef(false);
+  const { dran, ereignis } = spiel;
+  const p = spiel.spieler[dran];
+  const it = useMemo(() => (ereignis && ereignis.art === 'frage' ? [...ctx.allItems, ...(ctx.store.tasks || [])].find((x) => x.id === ereignis.id) : null), [ereignis && ereignis.id]);
+
   async function einzeln(fn) {
     if (laeuft.current) return;
     laeuft.current = true;
@@ -223,7 +232,7 @@ function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
       if (!lebt.current) return;
       setZug({ augen, nr: nr.current, rollt: false, ring: neu.spieler[dran].feld });
       await warte(ruhig() ? 0 : 500);
-      await zeigeWeg(spiel, neu);
+      await zeigeWeg(dran, p.feld, neu.spieler[dran].feld);
       if (!ruhig()) await warte(danach === neu ? 250 : 650);
       schluss(danach);
     });
@@ -231,7 +240,7 @@ function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
     einzeln(async () => {
       const neu = weiter(spiel);
       setZug({ still: true });
-      await zeigeWeg(spiel, neu, ereignis.art);
+      await zeigeWeg(dran, p.feld, neu.spieler[dran].feld, ereignis.art);
       if (!ruhig()) await warte(450);
       schluss(neu);
     });
@@ -253,14 +262,7 @@ function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
   return (
     <Rahmen art="brett" titel={TITEL} onZu={onClose} className="brettspiel">
       <Brett frei={frei} spieler={spiel.spieler} orte={orte} dran={dran} sprung={sprung} kamera={kamera} ring={ring} />
-      <ul className={'plain brett-stand' + (spiel.spieler.length > 4 ? ' viele' : '')} aria-label="Spielstand">
-        {spiel.spieler.map((x, i) => (
-          <li key={i} className={i === dran ? 'an' : ''} aria-current={i === dran || undefined}>
-            <FigurBild id={x.figur} groesse={null} />
-            <b aria-label={`${x.name}: Feld ${x.feld}`}>{orte[i].f ?? x.feld}</b>
-          </li>
-        ))}
-      </ul>
+      <Spielstand spieler={spiel.spieler} orte={orte} dran={dran} />
       <div className="brett-frei" ref={setFrei}>
         {zug && zug.augen && <Wuerfel augen={zug.augen} nr={zug.nr} liegt={!zug.rollt} />}
       </div>
@@ -272,25 +274,37 @@ function Partie({ ctx, spiel, setSpiel, onFertig, onClose }) {
   );
 }
 
+export const Spielstand = ({ spieler, orte, dran }) => (
+  <ul className={'plain brett-stand' + (spieler.length > 4 ? ' viele' : '')} aria-label="Spielstand">
+    {spieler.map((x, i) => (
+      <li key={i} className={(i === dran ? 'an' : '') + (x.raus ? ' raus' : '')} aria-current={i === dran || undefined}>
+        <FigurBild id={x.figur} groesse={null} />
+        <b aria-label={`${x.name}: Feld ${x.feld}`}>{orte[i].f ?? x.feld}</b>
+      </li>
+    ))}
+  </ul>
+);
+
 // Wer ist dran? Solange der Würfel rollt oder die Figur läuft, bleibt die Leiste gleich hoch stehen.
-function Dran({ p, zug, ausgesetzt, onWurf }) {
+export function Dran({ p, zug, ausgesetzt, onWurf, titel = `${p.name} ist dran`, children }) {
   return (
     <div className="brett-leiste">
       <div className="brett-zeile">
         <FigurBild id={p.figur} groesse={54} />
         <div>
-          <b>{p.name} ist dran</b>
+          <b>{titel}</b>
           <small className="muted">{ausgesetzt.length && !zug ? `${ausgesetzt.join(', ')}: Kaffeepause` : p.feld ? `Feld ${p.feld}, noch ${ZIEL - p.feld} bis zur Show` : 'Am Start'}</small>
         </div>
       </div>
       <button className="primary big breit" disabled={!!zug} onClick={onWurf}>
         <Dices size={24} /> Würfeln
       </button>
+      {children}
     </div>
   );
 }
 
-function FrageFeld({ ctx, p, e, it, onWahl, onWeiter }) {
+export function FrageFeld({ ctx, p, e, it, onWahl, onWeiter, hinweis }) {
   const bereich = bereichVon(p.feld);
   const offen = e.wahl === undefined;
   const leiste = useRef(null);
@@ -309,7 +323,7 @@ function FrageFeld({ ctx, p, e, it, onWahl, onWeiter }) {
       </div>
       <Frage ctx={ctx} f={{ id: it.id, topic: it.topic, q: it.q, a: it.a, optionen: e.optionen }} wahl={e.wahl} loesung={offen ? undefined : it.a} onWahl={onWahl} />
       {offen ? (
-        <p className="muted mitte">Richtig: {FRAGE_PLUS} Felder vor</p>
+        hinweis || <p className="muted mitte">Richtig: {FRAGE_PLUS} Felder vor</p>
       ) : (
         <div className="brett-loesung">
           <p role="status" className={e.ok ? 'ok' : 'nein'}>
@@ -327,12 +341,13 @@ function FrageFeld({ ctx, p, e, it, onWahl, onWeiter }) {
 }
 
 const felder = (n) => (Math.abs(n) === 1 ? 'Ein Feld' : `${['', '', 'Zwei', 'Drei'][Math.abs(n)]} Felder`) + (n < 0 ? ' zurück.' : ' vor.');
-function Ereignis({ p, e, onWeiter }) {
+// du: gegen Freunde spielt man selbst, an einem Handy steht der Name da
+export function Ereignis({ p, e, onWeiter, du }) {
   const karte = e.art === 'panne' ? PANNEN[e.karte] : null;
   const x = {
-    leiter: { bild: 'antje_087_vt_truss_schraubenschluessel', titel: 'Abkürzung!', text: `${p.name} klettert von Feld ${p.feld} auf Feld ${e.nach}.`, knopf: 'Hochklettern' },
-    kabel: { bild: 'antje_141_fehler_kabel_knaeuel', titel: 'Kabelsalat!', text: `${p.name} rutscht am Kabel zurück, von Feld ${p.feld} auf Feld ${e.nach}.`, knopf: 'Zurückrutschen' },
-    pause: { bild: 'antje_159_kaffeepause_case_fisch', titel: 'Kaffeepause', text: `${p.name} setzt eine Runde aus.`, knopf: 'Weiter' },
+    leiter: { bild: 'antje_087_vt_truss_schraubenschluessel', titel: 'Abkürzung!', text: `${du ? 'Du kletterst' : `${p.name} klettert`} von Feld ${p.feld} auf Feld ${e.nach}.`, knopf: 'Hochklettern' },
+    kabel: { bild: 'antje_141_fehler_kabel_knaeuel', titel: 'Kabelsalat!', text: `${du ? 'Du rutschst' : `${p.name} rutscht`} am Kabel zurück, von Feld ${p.feld} auf Feld ${e.nach}.`, knopf: 'Zurückrutschen' },
+    pause: { bild: 'antje_159_kaffeepause_case_fisch', titel: 'Kaffeepause', text: `${du ? 'Du setzt' : `${p.name} setzt`} eine Runde aus.`, knopf: 'Weiter' },
     panne: karte && { bild: karte.um > 0 ? 'antje_027_doppelter_daumen_hoch' : 'antje_028_sanfter_facepalm', titel: karte.titel, text: `${karte.text} ${felder(karte.um)}`, knopf: 'Weiter' },
   }[e.art];
   return (

@@ -100,3 +100,31 @@ test('Ganze Spiele kommen an, und jeder Zwischenstand lässt sich speichern', ()
   }
   assert.ok(zuege / 200 > 4 && zuege / 200 < 14, 'Runden je Spiel: ' + zuege / 200);
 });
+
+test('gegen Freunde: zeigt genau die Züge, die man noch nicht gesehen hat', async () => {
+  const { anfang, naechsterZug } = await import('../src/brettspiel.js');
+  const brett = {
+    nr: 4,
+    spieler: [{ feld: 3 }, { feld: 12 }, { feld: 0 }],
+    zuege: [
+      { nr: 1, wer: 0, art: 'frei', von: 0, auf: 3, nach: 3 },
+      { nr: 2, wer: 1, art: 'leiter', von: 0, auf: 2, nach: 10 },
+      { nr: 3, wer: 2, art: 'verpasst', von: 0, auf: 0, nach: 0 },
+      { nr: 4, wer: 1, art: 'frage', von: 10, auf: 12 },
+    ],
+  };
+  // Ohne Merker: alles nach dem eigenen letzten Zug
+  let s = anfang(brett, 0);
+  assert.deepEqual(s, { gezeigt: { nr: 1, teil: false }, felder: [3, 0, 0] });
+  assert.equal(naechsterZug(brett, s.gezeigt).nr, 2);
+  s = anfang(brett, 0, 2);
+  assert.deepEqual(s.felder, [3, 10, 0]);
+  // Offene Frage: der Weg dorthin nur einmal, danach erst wieder, wenn sie beantwortet ist
+  assert.equal(naechsterZug(brett, { nr: 3, teil: false }).nr, 4);
+  assert.equal(naechsterZug(brett, { nr: 3, teil: true }), null);
+  brett.zuege[3].nach = 14;
+  assert.equal(naechsterZug(brett, { nr: 3, teil: true }).nr, 4);
+  delete brett.zuege[3].nach;
+  // Die eigene offene Frage steht sofort da
+  assert.deepEqual(anfang(brett, 1), { gezeigt: { nr: 3, teil: true }, felder: [3, 12, 0] });
+});

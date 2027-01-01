@@ -63,6 +63,14 @@ export function FreundeSeite({ ctx, seite }) {
 }
 
 // ---------- Spiele ----------
+const oeffne = (ctx, s) => ctx.startSpiel({ art: s.art === 'brett' ? 'brett' : 'spiel', id: s.id });
+// Brettspiel auch öffnen, wenn andere dran sind oder es vorbei ist: So sieht man ihre Züge
+const Ansehen = ({ ctx, s }) =>
+  s.art === 'brett' && s.stand !== 'abgelaufen' ? (
+    <button className="small" aria-label={`${s.name} ansehen`} onClick={() => oeffne(ctx, s)}>
+      Ansehen
+    </button>
+  ) : null;
 function SpieleSeite({ ctx }) {
   const ch = useDaten('challenge');
   const sp = useDaten('spiele');
@@ -112,7 +120,7 @@ function SpieleSeite({ ctx }) {
                     <X size={16} />
                   </button>
                 )}
-                <button className="small primary" onClick={() => ctx.startSpiel({ art: 'spiel', id: s.id })}>
+                <button className="small primary" onClick={() => oeffne(ctx, s)}>
                   <Play size={16} /> Los
                 </button>
               </SpielZeile>
@@ -154,7 +162,9 @@ function SpieleSeite({ ctx }) {
           <h2>Wartet auf andere</h2>
           <ul className="plain spiel-liste">
             {offen.map((s) => (
-              <SpielZeile key={s.id} s={s} />
+              <SpielZeile key={s.id} s={s}>
+                <Ansehen ctx={ctx} s={s} />
+              </SpielZeile>
             ))}
           </ul>
         </Card>
@@ -168,7 +178,9 @@ function SpieleSeite({ ctx }) {
           <h2>Zuletzt</h2>
           <ul className="plain spiel-liste">
             {vorbei.map((s) => (
-              <SpielZeile key={s.id} s={s} />
+              <SpielZeile key={s.id} s={s}>
+                <Ansehen ctx={ctx} s={s} />
+              </SpielZeile>
             ))}
           </ul>
           {turniere
@@ -216,7 +228,7 @@ function SpieleSeite({ ctx }) {
             setNeu(null);
             sp.laden();
             store.sync();
-            if (s && s.dran) ctx.startSpiel({ art: 'spiel', id: s.id });
+            if (s && s.dran) oeffne(ctx, s);
           }}
         />
       )}
@@ -305,13 +317,15 @@ function SpielZeile({ s, children }) {
   const stand =
     s.art === 'blitzduell' && s.runden.length
       ? `${ich.ergebnis.punkte}:${andere[0].ergebnis.punkte}`
-      : ich.ergebnis && s.art !== 'blitzduell'
-        ? s.art === 'fachwort'
-          ? ich.ergebnis.geschafft
-            ? `${ich.ergebnis.versuche}. Versuch`
-            : 'nicht geschafft'
-          : `${ich.ergebnis.punkte} ${ich.ergebnis.punkte === 1 ? 'Punkt' : 'Punkte'}`
-        : '';
+      : s.art === 'brett'
+        ? `Feld ${ich.ergebnis.punkte}`
+        : ich.ergebnis && s.art !== 'blitzduell'
+          ? s.art === 'fachwort'
+            ? ich.ergebnis.geschafft
+              ? `${ich.ergebnis.versuche}. Versuch`
+              : 'nicht geschafft'
+            : `${ich.ergebnis.punkte} ${ich.ergebnis.punkte === 1 ? 'Punkt' : 'Punkte'}`
+          : '';
   return (
     <li>
       <Icon size={20} />
@@ -393,10 +407,12 @@ function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
   const [wahl, setWahl] = useState(mit ? [mit] : []);
   const a = useAsync();
   const eins = spiel.max === 1;
+  const brett = spiel.id === 'brett';
+  const zuAlt = brett && !!f.daten && !f.daten.brett; // ohne Server 0.21.0 nur an einem Handy
   // Zwischen Berufen spielen geht ab Server 0.19.0 (gemischt), davor nur im selben Beruf
   const fremd = (x) => x.beruf !== f.daten.ich.beruf;
-  const freunde = f.daten ? f.daten.freunde.filter((x) => f.daten.gemischt || !fremd(x)) : [];
-  const andere = f.daten ? f.daten.freunde.filter((x) => !freunde.includes(x)) : [];
+  const freunde = f.daten && !zuAlt ? f.daten.freunde.filter((x) => f.daten.gemischt || !fremd(x)) : [];
+  const andere = f.daten && !zuAlt ? f.daten.freunde.filter((x) => !freunde.includes(x)) : [];
   const umschalten = (id) => setWahl((w) => (eins ? [id] : w.includes(id) ? w.filter((x) => x !== id) : w.length < spiel.max ? [...w, id] : w));
   const los = () =>
     a.run(async () => {
@@ -409,7 +425,8 @@ function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
         <h2 id="neu-h">{spiel.name}</h2>
         <p className="muted">{spiel.regel}</p>
         {!f.daten && <Laden d={f} />}
-        {f.daten && !f.daten.freunde.length && (
+        {zuAlt && <p className="muted">Gegen Freunde geht es ab Planer-Server 0.21.0.</p>}
+        {f.daten && !zuAlt && !f.daten.freunde.length && (
           <>
             <p>Du hast hier noch keine Freunde.</p>
             <button className="primary" onClick={() => ctx.go('freunde')}>
@@ -438,6 +455,11 @@ function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
               {spiel.id === 'ko' ? 'Einladen' : 'Herausfordern'}
             </button>
           </>
+        )}
+        {brett && (
+          <button className="blatt-knopf" onClick={() => ctx.startSpiel({ art: 'brett' })}>
+            Zusammen an einem Handy
+          </button>
         )}
       </div>
     </div>

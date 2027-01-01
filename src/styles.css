@@ -1880,6 +1880,10 @@ ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-co
 .brett-weiter span { display: grid; }
 .brett-weiter small { overflow-wrap: anywhere; }
 .brett-weiter button { flex: none; }
+.brett-stand li.raus { opacity: 0.45; }
+.brett-figurknopf { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.brett-aussteigen { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; }
+.brett-aussteigen span { flex: 1 1 100%; }
 
 .wuerfel-platz { --w: 88px; perspective: 700px; width: var(--w); height: var(--w); animation: wuerfel-wurf 1.1s cubic-bezier(0.3, 0.6, 0.4, 1) both; filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.45)); }
 .wuerfel-ort { position: relative; transition: translate 0.45s var(--sanft), scale 0.45s var(--sanft); }

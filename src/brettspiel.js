@@ -140,6 +140,29 @@ export function platzierung(s) {
   return l.map((p) => ({ ...p, platz: l.findIndex((x) => x.feld === p.feld) + 1 }));
 }
 
+// ---------- Gegen Freunde ----------
+// Würfeln, Fragen und Felder kommen vom Planer-Server (src/freunde/brett.js dort, gleiche Felder und Pannen wie hier).
+// Die App zeigt die Züge nacheinander. gezeigt: { nr, teil }, teil: vom nächsten Zug ist der Weg bis zur Frage schon zu sehen.
+// Zug vom Server: { nr, wer, art, augen, von, auf, nach, karte, ok, ausgesetzt }, ohne nach ist die Frage noch offen.
+// Womit geht es beim Öffnen los? bis: letzter Zug, den dieses Gerät schon gezeigt hat, sonst der eigene letzte.
+export function anfang(brett, ich, bis) {
+  const { zuege, spieler } = brett;
+  const eigene = zuege.filter((z) => z.wer === ich && z.nach !== undefined);
+  const nr = Number.isInteger(bis) ? bis : eigene.length ? eigene[eigene.length - 1].nr : 0;
+  const offen = zuege.find((z) => z.nach === undefined && z.wer === ich);
+  const felder = spieler.map((p, i) => {
+    const z = zuege.find((x) => x.wer === i && x.nr > nr);
+    return z && z !== offen ? z.von : p.feld;
+  });
+  // Die eigene offene Frage steht gleich da, auch wenn die App zwischendurch zu war
+  return offen ? { gezeigt: { nr: offen.nr - 1, teil: true }, felder: spieler.map((p) => p.feld) } : { gezeigt: { nr, teil: false }, felder };
+}
+// Nächster Zug, der noch zu zeigen ist, oder null
+export function naechsterZug(brett, gezeigt) {
+  const z = brett.zuege.find((x) => x.nr > gezeigt.nr);
+  return z && !(gezeigt.teil && z.nach === undefined) ? z : null;
+}
+
 // Gespeicherter Stand: nur nehmen, wenn er vollständig ist und noch läuft
 export function brauchbar(s) {
   return !!s && s.v === 1 && Array.isArray(s.spieler) && s.spieler.length >= MIN_SPIELER && s.spieler.length <= MAX_SPIELER && s.sieger === null && !!s.spieler[s.dran] && s.spieler.every((p) => p.feld >= 0 && p.feld < ZIEL && p.name);

@@ -44,7 +44,7 @@ export function Spiel({ ctx, spiel, onClose }) {
     ctx.store.sync();
     onClose();
   };
-  if (spiel.art === 'brett') return <Brettspiel ctx={ctx} onClose={zu} />;
+  if (spiel.art === 'brett') return <Brettspiel ctx={ctx} id={spiel.id} onClose={zu} />;
   if (spiel.art === 'tabu') return <Tabu ctx={ctx} onClose={onClose} />;
   if (spiel.art === 'live') return <LiveQuiz ctx={ctx} onClose={zu} />;
   if (spiel.art === 'challenge') return <Challenge ctx={ctx} onClose={zu} />;
@@ -430,7 +430,7 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
 // ---------- Ende eines Spiels ----------
 // Andere werden oft später fertig: Stand nachladen, solange der Endbildschirm offen ist.
 // Erst alle 5 Sekunden, nach zwei Minuten alle 20. Im Hintergrund ruht es, beim Zurückkommen geht es sofort weiter.
-function useNachladen(pfad, aktiv, nimm) {
+export function useNachladen(pfad, aktiv, nimm) {
   const ziel = useRef(nimm);
   ziel.current = nimm;
   useEffect(() => {
