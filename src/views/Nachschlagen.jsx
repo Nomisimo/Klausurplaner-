@@ -1,5 +1,5 @@
 import React, { Fragment, useMemo, useRef, useState, useEffect } from 'react';
-import { X, Search, BookMarked, ExternalLink, Play } from 'lucide-react';
+import { X, Search, BookMarked, ChevronRight, ExternalLink, Play } from 'lucide-react';
 import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe, textBloecke, mitBegriff } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
 import { useMoodle } from './Moodle.jsx';
@@ -363,31 +363,25 @@ export function Nachschlagen({ ctx }) {
   const zahl = (h) => (h === 'alle' ? alle.length : alle.filter((e) => e.herkunft === h).length);
   return (
     <div className={'stack-v lexikon' + (auf && ctx.breit ? ' mit-eintrag' : '')}>
-      <h1 className="page">Lexikon</h1>
+      {ctx.leiste && <h1 className="page">Lexikon</h1>}
       <label className="suche">
         <Search size={18} />
-        <input type="search" id="lex-suche" placeholder="Suchen, z. B. Feuerlöscher oder W012" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" id="lex-suche" placeholder="Suchen" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <div className="ab-chips lex-herkunft" role="radiogroup" aria-label="Herkunft">
         {HERKUNFT.filter(([h]) => h === 'alle' || zahl(h)).map(([h, name]) => (
           <button key={h} role="radio" aria-checked={herkunft === h} className={'chip' + (herkunft === h ? ' an' : '')} onClick={() => setHerkunft(h)}>
-            {name} <small>{zahl(h)}</small>
+            {name}
           </button>
         ))}
       </div>
       {!s && (herkunft === 'alle' || herkunft === 'eingebaut') && (
-        <section className="card">
-          <h2>Symbole und Piktogramme</h2>
-          <div className="nach-liste tafel-liste">
+        <section>
+          <div className="zeichen-kacheln">
             {tafeln.map((e) => (
-              <button key={e.id} className={'field' + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
-                <span className="tafel-bilder">
-                  {e.zeichen.slice(1, 5).map((id) => (
-                    <img key={id} src={svgUrl(zeichenById[id].svg)} alt="" loading="lazy" />
-                  ))}
-                </span>
-                <span className="ti">{e.titel}</span>
-                <span className="meta">{e.zeichen.length} Zeichen</span>
+              <button key={e.id} className={'fach-kachel' + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
+                <img src={svgUrl(zeichenById[e.zeichen[1] || e.zeichen[0]].svg)} alt="" loading="lazy" />
+                <b>{e.titel}</b>
               </button>
             ))}
           </div>
@@ -400,21 +394,17 @@ export function Nachschlagen({ ctx }) {
         </section>
       )}
       {gruppen.map(([name, l]) => (
-        <section key={name} className="card">
-          <h2>{name}</h2>
+        <section key={name}>
+          <h2 className="liste-gruppe">{name}</h2>
           <div className="nach-liste">
             {l.map((e) => (
               <button key={e.id} className={'field' + (e.art === 'thema' ? ' lex-thema' : '') + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
                 <span className="ti">
-                  {e.art === 'thema' ? 'Thema: ' : ''}
                   {e.titel}
                   {e.grafik || e.zeichen ? ' 🖼' : ''}
                   {hatVideo(e.id) ? ' ▶' : ''}
                 </span>
-                <span className="meta">
-                  {e.herkunft === 'eingebaut' ? 'Eingebaut' : e.herkunft === 'server' ? 'Server' : e.herkunft === 'moodle' ? 'Moodle' : 'Aus Aufgaben'}
-                  {e.stichworte && e.stichworte.length > 1 ? ' · ' + e.stichworte.slice(0, 3).join(', ') : ''}
-                </span>
+                <ChevronRight size={17} className="muted" />
               </button>
             ))}
           </div>

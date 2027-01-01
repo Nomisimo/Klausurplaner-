@@ -41,3 +41,12 @@ export function pfadForm(anzahl, start = -SEITE, weiter = false) {
   if (weiter) teile.push(`L ${letzter.x} ${hoehe + UEBER}`);
   return { punkte, d: teile.join(' '), hoehe, ende: letzter.x };
 }
+
+// Am Handy: Stationen abwechselnd links und rechts, seite sagt, wo der Titel steht (1 rechts, -1 links).
+const HANDY_X = 66;
+const HANDY_ZEILE = 100;
+export function pfadHandy(anzahl) {
+  const punkte = Array.from({ length: anzahl }, (_, i) => ({ x: i % 2 ? HANDY_X : -HANDY_X, y: 50 + i * HANDY_ZEILE, seite: i % 2 ? -1 : 1 }));
+  const d = punkte.map((p, i) => (i ? `C ${punkte[i - 1].x} ${punkte[i - 1].y + HANDY_ZEILE * 0.62} ${p.x} ${p.y - HANDY_ZEILE * 0.62} ${p.x} ${p.y}` : `M ${p.x} ${p.y}`)).join(' ');
+  return { punkte, d, hoehe: anzahl ? 50 + anzahl * HANDY_ZEILE - 40 : 0 };
+}

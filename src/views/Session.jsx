@@ -1,11 +1,11 @@
 import { lernSekunden } from '../nutzung.js';
 import { fx, FormelBlock, groesse } from './Formel.jsx';
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Flag, Sparkles, Loader2, Eye, Check, Calculator, Lightbulb, Star, Bookmark, HelpCircle } from 'lucide-react';
+import { X, Flag, Sparkles, Loader2, Eye, Check, Lightbulb, Star, Bookmark, HelpCircle } from 'lucide-react';
 import { Rating, review, preview, fmtInterval, grade10ToRating, localDay } from '../srs.js';
 import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
-import { formulaByKey, BOOK } from '../data/formulas.js';
+import { formulaByKey } from '../data/formulas.js';
 import { seiteZu } from '../data/formelsammlung.js';
 import { eintragZuFormel, eintragZuWeg, formelEintrag } from '../formelverweis.js';
 import { FormelVerweis } from './FormelEintrag.jsx';
@@ -20,14 +20,14 @@ import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { ergebnisAus, pruefe, zeigeErgebnis } from '../ergebnis.js';
 import { useTastatur } from '../tastatur.js';
 import { rechenwegVon, fortschritt as rwFortschritt, formelStufe, freiGerechnet } from '../rechenwege.js';
-import { instanz, istDynamisch } from '../dynamisch.js';
+import { instanz } from '../dynamisch.js';
 import { waehleVariante, stelle, FORM_TEXT } from '../varianten.js';
 import { naechsteStufe } from '../luecken.js';
 import { punkteUrteil } from '../punkte.js';
 import { tipps as tippsZu } from '../hilfe.js';
 import { wiederEinreihen, sicheresVorziehen, geschafft, geplant, etappen, bilanz, MAX_WIEDERHOLUNG, ETAPPE } from '../runde.js';
 import { Luecken } from './Luecken.jsx';
-import { spielstand, antwort, neueMeilensteine, serieAktualisieren, combo0 } from '../gamification.js';
+import { spielstand, antwort, neueMeilensteine, serieAktualisieren, aktuelleSerie, combo0 } from '../gamification.js';
 import { einloesen, vorratVon, jokerStreichen, rundenTruhen } from '../truhen.js';
 import { TruheDialog } from '../components/Truhe.jsx';
 import { fieldStats } from '../srs.js';
@@ -394,7 +394,6 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       />
     );
 
-  const field = fieldById[it.lf];
   const formula = it.formula ? formulaByKey[it.formula] : null;
   const diagram = it.diagram || (formula && formula.diagram);
   const page = formula && seiteZu(ctx.data.settings, formula.key);
@@ -458,10 +457,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         <button className="icon-btn" aria-label="Runde beenden" onClick={beenden}>
           <X size={22} />
         </button>
-        <div className="s-prog">
+        <div className="s-prog" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin={0} aria-valuemax={100} aria-valuenow={moreItems ? 100 : Math.round((geschafft(queue, idx) / geplant(queue)) * 100)}>
           <i style={{ width: moreItems ? '100%' : (geschafft(queue, idx) / geplant(queue)) * 100 + '%' }} />
         </div>
-        <span className="muted">{moreItems ? `${geschafft(queue, idx)} geschafft` : roh.wdh ? 'Wiederholung' : roh.extra ? 'Zwischendurch' : `${geschafft(queue, idx) + 1}/${geplant(queue)}`}</span>
+        <span className={'muted s-zahl' + (moreItems || roh.wdh || roh.extra ? '' : ' nur-pc')}>{moreItems ? `${geschafft(queue, idx)} geschafft` : roh.wdh ? 'Wiederholung' : roh.extra ? 'Zwischendurch' : `${geschafft(queue, idx) + 1}/${geplant(queue)}`}</span>
         {antjeAn(ctx) && <ComboAnzeige spiel={spiel} />}
         {it && it.src !== 'gen' && (
           <button
@@ -476,35 +475,22 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       </header>
 
       <div className="s-body rein" key={idx}>
-        <div className="ctx">
-          <span className="ctx-lf">
-            {fieldLabel(field)} · {field.title}
-          </span>
-          <span className="ctx-topic">Thema: {it.topic}</span>
-        </div>
-        <div className="tags">
-          {it.type === 'mc' && !it.form && <span className="tag ghost">Einstieg · Auswahl</span>}
-          {it.type === 'beschriften' && <span className="tag ghost">Beschriften</span>}
-          {it.type === 'open' && <span className="tag ghost">offene Frage · 10 P</span>}
-          {it.calc && (
-            <span className="tag ghost">
-              <Calculator size={13} /> Rechnen
-            </span>
-          )}
-          {istDynamisch(roh) && <span className="tag ghost">Werte wechseln</span>}
-          {it.form && <span className="tag ghost">{FORM_TEXT[it.form]}</span>}
-          {(it.variante > 0 || it.umformuliert === 'wortlaut') && <span className="tag ghost">anders gefragt</span>}
-          {it.umformuliert === 'umgekehrt' && <span className="tag ghost">umgekehrt gefragt</span>}
+        <p className="ctx">
+          {[
+            it.topic,
+            it.type === 'open' && 'offene Frage',
+            it.form && FORM_TEXT[it.form],
+            it.umformuliert === 'umgekehrt' ? 'umgekehrt gefragt' : it.variante > 0 || it.umformuliert === 'wortlaut' ? 'anders gefragt' : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
           {(!st || !st.fsrs) && <span className="tag new">neu</span>}
-        </div>
+        </p>
         {it.kontext && (
           <div className="kontext">
             <b>Ausgangslage</b>
             <p className="pre">{fx(it.kontext)}</p>
           </div>
-        )}
-        {antje && phase === 'ask' && (idx === 0 || seitenAnlass === 'combo' || seitenAnlass === 'wieder') && (
-          <Antje klein anlass={idx === 0 ? 'start' : seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} />
         )}
         <h1 className="q">{fx(it.q)}</h1>
         <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
@@ -541,7 +527,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                 className={phase === 'ask' ? ((gestrichen && gestrichen.includes(o)) || ohne.includes(o) ? 'gestrichen' : '') : o === it.a ? 'right' : o === picked ? 'wrong' : 'dim'}
                 onClick={() => pick(o)}
               >
-                <span className="key">{i + 1}</span> <OptionInhalt it={it} o={o} geloest={phase !== 'ask'} />
+                <span className="key">{phase === 'ask' ? i + 1 : o === it.a ? <Check size={16} strokeWidth={3} /> : o === picked ? <X size={16} strokeWidth={3} /> : null}</span> <OptionInhalt it={it} o={o} geloest={phase !== 'ask'} />
               </button>
             ))}
           </div>
@@ -638,8 +624,12 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               </p>
             )}
             <div className="solution">
-              <h3>{it.type === 'open' || it.type === 'luecke' ? 'Musterlösung' : 'Antwort'}</h3>
-              <p>{fx(it.a, { schritte: true })}</p>
+              {it.type !== 'mc' && (
+                <>
+                  <h3>{it.type === 'open' || it.type === 'luecke' ? 'Musterlösung' : 'Antwort'}</h3>
+                  <p>{fx(it.a, { schritte: true })}</p>
+                </>
+              )}
               {rwFormel && !formula && (
                 <div className="formula">
                   <FormelBlock formel={rw.formel} zeichen={rw.zeichen} />
@@ -656,14 +646,6 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               {!rwFormel && !formula && eintrag && (
                 <div className="formula">
                   <FormelVerweis eintrag={eintrag} settings={ctx.data.settings} />
-                </div>
-              )}
-              {it.erkl && (
-                <div className="erkl">
-                  <h3>
-                    <Lightbulb size={15} /> Erklärung
-                  </h3>
-                  <p>{fx(it.erkl)}</p>
                 </div>
               )}
               <NachschlagLinks ctx={ctx} it={it} onOpen={setNach} />
@@ -723,7 +705,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             </div>
           ) : (
             <div className="rate rate1">
-              <button className="primary big" id="weiter" autoFocus onClick={() => rate(auto(urteil))}>
+              <button className="primary big" id="weiter" onClick={() => rate(auto(urteil))}>
                 <b>Weiter</b>
                 <small>{gestrichen && urteil === 'richtig' ? '🃏 zählt nicht als gekonnt' : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
@@ -800,17 +782,28 @@ function Feedback({ urteil, it, picked, check, beschr, grade, gepasst, geholfen,
   useEffect(() => {
     if (urteil === 'richtig' || urteil === 'falsch') klang(urteil, settings);
   }, []);
+  // „Weiter“ geht mit Enter, ohne dass die Seite springt. Verdeckt das Blatt die richtige Antwort oder die Musterlösung, rückt sie hoch.
+  const blatt = useRef(null);
+  useEffect(() => {
+    const weiter = document.getElementById('weiter');
+    if (weiter) weiter.focus({ preventScroll: true });
+    const ziel = document.querySelector('.mc .right') || document.querySelector('.solution');
+    if (!ziel || !blatt.current) return;
+    const platz = ziel.getBoundingClientRect();
+    const weg = Math.min(platz.bottom + 12 - (innerHeight - blatt.current.offsetHeight - 24), platz.top - 130);
+    if (weg > 0) scrollBy({ top: weg, behavior: 'smooth' });
+  }, []);
   const zusatz = gepasst
-    ? 'Lies kurz die Erklärung.' + (kommtNoch ? ' Gleich kommt die Aufgabe noch mal.' : '')
+    ? (kommtNoch ? 'Kommt gleich noch mal.' : '')
     : geholfen && urteil === 'richtig'
-      ? 'Mit Hilfe gelöst, zählt als teilweise.'
+      ? 'Mit Hilfe, zählt als teilweise.'
       : beschr && urteil !== 'richtig'
       ? `${beschr.richtig} von ${beschr.gesamt} ${it.type === 'luecke' ? 'Lücken richtig' : 'richtig beschriftet'}.`
       : grade
         ? `${grade.punkte} von 10 Punkten.`
         : '';
   return (
-    <div className={'s-feedback u-' + urteil} role="status">
+    <div ref={blatt} className={'s-feedback u-' + urteil} role="status">
       <div className="s-fuss-innen">
         <div className="feedback-kopf">
           {antje ? (
@@ -826,6 +819,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, gepasst, geholfen,
             {zusatz && <small>{zusatz}</small>}
           </div>
         </div>
+        {it.erkl && <p className="feedback-erkl">{fx(it.erkl)}</p>}
         {children}
       </div>
     </div>
@@ -985,26 +979,24 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
         {antje && results.length > 0 ? (
           <Antje anlass={ok / b.gesamt >= 0.8 ? 'endeGut' : ok / b.gesamt >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: b.gesamt }} />
         ) : null}
-        <h1 className="ende-titel">{!tag ? `${title} geschafft!` : tag.fertig ? 'Tagesziel geschafft!' : `${tag.erledigt} von ${tag.gesamt} geschafft!`}</h1>
+        <h1 className="ende-titel">{!tag || tag.fertig ? 'Geschafft' : `${tag.erledigt} von ${tag.gesamt} geschafft`}</h1>
         {results.length > 0 && (
-          <div className="ende-kacheln">
-            <div className="ende-kachel gold" style={{ '--v': '0.15s' }}>
-              <small>XP</small>
+          <div className="ende-zahlen">
+            <div>
+              <b>
+                {ok}/{b.gesamt}
+              </b>
+              <small>✅ richtig</small>
+            </div>
+            <div>
               <b>
                 +<Hochzaehlen bis={spiel.xp} />
               </b>
+              <small>⭐ XP</small>
             </div>
-            <div className="ende-kachel gruen" style={{ '--v': '0.3s' }}>
-              <small>Neu gelernt</small>
-              <b>
-                <Hochzaehlen bis={b.neuGelernt} />
-              </b>
-            </div>
-            <div className="ende-kachel blau" style={{ '--v': '0.45s' }}>
-              <small>Sitzt jetzt</small>
-              <b>
-                <Hochzaehlen bis={b.sitztJetzt} />
-              </b>
+            <div>
+              <b>{aktuelleSerie(spielstand(ctx.data.settings, ctx.data.days))}</b>
+              <small>🔥 Tage</small>
             </div>
           </div>
         )}
@@ -1042,30 +1034,26 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
   );
 }
 
-const dinge = (n) => (n === 1 ? '1 Aufgabe' : `${n} Aufgaben`);
-
-// Was die Runde gebracht hat, in Worten. Nur, was es wirklich gab.
+// Was die Runde gebracht hat, je Zeile. Nur, was es wirklich gab.
 function Fortschrittszeilen({ b, combo = 0 }) {
   const zeilen = [
-    b.neuGelernt && `🌱 ${dinge(b.neuGelernt)} neu gelernt`,
-    b.sitztJetzt && `💪 ${dinge(b.sitztJetzt)} gewusst, die vorher nicht saß${b.sitztJetzt === 1 ? '' : 'en'}`,
-    b.zweiterAnlauf && `🔁 ${dinge(b.zweiterAnlauf)} im zweiten Anlauf geschafft`,
-    combo >= 3 && `🔥 ${combo} richtige am Stück`,
-    b.kommtWieder && `📅 ${dinge(b.kommtWieder)} ${b.kommtWieder === 1 ? 'kommt' : 'kommen'} morgen noch mal`,
-  ].filter(Boolean);
+    ['🌱', 'Neu gelernt', b.neuGelernt],
+    ['💪', 'Sitzt jetzt', b.sitztJetzt],
+    ['🔁', 'Im zweiten Anlauf', b.zweiterAnlauf],
+    ['🔥', 'Richtige am Stück', combo >= 3 ? combo : 0],
+    ['📅', 'Kommt morgen wieder', b.kommtWieder],
+  ].filter((z) => z[2]);
+  if (!zeilen.length) return null;
   return (
-    <div className="fortschritt-zeilen">
-      <ul className="plain">
-        {zeilen.map((z) => (
-          <li key={z}>{z}</li>
-        ))}
-      </ul>
-      {b.ersterVersuch > 0 && (
-        <small className="muted">
-          {b.ersterVersuch} von {b.gesamt} beim ersten Versuch
-        </small>
-      )}
-    </div>
+    <ul className="ios-liste fortschritt-zeilen">
+      {zeilen.map(([symbol, text, n]) => (
+        <li key={text}>
+          <span aria-hidden="true">{symbol}</span>
+          <b className="grow">{text}</b>
+          <span className="wert">{n}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 

@@ -1,5 +1,5 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, FileText, FolderOpen, Play, Search, SquarePlay } from 'lucide-react';
+import { BookOpenCheck, ChevronDown, ExternalLink, FileText, Info, SlidersHorizontal, FolderOpen, Play, Search, SquarePlay } from 'lucide-react';
 import { faecher as faecherVon, fachById } from '../data/faecher.js';
 import { mitStandard } from '../dynamisch.js';
 import { ARTEN, findeBlaetter, istMoodle, kursKurz, moodleBlaetter, moodleIndex, passtFilter, schoenerTitel, stelle, urlKern } from '../moodle.js';
@@ -102,16 +102,25 @@ function Filter({ name, werte, wert, onWahl, zahl }) {
   );
 }
 
+const ART_ICON = { video: SquarePlay, loesung: BookOpenCheck, info: Info };
+
 function Blatt({ ctx, b, treffer }) {
+  const [auf, setAuf] = useState(false);
+  const Icon = ART_ICON[b.art] || FileText;
   const n = b.aufgaben.length;
   const video = b.art === 'video' && !!einbettung(b.url);
   return (
     <li>
-      <b>{schoenerTitel(b.titel)}</b>
-      <small className="muted">{[artName[b.art], b.kurs, b.bereich || (fachById[b.fach] || {}).name, b.themen.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</small>
+      <button className="blatt-zeile" aria-expanded={auf} onClick={() => setAuf(!auf)}>
+        <Icon size={20} />
+        <b className="grow">{schoenerTitel(b.titel)}</b>
+        <ChevronDown size={17} className="muted" />
+      </button>
+      {(auf || treffer) && <div className="blatt-innen">
+      {auf && <small className="muted">{[artName[b.art], b.kurs, b.bereich || (fachById[b.fach] || {}).name, b.themen.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</small>}
       {treffer && treffer.aufgabe && <small className="muted">Gefunden in einer Aufgabe dazu: {fx(mitStandard(treffer.aufgabe).q)}</small>}
       {treffer && treffer.inhalt && <small className="muted">Steht im Text des Dokuments.</small>}
-      <div className="row">
+      {auf && <div className="row">
         {video ? <Video url={b.url} titel="Video ansehen" /> : <BlattOeffnen ctx={ctx} blatt={b} />}
         {video && <ImKurs ctx={ctx} {...b} />}
         {n > 0 && (
@@ -119,8 +128,8 @@ function Blatt({ ctx, b, treffer }) {
             <Play size={15} /> {n} {n === 1 ? 'Aufgabe' : 'Aufgaben'} üben
           </button>
         )}
-      </div>
-      {n > 0 && (
+      </div>}
+      {auf && n > 0 && (
         <details>
           <summary>Aufgaben ansehen</summary>
           <ul>
@@ -130,6 +139,7 @@ function Blatt({ ctx, b, treffer }) {
           </ul>
         </details>
       )}
+      </div>}
     </li>
   );
 }
@@ -148,7 +158,7 @@ function AppSchalter() {
         }}
       />
       <span>
-        Kurse in der Moodle-App öffnen <small className="muted">Nur einschalten, wenn die App auf diesem Handy installiert ist. Sie springt zum Abschnitt, nicht genau zum Blatt.</small>
+        Kurse in der Moodle-App öffnen <small className="muted">Nur, wenn sie installiert ist</small>
       </span>
     </label>
   );
@@ -162,10 +172,16 @@ export function MoodleKatalog({ ctx }) {
   const [such, setSuch] = useState('');
   const [filter, setFilter] = useState(LEER);
   const [mehr, setMehr] = useState(1);
+  const [filtern, setFiltern] = useState(false);
   const spaeter = useDeferredValue(such);
   const gefunden = useMemo(() => findeBlaetter(blaetter, spaeter), [blaetter, spaeter]);
   const { fach, kurs, bereich, art, mitAufgaben } = filter;
-  const hits = gefunden.filter((x) => passtFilter(x.blatt, filter));
+  const passt = gefunden.filter((x) => passtFilter(x.blatt, filter));
+  // Ohne Suche nach Fach gegliedert, mit Kurs nach dessen Bereichen. Mit Suche steht das Beste oben.
+  const sucht = !!spaeter.trim();
+  const gruppe = (b) => (kurs ? b.bereich || kurs : (fachById[b.fach] || { name: 'Sonstiges' }).name);
+  const hits = sucht ? passt : [...new Set(passt.map((x) => gruppe(x.blatt)))].flatMap((g) => passt.filter((x) => gruppe(x.blatt) === g));
+  const anzahlFilter = [fach, kurs, bereich, art, mitAufgaben].filter(Boolean).length;
   const zahl = (patch) => gefunden.filter((x) => passtFilter(x.blatt, { ...filter, ...patch })).length;
   const setze = (patch) => {
     setFilter({ ...filter, ...patch });
@@ -175,24 +191,22 @@ export function MoodleKatalog({ ctx }) {
   const bereiche = kurs ? [...new Set(blaetter.filter((b) => b.kurs === kurs).map((b) => b.bereich).filter(Boolean))] : [];
   const faecher = faecherVon().filter((f) => blaetter.some((b) => b.fach === f.id) || ((links && links.faecher && links.faecher[f.id]) || []).length);
   const kursLinks = fach && links ? (links.faecher || {})[fach] || [] : [];
-  // Ohne Suche nach Kurs und Bereich gegliedert, mit Suche steht das Beste oben
   const gruppen = [];
   for (const x of hits.slice(0, mehr * SEITE)) {
-    const name = spaeter.trim() ? '' : [x.blatt.kurs, x.blatt.bereich].filter(Boolean).join(' · ');
+    const name = sucht ? '' : gruppe(x.blatt);
     if (!gruppen.length || gruppen[gruppen.length - 1].name !== name) gruppen.push({ name, liste: [] });
     gruppen[gruppen.length - 1].liste.push(x);
   }
   return (
     <div className="stack-v">
-      <h1 className="page">Moodle</h1>
-      {ctx.store.mode === 'server' && <MoodleKontoZeile />}
-      {istHandy() && <AppSchalter />}
+      {ctx.leiste && <h1 className="page">Moodle</h1>}
+      <div className="such-zeile">
       <label className="suche">
         <Search size={18} />
         <input
           type="search"
           id="moodle-suche"
-          placeholder="Suchen: Titel, Kurs, Thema, Frage oder Aufgaben-ID"
+          placeholder="Suchen"
           value={such}
           onChange={(e) => {
             setSuch(e.target.value);
@@ -200,6 +214,12 @@ export function MoodleKatalog({ ctx }) {
           }}
         />
       </label>
+      <button className={'rund' + (filtern || anzahlFilter ? ' an' : '')} aria-label={'Filter' + (anzahlFilter ? `, ${anzahlFilter} aktiv` : '')} aria-expanded={filtern} onClick={() => setFiltern(!filtern)}>
+        <SlidersHorizontal size={20} />
+      </button>
+      </div>
+      {filtern && <section className="card filter-karte">
+      {ctx.store.mode === 'server' && <MoodleKontoZeile />}
       <Filter name="Art" werte={[{ id: '', name: 'Alles' }, ...ARTEN]} wert={art} onWahl={(w) => setze({ art: w })} zahl={(w) => zahl({ art: w })} />
       <div className="moodle-filter">
         <select value={fach} onChange={(e) => setze({ fach: e.target.value })} aria-label="Fach">
@@ -232,6 +252,8 @@ export function MoodleKatalog({ ctx }) {
           <input type="checkbox" checked={mitAufgaben} onChange={(e) => setze({ mitAufgaben: e.target.checked })} /> nur mit Aufgaben
         </label>
       </div>
+      {istHandy() && <AppSchalter />}
+      </section>}
       {kursLinks.length > 0 && (
         <Card>
           <h2>Kurse in Moodle: {fachById[fach].name}</h2>
@@ -244,10 +266,7 @@ export function MoodleKatalog({ ctx }) {
           </div>
         </Card>
       )}
-      <Card>
-        <h2>
-          {hits.length} {hits.length === 1 ? 'Dokument' : 'Dokumente'}
-        </h2>
+      <section className="moodle-liste">
         {!hits.length && (
           <p className="muted">
             {blaetter.length ? 'Nichts gefunden.' : 'Noch keine Aufgabe verlinkt in ihrer Quelle auf Moodle.'}{' '}
@@ -260,7 +279,7 @@ export function MoodleKatalog({ ctx }) {
         )}
         {gruppen.map((g) => (
           <React.Fragment key={g.name + g.liste[0].blatt.url}>
-            {g.name && <h3 className="blatt-gruppe">{g.name}</h3>}
+            {g.name && <h2 className="liste-gruppe">{g.name}</h2>}
             <ul className="blatt-liste">
               {g.liste.map((x) => (
                 <Blatt key={x.blatt.url} ctx={ctx} b={x.blatt} treffer={x.treffer} />
@@ -273,7 +292,7 @@ export function MoodleKatalog({ ctx }) {
             Weitere {Math.min(SEITE, hits.length - mehr * SEITE)} zeigen
           </button>
         )}
-      </Card>
+      </section>
     </div>
   );
 }

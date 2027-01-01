@@ -1502,7 +1502,7 @@ details.herkunft dl .breit { grid-column: 1 / -1; }
   }
 }
 
-/* Mitteilungen (Profil → Meine Einstellungen) */
+/* Mitteilungen (Profil → Einstellungen) */
 .mitteilung-zeile { display: grid; gap: 8px; }
 .mitteilung-zeile .schalter-zeile > span { display: grid; gap: 2px; }
 .mitteilung-zeile .schalter-zeile small { font-size: 13px; }

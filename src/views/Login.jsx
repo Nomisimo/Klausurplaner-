@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { LogIn, Loader2 } from 'lucide-react';
+import { KeyRound, Loader2, LogIn, Server, UserRound } from 'lucide-react';
+import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { desktop, login, sameOrigin, serverUrl, setLocal } from '../server-api.js';
 
 // Anmeldung am Planer-Server. Konten legt der Admin an, es gibt keine Selbstregistrierung.
@@ -54,43 +55,44 @@ export function Login({ store }) {
 
   return (
     <div className="login">
-      <div className="logo boot-logo">Prüfungsplaner</div>
-      <p className="muted">Dein Konto bekommst du vom Admin.</p>
+      <AntjeFigur className="login-antje" pose="begruessung" abwechseln={false} />
+      <h1>Prüfungsplaner</h1>
       <form onSubmit={submit}>
-        {!fixed && (
-          <label>
-            Server-Adresse
-            <input id="login-url" type="url" inputMode="url" placeholder="https://planer.example.de" value={url} onChange={(e) => setUrl(e.target.value)} required autoComplete="url" />
-          </label>
-        )}
         {zitadel && (
           <>
             <button type="button" className="primary big" onClick={mitZitadel}>
               <LogIn size={18} /> {zitadel}
             </button>
-            <p className="muted">oder mit Name und Passwort vom Planer-Server:</p>
+            <p className="muted">oder mit Name und Passwort</p>
           </>
         )}
-        <label>
-          Name
-          <input id="login-name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="username" />
-        </label>
-        <label>
-          Passwort
-          <input id="login-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete="current-password" />
-        </label>
+        <div className="login-felder">
+          {!fixed && (
+            <label>
+              <Server size={19} aria-hidden="true" />
+              <input id="login-url" type="url" inputMode="url" aria-label="Server-Adresse" placeholder="https://planer.example.de" value={url} onChange={(e) => setUrl(e.target.value)} required autoComplete="url" />
+            </label>
+          )}
+          <label>
+            <UserRound size={19} aria-hidden="true" />
+            <input id="login-name" aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="username" />
+          </label>
+          <label>
+            <KeyRound size={19} aria-hidden="true" />
+            <input id="login-pw" type="password" aria-label="Passwort" placeholder="Passwort" value={pw} onChange={(e) => setPw(e.target.value)} required autoComplete="current-password" />
+          </label>
+        </div>
         {err && <p className="error">{err}</p>}
         <button className="primary big" disabled={busy}>
-          {busy ? <Loader2 className="spin" size={18} /> : <LogIn size={18} />} Anmelden
+          {busy && <Loader2 className="spin" size={18} />} Anmelden
         </button>
       </form>
       {!fixed && (
-        <p>
-          <button className="link" onClick={local}>
-            Ohne Server nutzen (nur auf diesem Gerät)
-          </button>
-        </p>
+        <button className="link" onClick={local}>
+          Ohne Konto nutzen
+        </button>
       )}
+      <p className="muted small-text">Dein Konto bekommst du vom Admin.</p>
     </div>
   );
 }

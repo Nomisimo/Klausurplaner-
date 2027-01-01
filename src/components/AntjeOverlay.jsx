@@ -91,7 +91,7 @@ export function Hochzaehlen({ bis, dauer = 900 }) {
 
 export function AntjeOverlay({ art = 'happy', text, meilensteine = [], serie, onClose, g }) {
   const a = ART[art] || ART.happy;
-  const satz = useMemo(() => text || (art === 'streak' && serie === 1 ? 'Tag eins einer neuen Serie. Morgen machen wir weiter.' : null) || spruch(a.anlass, { n: serie, titel: meilensteine.map((m) => m.titel).join(', ') }), [text, art]);
+  const satz = useMemo(() => text || (meilensteine.length > 1 ? `${meilensteine.length} Meilensteine geschafft!` : null) || (art === 'streak' && serie === 1 ? 'Tag eins einer neuen Serie. Morgen machen wir weiter.' : null) || spruch(a.anlass, { n: serie, titel: meilensteine.map((m) => m.titel).join(', ') }), [text, art]);
   useEffect(() => {
     const on = (e) => (e.key === 'Escape' || e.key === 'Enter') && onClose();
     addEventListener('keydown', on);

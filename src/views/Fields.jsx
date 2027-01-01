@@ -1,11 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Play, Sparkles, Loader2, Trash2 } from 'lucide-react';
-import { BERUF, FIELDS, fieldById, fieldLabel, areaById } from '../data/curriculum.js';
+import { ChevronRight, Play, Sparkles, Loader2, Trash2 } from 'lucide-react';
+import { BERUF, FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { BASIS_LESSON_LIST, KNOWN_ERRORS } from '../data/basis.js';
-import { fieldStats, topicCoverage, recall } from '../srs.js';
+import { fieldStats, topicCoverage, recall, imLernplan } from '../srs.js';
 import { getSample, lessonForGap, applyCheck, aiError } from '../ai.js';
 import { newId } from '../store.js';
-import { Bar, pct, Card } from './ui.jsx';
+import { Bar, pct, Card, SeitenKopf, StartLeiste } from './ui.jsx';
+import { Ring } from '../components/Fortschritt.jsx';
+import { AntjeFigur } from '../components/AntjeFigur.jsx';
+import { themenRunde } from './Themen.jsx';
+import { fachVon } from '../data/faecher.js';
+import { FACH_BILD, FARBEN, FELD_BILD } from '../bilder.js';
 import { mitStandard } from '../dynamisch.js';
 import { fx } from './Formel.jsx';
 
@@ -20,27 +25,28 @@ export function Fields({ ctx }) {
   const fs = fieldStats(ctx.lernItems, ctx.data);
   return (
     <div className="stack-v">
-      <h1 className="page">Lernfelder</h1>
-      <TaskCount ctx={ctx} />
-      <div className="fields">
-        {FIELDS.map((f) => {
+      {ctx.leiste && <h1 className="page">Lernfelder</h1>}
+      <ul className="ios-liste lf-liste">
+        {FIELDS.map((f, i) => {
           const s = fs[f.id];
           return (
-            <button key={f.id} className="field" onClick={() => setOpen(f.id)}>
-              <span className="nr">{fieldLabel(f)}</span>
-              <span className="ti">{f.title}</span>
-              <span className="meta">
-                {f.areas.map((a) => areaById[a].short).join(', ')} · {s.seen}/{s.total} gesehen
-                {s.due ? ` · ${s.due} fällig` : ''}
-              </span>
-              <Bar value={s.ready} tone={f.areas.includes('energie') ? 'hot' : ''} />
-            </button>
+            <li key={f.id}>
+              <button onClick={() => setOpen(f.id)}>
+                <Ring wert={s.ready} groesse={38} dicke={4} farbe={FARBEN[i % FARBEN.length]} label={`${fieldLabel(f)}: ${pct(s.ready)}`}>
+                  <b>{f.nr || '§'}</b>
+                </Ring>
+                <b className="grow">{f.title}</b>
+                {s.due > 0 && <span className="zahl-punkt" aria-label={`${s.due} fällig`}>{s.due}</span>}
+                <ChevronRight size={18} className="muted" />
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ul>
       {BERUF.id === 'vt' && (
         <Card>
-          <h2>Häufige Fehler in Lernzetteln</h2>
+          <details>
+          <summary>Häufige Fehler in Lernzetteln</summary>
           <table className="stack">
             <thead>
               <tr>
@@ -57,6 +63,7 @@ export function Fields({ ctx }) {
               ))}
             </tbody>
           </table>
+          </details>
         </Card>
       )}
     </div>
@@ -95,27 +102,39 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
 
   return (
     <div className="stack-v">
-      <button className="link back" onClick={onBack}>
-        <ChevronLeft size={18} /> Alle Lernfelder
-      </button>
-      <h1 className="page">
-        {fieldLabel(field)} {field.title}
-      </h1>
-      <Card>
-        <div className="row">
-          <span className="lbl">Abrufbar</span>
-          <Bar value={fs.ready} />
-          <span className="num">{pct(fs.ready)}</span>
-        </div>
-        <p className="muted">
-          {fs.seen}/{fs.total} gesehen{fs.due ? ` · ${fs.due} fällig` : ''}{field.hours ? ` · ${field.hours} Unterrichtsstunden` : ''}
-        </p>
-        <div className="actions">
-          <button className="primary" disabled={!fItems.length} onClick={() => ctx.startSession(fieldLabel(field), [...fItems].sort(() => Math.random() - 0.5).slice(0, 20))}>
-            <Play size={18} /> Lernfeld üben
-          </button>
-        </div>
-      </Card>
+      <SeitenKopf ctx={ctx} titel={fieldLabel(field)} davor="Alle Lernfelder" onBack={onBack} />
+      <div className="lf-kopf">
+        {data.settings.antje ? (
+          <AntjeFigur id={FELD_BILD[field.id] || FACH_BILD[fachVon(field.id, field.topics[0])]} pose="neutral" abwechseln={false} />
+        ) : (
+          <Ring wert={fs.ready} groesse={120} dicke={10} farbe="var(--lf)">
+            <b>{pct(fs.ready)}</b>
+          </Ring>
+        )}
+        <h1>{field.title}</h1>
+        {data.settings.antje && <p>{pct(fs.ready)}</p>}
+      </div>
+      {err && <p className="error">{err}</p>}
+      <ul className="ios-liste">
+        {cov.map((c) => {
+          const its = fItems.filter((it) => it.topic === c.topic);
+          const gap = c.own === 0 && c.items < 3;
+          return (
+            <li key={c.topic} className="thema-zeile">
+              <button disabled={!its.length} onClick={() => ctx.startSession(c.topic, themenRunde(its.some(imLernplan) ? its.filter(imLernplan) : its, data))}>
+                <b className="grow">{c.topic}</b>
+                {gap ? <span className="tag gap">Lücke</span> : <Bar value={its.length ? its.reduce((n, it) => n + recall(data.state[it.stateId || it.id]), 0) / its.length : 0} />}
+                <ChevronRight size={18} className="muted" />
+              </button>
+              {hasAi && (
+                <button className="small" aria-label={`Lektion zu ${c.topic} erzeugen`} title="Lektion erzeugen" disabled={!!busy} onClick={() => fillGap(c.topic)}>
+                  {busy === c.topic ? <Loader2 className="spin" size={16} /> : <Sparkles size={16} />}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
 
       {lessons.length > 0 && (
         <Card>
@@ -126,10 +145,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
                 <button className="rowbtn" onClick={() => onLesson(l)}>
                   <span>
                     <b>{l.title}</b>
-                    <small className="muted">
-                      {' '}
-                      · {l.topic} · {l.src === 'basis' ? 'Grundbestand' : l.src === 'ki' ? 'von Claude, prüfen' : 'aus deinem Material'}
-                    </small>
+                    {l.src !== 'basis' && <small className="muted"> · {l.src === 'ki' ? 'von Claude, prüfen' : 'aus deinem Material'}</small>}
                   </span>
                   <ChevronRight size={18} />
                 </button>
@@ -139,29 +155,13 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
         </Card>
       )}
 
-      <Card>
-        <h2>Themen laut Lehrplan</h2>
-        <p className="muted">Lücke: noch kaum Aufgaben und kein eigenes Material</p>
-        {err && <p className="error">{err}</p>}
-        <ul className="list">
-          {cov.map((c) => {
-            const gap = c.own === 0 && c.items < 3;
-            return (
-              <li key={c.topic} className="topic">
-                <span>
-                  {c.topic} <small className="muted">· {c.items} Aufgaben{c.own ? ` · ${c.own} eigene Quellen` : ''}</small>
-                  {gap && <span className="tag gap">Lücke</span>}
-                </span>
-                {hasAi && (
-                  <button className="small" disabled={!!busy} onClick={() => fillGap(c.topic)}>
-                    {busy === c.topic ? <Loader2 className="spin" size={16} /> : <Sparkles size={16} />} Lektion erzeugen
-                  </button>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      <StartLeiste
+        titel="Üben"
+        info={fs.due ? `${fs.due} fällig` : ''}
+        bild={data.settings.antje ? <AntjeFigur pose="begruessung" abwechseln={false} /> : null}
+        disabled={!fItems.length}
+        onStart={() => ctx.startSession(fieldLabel(field), [...fItems].sort(() => Math.random() - 0.5).slice(0, 20))}
+      />
     </div>
   );
 }
@@ -179,9 +179,7 @@ function Lesson({ ctx, lesson, onBack }) {
 
   return (
     <div className="stack-v">
-      <button className="link back" onClick={onBack}>
-        <ChevronLeft size={18} /> {fieldLabel(fieldById[lesson.lf])}
-      </button>
+      <SeitenKopf ctx={ctx} titel="Lektion" davor={fieldLabel(fieldById[lesson.lf])} onBack={onBack} />
       <h1 className="page">{lesson.title}</h1>
       <p className="muted">
         {lesson.topic} ·{' '}
@@ -230,19 +228,5 @@ function Lesson({ ctx, lesson, onBack }) {
         </ul>
       </Card>
     </div>
-  );
-}
-
-function TaskCount({ ctx }) {
-  const { items } = ctx;
-  const by = (f) => items.filter(f).length;
-  const own = by((it) => it.src === 'material');
-  const ki = by((it) => it.src === 'ki');
-  return (
-    <p className="muted">
-      {items.length} Aufgaben
-      {own ? ` · ${own} aus deinem Material` : ''}
-      {ki ? ` · ${ki} von Claude` : ''}
-    </p>
   );
 }

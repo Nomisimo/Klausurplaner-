@@ -2,8 +2,17 @@
 
 ## [Unveröffentlicht]
 
+- Neue Oberfläche: ruhige Flächen ohne Rahmen, ein Farbverlauf je Bereich, runde Knöpfe und eine Leiste aus Glas. Flammen, Sterne, Antje und die bunten Symbole bleiben.
+- Startseite: Aufgaben, Serie und Tage bis zur Prüfung stehen auf einer Karte mit Antje. Auf dem Lernpfad stehen die Namen neben den Punkten.
+- Dein Profil öffnest du am Handy jetzt über das Bild oben rechts. Der Ring darum zeigt dein Level.
+- Lernen: Fächer als Kacheln mit Antje. In einem Fach oder Lernfeld startet ein Tipp auf ein Thema gleich die Runde.
+- Lernrunde: Die Erklärung steht nach der Antwort direkt im grünen oder roten Feld. Die Seite springt dabei nicht mehr nach unten.
+- Freunde: Oben stehen alle mit ihrer Serie, darunter forderst du sie mit einem Tipp zum Blitzduell. Die Bestenliste hat ein Treppchen.
+- Statistik: ein großer Ring, vier Prüfungsbereiche und die Linie bis zur Prüfung.
+- Einstellungen: „Ohne Rechnen“, Antje und Töne schaltest du direkt in der Liste um.
+- Die meisten Erklärtexte in der Bedienung sind weg oder kürzer. An den Aufgaben hat sich nichts geändert.
 - Videos von YouTube und Vimeo stehen im Lexikon und auf der Einführungskarte gleich als Player da. Abgespielt wird erst, wenn du auf Abspielen tippst. Der Player lädt dafür schon beim Anzeigen etwas von YouTube oder Vimeo.
-- Mit mobilen Daten oder im Datensparmodus lädt nichts vor, dann steht dort ein großer Abspielknopf. Android erkennt das selbst. iPhone und iPad verraten die Verbindung nicht und zeigen immer den Knopf. Unter Meine Einstellungen → Lernplan lässt sich das Vorladen für ein Gerät immer einschalten.
+- Mit mobilen Daten oder im Datensparmodus lädt nichts vor, dann steht dort ein großer Abspielknopf. Android erkennt das selbst. iPhone und iPad verraten die Verbindung nicht und zeigen immer den Knopf. Unter Einstellungen → Lernplan lässt sich das Vorladen für ein Gerät immer einschalten.
 - Die App öffnet schneller, vor allem auf dem iPhone. Aufgaben und Lernstand liegen jetzt auf dem Gerät und sind sofort da. Im Hintergrund fragt die App den Server und lädt nur, was sich geändert hat. Bisher kam bei jedem Öffnen alles neu. Mit dem nächsten Planer-Server gilt das auch für die Web-App selbst.
 - Ohne Netz startet die App wieder mit allen Aufgaben. Für den bisherigen Speicher im Browser waren sie zu groß geworden.
 - Was du kurz vor dem Schließen oder ohne Netz gelernt hast, kommt beim nächsten Öffnen an. Hat inzwischen ein anderes Gerät Serie, XP oder Einstellungen geändert, bleibt das erhalten.

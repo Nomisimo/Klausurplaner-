@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { Inbox } from 'lucide-react';
+import { ChevronLeft, Inbox, Play } from 'lucide-react';
+import { NavKopf } from '../components/AntjeKopf.jsx';
 import { fx } from './Formel.jsx';
 
 export function Bar({ value, tone }) {
@@ -96,5 +97,33 @@ export function Eingereicht({ ctx }) {
         </button>
       )}
     </Card>
+  );
+}
+
+// Zurück aus einer Seite, die keine eigene Adresse hat: am Handy Pfeil und Titel in der Kopfzeile, am PC ein Link
+export function SeitenKopf({ ctx, titel, davor, onBack }) {
+  if (!ctx.leiste) return <NavKopf className="detail" titel={titel} onBack={onBack} />;
+  return (
+    <button className="link back" onClick={onBack}>
+      <ChevronLeft size={18} /> {davor}
+    </button>
+  );
+}
+
+// Leiste unten über den Tabs: was als Nächstes zu tun ist, rechts der Startknopf
+export function StartLeiste({ titel, info, bild, disabled, onStart, id }) {
+  return (
+    <div className="start-leiste">
+      <button id={id} disabled={disabled} onClick={onStart}>
+        {bild}
+        <span className="grow">
+          <b>{titel}</b>
+          {info && <small>{info}</small>}
+        </span>
+        <span className="sl-los">
+          <Play size={18} fill="currentColor" />
+        </span>
+      </button>
+    </div>
   );
 }

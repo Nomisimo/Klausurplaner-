@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, Play, Printer } from 'lucide-react';
+import { ChevronRight, Printer } from 'lucide-react';
+import { AntjeFigur } from '../components/AntjeFigur.jsx';
+import { FACH_BILD, FARBEN } from '../bilder.js';
 import { Arbeitsblatt } from './Arbeitsblatt.jsx';
 import { faecher, fachById, themenImFach } from '../data/faecher.js';
-import { fieldById, fieldLabel } from '../data/curriculum.js';
 import { recall, imLernplan } from '../srs.js';
-import { Bar, pct, Card } from './ui.jsx';
+import { Bar, SeitenKopf, StartLeiste } from './ui.jsx';
 import { MoodleLinks } from './Moodle.jsx';
 
 const sid = (it) => it.stateId || it.id;
@@ -51,29 +52,35 @@ export function Themen({ ctx }) {
   if (fach) return <FachDetail ctx={ctx} fach={fachById[fach]} onBack={() => setFach(null)} />;
   return (
     <div className="stack-v">
-      <h1 className="page">Themen</h1>
+      {ctx.leiste && <h1 className="page">Themen</h1>}
       {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
-      <div className="actions blatt-aktionen">
-        <button id="blatt-stichwort" onClick={() => setBlatt({ titel: 'Eigene Auswahl', items: ctx.items })}>
-          <Printer size={18} /> Arbeitsblatt nach Stichwort
-        </button>
-      </div>
-      <div className="fields">
-        {faecher().map((f) => {
+      <div className="fach-kacheln">
+        {faecher().map((f, i) => {
           const its = ctx.lernItems.filter((it) => themenImFach(f.id, [it]).length);
           const s = stats(its, ctx.data);
           return (
-            <button key={f.id} className="field" onClick={() => setFach(f.id)}>
-              <span className="ti">{f.name}</span>
-              <span className="meta">
-                {((n) => (n === 1 ? '1 Thema' : n + ' Themen'))(themenImFach(f.id, ctx.items).length)} · {s.seen}/{s.total} gesehen
-                {s.due ? ` · ${s.due} fällig` : ''}
+            <button key={f.id} className="fach-kachel" style={{ '--farbe': FARBEN[i % FARBEN.length] }} onClick={() => setFach(f.id)}>
+              <span className="fk-bild">
+                {ctx.data.settings.antje ? <AntjeFigur id={FACH_BILD[f.id]} pose="neutral" abwechseln={false} /> : f.name[0]}
               </span>
+              {s.due > 0 && <span className="zahl-punkt" aria-label={`${s.due} fällig`}>{s.due}</span>}
+              <b>{f.name}</b>
               <Bar value={s.ready} />
             </button>
           );
         })}
       </div>
+      <ul className="ios-liste">
+        <li>
+          <button id="blatt-stichwort" onClick={() => setBlatt({ titel: 'Eigene Auswahl', items: ctx.items })}>
+            <span className="ios-icon" style={{ background: '#8e8e93' }}>
+              <Printer size={18} />
+            </span>
+            <b className="grow">Arbeitsblatt erstellen</b>
+            <ChevronRight size={18} className="muted" />
+          </button>
+        </li>
+      </ul>
     </div>
   );
 }
@@ -85,51 +92,44 @@ function FachDetail({ ctx, fach, onBack }) {
   return (
     <div className="stack-v">
       {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
-      <button className="link back" onClick={onBack}>
-        <ChevronLeft size={18} /> Alle Fächer
-      </button>
-      <h1 className="page">{fach.name}</h1>
-      <Card>
-        <div className="actions">
-          <button className="primary" disabled={!alle.length} onClick={() => ctx.startSession(fach.name, themenRunde(alle.filter(imLernplan), ctx.data))}>
-            <Play size={18} /> Ganzes Fach lernen
-          </button>
-          <button disabled={!alle.length} onClick={() => setBlatt({ titel: fach.name, items: alle, fach: fach.id })}>
-            <Printer size={18} /> Arbeitsblatt
-          </button>
+      <SeitenKopf ctx={ctx} titel={fach.name} davor="Alle Fächer" onBack={onBack} />
+      {ctx.leiste && <h1 className="page">{fach.name}</h1>}
+      {ctx.data.settings.antje && !ctx.leiste && (
+        <div className="lf-kopf">
+          <AntjeFigur id={FACH_BILD[fach.id]} abwechseln={false} />
         </div>
+      )}
+      <ul className="ios-liste">
+        {themen.map((t) => {
+          const s = stats(t.items.filter(imLernplan), ctx.data);
+          return (
+            <li key={t.lf + t.topic}>
+              <div className="thema-zeile">
+                <button aria-label={t.topic + ' lernen'} onClick={() => ctx.startSession(t.topic, themenRunde(t.items.filter(imLernplan), ctx.data))}>
+                  <b className="grow">{t.topic}</b>
+                  {s.due > 0 && <span className="zahl-punkt" title="fällig">{s.due}</span>}
+                  <Bar value={s.ready} />
+                </button>
+                <button className="small" aria-label={'Arbeitsblatt ' + t.topic} title="Arbeitsblatt drucken" onClick={() => setBlatt({ titel: t.topic, items: t.items, thema: t.topic })}>
+                  <Printer size={17} />
+                </button>
+              </div>
+              <MoodleLinks ctx={ctx} thema={t.topic} kompakt />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="row">
+        <button disabled={!alle.length} onClick={() => setBlatt({ titel: fach.name, items: alle, fach: fach.id })}>
+          <Printer size={18} /> Arbeitsblatt
+        </button>
         <MoodleLinks ctx={ctx} fach={fach.id} />
-      </Card>
-      <Card>
-        <h2>Themen</h2>
-        <ul className="list themen">
-          {themen.map((t) => {
-            const s = stats(t.items.filter(imLernplan), ctx.data);
-            const f = fieldById[t.lf];
-            return (
-              <li key={t.lf + t.topic}>
-                <div className="thema-row">
-                  <span className="grow">
-                    <b>{t.topic}</b>
-                    <small className="muted">
-                      {f ? fieldLabel(f) : t.lf} · {s.total} Aufgaben, {s.seen} gesehen{s.due ? `, ${s.due} fällig` : ''}
-                    </small>
-                    <Bar value={s.ready} />
-                  </span>
-                  <span className="num">{pct(s.ready)}</span>
-                  <button className="small" aria-label={'Arbeitsblatt ' + t.topic} title="Arbeitsblatt drucken" onClick={() => setBlatt({ titel: t.topic, items: t.items, thema: t.topic })}>
-                    <Printer size={15} />
-                  </button>
-                  <button className="small" onClick={() => ctx.startSession(t.topic, themenRunde(t.items.filter(imLernplan), ctx.data))}>
-                    <Play size={15} /> Lernen
-                  </button>
-                </div>
-                <MoodleLinks ctx={ctx} thema={t.topic} kompakt />
-              </li>
-            );
-          })}
-        </ul>
-      </Card>
+      </div>
+      <StartLeiste
+        titel="Lernen"
+        disabled={!alle.length}
+        onStart={() => ctx.startSession(fach.name, themenRunde(alle.filter(imLernplan), ctx.data))}
+      />
     </div>
   );
 }

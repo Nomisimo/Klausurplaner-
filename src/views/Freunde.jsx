@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, Dices, UserPlus, Check, X, Search, ChevronRight, Play, CalendarHeart, Users } from 'lucide-react';
+import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, Dices, UserPlus, Check, X, Search, ChevronDown, Play, Users } from 'lucide-react';
 import { api } from '../server-api.js';
 import { Card, useAsync, Status } from './ui.jsx';
 import { Segmente } from '../App.jsx';
@@ -15,7 +15,7 @@ export const FREUNDE_SEITEN = ['spiele', 'freunde', 'scoreboard'];
 const SEITEN = [
   { id: 'spiele', label: 'Spiele' },
   { id: 'freunde', label: 'Freunde' },
-  { id: 'scoreboard', label: 'Scoreboard' },
+  { id: 'scoreboard', label: 'Bestenliste' },
 ];
 export const lfName = (lf) => (fieldById[lf] ? `${fieldLabel(fieldById[lf])} ${fieldById[lf].title}` : lf);
 
@@ -127,8 +127,7 @@ function SpieleSeite({ ctx }) {
   );
   const neues = (
     <>
-      <Card>
-        <h2>Neues Spiel</h2>
+      <section>
         <div className="spiel-raster">
           {SPIELE.map((s) => {
             const Icon = SPIEL_ICON[s.id];
@@ -138,15 +137,14 @@ function SpieleSeite({ ctx }) {
                   <Icon size={24} />
                 </span>
                 <b>{s.name}</b>
-                <small className="muted">{s.info}</small>
-                <small className="personen">
+                <small className="personen" aria-label={s.personen + ' Personen'}>
                   <Users size={13} /> {s.personen}
                 </small>
               </button>
             );
           })}
         </div>
-      </Card>
+      </section>
     </>
   );
   const wartet = (
@@ -231,29 +229,28 @@ function ChallengeKarte({ ctx, c }) {
   const freunde = (n) => (n ? `${n} ${n === 1 ? 'Freund' : 'Freunde'} fertig` : '');
   return (
     <Card className="challenge-karte">
-      <h2>
-        <CalendarHeart size={20} /> Heute für alle gleich
-      </h2>
-      <div className="challenge-zeile">
+      <div className="challenge-held">
         <div>
+          <small>Heute</small>
           <b>Tages-Challenge</b>
-          <small className="muted">{c.ich ? `${c.ich.punkte} von ${c.fragen.length} richtig in ${c.ich.sek} s` : [`${c.fragen.length} Aufgaben, ein Versuch`, freunde(c.freundeFertig)].filter(Boolean).join(' · ')}</small>
+          <small className="muted">{c.ich ? `${c.ich.punkte} von ${c.fragen.length} richtig in ${c.ich.sek} s` : freunde(c.freundeFertig)}</small>
         </div>
         {!c.ich && (
-          <button className="primary" disabled={!c.fragen.length} onClick={() => ctx.startSpiel({ art: 'challenge' })}>
-            <Play size={18} /> Los
+          <button className="weiss" disabled={!c.fragen.length} onClick={() => ctx.startSpiel({ art: 'challenge' })}>
+            Los
           </button>
         )}
+        {ctx.data.settings.antje && <AntjeFigur id="antje_011_goldener_pokal" pose="jubel" abwechseln={false} />}
       </div>
       {c.ich && c.liste.length > 1 && <Rangliste liste={c.liste} wert={(x) => `${x.punkte}/${c.fragen.length} · ${x.sek} s`} />}
       <div className="challenge-zeile">
         <div>
           <b>Wort des Tages</b>
-          <small className="muted">{c.wort.ich ? (c.wort.ich.geschafft ? `Geschafft im ${c.wort.ich.versuche}. Versuch` : 'Nicht geschafft') : ['Fachwort raten, sechs Versuche', freunde(c.wort.freundeFertig)].filter(Boolean).join(' · ')}</small>
+          <small className="muted">{c.wort.ich ? (c.wort.ich.geschafft ? `Geschafft im ${c.wort.ich.versuche}. Versuch` : 'Nicht geschafft') : freunde(c.wort.freundeFertig)}</small>
         </div>
         {!c.wort.ich && (
-          <button onClick={() => ctx.startSpiel({ art: 'wort', tag: c.tag })}>
-            <Play size={18} /> Los
+          <button className="weiss" onClick={() => ctx.startSpiel({ art: 'wort', tag: c.tag })}>
+            Los
           </button>
         )}
       </div>
@@ -391,9 +388,9 @@ function Turnier({ t, tun, busy }) {
 }
 
 // Freunde auswählen und losspielen
-function NeuesSpiel({ ctx, spiel, onClose, onFertig }) {
+function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
   const f = useDaten('freunde');
-  const [wahl, setWahl] = useState([]);
+  const [wahl, setWahl] = useState(mit ? [mit] : []);
   const a = useAsync();
   const eins = spiel.max === 1;
   // Zwischen Berufen spielen geht ab Server 0.19.0 (gemischt), davor nur im selben Beruf
@@ -452,6 +449,8 @@ function FreundeListe({ ctx }) {
   const f = useDaten('freunde');
   const a = useAsync();
   const [weg, setWeg] = useState(null); // Rückfrage vor dem Entfernen
+  const [bearbeiten, setBearbeiten] = useState(false);
+  const [duell, setDuell] = useState(null); // id der Person
   const tun = (method, pfad, body) =>
     a.run(async () => {
       f.setDaten(await api(method, '/api/lernen/freunde/' + pfad, body));
@@ -493,47 +492,89 @@ function FreundeListe({ ctx }) {
           </ul>
         </Card>
       )}
-      <Card>
-        <h2>{freunde.length ? 'Deine Freunde' : 'Noch keine Freunde'}</h2>
-        {!freunde.length && <p className="muted">Such oben nach einem Namen. Sobald die Person annimmt, steht sie hier.</p>}
-        <ul className="plain freunde-liste">
-          {freunde.map((x) => (
-            <li key={x.id}>
-              <button className="person-knopf" onClick={() => ctx.go('person/' + x.id)}>
-                <FreundBild p={x} groesse={52} />
-                <span className="grow">
+      {freunde.length > 0 ? (
+        <>
+          <ul className="freunde-reihe">
+            {freunde.map((x) => (
+              <li key={x.id}>
+                <button onClick={() => ctx.go('person/' + x.id)}>
+                  <FreundBild p={x} groesse={64} />
                   <b>{x.name}</b>
-                  <small className="muted">
-                    🔥 {x.serie} · ⭐ {x.woche} diese Woche{x.turniere ? ` · 🏆 ${x.turniere}` : ''}
+                  <small className={x.serie ? 'heiss' : ''} aria-label={`${x.serie} Tage am Stück`}>
+                    <span className="flamme">🔥</span> {x.serie}
                   </small>
-                  {x.beruf && x.beruf !== BERUF.id && berufById[x.beruf] && <small className="muted">{berufById[x.beruf].name}</small>}
-                  {x.ziel && <small className="ziel-ok">Tagesziel geschafft</small>}
-                </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <section>
+            <h2 className="liste-gruppe mit-knopf">
+              Herausfordern
+              <button className="link" onClick={() => (setBearbeiten(!bearbeiten), setWeg(null))}>
+                {bearbeiten ? 'Fertig' : 'Bearbeiten'}
               </button>
-              {weg === x.id ? (
-                <button className="small danger" disabled={a.busy} onClick={() => tun('DELETE', x.id).then(() => setWeg(null))}>
-                  Entfernen?
-                </button>
-              ) : (
-                <button className="icon-btn" aria-label={`${x.name} entfernen`} onClick={() => setWeg(x.id)}>
-                  <X size={16} />
-                </button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </Card>
+            </h2>
+            <ul className="ios-liste">
+              {freunde.map((x) => (
+                <li key={x.id} className="freund-zeile">
+                  <span className="grow">
+                    <b>{x.name}</b>
+                    <small className="muted">
+                      🔥 {x.serie} · ⭐ {x.woche}
+                      {x.turniere ? ` · 🏆 ${x.turniere}` : ''}
+                      {x.ziel ? ' · ✓ heute' : ''}
+                      {x.beruf && x.beruf !== BERUF.id && berufById[x.beruf] ? ` · ${berufById[x.beruf].kurz}` : ''}
+                    </small>
+                  </span>
+                  {!bearbeiten ? (
+                    <button className="small" aria-label={`${x.name} zum Blitzduell fordern`} onClick={() => setDuell(x.id)}>
+                      Duell
+                    </button>
+                  ) : weg === x.id ? (
+                    <button className="small danger" disabled={a.busy} onClick={() => tun('DELETE', x.id).then(() => setWeg(null))}>
+                      Entfernen?
+                    </button>
+                  ) : (
+                    <button className="icon-btn" aria-label={`${x.name} entfernen`} onClick={() => setWeg(x.id)}>
+                      <X size={18} />
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </>
+      ) : (
+        <p className="muted leer-text">Noch keine Freunde. Such oben nach einem Namen.</p>
+      )}
       </div>
-      <Card className="einstellungen">
-        <h2>Was andere sehen</h2>
-        <p className="muted">Freunde sehen dein Profilbild, Level und XP, Lerntage, Serie, Wochenpunkte, Tagesziel und Spielergebnisse. Deine Prüfungsreife und Fehler sehen sie nicht.</p>
-        <Schalter id="fr-suchbar" text="Andere finden mich über den Namen" an={e.suchbar} onWahl={(x) => stellen({ suchbar: x })} />
-        <Schalter id="fr-global" text="Im Scoreboard für alle stehen" an={e.global} onWahl={(x) => stellen({ global: x })} />
-        <Schalter id="fr-zeigen" text="Freunden melden, wenn ich gelernt habe" an={e.zeigen} onWahl={(x) => stellen({ zeigen: x })} />
-        <button className="link" onClick={() => ctx.go('einstellungen/mitteilungen')}>
-          Meine Mitteilungen <ChevronRight size={16} />
-        </button>
+      <Card className="einstellungen privat-karte">
+        <details open={ctx.breit || undefined}>
+          <summary>
+            <b className="grow">Privatsphäre</b>
+            <ChevronDown size={18} className="muted" />
+          </summary>
+          <div className="einstellungen">
+            <Schalter id="fr-suchbar" text="Über den Namen auffindbar" an={e.suchbar} onWahl={(x) => stellen({ suchbar: x })} />
+            <Schalter id="fr-global" text="In der Bestenliste für alle" an={e.global} onWahl={(x) => stellen({ global: x })} />
+            <Schalter id="fr-zeigen" text="Freunden melden, wenn ich lerne" an={e.zeigen} onWahl={(x) => stellen({ zeigen: x })} />
+            <small className="muted">Freunde sehen Profilbild, Level, XP, Lerntage, Serie, Wochenpunkte, Tagesziel und Spielergebnisse, aber nicht deine Prüfungsreife und Fehler.</small>
+          </div>
+        </details>
       </Card>
+      {duell && (
+        <NeuesSpiel
+          ctx={ctx}
+          spiel={spielVon('blitzduell')}
+          mit={duell}
+          onClose={() => setDuell(null)}
+          onFertig={(s) => {
+            setDuell(null);
+            ctx.store.sync();
+            if (s && s.dran) ctx.startSpiel({ art: 'spiel', id: s.id });
+          }}
+        />
+      )}
     </div>
   );
 }
@@ -581,7 +622,7 @@ function Suche({ onNeu, stand }) {
     <Card className="freund-suche">
       <label className="suchfeld">
         <Search size={18} />
-        <input type="search" aria-label="Freunde suchen" placeholder="Name suchen, ab 3 Buchstaben" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input type="search" aria-label="Freunde suchen" placeholder="Name suchen" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
       <Status a={a} />
       {treffer && text.length >= 3 && (
@@ -619,7 +660,7 @@ function Suche({ onNeu, stand }) {
 
 // ---------- Scoreboard ----------
 const WERTE = [
-  { id: 'woche', label: 'Woche', text: (x) => `${x.woche} Punkte` },
+  { id: 'woche', label: 'Woche', text: (x) => `⭐ ${x.woche}` },
   { id: 'serie', label: 'Serie', text: (x) => `🔥 ${x.serie} ${x.serie === 1 ? 'Tag' : 'Tage'}` },
   { id: 'siege', label: 'Siege', text: (x) => `${x.siege} ${x.siege === 1 ? 'Sieg' : 'Siege'}${x.turniere ? ` · 🏆 ${x.turniere}` : ''}` },
 ];
@@ -630,6 +671,9 @@ function Scoreboard({ ctx }) {
   const a = useAsync();
   const w = WERTE.find((x) => x.id === nach);
   const liste = s.daten ? [...s.daten.liste].sort((x, y) => y[nach] - x[nach] || y.woche - x.woche) : [];
+  const podest = liste.length > 1 ? liste.slice(0, 3) : [];
+  const rest = liste.map((x, i) => ({ ...x, platz: i + 1 })).slice(podest.length);
+  const person = (x) => ctx.go(x.ich ? 'profil' : 'person/' + x.id);
   const zustimmen = (global) =>
     a.run(async () => {
       await api('PUT', '/api/lernen/freunde/einstellungen', { global });
@@ -637,39 +681,39 @@ function Scoreboard({ ctx }) {
     });
   return (
     <div className="stack-v scoreboard">
-      <div className="sb-wahl">
-      <div className="wahl-chips">
-        {[['freunde', 'Freunde'], ['global', 'Alle']].map(([id, name]) => (
-          <button key={id} className={'chip' + (art === id ? ' an' : '')} aria-pressed={art === id} onClick={() => setArt(id)}>
-            {name}
-          </button>
-        ))}
-      </div>
-      <div className="wahl-chips">
-        {WERTE.map((x) => (
-          <button key={x.id} className={'chip' + (nach === x.id ? ' an' : '')} aria-pressed={nach === x.id} onClick={() => setNach(x.id)}>
-            {x.label}
-          </button>
-        ))}
-      </div>
-      </div>
+      <Segmente className="sb-wahl" werte={[{ id: 'freunde', label: 'Freunde' }, { id: 'global', label: 'Alle' }]} aktiv={art} onWahl={setArt} />
       <Status a={a} />
       {!s.daten && <Laden d={s} />}
-      {s.daten && (
+      {s.daten && !liste.length && <p className="muted">Hier steht noch niemand.</p>}
+      {podest.length > 1 && (
+        <ol className={'treppchen fest' + (podest.length === 2 ? ' zwei' : '')}>
+          {podest.map((p, i) => (
+            <li key={i} className={`stufe da s${i + 1} h${i + 1}`}>
+              <button className="stufe-wer" disabled={!p.ich && !p.id} onClick={() => person(p)}>
+                <FreundBild p={p} groesse={null} />
+                <b>{p.ich ? 'Du' : p.name}</b>
+                <small>{w.text(p)}</small>
+              </button>
+              <div className="stufe-block">{i + 1}</div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {rest.length > 0 && (
         <Card>
-          {liste.length ? <Rangliste liste={liste} wert={w.text} bilder onPerson={(x) => ctx.go(x.ich ? 'profil' : 'person/' + x.id)} /> : <p className="muted">Hier steht noch niemand.</p>}
-          {nach === 'woche' && liste.length > 0 && <p className="muted small-text">Punkte seit Montag, Truhen zählen nicht.</p>}
-          {art === 'freunde' && liste.length === 1 && (
-            <button className="primary" onClick={() => ctx.go('freunde')}>
-              <UserPlus size={18} /> Freunde finden
-            </button>
-          )}
+          <Rangliste liste={rest} wert={w.text} bilder onPerson={person} />
         </Card>
+      )}
+      <Segmente werte={WERTE} aktiv={nach} onWahl={setNach} />
+      {s.daten && art === 'freunde' && liste.length === 1 && (
+        <button className="primary big" onClick={() => ctx.go('freunde')}>
+          <UserPlus size={18} /> Freunde finden
+        </button>
       )}
       {art === 'global' && s.daten && (
         <Card className="einstellungen">
           <Schalter id="sb-global" text="Ich möchte hier stehen" an={s.daten.dabei} onWahl={zustimmen} />
-          <small className="muted">Alle auf diesem Server sehen dann deinen Namen, Punkte, Serie und Siege.</small>
+          <small className="muted">Alle sehen dann Name, Punkte, Serie und Siege.</small>
         </Card>
       )}
     </div>
