@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.25.0]
 
 - Neue Oberfläche: ruhige Flächen ohne Rahmen, ein Farbverlauf je Bereich, runde Knöpfe und eine Leiste aus Glas. Flammen, Sterne, Antje und die bunten Symbole bleiben.
 - Startseite: Aufgaben, Serie und Tage bis zur Prüfung stehen auf einer Karte mit Antje. Auf dem Lernpfad stehen die Namen neben den Punkten.
