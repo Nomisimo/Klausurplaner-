@@ -2,6 +2,7 @@
 // HTTP läuft über net.fetch (wie im Netzwerkplaner): folgt Umleitungen http → https,
 // umgeht CORS-Eigenheiten von Reverse-Proxys und liefert echte Fehlermeldungen.
 const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
+const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
@@ -62,6 +63,30 @@ function mitStartbild(win) {
   win.once('closed', zu);
 }
 
+/* ── App-Symbol je Beruf ───────────────────────────────────────────────────
+   Gilt für Fenster, Taskleiste und (solange die App läuft) das Mac-Dock. Das Symbol der Programmdatei
+   und der Verknüpfung liegt im Installer fest. Gemerkt wird der Beruf für den nächsten Start. */
+const SYMBOLE = { vt: path.join(__dirname, 'icons', 'vt.png'), but: path.join(__dirname, 'icons', 'but.png') };
+const symbolDatei = () => path.join(app.getPath('userData'), 'symbol.txt');
+let symbol = 'vt';
+function symbolZeigen(beruf) {
+  if (!Object.hasOwn(SYMBOLE, beruf) || beruf === symbol) return false;
+  symbol = beruf;
+  if (app.dock) app.dock.setIcon(SYMBOLE[beruf]);
+  else if (mainWin && !mainWin.isDestroyed()) mainWin.setIcon(SYMBOLE[beruf]);
+  return true;
+}
+function symbolLaden() {
+  try {
+    symbolZeigen(fs.readFileSync(symbolDatei(), 'utf8').trim());
+  } catch (e) {
+    /* noch nichts gemerkt */
+  }
+}
+ipcMain.on('app-symbol', (_e, beruf) => {
+  if (symbolZeigen(beruf)) fs.writeFile(symbolDatei(), beruf, () => {});
+});
+
 function createWindow() {
   mainWin = new BrowserWindow({
     width: 1200,
@@ -69,6 +94,7 @@ function createWindow() {
     minWidth: 380,
     minHeight: 500,
     title: 'Prüfungsplaner',
+    icon: SYMBOLE[symbol],
     show: false,
     backgroundColor: '#14161a',
     autoHideMenuBar: true,
@@ -306,6 +332,7 @@ ipcMain.handle('zitadel-anmelden', async (_e, url) => {
 
 app.whenReady().then(() => {
   if (!ersteInstanz) return;
+  symbolLaden();
   createWindow();
   // Kalt gestartet über den Rücksprung (Windows, Linux): Anmeldung ist dann ohnehin verloren
   const u = urlAus(process.argv);

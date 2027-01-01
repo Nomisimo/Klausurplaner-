@@ -3,6 +3,7 @@ import { Route, CalendarCheck, Dumbbell, ClipboardList, Users, Layers, BarChart3
 import { BASIS_ITEMS } from './data/basis.js';
 import { BERUF, setzeBeruf } from './data/curriculum.js';
 import { aktiverBeruf, pruefungstag, fuerBeruf } from './beruf.js';
+import { symbolSetzen, schrittOffen } from './symbol.js';
 import { activeItems, imLernplan } from './srs.js';
 import { schutzAnwenden } from './truhen.js';
 import { Today } from './views/Today.jsx';
@@ -25,6 +26,7 @@ import { UpdateBanner } from './views/Update.jsx';
 import { WebAppBanner } from './views/WebAppUpdate.jsx';
 import { istAdmin } from './views/Konto.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
+import { Installieren, installierbar } from './views/Installieren.jsx';
 import { PfadView } from './views/PfadView.jsx';
 import { Rechenwege } from './views/Rechenwege.jsx';
 import { Haftung, haftungOffen } from './views/Haftung.jsx';
@@ -84,6 +86,7 @@ export function App({ store }) {
   const [session, setSession] = useState(null); // { title, items, more }
   const [spiel, setSpiel] = useState(null); // { art, id? }: Spiel gegen Freunde, Challenge, Live-Quiz, Tabu
   const [einstieg, setEinstieg] = useState(false);
+  const [installieren, setInstallieren] = useState(schrittOffen); // letzter Schritt der Einrichtung
   const [rundfuehrung, setRundfuehrung] = useState(false); // aus dem Profil gestartet
   const [art] = useState(() => variante()); // Rundführung für Handy oder PC
   const richtung = useRef('');
@@ -93,6 +96,12 @@ export function App({ store }) {
   // Startbild mit Antje, bis der Lernstand da ist
   const laedt = store.mode === 'loading' || (store.mode === 'server' && !store.konto);
   useLayoutEffect(() => startbild(laedt), [laedt]);
+
+  // App-Symbol zum Beruf. Vor der Anmeldung steht der Beruf noch nicht fest, dann bleibt das gemerkte.
+  const symbolFuer = laedt || store.mode === 'login' ? null : BERUF.id;
+  useEffect(() => {
+    if (symbolFuer) symbolSetzen(symbolFuer);
+  }, [symbolFuer]);
 
   // Lokales Sprachmodell gleich beim Start laden (aus dem Browser-Cache), wenn es eingeschaltet ist.
   // Sonst ist es nach jedem Neustart der Homescreen-App (iOS beendet sie oft) erst mal weg.
@@ -213,7 +222,9 @@ export function App({ store }) {
   const settingsDa = store.mode !== 'db' || store.loaded.has('settings');
   const m = data.settings.modell;
   if (settingsDa && haftungOffen(data.settings)) return <Haftung ctx={ctx} />;
-  if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg key={BERUF.id} ctx={ctx} onDone={() => setEinstieg(false)} />;
+  if (einstieg || (settingsDa && items.length && !(m && m.einstieg))) return <Einstieg key={BERUF.id} ctx={ctx} onDone={() => (setEinstieg(false), setInstallieren(true))} />;
+  const installArt = installieren && installierbar(store);
+  if (installArt) return <Installieren ctx={ctx} art={installArt} onDone={() => setInstallieren(false)} />;
 
   const antje = !!data.settings.antje;
   const nav = NAV.filter((t) => !t.wenn || t.wenn(store)).map((t) => (antje && t.id === 'heute' ? { ...t, label: 'Pfad', icon: Route } : t));

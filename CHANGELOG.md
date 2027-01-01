@@ -10,6 +10,11 @@
 ## [Unveröffentlicht]
 
 - Statistik: Die Linie bis zur Prüfung ist wieder da, jetzt mit Datum, Prozent und beschriftetem Ziel. Antippen zeigt, wie viel an einem Tag saß.
+## [Unveröffentlicht]
+
+- App-Symbol je Beruf: Bild und Ton hat ein eigenes, Antje mit Kopfhörern auf Violett. Veranstaltungstechnik behält das bisherige. Es wechselt im Browser-Tab, in der PC-App (Fenster und Taskleiste, am Mac im Dock, solange die App läuft) und in der Android-App, sobald du sie verlässt. Für die installierte Web-App unter Android und am PC braucht es Planer-Server 0.20.0.
+- Die Einrichtung hat im Browser einen letzten Schritt: Am iPhone zeigt sie, wie der Planer mit dem Symbol deines Berufs auf den Home-Bildschirm kommt, unter Android bietet sie die App (APK) zum Laden an. Der gleiche Hinweis in der Rundführung entfällt dafür beim ersten Mal.
+- iPhone und iPad: iOS übernimmt das Symbol nur beim Hinzufügen zum Home-Bildschirm. Wie du das neue bekommst, steht unter Meine Einstellungen → Beruf.
 
 ## [0.23.0]
 

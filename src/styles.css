@@ -473,6 +473,9 @@ table.tabelle th { color: var(--mute); font-weight: 600; }
 
 /* Ersteinrichtung und Lernplan */
 .einstieg .s-top b { white-space: nowrap; }
+.installieren { align-content: start; }
+.installieren > img { border-radius: 22%; display: block; }
+.installieren .adresse { overflow-wrap: anywhere; }
 /* Ergebnis des Einstufungstests: heller Bereich = Spanne der Schätzung, Strich = Schätzung */
 .spanne { position: relative; height: 12px; border-radius: 6px; background: var(--panel2); }
 .spanne i { position: absolute; top: 0; bottom: 0; border-radius: 6px; background: var(--ok); opacity: .4; }

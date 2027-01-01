@@ -30,7 +30,8 @@ test('Schritte passen zu Gerät, Konto und Antje-Modus', () => {
   assert.ok(ids('pc', { antje: true }).includes('pfad') && ids('pc', {}).includes('endlos'));
   assert.ok(ids('pc', { server: true }).includes('handy') && !ids('pc', {}).includes('handy'));
   assert.ok(ids('handy', { mitteilungen: 'ok' }).includes('mitteilungen'));
-  assert.ok(ids('handy', { mitteilungen: 'ios-home' }).includes('home'));
+  assert.ok(ids('handy', { mitteilungen: 'ios-home', manuell: true }).includes('home'));
+  assert.ok(!ids('handy', { mitteilungen: 'ios-home' }).includes('home')); // steht schon am Ende der Einrichtung
   assert.ok(!ids('handy', { mitteilungen: '' }).some((x) => ['mitteilungen', 'home'].includes(x)));
 });
 
