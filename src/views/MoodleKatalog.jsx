@@ -4,9 +4,11 @@ import { faecher as faecherVon, fachById } from '../data/faecher.js';
 import { mitStandard } from '../dynamisch.js';
 import { ARTEN, findeBlaetter, istMoodle, moodleBlaetter, moodleIndex, passtFilter, schoenerTitel, stelle, urlKern } from '../moodle.js';
 import { beiStellen, inMoodleApp, istDatei, ladeStellen, setzeMoodleApp, stellenDa } from '../moodle-konto.js';
+import { einbettung } from '../video.js';
 import { istHandy } from '../local-ai.js';
 import { MoodleKnopf, useMoodle } from './Moodle.jsx';
 import { MoodleDatei, MoodleKontoZeile } from './MoodlePdf.jsx';
+import { Video } from './Video.jsx';
 import { Card } from './ui.jsx';
 import { fx } from './Formel.jsx';
 
@@ -82,6 +84,7 @@ function Filter({ name, werte, wert, onWahl, zahl }) {
 
 function Blatt({ ctx, b, treffer }) {
   const n = b.aufgaben.length;
+  const video = b.art === 'video' && !!einbettung(b.url);
   return (
     <li>
       <b>{schoenerTitel(b.titel)}</b>
@@ -89,7 +92,8 @@ function Blatt({ ctx, b, treffer }) {
       {treffer && treffer.aufgabe && <small className="muted">Gefunden in einer Aufgabe dazu: {fx(mitStandard(treffer.aufgabe).q)}</small>}
       {treffer && treffer.inhalt && <small className="muted">Steht im Text des Dokuments.</small>}
       <div className="row">
-        <BlattOeffnen ctx={ctx} blatt={b} />
+        {video ? <Video url={b.url} titel="Video ansehen" /> : <BlattOeffnen ctx={ctx} blatt={b} />}
+        {video && <ImKurs ctx={ctx} {...b} />}
         {n > 0 && (
           <button className="small" onClick={() => ctx.startSession(b.titel, b.aufgaben)}>
             <Play size={15} /> {n} {n === 1 ? 'Aufgabe' : 'Aufgaben'} üben

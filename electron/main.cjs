@@ -1,7 +1,7 @@
 // PC-App (Electron): zeigt die gebaute Web-App und spricht über den Hauptprozess mit dem Planer-Server.
 // HTTP läuft über net.fetch (wie im Netzwerkplaner): folgt Umleitungen http → https,
 // umgeht CORS-Eigenheiten von Reverse-Proxys und liefert echte Fehlermeldungen.
-const { app, BrowserWindow, ipcMain, shell, net } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, net, session } = require('electron');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
@@ -62,6 +62,14 @@ function mitStartbild(win) {
   win.once('closed', zu);
 }
 
+// YouTube spielt eingebettete Videos nur ab, wenn die Anfrage eine Herkunft nennt. Eine lokale Datei schickt keine mit.
+function videosErlauben() {
+  session.defaultSession.webRequest.onBeforeSendHeaders({ urls: ['https://www.youtube-nocookie.com/embed/*'] }, (d, weiter) => {
+    const schon = Object.keys(d.requestHeaders).some((k) => k.toLowerCase() === 'referer');
+    weiter({ requestHeaders: schon ? d.requestHeaders : { ...d.requestHeaders, Referer: 'https://dev.pruefungsplaner/' } });
+  });
+}
+
 function createWindow() {
   mainWin = new BrowserWindow({
     width: 1200,
@@ -74,6 +82,7 @@ function createWindow() {
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.cjs') },
   });
+  videosErlauben();
   mitStartbild(mainWin);
   mainWin.loadFile(path.join(__dirname, '..', 'dist', 'pruefungsplaner.html'));
   // Links nach außen im Browser öffnen, nie in der App

@@ -1,5 +1,5 @@
 import React, { Fragment, useMemo, useRef, useState, useEffect } from 'react';
-import { X, Search, BookMarked, ExternalLink, Play, SquarePlay } from 'lucide-react';
+import { X, Search, BookMarked, ExternalLink, Play } from 'lucide-react';
 import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe, textBloecke, mitBegriff } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
 import { useMoodle } from './Moodle.jsx';
@@ -13,6 +13,7 @@ import { useInhalt } from '../inhalte.js';
 import { kursKurz } from '../moodle.js';
 import { fx } from './Formel.jsx';
 import { MitLinks, useOhneScrollen } from './ui.jsx';
+import { Video } from './Video.jsx';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
 
 // Eingebaute Einträge plus die vom Server, die zum Beruf passen. Gleiche id ersetzt, aus: true blendet aus.
@@ -173,9 +174,11 @@ function Material({ e, ctx }) {
       <ul>
         {liste.map((m) => (
           <li key={m.url} className="lex-blatt">
-            {m.art ? (
+            {m.art === 'video' ? (
+              <Video url={m.url} titel={m.titel} />
+            ) : m.art ? (
               <a href={m.url} target="_blank" rel="noopener noreferrer">
-                {m.art === 'video' ? <SquarePlay size={16} aria-label="Video" /> : <ExternalLink size={16} aria-hidden="true" />} {m.titel}
+                <ExternalLink size={16} aria-hidden="true" /> {m.titel}
               </a>
             ) : (
               <>

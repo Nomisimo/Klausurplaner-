@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Videos von YouTube und Vimeo laufen jetzt direkt in der App, im Lexikon und im Moodle-Tab. Der Player lädt erst beim Antippen, vorher geht keine Anfrage an YouTube. Daneben steht immer der Link zum Video im Browser. Die ARD-Mediathek, die lokal geöffnete HTML-Datei und die Claude-Seite öffnen Videos weiter im Browser.
+- Einführungskarte: Gibt es zum Thema Videos, stehen sie direkt unter dem Titel.
+- Mehr Videos aus den Moodle-Kursen im Lexikon, erstmals auch für Bild und Ton (16 Einträge).
+
 ## [0.23.0]
 
 - Spiele zwischen Berufen: Freunde aus Veranstaltungstechnik und Bild und Ton können jetzt gegeneinander spielen. Im Blitzduell, in der K.-o.-Runde und im Live-Quiz bekommen alle dieselben Fragen, nur aus Technik, die beide lernen (Ton, Licht, Kamera und Video, Netzwerk, Elektrotechnik). Bei Letzter im Rennen, Stimmt das? und Karriereleiter kommen die Fragen aus dem eigenen Beruf und sind für alle gleich schwer. Beim Fachwort raten kommt das Wort aus einem gemeinsamen Fach. Braucht Planer-Server 0.19.0.
