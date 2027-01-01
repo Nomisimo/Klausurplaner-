@@ -137,14 +137,27 @@ details[open] > summary > svg:last-child { transform: rotate(180deg); }
 .woche li.heute span { box-shadow: 0 0 0 2px #ffb020; }
 .serie-karte .woche li span { width: 32px; height: 32px; font-size: 16px; }
 
-/* Lernpfad */
-.pfad { gap: 34px; }
-.pfad-kopf { position: static; display: block; padding: 0 12px; background: none; text-align: center; color: var(--ink); }
-.pfad-kopf small { font-size: 14px; color: var(--mute); opacity: 1; }
-.pfad-kopf h2 { font-size: 22px; letter-spacing: -0.025em; }
-.pfad-fertig { font-size: 14px; color: #ffb340; }
+/* Lernpfad: läuft bis an den Bildschirmrand, damit die Deko links und rechts Platz hat */
+.pfad { gap: 0; margin-inline: calc(-1 * max(16px, env(safe-area-inset-right))) calc(-1 * max(16px, env(safe-area-inset-left))); }
+@media (min-width: 900px) { .pfad { margin-inline: -28px; } }
+.pfad-abschnitt { padding-bottom: 30px; }
+.pfad-kopf { position: relative; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 16px; padding: 16px 14px 16px 20px; border-radius: 26px; background: var(--farbe); color: #10181d; text-align: left; box-shadow: 0 5px 0 color-mix(in srgb, var(--farbe) 62%, #000); }
+.pfad-kopf > div { flex: 1; min-width: 0; }
+.pfad-kopf small { font-size: 15px; font-weight: 700; opacity: 1; }
+.pfad-kopf h2 { font-size: 23px; font-weight: 750; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; hyphens: auto; -webkit-hyphenate-limit-before: 8; hyphenate-limit-chars: 16 8 4; overflow-wrap: break-word; }
+.pfad-stand { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 15px; }
+.pfad-balken { flex: 1; max-width: 260px; height: 9px; border-radius: 9px; background: rgba(0, 0, 0, 0.24); overflow: hidden; }
+.pfad-balken i { display: block; height: 100%; border-radius: 9px; background: #fff; }
+.pfad-kopf .deko-motiv { flex: none; width: 76px; height: 76px; padding: 10px; box-sizing: border-box; border-radius: 20px; background: rgba(8, 16, 20, 0.84); overflow: hidden; }
+@media (min-width: 900px) { .pfad-kopf { margin: 0 28px; padding: 18px 18px 18px 26px; } .pfad-kopf h2 { font-size: 28px; } .pfad-kopf .deko-motiv { width: 88px; height: 88px; } }
+.deko .deko-rand { fill: color-mix(in srgb, var(--farbe) 15%, var(--bg)); }
+.deko .deko-funken { fill: color-mix(in srgb, var(--farbe) 70%, var(--bg)); }
+.deko .deko-punkte { fill: color-mix(in srgb, var(--farbe) 42%, var(--bg)); }
+/* Antje zeigt nur, wo es weitergeht. Sie steht still und blinzelt höchstens (nur die Station pulsiert langsam). */
+.knoten.z-offen .knoten-kreis { animation-duration: 2.6s; }
 .pfad-abschnitt .knoten-kreis, .pfad-abschnitt .knoten:active .knoten-kreis { box-shadow: none; }
 .knoten.z-gesperrt .knoten-kreis, .knoten.z-zu .knoten-kreis { box-shadow: none; background: color-mix(in srgb, var(--farbe) 22%, var(--panel)); color: color-mix(in srgb, var(--farbe) 55%, #fff); }
+:root[data-theme='light'] .knoten.z-gesperrt .knoten-kreis, :root[data-theme='light'] .knoten.z-zu .knoten-kreis { color: color-mix(in srgb, var(--farbe) 62%, #000); }
 .knoten.z-fertig .knoten-kreis { box-shadow: none; }
 .knoten.art-truhe .knoten-kreis { background: none; }
 @keyframes knoten-puls { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--farbe) 55%, transparent); } 60% { box-shadow: 0 0 0 14px transparent; } }
@@ -152,16 +165,17 @@ details[open] > summary > svg:last-child { transform: rotate(180deg); }
   .app:not(.breit) .pfad-knoten { position: relative; display: block; padding: 0; margin-top: 10px; }
   .app:not(.breit) .pfad-knoten li { position: absolute; left: 50%; width: 84px; margin-left: -42px; transform: translateX(var(--x)); }
   .app:not(.breit) .pfad-knoten li.linie { top: 0; width: 0; margin: 0; transform: none; }
-  .app:not(.breit) .linie .rand, .app:not(.breit) .linie .band { display: none; }
-  .app:not(.breit) .linie .mitte { stroke: color-mix(in srgb, var(--farbe) 48%, var(--mute)); stroke-width: 3.5; stroke-dasharray: 0.1 11; opacity: 0.75; }
+  .app:not(.breit) .linie .rand { stroke-width: 20; }
+  .app:not(.breit) .linie .band { stroke-width: 14; }
+  .app:not(.breit) .linie .mitte { stroke-width: 2.5; stroke-dasharray: 2 11; }
   .app:not(.breit) .knoten { background: var(--bg); transform: scale(0.86); }
   .app:not(.breit) .knoten.art-boss { border-radius: 26px; }
   .app:not(.breit) .knoten.art-truhe { background: none; }
-  .app:not(.breit) .knoten-titel { position: absolute; top: 42px; margin: 0; width: max-content; max-width: min(150px, calc(50vw - 40px)); font-size: 15px; font-weight: 500; line-height: 1.22; color: var(--ink); transform: translateY(-50%); text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg); }
+  .app:not(.breit) .knoten-titel { position: absolute; top: 42px; margin: 0; width: max-content; max-width: min(150px, calc(50vw - 54px + var(--aussen))); hyphens: auto; font-size: 15px; font-weight: 500; line-height: 1.22; color: var(--ink); transform: translateY(-50%); text-shadow: 0 0 6px var(--bg), 0 0 6px var(--bg); }
   .app:not(.breit) .titel-rechts .knoten-titel { left: calc(100% + 6px); text-align: left; }
   .app:not(.breit) .titel-links .knoten-titel { right: calc(100% + 6px); text-align: right; }
-  .app:not(.breit) .titel-rechts .antje-am-knoten { left: auto; right: calc(100% - 2px); top: 14px; }
-  .app:not(.breit) .titel-links .antje-am-knoten { right: auto; left: calc(100% - 2px); top: 14px; }
+  .app:not(.breit) .titel-rechts .antje-am-knoten { left: auto; right: calc(100% - 6px); top: 14px; }
+  .app:not(.breit) .titel-links .antje-am-knoten { right: auto; left: calc(100% - 6px); top: 14px; }
 }
 .knoten-blatt { background: var(--panel); border-radius: 34px 34px 0 0; }
 
@@ -368,6 +382,13 @@ button.stufe-wer { background: none; border: 0; padding: 0 0 8px; font-size: 15p
 .s-feedback .rate button:not(.primary, .link) small { color: rgba(255, 255, 255, 0.86); }
 .s-feedback .rate button.sug { box-shadow: inset 0 0 0 2px #fff; }
 .s-feedback .rate button.link { background: none; color: #fff; min-height: 44px; }
+/* „Weiter“ und daneben der zweite Knopf, beide gleich hoch. „War sinngemäß richtig“ ist länger und steht darunter. */
+.s-feedback .rate.rate1 { grid-template-columns: minmax(0, 1fr); gap: 10px; align-items: stretch; }
+.s-feedback .rate.rate1.zwei { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
+.s-feedback .rate.rate1 button { width: 100%; min-height: 60px; padding: 8px 10px; }
+.s-feedback .rate.rate1 button b { font-size: 17px; }
+.s-feedback .rate.rate1 button small { font-size: 13px; }
+@media (max-width: 339px) { .s-feedback .rate.rate1.zwei { grid-template-columns: minmax(0, 1fr); } }
 @media (min-width: 900px) { .s-feedback { max-width: 760px; width: calc(100% - 16px); margin-inline: auto; } }
 
 /* Ende der Runde */
