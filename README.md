@@ -43,6 +43,8 @@ Wie bei Netzwerkplaner und Stromplaner: Version in `package.json` und `CHANGELOG
 
 Die Android-App (Ordner `android/`, [Capacitor](https://capacitorjs.com)) enthält dieselbe `pruefungsplaner.html` wie die Web-App und läuft wie die PC-App: Server-Adresse beim ersten Anmelden, startet auch ohne Netz. `scripts/android-web.mjs` setzt vor die App die Brücke aus `scripts/android-bruecke.js` (`window.ppDesktop` mit `android: true`); die App-Version kommt aus `package.json`.
 
+- **Aussehen und Bedienung:** `src/android.css` (Material Design 3) kommt nur in die Android-App. Antipp-Welle und Wegziehen stehen in `src/android.js`. Für die Zurück-Geste meldet sich alles, was zugehen kann, mit `useZurueck` aus `src/zurueck.js` an, neue Fenster und Unterseiten also bitte auch.
+
 - **Anmeldung über Zitadel:** Bietet der Server sie an (Planer-Server mit Zitadel, `GET /lernen/app-info`), zeigt die Anmeldeseite einen Knopf. Er öffnet die Zitadel-Anmeldung im Browser-Fenster, danach springt der Server mit einem Einmal-Code zurück (`dev.pruefungsplaner://anmeldung`), und die App tauscht ihn zusammen mit ihrem Geheimnis gegen das Token (`scripts/android-bruecke.js`). Name und Passwort gehen weiter.
 - **Bauen:** Node 24, JDK 21 und Android-SDK, dann `npm run dist:android` → `android/app/build/outputs/apk/release/app-release.apk`. `npm run android` bringt nur `android/` auf den Stand der Web-App (z. B. für Android Studio).
 - **Release:** Der Release-Workflow baut die APK mit, `Pruefungsplaner-<version>-android.apk`. Bei jedem Pull Request baut die CI eine Test-APK (Artefakt `pruefungsplaner-android-test`, Wegwerf-Schlüssel).

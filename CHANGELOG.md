@@ -4,6 +4,9 @@
 
 - Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
 - Keine Emojis mehr: Flamme, Stern, Pokal, Eiswürfel, Joker und alle anderen sind jetzt eigene, bunt gezeichnete Icons und sehen auf jedem Gerät gleich aus.
+- Android-App: Sie sieht jetzt aus wie eine Android-App. Die Leiste unten sitzt fest am Rand, Titel stehen links neben dem Android-Pfeil, Schalter, Listen, Reiter und Rückfragen folgen Googles Material Design, und die Schrift ist die deines Handys. Farben je Bereich und Antje bleiben. Auf iPhone, PC und im Browser ändert sich nichts.
+- Android-App: Die Zurück-Geste schließt jetzt das, was gerade offen ist: Fenster, Lernrunde, Spiel oder Unterseite. Von jedem Tab geht es zum Start, von dort aus der App. Bisher blieb eine Runde offen, und nur die Seite dahinter wechselte.
+- Android-App: Beim Antippen läuft eine Welle vom Finger aus, und Fenster von unten lassen sich nach unten wegziehen.
 
 ## [0.25.0]
 

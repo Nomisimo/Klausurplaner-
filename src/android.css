@@ -1,0 +1,138 @@
+/* ============================================================
+   Aussehen der Android-App nach Material Design 3. Kommt nur über scripts/android-web.mjs in die
+   Android-App und steht dort nach styles.css und oberflaeche.css. iPhone, PC und Web bleiben unberührt.
+   Farben: aus --ton (Farbe des Bereichs) werden ruhige Flächen, Glas und Verlauf gibt es hier nicht.
+   ============================================================ */
+html, body { overscroll-behavior: none; }
+html { overflow-x: clip; -webkit-tap-highlight-color: transparent; }
+html:has(.knoten-blatt) { overflow: hidden; }
+:root { --leiste-h: 68px; --griff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='4'%3E%3Crect width='32' height='4' rx='2' fill='%23909aa1'/%3E%3C/svg%3E") no-repeat center 12px / 32px 4px; }
+:root,.app,.login,.session{
+ --m-bg:color-mix(in srgb,var(--ton) 25%,#0b0e10);
+ --m-c:color-mix(in srgb,var(--ton) 36%,#1b2024);
+ --m-ch:color-mix(in srgb,var(--ton) 46%,#262c31);
+ --m-sec:color-mix(in srgb,var(--ton) 76%,#56626b);
+ --m-pri:color-mix(in srgb,var(--ton) 42%,#e8f3fa);
+ --m-line:color-mix(in srgb,var(--ink) 16%,transparent);
+ --bg:var(--m-bg);--panel:var(--m-c);--panel2:var(--m-ch);--karte:var(--m-c);--fuell:var(--m-ch);--rund:24px}
+/* Minispiele behalten ihre eigenen Farben und Kulissen */
+.session.spiel{--bg:#06090b;--panel:#1a1f23;--panel2:#283036;--karte:rgba(255,255,255,.09);--fuell:rgba(255,255,255,.15)}
+body{font-family:system-ui,sans-serif}
+body,h1,h2,h3,h4,b,button,input,select,textarea{letter-spacing:0!important}
+html,body,.app,.login,.session:not(.spiel){background:var(--m-bg)}
+/* App-Leiste */
+.app>.top,.nav-kopf.detail,.session:not(.spiel) .s-top{background:var(--m-bg);transition:background .2s}
+html.gescrollt .app>.top,html.gescrollt .nav-kopf.detail,html.gescrollt .session:not(.spiel) .s-top{background:var(--m-c)}
+.nav-kopf.detail{margin-inline:-16px;padding-inline:16px}
+.app>.top::before,.nav-kopf.detail::before,.session:not(.spiel) .s-top::before{display:none}
+.kopf-handy h1{font-size:28px;font-weight:500;letter-spacing:0}
+.kopf-handy .chip{border-radius:10px;min-height:32px;font-weight:500}
+.nav-kopf{grid-template-columns:48px minmax(0,1fr) 44px;text-align:left;gap:4px}
+.nav-kopf h1{font-size:22px;font-weight:400}
+.nav-kopf .rund,.s-top .icon-btn{background:none!important;width:48px;height:48px;margin-left:-12px}
+.s-top .icon-btn.merken{margin:0 -12px 0 0}
+/* Navigationsleiste */
+.tabs{left:0!important;right:0!important;bottom:0!important;width:auto!important;max-width:none!important;margin:0!important;transform:none!important;height:calc(var(--leiste-h) + env(safe-area-inset-bottom,0px))!important;padding:0 8px env(safe-area-inset-bottom,0px)!important;border-radius:0!important;background:var(--m-ch)!important;box-shadow:none!important;backdrop-filter:none!important}
+.tab-pille{display:none!important}
+.tabs button{gap:3px;font-size:12px;font-weight:500;color:color-mix(in srgb,var(--ink) 80%,transparent)!important;border-radius:0!important;background:none!important}
+.tabs button svg{box-sizing:content-box;padding:4px 17px;border-radius:16px}
+.tabs button.on{color:var(--ink)!important;font-weight:700}
+.tabs button.on svg{background:var(--m-sec);stroke-width:2.4}
+/* Knöpfe */
+button.primary,button.big{font-weight:500;font-size:16px}
+button.primary{min-height:48px}button.big{min-height:56px}button.primary.small{min-height:40px;font-size:15px}
+/* Listen: einzelne Flächen mit 2px Fuge */
+.ios-liste{background:none!important;display:grid;gap:2px;border-radius:0;overflow:visible}
+.ios-liste>li{background:var(--m-c);border-radius:5px;padding:0 16px}
+.ios-liste>li:first-child{border-radius:20px 20px 5px 5px}
+.ios-liste>li:last-child{border-radius:5px 5px 20px 20px}
+.ios-liste>li:only-child{border-radius:20px}
+.ios-liste>li+li>*:first-child{border-top:0!important}
+.ios-liste button,.ios-liste .schalter-zeile,.wahl-zeile,.ios-liste summary{min-height:60px;font-size:16px;gap:16px}
+.ios-liste b{font-weight:400}
+.ios-icon{width:36px;height:36px;border-radius:50%}
+.ios-liste .lucide-chevron-right{display:none}
+.liste-gruppe{font-size:14px;font-weight:500;color:var(--m-pri)}
+.wahl-zeile select{font-size:16px;color:var(--m-pri)}
+.wahl-pfeil{width:24px;height:24px}.wahl-pfeil>*{display:none}
+.wahl-pfeil{background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m7 10 5 5 5-5z'/%3E%3C/svg%3E") center/24px}
+.nach-liste,.moodle-liste .blatt-liste{background:none;padding:0;border-radius:20px;overflow:hidden;display:grid;gap:2px}
+.nach-liste .field,.moodle-liste .blatt-liste>li{background:var(--m-c);border:0!important;border-radius:5px;padding-inline:16px}
+.nach-liste .field{min-height:60px}.nach-liste .lucide-chevron-right{display:none}
+/* Schalter */
+input.ios-schalter{width:52px!important;height:32px!important;background:var(--m-ch)!important;box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 55%,transparent)}
+input.ios-schalter::after{width:16px!important;height:16px!important;top:8px!important;left:8px!important;background:color-mix(in srgb,var(--ink) 65%,transparent)!important;box-shadow:none!important}
+input.ios-schalter:checked{background:var(--m-pri)!important;box-shadow:none}
+input.ios-schalter:checked::after{width:24px!important;height:24px!important;top:4px!important;left:24px!important;transform:none!important;background:var(--m-bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cfe6f2' stroke-width='2.6'%3E%3Cpath d='m6.500 12.500 3.700 3.700 7.300-8'/%3E%3C/svg%3E") center/18px no-repeat!important}
+/* Fortschritt: Lücke und Endpunkt */
+.bar,.balken,.s-prog{position:relative;background:none!important;display:flex;gap:4px;overflow:visible!important;height:8px}
+.bar i,.balken i,.s-prog i{border-radius:4px;flex:none;position:static!important;height:100%}
+.bar::after,.balken::after,.s-prog::after{content:'';flex:1;min-width:4px;border-radius:4px;background:radial-gradient(circle at calc(100% - 4px) 50%,var(--fp,var(--m-pri)) 2px,transparent 2.5px),var(--m-sec);opacity:.75}
+.bar{height:6px}
+.thema-zeile .bar i{background:var(--m-pri)}
+/* Reiter */
+.segmente.reiter{border-bottom:1px solid var(--m-line);gap:26px}
+.segmente.reiter button{min-height:48px;font-size:15px;font-weight:500}
+.segmente.reiter button.on{color:var(--m-pri);box-shadow:none;position:relative}
+.segmente.reiter button.on::after{content:'';position:absolute;inset:auto 0 0;height:3px;border-radius:3px 3px 0 0;background:var(--m-pri)}
+/* Verbundene Knopfgruppe */
+.segmente:not(.reiter){background:none;padding:0;gap:2px;border-radius:0}
+.segmente:not(.reiter) .segment-pille{display:none}
+.segmente:not(.reiter) button{background:var(--m-c);border-radius:8px;min-height:44px;font-weight:500}
+.segmente:not(.reiter) button:nth-of-type(1){border-radius:22px 8px 8px 22px}
+.segmente:not(.reiter) button:last-child{border-radius:8px 22px 22px 8px}
+.segmente:not(.reiter) button.on{background:var(--m-pri);color:var(--m-bg);border-radius:22px!important}
+/* Suche */
+.suchfeld input,.suche input{height:56px;border-radius:28px;background:var(--m-ch)}
+/* Startknopf unten rechts (Extended FAB) */
+.start-leiste{bottom:calc(var(--leiste-h) + env(safe-area-inset-bottom,0px) + 16px);display:flex;justify-content:flex-end}
+.start-leiste>button{width:auto;min-height:64px;border-radius:20px;background:var(--acc)!important;color:#fff;padding:0 24px 0 20px;gap:12px;flex-direction:row-reverse;box-shadow:0 4px 10px rgba(0,0,0,.35);backdrop-filter:none}
+.start-leiste .antje-figur{display:none}.start-leiste small{color:rgba(255,255,255,.88)}
+.start-leiste>button:disabled{background:var(--m-ch)!important;color:var(--mute);box-shadow:none}.start-leiste>button:disabled small{color:inherit}
+.sl-los{width:24px;height:24px;background:none}
+.sl-los svg{width:24px;height:24px}
+/* Lernpfad */
+.app:not(.breit) .knoten{background:var(--m-bg)!important}
+.app:not(.breit) .knoten.art-truhe{background:none!important}
+.app:not(.breit) .knoten-titel{text-shadow:none!important}
+/* Lernrunde: Antworten */
+.q{font-weight:500;font-size:26px}
+.mc{gap:4px!important}
+.mc button{border-radius:6px;min-height:64px;background:var(--karte);font-size:16px}
+.mc button:first-child{border-radius:22px 22px 6px 6px}.mc button:last-child{border-radius:6px 6px 22px 22px}
+.mc button.right,.mc button.wrong{border-radius:32px!important}
+.mc .key{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--ink) 65%,transparent);width:20px;height:20px}
+.mc button.right .key,.mc button.wrong .key{width:24px;height:24px}
+.hilfe-zeile button{border-radius:12px;background:none!important;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 40%,transparent);min-height:44px;font-size:15px}
+/* Blätter von unten */
+.s-feedback{margin:0 auto!important;bottom:0!important;border-radius:28px 28px 0 0!important;padding:20px 24px calc(env(safe-area-inset-bottom,0px) + 20px)!important;width:100%!important}
+.knoten-blatt{border-radius:28px 28px 0 0;padding:36px 24px calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--griff),var(--m-c)}
+.knoten-blatt .zu{display:none}
+@media (max-width:700px){
+ .nach-panel:not(.fest),.modal[aria-labelledby]{border:0;border-radius:28px 28px 0 0;padding-top:32px;background:var(--griff),var(--m-c)}
+ .modal-bg:has(.modal[aria-label]){align-items:center;padding:24px}
+}
+@media (max-width:600px){.antje-overlay-karte{border:0;border-radius:28px 28px 0 0;padding-top:32px;background:var(--griff),var(--m-c)}}
+/* Rückfragen: Fenster in der Mitte, Knöpfe rechts unten, der Hauptknopf ganz rechts */
+.modal[aria-label]{max-width:400px;border:0;border-radius:28px;padding:24px;background:var(--m-c);animation:none}
+.modal[aria-label] h2{font-size:24px;font-weight:400;margin-bottom:12px}
+.modal[aria-label] p{color:var(--mute)}
+.modal[aria-label] .actions{flex-direction:row-reverse;justify-content:flex-start;gap:8px;margin-top:20px}
+.modal[aria-label] .actions button{min-height:44px;padding-inline:18px;font-size:15px}
+.modal[aria-label] .actions button:not(.primary){background:none;color:var(--m-pri)}
+/* Stepper */
+.stepper .rund{width:72px;height:56px;border-radius:20px;background:var(--m-ch)}
+.stepper b{font-weight:500}
+.countdown>b{font-weight:500}
+.woche li.zukunft span{background:var(--m-ch)}
+.nav-kopf.detail,.top:has(.nav-kopf){padding-top:calc(env(safe-area-inset-top,0px) + 8px)!important;padding-bottom:4px!important;min-height:0}
+.ansicht{padding-bottom:20px}
+.spiel-kachel,.challenge-held,.challenge-karte>.challenge-zeile{border-radius:20px}
+.app:has(.start-leiste) .ansicht{padding-bottom:90px}
+/* Antippen: Welle vom Finger aus (src/android.js) */
+.welle{position:fixed;z-index:2000;overflow:hidden;pointer-events:none;background:color-mix(in srgb,currentColor 7%,transparent);transition:opacity .3s}
+.welle i{position:absolute;border-radius:50%;background:currentColor;opacity:.13;animation:welle .38s cubic-bezier(.2,0,0,1) both}
+.welle.ruhig i{display:none}
+.welle.weg{opacity:0}
+@keyframes welle{from{transform:scale(.15)}to{transform:none}}
+.session.spiel .s-top{background:none}

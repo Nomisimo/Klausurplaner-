@@ -5,6 +5,7 @@ import { spielstand, aktuelleSerie } from '../gamification.js';
 import { localDay } from '../srs.js';
 import { klang } from '../klang.js';
 import { Icon } from './Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 // Großer Antje-Dialog für besondere Momente: Serie, Meilenstein, Fehler, Lob.
 // art: idle | happy | streak | fail | milestone
@@ -92,6 +93,7 @@ export function Hochzaehlen({ bis, dauer = 900 }) {
 
 export function AntjeOverlay({ art = 'happy', text, meilensteine = [], serie, onClose, g }) {
   const a = ART[art] || ART.happy;
+  useZurueck(onClose, { ebene: 1 });
   const satz = useMemo(() => text || (meilensteine.length > 1 ? `${meilensteine.length} Meilensteine geschafft!` : null) || (art === 'streak' && serie === 1 ? 'Tag eins einer neuen Serie. Morgen machen wir weiter.' : null) || spruch(a.anlass, { n: serie, titel: meilensteine.map((m) => m.titel).join(', ') }), [text, art]);
   useEffect(() => {
     const on = (e) => (e.key === 'Escape' || e.key === 'Enter') && onClose();

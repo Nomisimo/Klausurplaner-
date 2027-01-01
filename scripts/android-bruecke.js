@@ -14,6 +14,7 @@
   var API = 'https://api.github.com/repos/Nomisimo/Klausurplaner-/releases';
   var K = { server: 'pruefungsplaner:server', token: 'pruefungsplaner:token', lokal: 'pruefungsplaner:ohne-server', offen: 'pruefungsplaner:app-anmeldung' };
   var cap = function () { return window.Capacitor; };
+  var zurueckAn = null;
 
   var b64url = function (bytes) {
     var s = '';
@@ -109,6 +110,22 @@
     // Lädt die APK (Adresse aus der Release-Liste) im Browser, danach antippen und installieren. Sonst die Release-Seite.
     installUpdate: function (apk) { location.href = apk || RELEASES; },
     onUpdateStatus: function () { return function () {}; },
+
+    // Zurück-Geste: fn schließt das Oberste in der App und sagt, ob etwas offen war. Sonst geht die App in den Hintergrund.
+    zurueck: function (fn) {
+      (function warte() {
+        var c = cap();
+        if (!c || !c.addListener) return setTimeout(warte, 50);
+        c.addListener('App', 'backButton', function () { if (!fn()) c.nativePromise('App', 'minimizeApp', {}).catch(function () {}); });
+      })();
+    },
+    // Ist nichts offen, übernimmt Android die Geste selbst und zeigt dabei schon den Startbildschirm
+    zurueckAn: function (an) {
+      var c = cap();
+      if (an === zurueckAn || !c || !c.nativePromise) return;
+      zurueckAn = an;
+      c.nativePromise('App', 'toggleBackButtonHandler', { enabled: an }).catch(function () {});
+    },
 
     // Bietet der Server die Anmeldung über Zitadel an? → Text für den Knopf oder null
     zitadelInfo: function (url) {

@@ -11,12 +11,14 @@ import { Card, useAsync } from './ui.jsx';
 import { Vorschau } from './Vorschau.jsx';
 import { VerlaufListe } from './Verlauf.jsx';
 import { Reiter, ListenFeld, QuellenFeld, MehrfachWahl, SvgFeld, EditorFuss } from './Eingaben.jsx';
+import { useZurueck } from '../zurueck.js';
 
 const RECHENWEG_WAHL = [...RECHENWEGE].sort((a, b) => a.name.localeCompare(b.name, 'de'));
 
 // Aufgabe bearbeiten oder neu anlegen. Gespeichert wird in den Meldungen-Pool.
 // task: Aufgabe vom Server oder null (neu). meldung: offener Eintrag im Pool, der hier überarbeitet wird.
 export function AufgabenEditor({ ctx, task, meldung, onClose }) {
+  useZurueck(() => confirm('Schließen? Ungespeicherte Änderungen gehen verloren.') && onClose(), { ebene: 1 });
   const { store } = ctx;
   const neu = !task;
   const basis = useMemo(() => task || { type: 'card', lf: FIELDS[0].id, topic: FIELDS[0].topics[0] }, [task]);

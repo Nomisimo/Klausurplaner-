@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, RefreshCw, Smartphone, X } from 'lucide-react';
 import { AntjeFigur } from './AntjeFigur.jsx';
+import { useZurueck } from '../zurueck.js';
 
 const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 const grenze = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -132,6 +133,7 @@ export function HoloKarte({ karte, neigen = true }) {
 
 // Hängt direkt am body: In der Truhe würde .buehne > * sonst das position: fixed überschreiben
 export function KarteDialog({ karte, onClose }) {
+  useZurueck(onClose, { ebene: 1 });
   useEffect(() => {
     const on = (e) => e.key === 'Escape' && (e.stopImmediatePropagation(), onClose());
     addEventListener('keydown', on, true);

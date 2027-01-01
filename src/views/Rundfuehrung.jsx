@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Bell, Check, Share } from 'lucide-react';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { schritte, erledigt, kartenPlatz, TASTEN } from '../rundfuehrung.js';
 import { status, einschalten } from '../mitteilungen.js';
+import { useZurueck } from '../zurueck.js';
 
 const POLSTER = 8;
 
@@ -117,6 +118,7 @@ export function Rundfuehrung({ ctx, art, manuell, onClose }) {
   const letzter = i === liste.length - 1;
   const weiter = () => (letzter ? ende() : setId(liste[i + 1].id));
   const zurueck = () => i > 0 && setId(liste[i - 1].id);
+  useZurueck(() => (i > 0 ? zurueck() : ende()), { ebene: 1 });
 
   useEffect(() => {
     const on = (e) => {

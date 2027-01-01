@@ -43,6 +43,7 @@ import { Einfuehrung } from './Einfuehrung.jsx';
 import { einfuehrungVor, alsEingefuehrt } from '../einfuehrung.js';
 import { autoBewertung, modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 import { Icon } from '../components/Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -356,6 +357,13 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     };
     addEventListener('keydown', on);
     return () => removeEventListener('keydown', on);
+  });
+
+  useZurueck(() => {
+    if (done) return onClose();
+    if (flagging) return setFlagging(false);
+    setEtappe(null);
+    return results.length ? setStopped(true) : onClose();
   });
 
   if (done) return <Summary ctx={ctx} pfad={pfad} title={title} results={results} onClose={onClose} antje={antjeAn(ctx)} spiel={spiel} offen={stopped ? 0 : queue.length - idx} />;

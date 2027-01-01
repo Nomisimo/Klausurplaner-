@@ -15,6 +15,7 @@ import { EinstufungErinnerung, KorrekturHinweis, tagesrundeStarten } from './Tod
 import { SerieKarte } from './Profil.jsx';
 import { Bar } from './ui.jsx';
 import { Icon } from '../components/Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 const FARBEN = ['#3fa7d6', '#59cd90', '#f2b632', '#e5533d', '#a77de8', '#ff8fab', '#2ec4b6', '#f79256'];
 const ICON = { grundlagen: Star, praxis: Dumbbell, boss: Crown };
@@ -174,6 +175,7 @@ function Pfad({ ctx }) {
 }
 
 function KnotenBlatt({ k, davor, onStart, onClose }) {
+  useZurueck(onClose, { ebene: 1 });
   const fehlt = k.art === 'truhe' ? davor.slice(0, davor.findIndex((x) => x.id === k.id)).filter((x) => !x.fertig) : [];
   const text = {
     grundlagen: `${k.stand.seen}/${k.stand.total} Aufgaben gesehen`,

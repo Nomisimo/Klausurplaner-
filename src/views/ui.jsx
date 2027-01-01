@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ChevronLeft, Inbox, Play } from 'lucide-react';
 import { NavKopf } from '../components/AntjeKopf.jsx';
 import { fx } from './Formel.jsx';
+import { useZurueck } from '../zurueck.js';
 
 export function Bar({ value, tone }) {
   const pct = Math.round(Math.max(0, Math.min(1, value)) * 100);
@@ -102,6 +103,7 @@ export function Eingereicht({ ctx }) {
 
 // Zurück aus einer Seite, die keine eigene Adresse hat: am Handy Pfeil und Titel in der Kopfzeile, am PC ein Link
 export function SeitenKopf({ ctx, titel, davor, onBack }) {
+  useZurueck(onBack);
   if (!ctx.leiste) return <NavKopf className="detail" titel={titel} onBack={onBack} />;
   return (
     <button className="link back" onClick={onBack}>
