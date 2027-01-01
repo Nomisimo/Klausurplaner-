@@ -4,6 +4,8 @@
 
 - Tabu: Es kommen nur noch Begriffe, die sich gut erklären lassen. Sperrige Titel wie „Reihen- und Parallelschaltung“, Normen und Abkürzungen sind raus, dafür gibt es 165 ausgesuchte Begriffe aus dem Lexikon.
 - Tabu: Auf jeder Karte steht groß, ob du den Begriff als Pantomime zeigst oder mit Synonymen erklärst. Bei Pantomime gibt es keine verbotenen Wörter, weil du gar nicht sprichst.
+- Minispiele: Die Endbildschirme stehen auf dem Handy jetzt mittig statt am oberen Rand, auch der Zwischenstand im Blitzduell.
+- Minispiele: Der Endbildschirm aktualisiert sich von selbst, sobald andere fertig sind. Du siehst also ohne Schließen, ob du gewonnen hast, und im Blitzduell, wann du wieder dran bist. Gilt auch für Tages-Challenge und Wort des Tages.
 
 ## [0.24.0]
 

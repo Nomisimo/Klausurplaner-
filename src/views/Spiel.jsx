@@ -393,13 +393,54 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
 }
 
 // ---------- Ende eines Spiels ----------
+// Andere werden oft später fertig: Stand nachladen, solange der Endbildschirm offen ist.
+// Erst alle 5 Sekunden, nach zwei Minuten alle 20. Im Hintergrund ruht es, beim Zurückkommen geht es sofort weiter.
+function useNachladen(pfad, aktiv, nimm) {
+  const ziel = useRef(nimm);
+  ziel.current = nimm;
+  useEffect(() => {
+    if (!aktiv) return undefined;
+    let aus = false;
+    let laedt = false;
+    let n = 0;
+    let t;
+    const planen = () => {
+      clearTimeout(t);
+      if (!aus) t = setTimeout(hole, n++ < 24 ? 5000 : 20000);
+    };
+    const hole = async () => {
+      if (aus || laedt || document.visibilityState !== 'visible') return;
+      laedt = true;
+      try {
+        const x = await api('GET', pfad);
+        if (!aus) ziel.current(x);
+      } catch (e) {
+        if (e.status === 404 || e.status === 403) aus = true; // Spiel gibt es nicht mehr: letzter Stand bleibt stehen
+      }
+      laedt = false;
+      planen();
+    };
+    planen();
+    document.addEventListener('visibilitychange', hole);
+    return () => {
+      aus = true;
+      clearTimeout(t);
+      document.removeEventListener('visibilitychange', hole);
+    };
+  }, [pfad, aktiv]);
+}
+
 function Ende({ titel, text, lohn, onClose, children, sieg }) {
   const [truhen, setTruhen] = useState(lohn.truhen);
   return (
     <div className="session spiel">
       <div className="s-body center ende">
         {sieg && <Konfetti />}
-        <h1 className="ende-titel">{titel}</h1>
+        <div role="status">
+          <h1 className="ende-titel" key={titel}>
+            {titel}
+          </h1>
+        </div>
         {text && <p>{text}</p>}
         {lohn.xp > 0 && (
           <div className="ende-kacheln">
@@ -522,14 +563,16 @@ function GegenFreunde({ ctx, id, onClose }) {
 }
 
 const punkteText = (art) => (p) => (!p.ergebnis ? (p.abgelehnt ? 'nicht dabei' : p.gespielt ? 'fertig' : 'noch offen') : art === 'fachwort' ? (p.ergebnis.geschafft ? `${p.ergebnis.versuche}. Versuch` : 'nicht geschafft') : art === 'leiter' ? (p.ergebnis.punkte ? SPROSSEN[p.ergebnis.punkte - 1] : 'keine Sprosse') : `${p.ergebnis.punkte}`);
-function SpielErgebnis({ spiel, lohn, eigen, onClose, onWeiter }) {
+function SpielErgebnis({ spiel: anfang, lohn, eigen, onClose, onWeiter }) {
+  const [spiel, setSpiel] = useState(anfang);
+  useNachladen(`/api/lernen/spiele/${anfang.id}`, spiel.stand === 'laeuft' && !spiel.dran, setSpiel);
   const ich = spiel.spieler.find((p) => p.ich);
   const wert = (p) => (p.ergebnis ? p.ergebnis.punkte * 1000 - (p.ergebnis.sek || 0) : -1);
   const liste = [...spiel.spieler].sort((x, y) => (y.sieger ? 1 : 0) - (x.sieger ? 1 : 0) || wert(y) - wert(x));
   const titel = spiel.stand === 'fertig' ? (ich.sieger ? 'Gewonnen!' : spiel.spieler.some((p) => p.sieger) ? 'Diesmal nicht' : 'Unentschieden') : spiel.art === 'fachwort' ? (eigen.geschafft ? 'Geschafft!' : 'Knapp daneben') : `${eigen.richtig} von ${eigen.von} richtig`;
-  if (spiel.art === 'blitzduell' && spiel.dran)
+  if (spiel.art === 'blitzduell' && anfang.dran)
     return (
-      <Rahmen titel={spiel.name} onZu={onClose}>
+      <Rahmen titel={spiel.name} onZu={onClose} className="zwischenstand">
         <div className="spiel-start">
           <h1>{titel}</h1>
           <Rangliste liste={liste} wert={punkteText(spiel.art)} />
@@ -540,8 +583,13 @@ function SpielErgebnis({ spiel, lohn, eigen, onClose, onWeiter }) {
       </Rahmen>
     );
   return (
-    <Ende titel={titel} sieg={spiel.stand === 'fertig' && ich.sieger} lohn={lohn} onClose={onClose} text={spiel.stand === 'laeuft' ? 'Jetzt sind die anderen dran.' : ''}>
+    <Ende titel={titel} sieg={spiel.stand === 'fertig' && ich.sieger} lohn={lohn} onClose={onClose} text={spiel.stand !== 'laeuft' ? '' : spiel.dran ? 'Du bist wieder dran.' : 'Jetzt sind die anderen dran. Der Stand hier aktualisiert sich von selbst.'}>
       <Rangliste liste={liste} wert={punkteText(spiel.art)} />
+      {spiel.dran && (
+        <button className="primary big" onClick={onWeiter}>
+          Nächste Runde
+        </button>
+      )}
     </Ende>
   );
 }
@@ -560,6 +608,8 @@ function Challenge({ ctx, onClose }) {
   useEffect(() => {
     a.run(async () => setC(await api('GET', '/api/lernen/challenge')));
   }, []);
+  // Nur derselbe Tag: Nach Mitternacht gibt es neue Aufgaben, das eigene Ergebnis soll stehen bleiben
+  useNachladen('/api/lernen/challenge', !!ende, (x) => x.tag === ende.c.tag && x.ich && setEnde({ ...ende, c: x }));
   const f = c && nr >= 0 && nr < c.fragen.length ? c.fragen[nr] : null;
   // Rechenaufgabe: Startzahl vom Server, damit alle dieselben Werte haben
   const it = useMemo(() => {
@@ -674,6 +724,7 @@ function WortDesTages({ ctx, onClose }) {
   useEffect(() => {
     a.run(async () => setC(await api('GET', '/api/lernen/challenge')));
   }, []);
+  useNachladen('/api/lernen/challenge', !!ende, (x) => x.tag === ende.c.tag && x.wort.ich && setEnde({ ...ende, c: x }));
   const senden = (x) => {
     setOffen(x);
     a.run(async () => {
