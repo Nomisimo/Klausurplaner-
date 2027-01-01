@@ -117,7 +117,7 @@ test('Restzeit und Spieleliste', () => {
   assert.equal(restzeit('2026-01-01T12:00:00Z', Date.parse('2026-01-01T11:30:00Z')), 'noch 30 Min.');
   assert.equal(restzeit('2026-01-02T12:00:00Z', Date.parse('2026-01-01T12:00:00Z')), 'noch 24 Std.');
   assert.equal(restzeit('2026-01-04T12:00:00Z', Date.parse('2026-01-01T12:00:00Z')), 'noch 3 Tage');
-  assert.equal(SPIELE.length, 8);
+  assert.equal(SPIELE.length, 9);
   assert.equal(SPROSSEN.length, 12);
 });
 

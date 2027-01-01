@@ -23,6 +23,7 @@ export const SPIELE = [
   { id: 'leiter', name: 'Karriereleiter', farbe: '#2b7fd0', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, gemischt: EIGENE, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
   { id: 'fachwort', name: 'Fachwort raten', farbe: '#16877f', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, gemischt: 'Verschiedene Berufe: Das Wort kommt aus einem Fach, das beide lernen.', regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
   { id: 'live', name: 'Live-Quiz', farbe: '#d13f86', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40', gemischt: GLEICHE },
+  { id: 'brett', name: 'Der Weg zur Show', farbe: '#8a5a3c', info: 'Brettspiel an einem Handy', personen: '2 bis 6', gemischt: 'Verschiedene Berufe: Ihr wählt am Anfang für jede Person den Beruf, daraus kommen ihre Fragen.' },
   { id: 'tabu', name: 'Tabu', farbe: '#cf4036', info: 'Erklären an einem Handy', personen: '2, ab 4 in Teams' },
 ];
 // Gemeinsame Technik im Live-Quiz und Blitzduell, Namen wie GEMEINSAM im Planer-Server (src/freunde/aufgaben.js)

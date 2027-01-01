@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, UserPlus, Check, X, Search, ChevronRight, Play, CalendarHeart, Users } from 'lucide-react';
+import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, Dices, UserPlus, Check, X, Search, ChevronRight, Play, CalendarHeart, Users } from 'lucide-react';
 import { api } from '../server-api.js';
 import { Card, useAsync, Status } from './ui.jsx';
 import { Segmente } from '../App.jsx';
@@ -10,7 +10,7 @@ import { outfitVon } from '../data/sammelkarten.js';
 import { BERUF, berufById, fieldById, fieldLabel } from '../data/curriculum.js';
 import { SPIELE, spielVon, restzeit, turnierPreis, SERVER_ALT_SPIELE } from '../spiele.js';
 
-export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff };
+export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff, brett: Dices };
 export const FREUNDE_SEITEN = ['spiele', 'freunde', 'scoreboard'];
 const SEITEN = [
   { id: 'spiele', label: 'Spiele' },
