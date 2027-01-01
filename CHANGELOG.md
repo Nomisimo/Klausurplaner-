@@ -5,8 +5,8 @@
 - Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
 - Keine Emojis mehr: Flamme, Stern, Pokal, Eiswürfel, Joker und alle anderen sind jetzt eigene, bunt gezeichnete Icons und sehen auf jedem Gerät gleich aus.
 - Lernpfad: Der Weg läuft in jedem Lernfeld anders, mit Bögen und Kehren in ungleichen Abständen. Die Stationen sitzen mal innen, mal außen, bei jedem Öffnen aber an derselben Stelle.
-- Lernpfad: Links und rechts stehen jetzt Cases, Scheinwerfer, Traversen, Kabel und mehr, passend zum Lernfeld und zum Beruf.
-- Lernpfad: Jedes Lernfeld hat wieder einen farbigen Kopf mit Titel, Bild und Fortschritt.
+- Lernpfad: Neben dem Weg stehen je Lernfeld ein bis zwei kleine Szenen mit Antje, zum Beispiel beim Mikrofontest oder am Kettenzug.
+- Lernpfad: Jedes Lernfeld beginnt wieder mit einer eigenen Karte mit Titel und Fortschritt, im selben Glas-Stil wie der Rest der App.
 - Antje steht an der aktuellen Station ruhig da und hüpft nicht mehr.
 - „Nur geraten“ ist jetzt ein richtiger Knopf neben „Weiter“ und zeigt, wann die Aufgabe dann wiederkommt.
 

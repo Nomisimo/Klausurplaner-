@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pfadForm, pfadHandy, dekoPlaetze, RAND_PC, RAND_HANDY } from '../src/pfadlinie.js';
-import { DEKO, motiveFuer, motiveImBeruf } from '../src/deko-motive.js';
-import { BERUFE, fieldById } from '../src/data/curriculum.js';
+import { pfadForm, pfadHandy, RAND_PC, RAND_HANDY } from '../src/pfadlinie.js';
+import { MOTIVE } from '../src/antje/motive.js';
+import { readFile } from 'node:fs/promises';
+import { fieldById } from '../src/data/curriculum.js';
 
 const FELDER = Object.keys(fieldById);
-const ARTEN = [['PC', pfadForm, RAND_PC, 120, 478], ['Handy', pfadHandy, RAND_HANDY, 84, 195]];
+const ARTEN = [['PC', pfadForm, RAND_PC, 120], ['Handy', pfadHandy, RAND_HANDY, 84]];
 
-for (const [name, form, rand, abstand, halb] of ARTEN) {
+for (const [name, form, rand, abstand] of ARTEN) {
   test(`${name}: Stationen überdecken sich nie und bleiben in der Breite`, () => {
     for (const kern of FELDER) {
       for (const start of [undefined, -rand, -50, 0, rand]) {
@@ -36,17 +37,16 @@ for (const [name, form, rand, abstand, halb] of ARTEN) {
     assert.ok(anteil(0, 0.5) > 0.25 && anteil(0.5, 1.01) > 0.25);
   });
 
-  test(`${name}: Deko auf beiden Seiten, nie auf Stationen oder aufeinander`, () => {
+  test(`${name}: ein bis zwei Szenen je Abschnitt, nie auf Stationen oder auf der Linie`, () => {
     for (const kern of FELDER) {
-      const f = form(8, 0, true, kern);
-      const art = { halb, breit: name === 'PC', kern };
-      const { motive } = dekoPlaetze(f, art);
-      assert.deepEqual(motive, dekoPlaetze(f, art).motive);
-      assert.ok(motive.filter((m) => m.x < 0).length >= 2 && motive.filter((m) => m.x > 0).length >= 2, kern);
-      motive.forEach((m, i) => {
-        for (const p of f.punkte) assert.ok(Math.max(Math.abs(p.x - m.x), Math.abs(p.y - m.y)) >= 42 + m.g * 0.45, kern);
-        for (const q of motive.slice(i + 1)) assert.ok(Math.max(Math.abs(q.x - m.x), Math.abs(q.y - m.y)) >= (q.g + m.g) * 0.45, kern);
-      });
+      for (const n of [3, 5, 6, 7, 8, 10]) {
+        const f = form(n, 0, true, kern);
+        assert.ok(f.szenen.length >= 1 && f.szenen.length <= 2, `${kern} ${n}: ${f.szenen.length}`);
+        for (const s of f.szenen) {
+          for (const p of f.punkte) assert.ok(Math.max(Math.abs(p.x - s.x), Math.abs(p.y - s.y)) >= 36 + s.g * 0.45, `${kern} ${n}`);
+          for (const p of f.spur) assert.ok(Math.max(Math.abs(p.x - s.x), Math.abs(p.y - s.y)) >= s.g * 0.45, `${kern} ${n} Linie`);
+        }
+      }
     }
   });
 }
@@ -55,13 +55,19 @@ test('der nächste Abschnitt setzt dort an, wo der letzte endet', () => {
   for (const [, form] of ARTEN) {
     const a = form(7, undefined, true, 'lf1');
     const b = form(8, a.ende, true, 'lf2');
-    assert.ok(a.d.endsWith(` ${a.ende} ${a.hoehe + 60}`));
-    assert.ok(b.d.startsWith(`M ${a.ende} -60 `));
+    assert.ok(a.d.endsWith(` ${a.ende} ${a.hoehe + 22}`));
+    assert.ok(b.d.startsWith(`M ${a.ende} 8 `));
   }
 });
 
-test('jedes Lernfeld hat eigene Motive, und alle sind gezeichnet', () => {
-  assert.ok(BERUFE.length > 1);
-  for (const lf of FELDER) for (const m of [...motiveFuer(lf), ...motiveImBeruf(lf)]) assert.ok(DEKO[m], `${lf}: ${m}`);
-  assert.equal(new Set(FELDER.filter((lf) => !lf.endsWith('wiso')).map((lf) => motiveFuer(lf).join())).size, FELDER.length - 2);
+test('jedes Lernfeld hat zwei eigene Szenen, und die Motive gibt es', async () => {
+  const text = await readFile(new URL('../src/bilder.js', import.meta.url), 'utf8');
+  const block = text.slice(text.indexOf('PFAD_SZENEN'));
+  for (const lf of FELDER) {
+    const zeile = block.match(new RegExp(`\\b${lf}: \\[(.*)\\]`));
+    assert.ok(zeile, lf);
+    const motive = zeile[1].split(',').map((m) => m.trim().replace(/'/g, ''));
+    assert.equal(new Set(motive).size, 2, lf);
+    for (const m of motive) assert.ok(MOTIVE[m], `${lf}: ${m}`);
+  }
 });

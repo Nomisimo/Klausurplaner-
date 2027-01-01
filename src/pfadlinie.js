@@ -1,7 +1,8 @@
-// Form des Lernpfads und Plätze für die Deko daneben. Alles hängt nur am Schlüssel des Lernfelds (kern):
+// Form des Lernpfads und Plätze für die ein, zwei Szenen daneben. Alles hängt nur am Schlüssel des Lernfelds (kern):
 // Jeder Abschnitt läuft anders, beim nächsten Öffnen sitzt aber jede Station wieder an derselben Stelle.
 // x zählt ab der Mitte, y ab der Oberkante des Abschnitts.
-const UEBER = 60; // läuft unter den Kopfbalken weiter, damit das Band über die Lernfelder hinweg ganz bleibt
+const LUECKE = 30; // Abstand bis zum nächsten Kopf (padding-bottom von .pfad-abschnitt)
+const LUFT = 8; // so weit vor dem Kopf hört die Linie auf
 const OBEN = 146;
 export const RAND_PC = 400; // weiter außen sitzt am PC keine Station
 export const RAND_HANDY = 96;
@@ -20,7 +21,7 @@ export function wuerfel(text) {
   };
 }
 
-// Weiche Linie durch alle Punkte. Gibt auch Punkte auf der Linie zurück, damit die Deko ihr ausweichen kann.
+// Weiche Linie durch alle Punkte. Gibt auch Punkte auf der Linie zurück, damit die Szenen ihr ausweichen können.
 function linie(pts) {
   const teile = [`M ${r(pts[0].x)} ${r(pts[0].y)}`];
   const spur = [];
@@ -47,10 +48,13 @@ function linie(pts) {
   return { d: teile.join(' '), spur };
 }
 
-const LEER = { punkte: [], d: '', spur: [], hoehe: 0, ende: 0 };
+// Kurze Abschnitte bekommen eine Szene, längere zwei
+const wieViele = (anzahl) => (anzahl >= 7 ? 2 : anzahl >= 2 ? 1 : 0);
+
+const LEER = { punkte: [], szenen: [], d: '', spur: [], hoehe: 0, ende: 0 };
 
 // Am PC: Reihen mit zwei bis vier Stationen in ungleichen Abständen, dazwischen Kehren, mal mit Station und mal ohne.
-// start: wo das Band aus dem Abschnitt darüber ankommt. weiter: darunter folgt noch ein Abschnitt.
+// start: wo die Linie aus dem Abschnitt darüber ankommt. weiter: darunter folgt noch ein Abschnitt.
 // titel: wo der Name steht (unten, oben, links, rechts)
 export function pfadForm(anzahl, start, weiter = false, kern = '') {
   if (!anzahl) return { ...LEER, ende: start || 0 };
@@ -71,14 +75,14 @@ export function pfadForm(anzahl, start, weiter = false, kern = '') {
       alle.push({ x: r(x), y: Math.max(j ? 0 : oben, r(y + von(-32, 32))), titel: 'unten' });
     }
     da += n;
-    const hoch = r(von(228, 268));
+    const hoch = r(von(250, 300));
     const letzter = alle[alle.length - 1];
     if (da >= anzahl) {
       letzter.titel = dir > 0 ? 'rechts' : 'links';
       if (letzter.x * dir > 260) letzter.titel = 'oben';
       break;
     }
-    // Vor der Kehre steht der Name oben, sonst liefe das Band hindurch
+    // Vor der Kehre steht der Name oben, sonst liefe die Linie hindurch
     letzter.titel = 'oben';
     if (z() < 0.45) {
       const ky = r(y + hoch / 2);
@@ -90,7 +94,14 @@ export function pfadForm(anzahl, start, weiter = false, kern = '') {
     dir = -dir;
     y += hoch;
   }
-  return fertig(alle, start, weiter, 100);
+  let form = fertig(alle, start, weiter, 100);
+  let szenen = szenenPlaetze(form, wieViele(anzahl), z);
+  if (!szenen.length && wieViele(anzahl)) {
+    // Kurzer Abschnitt ohne freie Stelle: unten Platz schaffen
+    form = fertig(alle, start, weiter, 270);
+    szenen = szenenPlaetze(form, 1, z);
+  }
+  return { ...form, szenen };
 }
 
 // Am Handy: nach unten in ungleichen Schritten. Zwischen den Stationen schwingt der Weg weiter aus, sie sitzen also auch innen.
@@ -102,8 +113,20 @@ export function pfadHandy(anzahl, start, weiter = false, kern = '') {
   let x = r(von(-RAND_HANDY, RAND_HANDY));
   let y = 58;
   let sinn = x > 0 ? -1 : 1;
+  // Nach diesen Stationen ist neben dem Weg Platz für eine Szene
+  const n = wieViele(anzahl);
+  const nach = new Set(Array.from({ length: n }, (_, i) => Math.floor(((i + von(0.25, 0.75)) * (anzahl - 1)) / n)));
+  const szenen = [];
   for (let i = 0; i < anzahl; i++) {
-    if (i) {
+    if (i && nach.has(i - 1)) {
+      // Beide Stationen und der Bogen dazwischen auf einer Seite, die Szene auf der anderen
+      const seite = x > 0 ? -1 : 1;
+      const hoch = r(von(186, 204));
+      szenen.push({ x: seite * 122, y: r(y + hoch / 2), g: 128 });
+      alle.push({ x: r(-seite * von(45, 120)), y: r(y + hoch / 2), nurWeg: true });
+      x = r(-seite * von(8, RAND_HANDY));
+      y += hoch;
+    } else if (i) {
       const alt = x;
       if (z() < 0.55) sinn = -sinn;
       const schritt = von(36, 150);
@@ -117,98 +140,33 @@ export function pfadHandy(anzahl, start, weiter = false, kern = '') {
     // Der Name steht dort, wo mehr Platz ist
     alle.push({ x, y, titel: x > 0 ? 'links' : 'rechts' });
   }
-  return fertig(alle, start, weiter, 62);
+  return { ...fertig(alle, start, weiter, 62), szenen };
 }
 
 function fertig(alle, start, weiter, unten) {
   const punkte = alle.filter((p) => !p.nurWeg);
   const letzter = punkte[punkte.length - 1];
   const hoehe = Math.max(...punkte.map((p) => p.y)) + unten;
-  const weg = [{ x: start === undefined ? punkte[0].x : start, y: -UEBER, t: [0, 1] }, ...alle];
-  if (weiter) weg.push({ x: letzter.x, y: hoehe + UEBER, t: [0, 1] });
+  const weg = [{ x: start === undefined ? punkte[0].x : start, y: LUFT, t: [0, 1] }, ...alle];
+  if (weiter) weg.push({ x: letzter.x, y: hoehe + LUECKE - LUFT, t: [0, 1] });
   return { punkte, ...linie(weg), hoehe, ende: letzter.x };
 }
 
-// Plätze für die Deko links und rechts vom Weg. halb: halbe Breite der Fläche. Über den Rand ragen darf sie ein Stück.
-// Ergebnis: [{ x, y, g (Größe), w (Drehung), n (laufende Nummer) }] für Motive und [{ x, y, g, n }] für Funken.
-export function dekoPlaetze(form, { halb, breit = false, kern = '' }) {
-  const z = wuerfel('deko' + kern);
-  const von = (a, b) => a + z() * (b - a);
-  // Belegt: Stationen und ihre Namen als Rechtecke, dazu Platz für Antje neben der Station
-  const belegt = [];
-  for (const p of form.punkte) {
-    belegt.push([p.x - 48, p.y - 48, p.x + 48, p.y + 48]);
-    const b = breit ? 190 : Math.min(150, halb - 24);
-    const k = breit ? 56 : 42;
-    if (p.titel === 'rechts') belegt.push([p.x + k, p.y - 32, p.x + k + b, p.y + 32]);
-    else if (p.titel === 'links') belegt.push([p.x - k - b, p.y - 32, p.x - k, p.y + 32]);
-    else if (p.titel === 'oben') belegt.push([p.x - 95, p.y - 100, p.x + 95, p.y - 44]);
-    else belegt.push([p.x - 95, p.y + 44, p.x + 95, p.y + 100]);
-  }
-  const band = breit ? 22 : 15;
-  const frei = (x, y, g) => {
-    const h = g / 2;
-    if (belegt.some(([a, b, c, d]) => x + h > a && x - h < c && y + h > b && y - h < d)) return false;
-    return !form.spur.some((s) => Math.abs(s.x - x) < h + band && Math.abs(s.y - y) < h + band);
-  };
-  const setzen = (x, y, g, luft) => belegt.push([x - g / 2 - luft, y - g / 2 - luft, x + g / 2 + luft, y + g / 2 + luft]);
-  const motive = [];
-  const funken = [];
-  const schritt = breit ? 104 : 74;
-  const [klein, gross] = breit ? [66, 124] : [40, 78];
-  let n = 0;
-  for (let y0 = 0; y0 < form.hoehe; y0 += schritt) {
-    for (const seite of z() < 0.5 ? [-1, 1] : [1, -1]) {
-      // Erst groß versuchen, dann kleiner. Außen wird zuerst probiert.
-      for (let v = 0; v < 26; v++) {
-        const g = r(Math.max(klein, gross - (gross - klein) * (v / 25 + von(0, 0.75))));
-        const x = r(seite * (halb - g * 0.36 - (breit ? von(0, halb * 0.75) * (v / 25) : von(0, 1) * v * 2.4)));
-        const y = r(Math.min(form.hoehe - g * 0.45, Math.max(g * 0.5, y0 + von(0, schritt))));
-        if (!frei(x, y, g * 0.94)) continue;
-        motive.push({ x, y, g, w: r(von(-11, 11)), n: n++ });
-        setzen(x, y, g, breit ? 20 : 5);
-        break;
-      }
+// Am PC: die größten freien Stellen neben Weg, Stationen und Namen, weit genug auseinander
+const HALB = 470;
+function szenenPlaetze({ punkte, spur, hoehe }, anzahl, z) {
+  const belegt = punkte.flatMap((p) => {
+    const name = { rechts: [56, -32, 246, 32], links: [-246, -32, -56, 32], oben: [-95, -100, 95, -44], unten: [-95, 44, 95, 100] }[p.titel];
+    return [[-52, -52, 52, 52], name].map(([a, b, c, d]) => [p.x + a, p.y + b, p.x + c, p.y + d]);
+  });
+  const frei = (x, y, h) => !belegt.some(([a, b, c, d]) => x + h > a && x - h < c && y + h > b && y - h < d) && !spur.some((s) => Math.abs(s.x - x) < h + 14 && Math.abs(s.y - y) < h + 14);
+  const szenen = [];
+  for (let g = 210; g >= 120 && szenen.length < anzahl; g -= 15) {
+    for (let v = 0; v < 160 && szenen.length < anzahl; v++) {
+      const x = r((z() * 2 - 1) * (HALB - g / 2));
+      const y = r(g / 2 + 4 + z() * (hoehe - g));
+      if (frei(x, y, g / 2) && szenen.every((s) => Math.hypot(s.x - x, s.y - y) > 330)) szenen.push({ x, y, g });
     }
   }
-  // Am PC ist auch zwischen den Reihen Platz
-  for (let v = 0; breit && v < form.hoehe / 4; v++) {
-    const g = r(von(56, 84));
-    const x = r(von(-halb, halb) * 0.85);
-    const y = r(von(g * 0.6, form.hoehe - g * 0.6));
-    if (!frei(x, y, g + 16)) continue;
-    motive.push({ x, y, g, w: r(von(-11, 11)), n: n++ });
-    setzen(x, y, g, 34);
-  }
-  const viele = r((form.hoehe * halb) / (breit ? 15000 : 9000));
-  for (let i = 0; i < viele * 3 && funken.length < viele; i++) {
-    const g = r(von(7, breit ? 18 : 14));
-    const x = r(von(-halb, halb));
-    const y = r(von(8, form.hoehe - 8));
-    if (!frei(x, y, g + 8)) continue;
-    funken.push({ x, y, g, n: i });
-    setzen(x, y, g, 12);
-  }
-  return { motive, funken };
-}
-
-// Gewellter Rand hinter der Deko, links und rechts je eine Fläche
-export function dekoRand(hoehe, { halb, breit = false, kern = '' }) {
-  const z = wuerfel('rand' + kern);
-  const tief = breit ? [30, 130] : [14, 62];
-  return [-1, 1]
-    .map((seite) => {
-      const aussen = seite * (halb + 2);
-      let y = 0;
-      let d = `M ${aussen} 0`;
-      while (y < hoehe) {
-        let l = (breit ? 130 : 90) + z() * (breit ? 170 : 110);
-        if (hoehe - y - l < 70) l = hoehe - y; // kein schmaler Rest am Ende
-        const x = r(seite * (halb - tief[0] - z() * (tief[1] - tief[0]) * 1.33));
-        d += ` C ${x} ${r(y + l * 0.1)} ${x} ${r(y + l * 0.9)} ${aussen} ${r(y + l)}`;
-        y += l;
-      }
-      return d + ' Z';
-    })
-    .join(' ');
+  return szenen;
 }

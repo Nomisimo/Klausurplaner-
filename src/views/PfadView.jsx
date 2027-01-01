@@ -4,8 +4,8 @@ import * as auswahl from '../auswahl.js';
 import { tagesaufgaben } from '../tagesplan.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
 import { pfadForm, pfadHandy } from '../pfadlinie.js';
-import { PfadDeko, DekoMotiv } from '../components/PfadDeko.jsx';
-import { motiveFuer } from '../deko-motive.js';
+import { PfadSzene } from '../components/PfadSzene.jsx';
+import { PFAD_SZENEN } from '../bilder.js';
 import { spielstand, aktuelleSerie, xpHeute } from '../gamification.js';
 import { daysUntil, localDay } from '../srs.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
@@ -32,26 +32,14 @@ function Pfad({ ctx }) {
   const g = spielstand(data.settings, data.days);
   const weg = useMemo(() => (typeof auswahl.lernweg === 'function' ? auswahl.lernweg(items, data) : null), [items, ctx.store.version]);
   const abschnitte = useMemo(() => pfadAbschnitte(items, data, { weg, progress: g.pathProgress }), [items, weg, ctx.store.version]);
-  // Ein Band durch alle Lernfelder: Jedes setzt dort an, wo das davor endet, und läuft anders als die übrigen.
+  // Eine Linie durch alle Lernfelder: Jedes setzt dort an, wo das davor endet, und verläuft anders als die übrigen.
   const schluessel = abschnitte.map((a) => a.lf + a.knoten.length).join();
   const formen = useMemo(() => {
     const l = [];
     abschnitte.forEach((a, i) => l.push((ctx.breit ? pfadForm : pfadHandy)(a.knoten.length, l[i - 1]?.ende, i < abschnitte.length - 1, a.lf)));
     return l;
   }, [schluessel, ctx.breit]);
-  const halb = ctx.breit ? 478 : Math.round(Math.max(160, Math.min(440, innerWidth / 2)));
   const naechster = naechsterKnoten(abschnitte);
-  // Wo Antje steht (wie .antje-am-knoten im CSS). Nur ihr Abschnitt bekommt den Platz, die anderen zeichnen nicht neu.
-  const antjePlatz = useMemo(
-    () =>
-      abschnitte.map((a, ai) => {
-        const p = formen[ai].punkte[a.knoten.findIndex((k) => naechster && k.id === naechster.id)];
-        if (!p) return undefined;
-        if (!ctx.breit) return { x: p.x + (p.titel === 'links' ? 62 : -62), y: p.y - 2 };
-        return p.titel === 'oben' ? { x: p.x + 52, y: p.y + 52 } : { x: p.x, y: p.y - 68 };
-      }),
-    [formen, naechster && naechster.id],
-  );
   const [wahl, setWahl] = useState(null);
   const [truhe, setTruhe] = useState(null); // { titel, eintrag, neu }
   const plan = useMemo(() => tagesaufgaben(items, data, { examDay }), [items, ctx.store.version, examDay]);
@@ -126,30 +114,20 @@ function Pfad({ ctx }) {
                 <div>
                   <small>{a.label}</small>
                   <h2>{a.titel}</h2>
-                  <p className="pfad-stand">
-                    <span className="pfad-balken" aria-hidden="true">
-                      <i style={{ width: Math.round(a.stand.ready * 100) + '%' }} />
-                    </span>
-                    {a.fertig ? (
-                      <b>
-                        <Icon name="haken" /> geschafft
-                      </b>
-                    ) : (
-                      <b>{Math.round(a.stand.ready * 100)} %</b>
-                    )}
-                  </p>
                 </div>
-                <DekoMotiv name={motiveFuer(a.lf)[0]} />
+                <Ring wert={a.fertig ? 1 : a.stand.ready} groesse={56} dicke={5} farbe="var(--farbe)" label={a.fertig ? 'geschafft' : undefined}>
+                  {a.fertig ? <Icon name="haken" /> : <b>{Math.round(a.stand.ready * 100)} %</b>}
+                </Ring>
               </header>
               <ol className="pfad-knoten" style={{ height: form.hoehe }}>
                 <li className="linie" aria-hidden="true">
                   <svg width="2" height="2">
-                    <PfadDeko form={form} lf={a.lf} halb={halb} breit={ctx.breit} antje={antjePlatz[ai]} />
-                    <path className="rand" d={form.d} />
-                    <path className="band" d={form.d} />
-                    <path className="mitte" d={form.d} />
+                    <path d={form.d} />
                   </svg>
                 </li>
+                {form.szenen.map((z, i) => (
+                  <PfadSzene key={'szene' + i} motiv={(PFAD_SZENEN[a.lf] || PFAD_SZENEN.lf4)[i]} {...z} />
+                ))}
                 {a.knoten.map((k, i) => {
                   const Zeichen = k.zustand === 'zu' ? Lock : k.zustand === 'fertig' && k.art !== 'boss' ? Check : ICON[k.art];
                   const hier = naechster && naechster.id === k.id;

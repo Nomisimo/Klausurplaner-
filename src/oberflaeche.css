@@ -137,22 +137,24 @@ details[open] > summary > svg:last-child { transform: rotate(180deg); }
 .woche li.heute span { box-shadow: 0 0 0 2px #ffb020; }
 .serie-karte .woche li span { width: 32px; height: 32px; font-size: 16px; }
 
-/* Lernpfad: läuft bis an den Bildschirmrand, damit die Deko links und rechts Platz hat */
+/* Lernpfad: läuft bis an den Bildschirmrand, damit die Szenen daneben Platz haben */
 .pfad { gap: 0; margin-inline: calc(-1 * max(16px, env(safe-area-inset-right))) calc(-1 * max(16px, env(safe-area-inset-left))); }
 @media (min-width: 900px) { .pfad { margin-inline: -28px; } }
 .pfad-abschnitt { padding-bottom: 30px; }
-.pfad-kopf { position: relative; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; margin: 0 16px; padding: 16px 14px 16px 20px; border-radius: 26px; background: var(--farbe); color: #10181d; text-align: left; box-shadow: 0 5px 0 color-mix(in srgb, var(--farbe) 62%, #000); }
-.pfad-kopf > div { flex: 1; min-width: 0; }
-.pfad-kopf small { font-size: 15px; font-weight: 700; opacity: 1; }
-.pfad-kopf h2 { font-size: 23px; font-weight: 750; line-height: 1.14; letter-spacing: -0.03em; text-wrap: balance; hyphens: auto; -webkit-hyphenate-limit-before: 8; hyphenate-limit-chars: 16 8 4; overflow-wrap: break-word; }
-.pfad-stand { display: flex; align-items: center; gap: 10px; margin: 10px 0 0; font-size: 15px; }
-.pfad-balken { flex: 1; max-width: 260px; height: 9px; border-radius: 9px; background: rgba(0, 0, 0, 0.24); overflow: hidden; }
-.pfad-balken i { display: block; height: 100%; border-radius: 9px; background: #fff; }
-.pfad-kopf .deko-motiv { flex: none; width: 76px; height: 76px; padding: 10px; box-sizing: border-box; border-radius: 20px; background: rgba(8, 16, 20, 0.84); overflow: hidden; }
-@media (min-width: 900px) { .pfad-kopf { margin: 0 28px; padding: 18px 18px 18px 26px; } .pfad-kopf h2 { font-size: 28px; } .pfad-kopf .deko-motiv { width: 88px; height: 88px; } }
-.deko .deko-rand { fill: color-mix(in srgb, var(--farbe) 15%, var(--bg)); }
-.deko .deko-funken { fill: color-mix(in srgb, var(--farbe) 70%, var(--bg)); }
-.deko .deko-punkte { fill: color-mix(in srgb, var(--farbe) 42%, var(--bg)); }
+.pfad > .muted { margin-inline: 16px; }
+.pfad-kopf { position: relative; top: 0; z-index: 1; display: flex; align-items: center; gap: 14px; margin: 0 16px; padding: 15px 16px 15px 20px; border: 1px solid var(--glas-rand); border-radius: var(--rund); background: var(--karte); color: var(--ink); text-align: left; }
+.pfad-kopf > div:first-child { flex: 1; min-width: 0; }
+.pfad-kopf small { font-size: 14px; font-weight: 650; opacity: 1; color: color-mix(in srgb, var(--farbe) 82%, var(--ink)); }
+.pfad-kopf h2 { font-size: 22px; font-weight: 700; line-height: 1.16; letter-spacing: -0.028em; text-wrap: balance; hyphens: auto; -webkit-hyphenate-limit-before: 8; hyphenate-limit-chars: 16 8 4; }
+.pfad-kopf .ring { flex: none; }
+.pfad-kopf .ring-innen b { color: var(--ink); font-size: 13px; }
+@media (min-width: 900px) { .pfad-kopf { margin: 0 28px; padding: 18px 22px 18px 26px; } .pfad-kopf h2 { font-size: 26px; } }
+.linie path { fill: none; stroke: color-mix(in srgb, var(--farbe) 48%, var(--mute)); stroke-width: 3.5; stroke-dasharray: 0.1 11; stroke-linecap: round; opacity: 0.75; }
+.breit .linie path { stroke-width: 4.5; stroke-dasharray: 0.1 14; }
+/* Szene: höchstens bis an den Rand, auf einer flachen Bodenfläche */
+.app .pfad .pfad-knoten li.pfad-szene { position: absolute; left: 50%; width: var(--g); height: var(--g); margin: 0 0 0 calc(var(--g) / -2); display: block; pointer-events: none; transform: translateX(calc(var(--seite) * min(var(--sx), 50vw - var(--g) / 2 - 4px))); }
+.pfad-szene::before { content: ''; position: absolute; left: 4%; right: 4%; bottom: 0; height: 24%; border-radius: 50%; background: color-mix(in srgb, var(--farbe) 20%, var(--bg)); }
+.pfad-szene img { position: absolute; inset: 0 0 auto; width: 92%; height: 92%; margin: auto; }
 /* Antje zeigt nur, wo es weitergeht. Sie steht still und blinzelt höchstens (nur die Station pulsiert langsam). */
 .knoten.z-offen .knoten-kreis { animation-duration: 2.6s; }
 .pfad-abschnitt .knoten-kreis, .pfad-abschnitt .knoten:active .knoten-kreis { box-shadow: none; }
@@ -165,9 +167,6 @@ details[open] > summary > svg:last-child { transform: rotate(180deg); }
   .app:not(.breit) .pfad-knoten { position: relative; display: block; padding: 0; margin-top: 10px; }
   .app:not(.breit) .pfad-knoten li { position: absolute; left: 50%; width: 84px; margin-left: -42px; transform: translateX(var(--x)); }
   .app:not(.breit) .pfad-knoten li.linie { top: 0; width: 0; margin: 0; transform: none; }
-  .app:not(.breit) .linie .rand { stroke-width: 20; }
-  .app:not(.breit) .linie .band { stroke-width: 14; }
-  .app:not(.breit) .linie .mitte { stroke-width: 2.5; stroke-dasharray: 2 11; }
   .app:not(.breit) .knoten { background: var(--bg); transform: scale(0.86); }
   .app:not(.breit) .knoten.art-boss { border-radius: 26px; }
   .app:not(.breit) .knoten.art-truhe { background: none; }
