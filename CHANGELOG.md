@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Videos von YouTube und Vimeo stehen im Lexikon und auf der Einführungskarte gleich als Player da, ohne Antippen einer Zeile. Abgespielt wird erst, wenn du auf Abspielen tippst. Der Player lädt dafür schon beim Anzeigen etwas von YouTube oder Vimeo.
+- Nach der Antwort auf eine Aufgabe steht unter der Erklärung ein Video zum Thema, wenn es eins gibt.
+
 ## [0.24.0]
 
 - Schatztruhe: Tippst du am Ende auf eine Sammelkarte, öffnet sie sich wieder über dem ganzen Bildschirm. Bisher rutschte sie unter den Knopf „Einsammeln“ und hatte beim Kippen einen schwarzen Kasten um sich.

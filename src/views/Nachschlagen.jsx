@@ -170,6 +170,26 @@ export function useMaterial(ctx, id) {
   return [...materialZu(id), ...((moodle && moodle.lexikon && moodle.lexikon[id]) || [])].slice(0, MAX_MATERIAL);
 }
 
+// Videos zu einem Eintrag: das erste gleich als Player, weitere als Zeile, damit der Text nicht weit nach unten rutscht.
+// Videodateien aus Moodle bleiben eine Zeile, weil sie vor dem Abspielen ganz geladen werden.
+export function EintragVideos({ ctx, id, nurErstes = false }) {
+  const alle = useMaterial(ctx, id).filter((m) => m.art === 'video' || (!m.art && istVideoDatei(m.url)));
+  const videos = nurErstes ? alle.slice(0, 1) : alle;
+  if (!videos.length) return null;
+  return (
+    <div className="eintrag-videos">
+      {videos.map((v, i) => (v.art ? <Video key={v.url} url={v.url} titel={v.titel} direkt={i === 0} /> : <MoodleVideo key={v.url} ctx={ctx} blatt={v} />))}
+    </div>
+  );
+}
+
+// Nach der Antwort: ein Video zum Eintrag, der am besten zur Aufgabe passt
+export function AufgabenVideo({ ctx, it }) {
+  const alle = useNachschlagewerk(ctx.store);
+  const e = useMemo(() => eintraegeFuerAufgabe(alle, it, 1)[0], [alle, it]);
+  return e ? <EintragVideos key={e.id} ctx={ctx} id={e.id} nurErstes /> : null;
+}
+
 function Material({ e, ctx }) {
   const liste = useMaterial(ctx, e.id);
   if (!liste.length) return null;
@@ -180,7 +200,7 @@ function Material({ e, ctx }) {
         {liste.map((m) => (
           <li key={m.url} className="lex-blatt">
             {m.art === 'video' ? (
-              <Video url={m.url} titel={m.titel} />
+              <Video url={m.url} titel={m.titel} direkt />
             ) : !m.art && istVideoDatei(m.url) ? (
               <MoodleVideo ctx={ctx} blatt={m} />
             ) : m.art ? (

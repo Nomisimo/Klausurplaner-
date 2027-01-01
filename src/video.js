@@ -6,7 +6,8 @@ const sekunden = (t) => {
 };
 
 // { anbieter, src } oder null, wenn sich die Seite nicht einbetten lässt (Mediathek, SharePoint)
-export function einbettung(url) {
+// start: sofort abspielen, sonst wartet der Player auf den Tipp auf Abspielen
+export function einbettung(url, start = false) {
   let u;
   try {
     u = new URL(url);
@@ -16,10 +17,10 @@ export function einbettung(url) {
   if (u.protocol !== 'https:') return null;
   const host = u.hostname.replace(/^(www|m)\./, '');
   if (host === 'youtube.com' || host === 'youtu.be') {
-    const q = new URLSearchParams({ autoplay: '1', playsinline: '1', rel: '0' });
+    const q = new URLSearchParams({ ...(start && { autoplay: '1' }), playsinline: '1', rel: '0' });
     const id = host === 'youtu.be' ? u.pathname.slice(1) : u.pathname === '/watch' ? u.searchParams.get('v') : '';
-    const start = sekunden(u.searchParams.get('t'));
-    if (start) q.set('start', start);
+    const ab = sekunden(u.searchParams.get('t'));
+    if (ab) q.set('start', ab);
     if (ID.test(id || '')) return { anbieter: 'YouTube', src: `https://www.youtube-nocookie.com/embed/${id}?${q}` };
     const liste = u.pathname === '/playlist' && u.searchParams.get('list');
     if (!liste || !/^[\w-]+$/.test(liste)) return null;
@@ -27,7 +28,7 @@ export function einbettung(url) {
     return { anbieter: 'YouTube', src: `https://www.youtube-nocookie.com/embed/videoseries?${q}` };
   }
   const v = host === 'vimeo.com' && /^\/(\d+)$/.exec(u.pathname);
-  return v ? { anbieter: 'Vimeo', src: `https://player.vimeo.com/video/${v[1]}?autoplay=1&dnt=1` } : null;
+  return v ? { anbieter: 'Vimeo', src: `https://player.vimeo.com/video/${v[1]}?${start ? 'autoplay=1&' : ''}dnt=1` } : null;
 }
 
 // Die Claude-Seite sperrt fremde Seiten, und YouTube spielt in einer lokal geöffneten HTML-Datei nichts ab.

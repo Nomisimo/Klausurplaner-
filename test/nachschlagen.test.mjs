@@ -80,6 +80,11 @@ test('Videos: Player-Adressen für YouTube und Vimeo, sonst Link nach außen', a
   assert.match(src('https://www.youtube.com/playlist?list=PLHZD33csOYTQ-x'), /embed\/videoseries\?.*list=PLHZD33csOYTQ-x/);
   assert.match(src('https://vimeo.com/328401888'), /^https:\/\/player\.vimeo\.com\/video\/328401888\?/);
   for (const u of ['https://www.ardmediathek.de/video/x', 'https://youtube.com.example.org/watch?v=pumMJ_8VwRo', 'https://www.youtube.com/watch?v=a/../b', 'http://youtu.be/uIDQLMgJZrw', 'javascript:alert(1)', '']) assert.equal(einbettung(u), null, u);
+  // Direkt eingebettet spielt nichts von allein los
+  for (const u of ['https://youtu.be/uIDQLMgJZrw', 'https://vimeo.com/328401888']) {
+    assert.doesNotMatch(src(u), /autoplay/);
+    assert.match(einbettung(u, true).src, /autoplay=1/);
+  }
   const w = (protocol, rest) => ({ location: { protocol }, ...rest });
   assert.ok(spieltInApp(w('https:')) && spieltInApp(w('file:', { ppDesktop: {} })));
   assert.ok(!spieltInApp(w('file:')) && !spieltInApp(w('https:', { claude: {} })));
