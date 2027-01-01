@@ -39,7 +39,7 @@ export function Login({ store }) {
     try {
       await login(url, name.trim(), pw);
       store.loginNote = '';
-      store.clearCache();
+      await store.clearCache();
       await store.startServer();
     } catch (e2) {
       setErr(e2.status === 0 ? `${e2.message}. Stimmt die Adresse?` : e2.message);

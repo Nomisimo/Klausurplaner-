@@ -23,7 +23,7 @@ import { useAufteilung } from './breite.js';
 import { filterItems } from './importformat.js';
 import { desktop } from './server-api.js';
 import { UpdateBanner } from './views/Update.jsx';
-import { WebAppBanner } from './views/WebAppUpdate.jsx';
+import { WebAppBanner, NeueFassung } from './views/WebAppUpdate.jsx';
 import { istAdmin } from './views/Konto.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
 import { Installieren, installierbar } from './views/Installieren.jsx';
@@ -111,8 +111,9 @@ export function App({ store }) {
   }, [lokaleKi]);
 
   // Serienschutz einlösen, sobald der Lernstand da ist und Tage fehlen (nur im Antje-Modus, dort gibt es Truhen)
+  // und mit dem Server abgeglichen ist: Vielleicht wurde gestern auf einem anderen Gerät gelernt.
   useEffect(() => {
-    if (!data.settings.antje || !['server', 'db', 'local'].includes(store.mode) || (store.mode === 'db' && !store.loaded.has('settings'))) return;
+    if (!store.abgeglichen || !data.settings.antje || !['server', 'db', 'local'].includes(store.mode) || (store.mode === 'db' && !store.loaded.has('settings'))) return;
     const patch = schutzAnwenden(data.settings);
     if (patch) store.putSettings(patch);
   }, [store.version]);
@@ -256,6 +257,7 @@ export function App({ store }) {
         <Kopf antje={antje} ctx={ctx} />
         {store.note && <div className="banner">{store.note}</div>}
         <UpdateBanner />
+        <NeueFassung />
         {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
         {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
         {bereich && bereiche.length > 1 && <Segmente werte={bereiche} aktiv={bereich.id} onWahl={(t) => ctx.go(t)} />}

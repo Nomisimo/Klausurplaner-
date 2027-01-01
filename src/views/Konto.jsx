@@ -119,7 +119,7 @@ export function KontoKopf({ store }) {
           // Erst dieses Gerät bei den Mitteilungen abmelden (Server und Browser), dann das Token löschen
           const geraet = await mitteilungenAus().catch(() => '');
           await logout(geraet ? { geraet } : undefined);
-          store.clearCache();
+          await store.clearCache();
           location.reload();
         }}
       >
@@ -873,8 +873,8 @@ function Umzug({ store }) {
             <p>
               <button
                 className="primary"
-                onClick={() => {
-                  store.clearCache();
+                onClick={async () => {
+                  await store.clearCache();
                   location.reload();
                 }}
               >

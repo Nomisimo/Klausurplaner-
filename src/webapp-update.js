@@ -4,7 +4,7 @@ import { api, sameOrigin } from './server-api.js';
 
 export const SERVER_BEFEHL = 'git pull && git submodule update --init && docker compose up -d --build';
 
-const LEER = { stand: null, alt: false, laeuft: '', meldung: '', fehler: '', fertig: '' };
+const LEER = { stand: null, alt: false, laeuft: '', meldung: '', fehler: '', fertig: '', bereit: false };
 let state = LEER;
 const subs = new Set();
 const set = (x) => {
@@ -13,6 +13,11 @@ const set = (x) => {
 };
 export const abonniere = (f) => (subs.add(f), () => subs.delete(f));
 export const zustand = () => state;
+
+// Nachricht vom Service Worker: neue Fassung liegt auf dem Gerät. Gleich beim Laden des Moduls anmelden, sie kann früh kommen.
+if (typeof navigator !== 'undefined' && navigator.serviceWorker && sameOrigin()) {
+  navigator.serviceWorker.addEventListener('message', (e) => e.data && e.data.art === 'app-neu' && set({ bereit: true }));
+}
 
 // still: beim Start der App. Kein Netz oder ein älterer Server sollen dann nicht stören.
 export async function suchen({ still = false, frisch = false } = {}) {

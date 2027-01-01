@@ -1,5 +1,5 @@
 // Startbild ein- und ausblenden. Das Markup steht fest in der Seite (src/index.html, src/antje/startbild.js).
-const MINDESTENS = 1200; // ms seit dem Öffnen, damit das Startbild in der App nicht nur aufblitzt
+const MINDESTENS = 600; // ms seit dem Öffnen, damit das Startbild in der App nicht nur aufblitzt
 const AUSBLENDEN = 300;
 
 // Wie lange das Startbild noch stehen bleibt. Nur beim Öffnen der installierten App, nie beim Neuladen oder im Browser-Tab.

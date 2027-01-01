@@ -10,11 +10,15 @@ import { inhalteNeuLaden } from './inhalte.js';
 import { berufVonLf } from './data/curriculum.js';
 import { aktiverBeruf } from './beruf.js';
 import { geraetName } from './mitteilungen.js';
+import { einstellungenNachtragen } from './einstellungen-mischen.js';
+import * as speicher from './zwischenspeicher.js';
 
 export const LISTS = ['state', 'cards', 'lessons', 'materials', 'days'];
 const LS_KEY = 'pruefungsplaner:v1';
 const CACHE_KEY = 'pruefungsplaner:server-cache:';
 const POLL_MS = 30000;
+const WARTEN_MS = 700; // so lange wartet der Start mit gespeichertem Stand auf den Abgleich
+const AUFGABEN_ALT_MS = 24 * 3600 * 1000; // Sterne und gemessene Schwierigkeit ändern die Fassung nicht, darum einmal am Tag neu holen
 export const SERVER_ALT = 'Dafür braucht dein Planer-Server Version 0.9.0. Aktualisiere ihn und lade die App dann neu.';
 
 // Gerät, App-Version und Art für die Geräteliste der Super-Admins. Ältere Server übersehen die Angaben.
@@ -23,6 +27,15 @@ export function geraetFrage() {
   const name = geraetName();
   return '?' + new URLSearchParams({ geraet: art === 'web' ? name : name.split(',')[0], art, app: typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev' });
 }
+
+// Kennzeichen der Anmeldung (FNV-1a): Der gespeicherte Stand gilt nur für das Konto, das ihn angelegt hat
+function marke(t) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
+const kopie = (x) => JSON.parse(JSON.stringify(x || {}));
 
 function emptyData() {
   return { settings: {}, ...Object.fromEntries(LISTS.map((l) => [l, {}])) };
@@ -47,6 +60,11 @@ export class Store {
     this.listeners = new Set();
     this.queues = new Map();
     this.loaded = new Set();
+    this.abgeglichen = true; // false: gespeicherter Stand, der Server hat noch nicht geantwortet
+    this.ungeprueft = false; // true: der Server kann einen neueren Lernstand haben als dieser
+    this.basis = null; // Einstellungen beim letzten Abgleich, um nur die eigenen Änderungen nachzutragen
+    this.aufgabenZeit = 0;
+    this.unterwegs = null; // { batch, settings }: gerade gesendet, noch nicht bestätigt
   }
 
   subscribe(fn) {
@@ -194,14 +212,23 @@ export class Store {
 
   // ---------- Server-Modus ----------
 
+  // Liegt der Stand dieses Kontos schon auf dem Gerät, startet die App damit und gleicht ihn im Hintergrund ab.
+  // Sonst (erster Start, neu angemeldet) kommt alles vom Server.
   async startServer() {
     this.mode = 'server';
+    this.marke = marke(token());
+    const c = await this.readCache();
+    if (c && c.marke === this.marke) {
+      this.ausCache(c);
+      this.abgeglichen = false;
+      const abgleich = this.abgleichen();
+      await Promise.race([abgleich, new Promise((ok) => setTimeout(ok, WARTEN_MS))]);
+      if (this.mode !== 'server') return; // inzwischen abgemeldet
+      return this.laeuft();
+    }
     try {
       const [ich, f, a] = await Promise.all([api('GET', '/api/lernen/ich' + geraetFrage()), api('GET', '/api/lernen/fortschritt'), api('GET', '/api/lernen/aufgaben')]);
-      this.konto = ich.konto;
-      this.freigabe = !!ich.freigabe;
-      this.superAdmin = !!ich.superAdmin;
-      this.berufe = ich.berufe || null;
+      this.setzeIch(ich);
       this.applyFortschritt(f);
       this.setTasks(a);
       this.note = '';
@@ -212,30 +239,80 @@ export class Store {
         this.loginNote = 'Bitte neu anmelden.';
         return this.emit();
       }
-      const c = this.readCache();
       if (!c) {
         this.mode = 'login';
         this.loginNote = e.message;
         return this.emit();
       }
-      Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, superAdmin: !!c.superAdmin, berufe: c.berufe || null, rev: c.rev, data: c.data, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand });
-      for (const p of c.pending || []) this.pending.set(`${p.liste}/${p.id}`, p);
-      this.pendingSettings = !!c.pendingSettings;
-      this.note = 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
-      this.schedule(5000);
+      this.ausCache(c);
+      this.offline();
     }
-    this.timer = setInterval(() => this.sync(), POLL_MS);
+    this.writeCache();
     this.sync(); // Zahl der offenen Meldungen und Stand von Lexikon und Moodle-Links
-    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && this.sync());
+    this.laeuft();
+  }
+
+  laeuft() {
+    clearInterval(this.timer);
+    this.timer = setInterval(() => this.sync(), POLL_MS);
+    if (typeof document !== 'undefined' && !this.hoertSicht) {
+      this.hoertSicht = true;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') this.sync();
+        // iOS beendet die App im Hintergrund: Offenes gleich sichern und senden
+        else if (this.pending.size || this.pendingSettings || this.inflight) {
+          this.sichern();
+          this.flush();
+        }
+      });
+    }
+    this.emit();
+  }
+
+  offline() {
+    this.note = 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
+    this.schedule(5000);
+  }
+
+  setzeIch(ich) {
+    const neu = { konto: ich.konto, freigabe: !!ich.freigabe, superAdmin: !!ich.superAdmin, berufe: ich.berufe || null };
+    const anders = Object.keys(neu).some((k) => JSON.stringify(neu[k]) !== JSON.stringify(this[k]));
+    if (anders) Object.assign(this, neu);
+    return anders;
+  }
+
+  ausCache(c) {
+    Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, superAdmin: !!c.superAdmin, berufe: c.berufe || null, rev: c.rev, data: { ...emptyData(), ...c.data }, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand, aufgabenZeit: c.aufgabenZeit || 0 });
+    this.basis = kopie(c.basis || c.data.settings);
+    this.ungeprueft = true;
+    for (const p of c.pending || []) this.pending.set(`${p.liste}/${p.id}`, p);
+    this.pendingSettings = !!c.pendingSettings;
+  }
+
+  // Nach dem Start mit gespeichertem Stand: Konto, Lernstand und Aufgaben prüfen, geladen wird nur, was neuer ist.
+  async abgleichen() {
+    const lernstand = async () => {
+      if (this.pending.size || this.pendingSettings) await this.flush(); // vom letzten Mal übrig
+      await this.sync();
+    };
+    const [ich] = await Promise.all([api('GET', '/api/lernen/ich' + geraetFrage()).catch((e) => e), lernstand()]);
+    if (this.mode !== 'server') return;
+    if (ich instanceof Error) {
+      if (ich.status === 401) return this.expired();
+      this.offline();
+    } else if (this.setzeIch(ich)) this.writeCache();
+    this.abgeglichen = true;
     this.emit();
   }
 
   applyFortschritt(f) {
     this.rev = f.rev;
+    this.ungeprueft = false;
+    this.basis = kopie(f.settings);
     const lists = f.lists || {};
     this.data = { settings: { ...(f.settings || {}) }, ...Object.fromEntries(LISTS.map((l) => [l, { ...(lists[l] || {}) }])) };
     // eigene, noch nicht gesendete Änderungen obendrauf
-    for (const p of this.pending.values()) {
+    for (const p of [...(this.unterwegs ? this.unterwegs.batch : []), ...this.pending.values()]) {
       if (p.wert === null) delete this.data[p.liste][p.id];
       else this.data[p.liste][p.id] = { ...p.wert, id: p.id };
     }
@@ -243,15 +320,20 @@ export class Store {
 
   setTasks(a) {
     this.taskStand = a.stand;
+    this.aufgabenZeit = Date.now();
+    this.aufgabenNeu = true; // beim nächsten Speichern mitschreiben
     this.tasks = (a.aufgaben || []).map((t) => ({ ...t, server: true }));
     this.korrekturen = a.korrekturen || [];
     this.meineSterne = a.meineSterne || {};
-    this.checkCorrections();
+    // Mit einem alten Lernstand hieße „neuer als zuletzt gesehen“ womöglich: auf einem anderen Gerät längst erledigt
+    if (this.ungeprueft) this.korrekturOffen = true;
+    else this.checkCorrections();
   }
 
   // Korrigierte Aufgaben: Lernstand auf 0 und Hinweis merken (in den Einstellungen,
   // damit andere Geräte nicht noch einmal zurücksetzen und der Hinweis bis zum Bestätigen bleibt).
   checkCorrections() {
+    this.korrekturOffen = false;
     const seen = this.data.settings.taskVersions;
     const next = {};
     const reset = [];
@@ -292,12 +374,17 @@ export class Store {
     this.pending.clear();
     this.pendingSettings = false;
     this.inflight = true;
+    this.unterwegs = { batch, settings: withSettings };
     try {
+      if (withSettings && this.ungeprueft) await this.einstellungenPruefen();
+      const gesendet = withSettings ? JSON.parse(JSON.stringify(this.data.settings)) : null;
       const body = { aenderungen: batch.map((p) => ({ liste: p.liste, id: p.id, wert: p.wert })) };
-      if (withSettings) body.settings = JSON.parse(JSON.stringify(this.data.settings));
+      if (gesendet) body.settings = gesendet;
       const r = await api('POST', '/api/lernen/fortschritt', body);
       const others = r.rev !== (this.rev || 0) + 1;
-      this.rev = r.rev;
+      if (!others) this.rev = r.rev; // sonst bleibt die alte Nummer, bis der Abgleich das Fehlende geholt hat
+      if (gesendet) this.basis = gesendet;
+      this.unterwegs = null;
       if (this.note.startsWith('Offline')) this.note = '';
       this.inflight = false;
       if (others) this.sync(true);
@@ -306,6 +393,8 @@ export class Store {
       for (const p of batch) if (!this.pending.has(`${p.liste}/${p.id}`)) this.pending.set(`${p.liste}/${p.id}`, p);
       if (withSettings) this.pendingSettings = true;
       this.inflight = false;
+      this.unterwegs = null;
+      this.ungeprueft = true;
       if (e.status === 401) return this.expired();
       this.note = e.status === 413 ? e.message : 'Offline: Änderungen werden gespeichert, sobald der Server wieder erreichbar ist.';
       this.schedule(15000);
@@ -313,6 +402,19 @@ export class Store {
     this.emit();
     if (this.pending.size || this.pendingSettings) this.schedule();
     else this.writeCache();
+  }
+
+  // Der Server ersetzt die Einstellungen als Ganzes. Hat ein anderes Gerät sie inzwischen geändert (Serie, XP, Truhen),
+  // gilt seine Fassung und nur das hier Geänderte kommt dazu.
+  async einstellungenPruefen() {
+    const st = await api('GET', '/api/lernen/stand');
+    if (st.fortschritt !== this.rev) {
+      const f = await api('GET', '/api/lernen/fortschritt');
+      const neu = einstellungenNachtragen(f.settings || {}, this.data.settings, this.basis || {});
+      this.applyFortschritt(f);
+      this.data.settings = neu;
+    }
+    this.ungeprueft = false;
   }
 
   // Auf Änderungen anderer Geräte und neue/korrigierte Aufgaben prüfen.
@@ -339,15 +441,20 @@ export class Store {
         if (this.inhaltStand !== undefined) await inhalteNeuLaden();
         this.inhaltStand = st.inhalte;
       }
-      if (st.aufgaben !== this.taskStand) {
+      if ((force || st.fortschritt !== this.rev) && !this.pending.size && !this.pendingSettings && !this.inflight) {
+        const f = await api('GET', '/api/lernen/fortschritt');
+        // Inzwischen hier etwas geändert: nicht überschreiben, der nächste Abgleich holt es nach
+        if (!this.pending.size && !this.pendingSettings && !this.inflight) {
+          this.applyFortschritt(f);
+          this.korrekturOffen = true; // erst mit den passenden Aufgaben prüfen, sonst setzt eine alte Fassung „zuletzt gesehen“ zurück
+          changed = true;
+        }
+      } else if (st.fortschritt === this.rev) this.ungeprueft = false;
+      if (st.aufgaben !== this.taskStand || Date.now() - this.aufgabenZeit > AUFGABEN_ALT_MS) {
         this.setTasks(await api('GET', '/api/lernen/aufgaben'));
         changed = true;
       }
-      if ((force || st.fortschritt !== this.rev) && !this.pending.size && !this.pendingSettings && !this.inflight) {
-        this.applyFortschritt(await api('GET', '/api/lernen/fortschritt'));
-        this.checkCorrections();
-        changed = true;
-      }
+      if (this.korrekturOffen && !this.ungeprueft) this.checkCorrections();
       if (this.note.startsWith('Offline') && !this.pending.size) {
         this.note = '';
         changed = true;
@@ -371,7 +478,16 @@ export class Store {
     this.emit();
   }
 
-  readCache() {
+  async readCache() {
+    if (speicher.speicherDa()) {
+      try {
+        const [stand, aufgaben] = await Promise.all([speicher.lesen('stand'), speicher.lesen('aufgaben')]);
+        if (stand && aufgaben) return { ...JSON.parse(stand), ...JSON.parse(aufgaben) };
+      } catch (e) {
+        /* dann ohne */
+      }
+    }
+    // Bis 0.24.0 lag er im localStorage
     try {
       const keys = Object.keys(localStorage).filter((k) => k.startsWith(CACHE_KEY));
       const raw = keys.length === 1 ? localStorage.getItem(keys[0]) : null;
@@ -384,25 +500,49 @@ export class Store {
   writeCache() {
     if (this.mode !== 'server' || !this.konto) return;
     clearTimeout(this.cacheTimer);
-    this.cacheTimer = setTimeout(() => {
-      try {
-        for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY) && k !== CACHE_KEY + this.konto.id) localStorage.removeItem(k);
-        localStorage.setItem(
-          CACHE_KEY + this.konto.id,
-          JSON.stringify({ konto: this.konto, freigabe: this.freigabe, superAdmin: this.superAdmin, berufe: this.berufe, rev: this.rev, data: this.data, tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, pending: [...this.pending.values()], pendingSettings: this.pendingSettings }),
-        );
-      } catch (e) {
-        /* Speicher voll: Server hat ohnehin alles */
-      }
-    }, 1000);
+    this.cacheTimer = setTimeout(() => this.sichern(), 1000);
   }
 
-  clearCache() {
+  async sichern() {
+    clearTimeout(this.cacheTimer);
+    if (this.mode !== 'server' || !this.konto || marke(token()) !== this.marke) return;
+    const weg = this.unterwegs || { batch: [], settings: false }; // noch nicht bestätigt: gilt als offen
+    const pendingSettings = this.pendingSettings || weg.settings;
+    const pending = [...new Map([...weg.batch, ...this.pending.values()].map((p) => [`${p.liste}/${p.id}`, p])).values()];
+    const stand = { marke: this.marke, konto: this.konto, freigabe: this.freigabe, superAdmin: this.superAdmin, berufe: this.berufe, rev: this.rev, data: this.data, basis: pendingSettings ? this.basis : undefined, pending, pendingSettings };
+    const aufgaben = () => ({ tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, aufgabenZeit: this.aufgabenZeit });
     try {
-      for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY)) localStorage.removeItem(k);
+      if (speicher.speicherDa()) {
+        const neu = this.aufgabenNeu;
+        this.aufgabenNeu = false;
+        try {
+          await Promise.all([neu && speicher.schreiben('aufgaben', JSON.stringify(aufgaben())), speicher.schreiben('stand', JSON.stringify(stand))]);
+        } catch (e) {
+          this.aufgabenNeu = this.aufgabenNeu || neu;
+          throw e;
+        }
+        this.alterCacheWeg();
+      } else {
+        this.alterCacheWeg(CACHE_KEY + this.konto.id);
+        localStorage.setItem(CACHE_KEY + this.konto.id, JSON.stringify({ ...stand, ...aufgaben() }));
+      }
+    } catch (e) {
+      /* Speicher voll: Server hat ohnehin alles */
+    }
+  }
+
+  alterCacheWeg(ausser) {
+    try {
+      for (const k of Object.keys(localStorage)) if (k.startsWith(CACHE_KEY) && k !== ausser) localStorage.removeItem(k);
     } catch (e) {
       /* egal */
     }
+  }
+
+  async clearCache() {
+    clearTimeout(this.cacheTimer);
+    this.alterCacheWeg();
+    if (speicher.speicherDa()) await speicher.leeren().catch(() => {});
   }
 
   // Änderungen an Aufgaben, Lexikon und Moodle-Links (nur Admins) landen im Meldungen-Pool
@@ -473,10 +613,13 @@ export class Store {
   async bewerten(id, sterne) {
     const alt = this.meineSterne[id];
     this.meineSterne = { ...this.meineSterne, [id]: sterne || undefined };
+    this.aufgabenNeu = true;
     this.emit();
     try {
       const t = await api('POST', '/api/lernen/aufgaben/' + encodeURIComponent(id) + '/bewertung', { sterne });
       this.tasks = this.tasks.map((x) => (x.id === id ? { ...t, server: true } : x));
+      this.aufgabenNeu = true;
+      this.writeCache();
       this.emit();
     } catch (e) {
       this.meineSterne = { ...this.meineSterne, [id]: alt };

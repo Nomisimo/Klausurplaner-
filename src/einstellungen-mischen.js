@@ -63,3 +63,22 @@ export function einstellungenMischen(ziel, quelle) {
   }
   return out;
 }
+
+// Eigene Änderungen seit dem letzten Abgleich (basis → meine) auf die neuere Fassung vom Server übertragen.
+// Nur was sich hier geändert hat, kommt dazu; Objekte Schlüssel für Schlüssel, der Spielstand wird zusammengerechnet.
+export function einstellungenNachtragen(server, meine, basis) {
+  const gleich = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const plan = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+  const auf = (s, m, b) => {
+    const out = { ...s };
+    for (const k of new Set([...Object.keys(m), ...Object.keys(b)])) {
+      if (gleich(m[k], b[k])) continue;
+      if (!(k in m)) delete out[k];
+      else out[k] = plan(s[k]) && plan(m[k]) ? auf(s[k], m[k], obj(b[k])) : m[k];
+    }
+    return out;
+  };
+  const out = auf(server, meine, basis);
+  if (!gleich(meine.gamification, basis.gamification)) out.gamification = spielstandMischen(server.gamification, meine.gamification);
+  return out;
+}

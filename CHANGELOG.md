@@ -4,6 +4,11 @@
 
 - Videos von YouTube und Vimeo stehen im Lexikon und auf der Einführungskarte gleich als Player da. Abgespielt wird erst, wenn du auf Abspielen tippst. Der Player lädt dafür schon beim Anzeigen etwas von YouTube oder Vimeo.
 - Mit mobilen Daten oder im Datensparmodus lädt nichts vor, dann steht dort ein großer Abspielknopf. Android erkennt das selbst. iPhone und iPad verraten die Verbindung nicht und zeigen immer den Knopf. Unter Meine Einstellungen → Lernplan lässt sich das Vorladen für ein Gerät immer einschalten.
+- Die App öffnet schneller, vor allem auf dem iPhone. Aufgaben und Lernstand liegen jetzt auf dem Gerät und sind sofort da. Im Hintergrund fragt die App den Server und lädt nur, was sich geändert hat. Bisher kam bei jedem Öffnen alles neu. Mit dem nächsten Planer-Server gilt das auch für die Web-App selbst.
+- Ohne Netz startet die App wieder mit allen Aufgaben. Für den bisherigen Speicher im Browser waren sie zu groß geworden.
+- Was du kurz vor dem Schließen oder ohne Netz gelernt hast, kommt beim nächsten Öffnen an. Hat inzwischen ein anderes Gerät Serie, XP oder Einstellungen geändert, bleibt das erhalten.
+- Gibt es eine neue Version der Web-App, steht oben ein Hinweis mit „Neu laden“. Beim nächsten Öffnen gilt sie von selbst.
+- Das Startbild mit Antje bleibt mindestens 0,6 statt 1,2 Sekunden stehen.
 
 ## [0.24.0]
 
