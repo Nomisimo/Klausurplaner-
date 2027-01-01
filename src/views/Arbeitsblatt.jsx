@@ -2,7 +2,7 @@ import { fx } from './Formel.jsx';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { ersterAbsatz, textBloecke } from '../lexikon.js';
 import { createPortal } from 'react-dom';
-import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, RotateCcw, Download, SlidersHorizontal, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
+import { Printer, X, Shuffle, FileDown, PencilLine, Upload, Check, Search, Loader2, ClipboardCheck, SlidersHorizontal, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
 import { BERUF, fieldById, fieldLabel } from '../data/curriculum.js';
@@ -16,13 +16,12 @@ import { FormelVerweis } from './FormelEintrag.jsx';
 import { formelEintrag, seiteVonEintrag } from '../formelverweis.js';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
 import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
-import { bewerteAntwort } from '../bewerten.js';
 import { punkteUrteil } from '../punkte.js';
-import { ModellFortschritt } from '../components/LokaleKi.jsx';
+import { wertNote } from '../wertvergleich.js';
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
 
-const ERGEBNIS_TEXT = { richtig: 'Richtig', teilweise: 'Teilweise', falsch: 'Falsch', leer: 'Nicht bearbeitet', offen: 'Noch nicht bewertet' };
+const ERGEBNIS_TEXT = { richtig: 'Richtig', teilweise: 'Teilweise', falsch: 'Falsch', leer: 'Nicht bearbeitet', selbst: 'Selbst einschätzen' };
 
 // Arbeitsblatt: nach Fach, Thema oder Stichwort, aufbauend in Stufen. Drucken, als ausfüllbares PDF
 // speichern oder direkt in der App ausfüllen. Ergebnisse zählen wie eine Lernrunde.
@@ -190,6 +189,9 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
             <Printer size={18} /> Drucken
           </button>
           <BlattEinlesen ctx={ctx} onGelesen={(z, t) => (setAuswertung(z), setModus('auswertung'))} />
+          <button className="small" title="Auf Papier gelöst? Ergebnisse selbst eintragen" onClick={() => (setAuswertung(liste.map((it) => ({ it, ergebnis: 'selbst', loesung: it.a }))), setModus('auswertung'))}>
+            <ClipboardCheck size={15} /> Papier-Ergebnis nachtragen
+          </button>
         </div>
           </>
         )}
@@ -374,47 +376,36 @@ export function BlattEinlesen({ ctx, onGelesen }) {
   );
 }
 
-// Auswertung, dann ins Lernen übernehmen. Freitext bewertet das Sprachmodell, eine Aufgabe nach der anderen.
-// Was sich nicht bewerten lässt, bleibt als „Noch nicht bewertet“ stehen und zählt nicht.
+// Auswertung mit Möglichkeit zum Korrigieren, dann ins Lernen übernehmen
 export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
   useZurueck(onZurueck || onClose, { ebene: 1 });
-  const [urteile, setUrteile] = useState(() => zeilen.map((z) => ({ ergebnis: z.ergebnis })));
-  const [laeuft, setLaeuft] = useState(false);
-  const [problem, setProblem] = useState(null); // { grund, text }
-  const da = useRef(true);
-  const wahl = urteile.map((u) => u.ergebnis);
-
-  async function freitextBewerten({ laden = false } = {}) {
-    setLaeuft(true);
-    setProblem(null);
-    if (laden) ctx.store.putSettings({ lokaleKi: true });
-    let fehler = null;
-    for (let i = 0; i < zeilen.length && da.current; i++) {
-      if (urteile[i].ergebnis !== 'offen') continue;
-      try {
-        const g = await bewerteAntwort(String(zeilen[i].ant), zeilen[i].it, ctx.store.data.settings, laden ? { wartenMs: 15 * 60000 } : {});
-        if (da.current) setUrteile((u) => Object.assign([...u], { [i]: { ergebnis: punkteUrteil(g.punkte), grade: g } }));
-      } catch (e) {
-        fehler = { grund: e.grund, text: e.message || String(e) };
-        // Kurze Antworten gehen auch ohne Modell, also weiter. Ein kaputtes Modell nicht für jede Aufgabe neu versuchen.
-        if (e.grund !== 'modell-fehlt') break;
-      }
-    }
-    if (!da.current) return;
-    setProblem(fehler);
-    setLaeuft(false);
-  }
+  const [wahl, setWahl] = useState(() => zeilen.map((z) => (z.ergebnis === 'selbst' ? '' : z.ergebnis)));
+  const [noten, setNoten] = useState({}); // Zeile → Bewertung des Freitexts
+  const freitext = (z) => z.ergebnis === 'selbst' && !!String(z.ant || '').trim();
+  const [laeuft, setLaeuft] = useState(() => zeilen.some(freitext));
+  // Freitext bewertet die App wie in der Lernrunde, eine Antwort nach der anderen
   useEffect(() => {
-    da.current = true;
-    if (wahl.includes('offen')) freitextBewerten();
+    let da = true;
+    (async () => {
+      const { bewerteLokal } = await import('../local-ai.js');
+      for (let i = 0; i < zeilen.length && da; i++) {
+        if (!freitext(zeilen[i])) continue;
+        const { it, ant } = zeilen[i];
+        const g = wertNote(ant, it) || (await bewerteLokal(String(ant), it, { modell: !!ctx.store.data.settings.lokaleKi }));
+        if (!da) return;
+        setNoten((n) => ({ ...n, [i]: g }));
+        setWahl((w) => Object.assign([...w], { [i]: punkteUrteil(g.punkte) }));
+      }
+    })()
+      .catch((e) => console.warn('Arbeitsblatt bewerten:', e))
+      .finally(() => da && setLaeuft(false));
     return () => {
-      da.current = false;
+      da = false;
     };
   }, []);
-
   const [fertig, setFertig] = useState(null);
   const zaehl = (e) => wahl.filter((w) => w === e).length;
-  const offen = zaehl('offen');
+  const offen = wahl.filter((w) => !w).length;
   return (
     <div className="ab-auswertung">
       <div className="ab-auswertung-kopf">
@@ -422,30 +413,12 @@ export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
         <p>
           <b className="ok">{zaehl('richtig')} richtig</b> · <b className="teil">{zaehl('teilweise')} teilweise</b> · <b className="falsch">{zaehl('falsch')} falsch</b>
           {zaehl('leer') ? ` · ${zaehl('leer')} leer` : ''}
-          {offen ? ` · ${offen} noch nicht bewertet` : ''}
+          {offen ? ` · ${offen} ${laeuft ? 'werden bewertet …' : 'noch selbst einschätzen'}` : ''}
         </p>
-        {laeuft && (
-          <>
-            <p className="muted" role="status">
-              <Loader2 className="spin" size={16} /> Deine Antworten werden bewertet …
-            </p>
-            <ModellFortschritt />
-          </>
-        )}
-        {problem && offen > 0 && (
-          <>
-            <p className="error" role="alert">
-              {problem.text}
-            </p>
-            <button id="ab-bewerten" onClick={() => freitextBewerten({ laden: true })}>
-              {problem.grund === 'modell-fehlt' ? <><Download size={16} /> Laden und bewerten</> : <><RotateCcw size={16} /> Nochmal versuchen</>}
-            </button>
-          </>
-        )}
       </div>
       <ol className="ab-auswertung-liste">
         {zeilen.map((z, i) => (
-          <li key={i} className={'ae-' + wahl[i]}>
+          <li key={i} className={'ae-' + (wahl[i] || 'offen')}>
             <p className="ab-frage">{fx(z.it.q)}</p>
             {z.ant !== undefined && z.ant !== '' && (
               <p>
@@ -457,23 +430,25 @@ export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
             </p>
             <LoesungFormel it={z.it} settings={ctx.data.settings} />
             {z.hinweis && <p className="muted">{z.hinweis}</p>}
-            {urteile[i].grade && (
-              <p className="muted">
-                {urteile[i].grade.punkte}/10 Punkte. {urteile[i].grade.begruendung} {urteile[i].grade.fehlt.join(' ')}
+            {noten[i] && (
+              <p>
+                <b>{ERGEBNIS_TEXT[wahl[i]]}</b>, {noten[i].punkte}/10 Punkte. {noten[i].fehlt.join('. ')}
               </p>
             )}
-            <p className="ab-urteil">
-              <b className={wahl[i]}>{ERGEBNIS_TEXT[wahl[i]]}</b>
-            </p>
+            {!freitext(z) && <div className="ab-wahl" role="radiogroup" aria-label="Ergebnis">
+              {['richtig', 'teilweise', 'falsch'].map((e) => (
+                <button key={e} role="radio" aria-checked={wahl[i] === e} className={'small' + (wahl[i] === e ? ' on ' + e : '')} onClick={() => setWahl((w) => Object.assign([...w], { [i]: e }))}>
+                  {ERGEBNIS_TEXT[e]}
+                </button>
+              ))}
+            </div>}
           </li>
         ))}
       </ol>
       <div className="ab-auswertung-fuss">
         {fertig !== null ? (
           <>
-            <p className="okmsg">
-              {fertig} Aufgaben ins Lernen übernommen. Was nicht saß, kommt bald wieder dran.{offen ? ` ${offen} ohne Bewertung ${offen === 1 ? 'zählt' : 'zählen'} nicht.` : ''}
-            </p>
+            <p className="okmsg">{fertig} Aufgaben ins Lernen übernommen. Was nicht saß, kommt bald wieder dran.</p>
             <button className="primary big" onClick={onClose}>
               Fertig
             </button>
@@ -484,7 +459,7 @@ export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
               className="primary big"
               id="ab-uebernehmen"
               disabled={laeuft}
-              onClick={() => setFertig(eintragen(ctx.store, ctx.examDay, zeilen.map((z, i) => ({ it: z.it, ergebnis: wahl[i] }))))}
+              onClick={() => setFertig(eintragen(ctx.store, ctx.examDay, zeilen.map((z, i) => ({ it: z.it, ergebnis: wahl[i] || null }))))}
             >
               Ins Lernen übernehmen
             </button>

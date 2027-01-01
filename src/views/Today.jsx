@@ -485,12 +485,16 @@ export function EinstellungenAntje({ ctx }) {
   );
 }
 
-// Lernmodell: Einstufungstest, anonyme Schwierigkeit
+// Lernmodell: Selbsteinstufung, Einstufungstest, anonyme Schwierigkeit
 export function EinstellungenLernmodell({ ctx }) {
   const s = ctx.data.settings;
   const mod = modellAus(s);
   return (
     <div className="card einstellungen">
+      <label className="schalter-zeile">
+        <span>Selbst einstufen: Nochmal, Schwer, Gut, Leicht</span>
+        <input type="checkbox" className="ios-schalter" role="switch" id="set-bewertung4" checked={!!s.bewertung4} onChange={(e) => ctx.store.putSettings({ bewertung4: e.target.checked })} />
+      </label>
       {ctx.store.mode === 'server' && (
         <label className="check">
           <input type="checkbox" id="set-teilen" checked={!!mod.teilen} onChange={(e) => ctx.store.putSettings({ modell: { ...mod, teilen: e.target.checked } })} />
@@ -502,7 +506,7 @@ export function EinstellungenLernmodell({ ctx }) {
   );
 }
 
-// Antworten auf dem Gerät bewerten
+// Antworten auf dem Gerät prüfen
 export function EinstellungenSprachmodell({ ctx }) {
   return (
     <div className="card einstellungen">

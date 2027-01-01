@@ -2,10 +2,7 @@
 
 ## [Unveröffentlicht]
 
-- Du beurteilst dich nirgends mehr selbst. „Gewusst / Nicht gewusst“, „Nochmal, Schwer, Gut, Leicht“, „War sinngemäß richtig“, „Musterlösung“ und „Antwort zeigen“ sind weg. Karten beantwortest du jetzt schriftlich, und die App bewertet sie. Wer nicht weiterweiß, tippt auf „Weiß ich nicht“. Keine Aufgabe fällt weg.
-- Kurze Antworten wie „6 dB“ oder „Parallelschaltung“ prüft die App genau, ohne Sprachmodell und ohne Netz. Längere bewertet das Sprachmodell auf deinem Gerät. Es kostet nichts, und nichts geht an einen Server. Es muss einmal geladen werden (ca. 120 MB), die App fragt vorher.
-- Lässt sich eine Antwort gerade nicht bewerten, zählt sie weder als richtig noch als falsch. „Später bewerten“ hebt sie auf, und beim nächsten Mal steht sie wieder da. Nur nach Schlüsselwörtern bewertet die App nicht mehr.
-- Arbeitsblätter: Auch hier bewertet das Sprachmodell den Freitext. Ergebnisse von Hand ändern oder vom Papier nachtragen geht nicht mehr.
+- Karten beantwortest du jetzt schriftlich, und die App bewertet sie mit derselben Bewertung wie offene Fragen. „Antwort zeigen“ und danach selbst entscheiden gibt es dort nicht mehr. Ist die Antwort nur ein Wert wie „6 dB“, vergleicht die App ihn direkt. Auch der Freitext auf Arbeitsblättern wird so bewertet.
 - Am PC ist die App jetzt für den PC gebaut statt eine große Handy-App: links eine Leiste aus Glas, daneben Liste, Inhalt und Einzelheiten nebeneinander, mit kleineren Knöpfen und Zeilen. Am Handy ändert sich nichts.
 - PC: Der Start zeigt links den Lernpfad und rechts die Tagesrunde, deine Woche, offene Spiele und die schwächsten Lernfelder.
 - PC: Bei Themen und Lernfeldern klickst du dich durch, ohne die Seite zu wechseln. Rechts stehen Bild, Stand, Lexikon und Arbeitsblatt zum Thema.

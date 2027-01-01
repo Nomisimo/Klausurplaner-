@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PDFDocument } from 'pdf-lib';
-import { stufeVon, sucheBlatt, unterthemen, baueBlatt, bewerte, blattDaten, nachStufen } from '../src/arbeitsblatt.js';
+import { stufeVon, sucheBlatt, unterthemen, baueBlatt, bewerte, blattDaten, nachStufen, schnellAbgleich } from '../src/arbeitsblatt.js';
 import { erzeugePdf, lesePdf, pdfText } from '../src/pdfblatt.js';
 
 const items = [
@@ -38,8 +38,10 @@ test('Auswertung je Aufgabentyp', () => {
   assert.equal(bewerte(items[4], ['Achse', 'Seil']).ergebnis, 'richtig');
   assert.equal(bewerte(items[4], ['Achse', 'Haken']).ergebnis, 'teilweise');
   assert.equal(bewerte(items[3], '').ergebnis, 'leer');
-  // Freitext beurteilt niemand selbst, das macht bewerten.js
-  assert.deepEqual(bewerte(items[3], 'Die Last verteilt sich.'), { ergebnis: 'offen', loesung: items[3].a });
+  const s = bewerte(items[3], 'Die Last verteilt sich auf vier tragende Seile, das Seil muss weiter gezogen werden.');
+  assert.equal(s.ergebnis, 'selbst');
+  assert.ok(s.abgleich.punkte >= 5, JSON.stringify(s.abgleich));
+  assert.ok(schnellAbgleich('keine Ahnung', items[3].a).punkte <= 2);
 });
 
 test('PDF: erzeugen, ausfüllen, wieder einlesen', async () => {
@@ -60,7 +62,7 @@ test('PDF: erzeugen, ausfüllen, wieder einlesen', async () => {
   assert.equal(erg[i('f1')], 'richtig');
   assert.equal(erg[i('h2')], 'richtig');
   assert.equal(erg[i('b1')], 'richtig');
-  assert.equal(erg[i('f2')], 'offen');
+  assert.equal(erg[i('f2')], 'selbst');
   assert.equal(erg[i('h1')], 'leer');
 });
 

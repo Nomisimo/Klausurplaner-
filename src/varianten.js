@@ -6,7 +6,6 @@
 //   3. Dynamische Aufgaben ziehen jedes Mal neue Werte (dynamisch.js).
 import { istDynamisch } from './dynamisch.js';
 import { lueckentext, ablenker, mitStufen, FREI } from './luecken.js';
-import { freiPruefbar } from './kurzantwort.js';
 import { modellAus, formStufe, formSchwierigkeit } from './lernmodell.js';
 
 // Autor-Variante wählen, möglichst nicht dieselbe wie beim letzten Mal.
@@ -43,7 +42,7 @@ export const freiStellbar = (q) => OFFEN.test(q) && (/^warum /i.test(q) || !NUR_
 // wenn die Frage das hergibt (Kopie mit form = 'frei'). Sonst bleibt die Aufgabe unverändert.
 export function waehleForm(it, st, rnd = Math.random) {
   if (it.calc || it.kontext || istDynamisch(it) || it.ergebnis || it.optionBilder) return it;
-  if (it.type === 'mc' && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6 && freiStellbar(it.q) && freiPruefbar(it)) {
+  if (it.type === 'mc' && st && st.fsrs && (st.fsrs.stability || 0) >= 7 && rnd() < 0.6 && freiStellbar(it.q)) {
     return { ...it, type: 'card', options: undefined, form: 'frei', schwierigkeit: undefined };
   }
   return it;

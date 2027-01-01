@@ -3,7 +3,7 @@ import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { spruch, POSE } from '../antje/sprueche.js';
 
 // Stimmung je Anlass für die animierte Figur
-const ZUSTAND = { richtig: 'ist-froh', richtigSchnell: 'ist-froh', endeGut: 'ist-froh', falsch: 'ist-traurig', endeSchwer: 'ist-traurig', comboWeg: 'ist-traurig', meilenstein: 'ist-froh' };
+const ZUSTAND = { richtig: 'ist-froh', richtigSchnell: 'ist-froh', endeGut: 'ist-froh', falsch: 'ist-traurig', endeSchwer: 'ist-traurig', comboWeg: 'ist-traurig', aufgedeckt: 'ist-staunend', meilenstein: 'ist-froh' };
 
 export const antjeAn = (ctx) => !!(ctx && ctx.data && ctx.data.settings && ctx.data.settings.antje);
 

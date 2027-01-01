@@ -6,6 +6,7 @@ export const SPRUECHE = {
   richtigSchnell: ['Unter Zielzeit und sicher. Prüfungsniveau.', 'Zack, sitzt. Steife Brise, aber du hältst Kurs.', 'Das war schnell. Weiter so.'],
   geraten: ['Richtig getippt, aber das war knapp. Ich leg dir die Karte bald nochmal hin.', 'Glück gehabt. Die kommt wieder.'],
   falsch: ['Kein Drama. Lies dir die Erklärung kurz durch.', 'Da hat sich was eingeschlichen. Schauen wir uns das an.', 'Nicht schlimm, dafür üben wir ja.', 'Knapp daneben ist auch vorbei. Die kommt bald wieder.'],
+  aufgedeckt: ['Gut, dass du nachguckst.', 'Kurz durchlesen und ehrlich bewerten.'],
   endeGut: ['Feierabend. Das lief richtig gut, {n} von {m} gewusst.', 'Gut gemacht. {n} von {m}, da kann man zufrieden sein.'],
   endeMittel: ['{n} von {m}. Ist noch Luft nach oben, aber der Kurs stimmt.', 'Ordentliche Runde. Was fehlte, kommt bald wieder.'],
   endeSchwer: ['Heute war Seegang. Macht nix, morgen ist ruhigere See.', 'Schwere Runde. Genau so lernt man, die Fehler kommen bald wieder.'],
@@ -30,7 +31,7 @@ export function spruch(anlass, werte = {}, zufall = Math.random) {
 }
 
 // Pose zum Anlass
-export const POSE = { start: 'neutral', richtig: 'jubel', richtigSchnell: 'rakete', geraten: 'skeptisch', falsch: 'trost', gepasst: 'nachdenklich', etappe: 'kaffee', endeGut: 'pokal', endeMittel: 'statistik', endeSchwer: 'trost', streak: 'rakete', pause: 'kaffee', einstieg: 'doktorhut', einfuehrung: 'doktorhut', combo: 'rakete', comboWeg: 'trost', meilenstein: 'pokal', wieder: 'nachdenklich', ueben: 'neutral', arbeitsblatt: 'nachdenklich' };
+export const POSE = { start: 'neutral', richtig: 'jubel', richtigSchnell: 'rakete', geraten: 'skeptisch', falsch: 'trost', aufgedeckt: 'nachdenklich', gepasst: 'nachdenklich', etappe: 'kaffee', endeGut: 'pokal', endeMittel: 'statistik', endeSchwer: 'trost', streak: 'rakete', pause: 'kaffee', einstieg: 'doktorhut', einfuehrung: 'doktorhut', combo: 'rakete', comboWeg: 'trost', meilenstein: 'pokal', wieder: 'nachdenklich', ueben: 'neutral', arbeitsblatt: 'nachdenklich' };
 
 // Lernserie in Tagen: aufeinanderfolgende Tage mit mindestens einer Antwort, bis heute oder gestern.
 export function serie(days, heute = new Date()) {

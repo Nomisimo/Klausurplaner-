@@ -93,7 +93,7 @@ export function nachStufen(liste) {
   return STUFEN.map((s) => ({ ...s, items: liste.filter((it) => stufeVon(it) === s.id) })).filter((s) => s.items.length);
 }
 
-// Wörter aus der Musterlösung, die in einer guten Antwort vorkommen sollten (für Lücken und Tipps)
+// Wörter aus der Musterlösung, die in einer guten Antwort vorkommen sollten (für den Schnell-Abgleich)
 export function schluesselwoerter(a, max = 8) {
   const w = String(a || '').match(/[A-Za-zÄÖÜäöüß][A-Za-zÄÖÜäöüß-]{4,}/g) || [];
   const out = [];
@@ -108,7 +108,16 @@ export function schluesselwoerter(a, max = 8) {
   return out;
 }
 
-// Eine Antwort auswerten. ergebnis: richtig | teilweise | falsch | leer | offen (Freitext, den bewerten.js noch bewertet)
+// Freitext grob gegen die Lösung halten: Anteil gefundener Schlüsselwörter → 0 bis 10
+export function schnellAbgleich(antwortText, loesung) {
+  const ws = schluesselwoerter(loesung);
+  if (!ws.length || !String(antwortText || '').trim()) return null;
+  const t = norm(antwortText);
+  const treffer = ws.filter((w) => t.includes(norm(w).slice(0, Math.max(4, norm(w).length - 2))));
+  return { punkte: Math.round((treffer.length / ws.length) * 10), fehlend: ws.filter((w) => !treffer.includes(w)) };
+}
+
+// Eine Antwort auswerten. ergebnis: richtig | teilweise | falsch | leer | selbst (selbst einschätzen)
 export function bewerte(it, ant) {
   const leer = ant === undefined || ant === null || (typeof ant === 'string' && !ant.trim()) || (Array.isArray(ant) && !ant.some((x) => String(x || '').trim()));
   if (it.type === 'mc') {
@@ -129,7 +138,8 @@ export function bewerte(it, ant) {
     return { ergebnis: r.ok ? 'richtig' : 'falsch', hinweis: r.hinweis, loesung: zeigeErgebnis(erg) };
   }
   if (leer) return { ergebnis: 'leer' };
-  return { ergebnis: 'offen', loesung: it.a };
+  const s = schnellAbgleich(ant, it.a);
+  return { ergebnis: 'selbst', vorschlag: s ? (s.punkte >= 7 ? 'richtig' : s.punkte >= 4 ? 'teilweise' : 'falsch') : null, abgleich: s, loesung: it.a };
 }
 
 export const RATING = { richtig: Rating.Good, teilweise: Rating.Hard, falsch: Rating.Again }; // leer zählt nicht
