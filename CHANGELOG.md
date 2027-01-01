@@ -7,6 +7,9 @@
 
 - „Formel zeigen“ steht jetzt auch beim Umwandeln von Dezimal-, Binär- und Hexadezimalzahlen. Dafür gibt es den neuen Eintrag „Binär- und Hexadezimalzahlen“ in der Formelsammlung (Buchseite 14) mit Stellenwerten und Rechenbeispiel.
 - Seitenzahl und Knopf gibt es auch bei offenen Fragen, in denen du rechnen musst, zum Beispiel zum Projektionsabstand, und bei 51 weiteren Rechnungen aus Bild und Ton (Pegel, Brennweite, Datenmenge). Der Eintrag „Linsengleichung“ hat dafür die Näherung für Kameras.
+## [Unveröffentlicht]
+
+- Statistik: Die Linie bis zur Prüfung ist wieder da, jetzt mit Datum, Prozent und beschriftetem Ziel. Antippen zeigt, wie viel an einem Tag saß.
 
 ## [0.23.0]
 

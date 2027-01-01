@@ -10,7 +10,7 @@ import { tagesaufgaben, festhalten } from '../tagesplan.js';
 import { spielstand, xpHeute, TAGES_XP } from '../gamification.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
-import { Kalender, TageBalken } from '../components/Fortschritt.jsx';
+import { Kalender, TageBalken, Verlauf } from '../components/Fortschritt.jsx';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
@@ -269,6 +269,16 @@ export function Statistik({ ctx }) {
             <StandZeile key={a.id} titel={a.name} wert={a.ready} info={`${geuebtText(a)} · zählt ${a.weight} % der Note`} />
           ))}
         </ul>
+        <h3 className="weg-titel">Dein Weg bis zur Prüfung</h3>
+        <Verlauf
+          punkte={Object.entries(spielstand(data.settings, data.days).reifeTage || {})
+            .sort()
+            .slice(-60)
+            .map(([tag, wert]) => ({ tag, wert }))}
+          ziel={{ tag: examDay, wert: 0.85 }}
+          label="Wie viel vom ganzen Stoff sitzt, mit Ziellinie bis zur Prüfung"
+        />
+        <p className="muted kal-legende">Grün: so viel vom ganzen Stoff sitzt. Gelb: der gerade Weg zu 85 % am Prüfungstag.</p>
       </Card>
       <Card>
         <h2>{alle ? 'Alle Lernfelder' : 'Hier lohnt sich Üben'}</h2>
