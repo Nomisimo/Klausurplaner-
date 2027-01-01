@@ -133,8 +133,10 @@ function SpieleSeite({ ctx }) {
           {SPIELE.map((s) => {
             const Icon = SPIEL_ICON[s.id];
             return (
-              <button key={s.id} className="spiel-kachel" onClick={() => (s.max ? setNeu(s) : ctx.startSpiel({ art: s.id }))}>
-                <Icon size={24} />
+              <button key={s.id} className="spiel-kachel" style={{ '--spiel': s.farbe }} onClick={() => (s.max ? setNeu(s) : ctx.startSpiel({ art: s.id }))}>
+                <span className="spiel-symbol">
+                  <Icon size={24} />
+                </span>
                 <b>{s.name}</b>
                 <small className="muted">{s.info}</small>
                 <small className="personen">
@@ -273,7 +275,7 @@ export function Rangliste({ liste, wert, bilder, onPerson }) {
     <ol className="rangliste">
       {liste.map((x, i) => (
         <li key={i} className={x.ich ? 'ich' : ''}>
-          <span className={'platz p' + (i + 1)}>{i + 1}</span>
+          <span className={'platz p' + (x.platz || i + 1)}>{x.platz || i + 1}</span>
           {onPerson && x.id ? (
             <button className="person-knopf" onClick={() => onPerson(x)}>
               <FreundBild p={x} />

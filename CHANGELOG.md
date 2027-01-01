@@ -9,6 +9,20 @@
 - Was du kurz vor dem Schließen oder ohne Netz gelernt hast, kommt beim nächsten Öffnen an. Hat inzwischen ein anderes Gerät Serie, XP oder Einstellungen geändert, bleibt das erhalten.
 - Gibt es eine neue Version der Web-App, steht oben ein Hinweis mit „Neu laden“. Beim nächsten Öffnen gilt sie von selbst.
 - Das Startbild mit Antje bleibt mindestens 0,6 statt 1,2 Sekunden stehen.
+- Minispiele: Jedes Spiel hat jetzt eine eigene Farbe und eine Bühne im Hintergrund, mit Scheinwerfern, die langsam schwenken.
+- Minispiele: Vor einem Spiel steht ihr euch mit euren Profilbildern gegenüber, dann zählt es 3, 2, 1 herunter. Tippen überspringt. Wie deine Freunde ihre Antje gestaltet haben, zeigt es ab Planer-Server 0.21.0.
+- Minispiele: Punkte fliegen hoch, ab drei richtigen Antworten am Stück wird die Serie gefeiert, und in den letzten fünf Sekunden zählt die Uhr groß mit. Im Antje-Modus jubelt oder tröstet Antje.
+- Karriereleiter: Antje klettert eine richtige Leiter hoch und rutscht bei einem Fehler auf die letzte sichere Sprosse.
+- Fachwort raten: Die Buchstaben drehen sich nacheinander um. Außerdem ist der Tipp keine Zwischenüberschrift mehr.
+- Wer auf dem Gerät weniger Bewegung eingestellt hat, spielt ohne Countdown und Animationen.
+- Tabu: Es kommen nur noch Begriffe, die sich gut erklären lassen. Sperrige Titel wie „Reihen- und Parallelschaltung“, Normen und Abkürzungen sind raus, dafür gibt es 165 ausgesuchte Begriffe aus dem Lexikon.
+- Tabu: Auf jeder Karte steht groß, ob du den Begriff als Pantomime zeigst oder mit Synonymen erklärst. Bei Pantomime gibt es keine verbotenen Wörter, weil du gar nicht sprichst.
+- Minispiele: Die Endbildschirme stehen auf dem Handy jetzt mittig statt am oberen Rand, auch der Zwischenstand im Blitzduell.
+- Minispiele: Der Endbildschirm aktualisiert sich von selbst, sobald andere fertig sind. Du siehst also ohne Schließen, ob du gewonnen hast, und im Blitzduell, wann du wieder dran bist. Gilt auch für Tages-Challenge und Wort des Tages.
+- Live-Quiz: Beim Erstellen stellst du 5 bis 50 Fragen ein, bisher waren es immer 10. Zur Wahl steht nur, was es zum Thema wirklich gibt, und jetzt auch kleinere Lernfelder ab 5 Fragen. Im Warteraum sehen alle, wie viele Fragen kommen. Braucht Planer-Server 0.21.0.
+- Live-Quiz: Am Ende kommt ein Siegertreppchen. Platz 3, 2 und 1 erscheinen nacheinander mit ihrer Antje, danach die ganze Rangliste. Tippen überspringt. Wie deine Freunde ihre Antje gestaltet haben, zeigt es ab Planer-Server 0.21.0. Gleich viele Punkte ergeben denselben Platz.
+- Live-Quiz: „Nochmal spielen“ am Ende öffnet gleich die nächste Runde mit denselben Einstellungen und neuen Fragen. Die anderen sehen, dass jemand wartet, und kommen mit demselben Knopf dazu. Braucht Planer-Server 0.21.0.
+- Live-Quiz: Auch Lernfelder aus anderen Berufen gehen jetzt. Wer das Lernfeld nicht hat, bekommt vorher eine Warnung und kann trotzdem mitspielen. Braucht Planer-Server 0.21.0.
 
 ## [0.24.0]
 
