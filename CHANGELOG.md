@@ -3,6 +3,7 @@
 ## [Unveröffentlicht]
 
 - Minispiele: Die Endbildschirme stehen auf dem Handy jetzt mittig statt am oberen Rand, auch der Zwischenstand im Blitzduell.
+- Minispiele: Der Endbildschirm aktualisiert sich von selbst, sobald andere fertig sind. Du siehst also ohne Schließen, ob du gewonnen hast, und im Blitzduell, wann du wieder dran bist. Gilt auch für Tages-Challenge und Wort des Tages.
 
 ## [0.24.0]
 
