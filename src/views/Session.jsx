@@ -714,19 +714,20 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               </button>
             </div>
           ) : (
-            <div className="rate rate1">
+            <div className={'rate rate1' + (urteil === 'richtig' && !gestrichen && !geholfen ? ' zwei' : '')}>
               <button className="primary big" id="weiter" onClick={() => rate(auto(urteil))}>
                 <b>Weiter</b>
                 <small>{gestrichen && urteil === 'richtig' ? <><Icon name="joker" /> zählt nicht als gekonnt</> : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
               {it.form === 'luecke1' && urteil !== 'richtig' && !gepasst && (
-                <button className="link" id="sinngemaess" onClick={() => rate(Rating.Hard)} title="Anderes Wort, gleiche Bedeutung: zählt als teilweise">
-                  War sinngemäß richtig
+                <button id="sinngemaess" onClick={() => rate(Rating.Hard)} title="Anderes Wort, gleiche Bedeutung: zählt als teilweise">
+                  <b>War sinngemäß richtig</b>
                 </button>
               )}
               {urteil === 'richtig' && !gestrichen && !geholfen && (
-                <button className="link" id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">
-                  Nur geraten
+                <button id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">
+                  <b>Nur geraten</b>
+                  <small>{fmtInterval(iv[Rating.Hard])}</small>
                 </button>
               )}
             </div>
