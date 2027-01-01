@@ -42,6 +42,7 @@ import { vielleichtUmformulieren } from '../umformulieren.js';
 import { Einfuehrung } from './Einfuehrung.jsx';
 import { einfuehrungVor, alsEingefuehrt } from '../einfuehrung.js';
 import { autoBewertung, modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
+import { Icon } from '../components/Icon.jsx';
 
 const RATINGS = [
   { r: Rating.Again, label: 'Nochmal', cls: 'r1' },
@@ -445,10 +446,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           {seitenAnlass ? <Antje anlass={seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} /> : <Antje anlass="start" stumm />}
           <div className="session-antje-werte">
             <span>
-              🔥 <b>{spiel.combo}</b> Combo
+              <Icon name="flamme" /> <b>{spiel.combo}</b> Combo
             </span>
             <span>
-              ⭐ <b>{spiel.xp}</b> XP
+              <Icon name="stern" /> <b>{spiel.xp}</b> XP
             </span>
           </div>
         </aside>
@@ -536,7 +537,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
 
         {it.type === 'mc' && phase === 'ask' && (gestrichen || joker > 0) && (
           <button className="joker-knopf" aria-label={gestrichen ? 'Joker gesetzt' : `Joker einsetzen, noch ${joker}`} disabled={!!gestrichen} onClick={jokerSetzen}>
-            🃏 {gestrichen ? '✓' : joker}
+            <Icon name="joker" /> {gestrichen ? <Icon name="haken" /> : joker}
           </button>
         )}
 
@@ -708,7 +709,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <div className="rate rate1">
               <button className="primary big" id="weiter" onClick={() => rate(auto(urteil))}>
                 <b>Weiter</b>
-                <small>{gestrichen && urteil === 'richtig' ? '🃏 zählt nicht als gekonnt' : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
+                <small>{gestrichen && urteil === 'richtig' ? <><Icon name="joker" /> zählt nicht als gekonnt</> : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
               {it.form === 'luecke1' && urteil !== 'richtig' && !gepasst && (
                 <button className="link" id="sinngemaess" onClick={() => rate(Rating.Hard)} title="Anderes Wort, gleiche Bedeutung: zählt als teilweise">
@@ -811,7 +812,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, gepasst, geholfen,
             <AntjeFigur className="feedback-antje" pose={anlass} zustand={urteil === 'richtig' ? 'ist-froh' : urteil === 'falsch' ? 'ist-traurig' : 'ist-staunend'} sprechen={1400} />
           ) : (
             <span className="feedback-zeichen" aria-hidden="true">
-              {urteil === 'richtig' ? '✓' : urteil === 'falsch' ? '✕' : urteil === 'teilweise' ? '~' : urteil === 'gepasst' ? '→' : '?'}
+              <Icon name={{ richtig: 'haken', falsch: 'kreuz', teilweise: 'ungefaehr', gepasst: 'weiter' }[urteil] || 'frage'} />
             </span>
           )}
           <div className="feedback-text">
@@ -912,7 +913,7 @@ function ComboAnzeige({ spiel }) {
   return (
     <span className={'combo-anzeige' + (spiel.combo >= 3 ? ' heiss' : '') + (spiel.combo >= 10 ? ' sehr-heiss' : '')} aria-label={`Combo ${spiel.combo}, ${spiel.xp} XP in dieser Runde`}>
       <b className="combo-flamme" key={spiel.combo}>
-        🔥 {spiel.combo}
+        <Icon name="flamme" /> {spiel.combo}
       </b>
       {f && f.xp > 0 && (
         <span className="xp-funke" key={f.key}>
@@ -991,17 +992,17 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
               <b>
                 {ok}/{b.gesamt}
               </b>
-              <small>✅ richtig</small>
+              <small><Icon name="richtig" /> richtig</small>
             </div>
             <div>
               <b>
                 +<Hochzaehlen bis={spiel.xp} />
               </b>
-              <small>⭐ XP</small>
+              <small><Icon name="stern" /> XP</small>
             </div>
             <div>
               <b>{aktuelleSerie(spielstand(ctx.data.settings, ctx.data.days))}</b>
-              <small>🔥 Tage</small>
+              <small><Icon name="flamme" /> Tage</small>
             </div>
           </div>
         )}
@@ -1042,18 +1043,18 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
 // Was die Runde gebracht hat, je Zeile. Nur, was es wirklich gab.
 function Fortschrittszeilen({ b, combo = 0 }) {
   const zeilen = [
-    ['🌱', 'Neu gelernt', b.neuGelernt],
-    ['💪', 'Sitzt jetzt', b.sitztJetzt],
-    ['🔁', 'Im zweiten Anlauf', b.zweiterAnlauf],
-    ['🔥', 'Richtige am Stück', combo >= 3 ? combo : 0],
-    ['📅', 'Kommt morgen wieder', b.kommtWieder],
+    ['keimling', 'Neu gelernt', b.neuGelernt],
+    ['hantel', 'Sitzt jetzt', b.sitztJetzt],
+    ['nochmal', 'Im zweiten Anlauf', b.zweiterAnlauf],
+    ['flamme', 'Richtige am Stück', combo >= 3 ? combo : 0],
+    ['kalender', 'Kommt morgen wieder', b.kommtWieder],
   ].filter((z) => z[2]);
   if (!zeilen.length) return null;
   return (
     <ul className="ios-liste fortschritt-zeilen">
       {zeilen.map(([symbol, text, n]) => (
         <li key={text}>
-          <span aria-hidden="true">{symbol}</span>
+          <Icon name={symbol} />
           <b className="grow">{text}</b>
           <span className="wert">{n}</span>
         </li>

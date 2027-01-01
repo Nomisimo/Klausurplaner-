@@ -8,7 +8,9 @@ import { zeichenById } from '../data/zeichen.js';
 
 export { schaubildVon };
 
-export const svgUrl = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMitIndex(svg));
+// Zeichen wie der Blitz stehen in Grafiken als einfarbiges Schriftzeichen, nicht als Emoji (U+FE0E).
+const ohneEmoji = (svg) => svg.replace(/(\p{Emoji_Presentation})\uFE0F?/gu, '$1\uFE0E');
+export const svgUrl = (svg) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(ohneEmoji(svgMitIndex(svg)));
 
 // Läuft im SVG eine Animation (SMIL oder CSS)?
 export const istAnimiert = (svg) => /<animate|<animateTransform|<animateMotion|<set[\s>]|@keyframes/i.test(svg || '');

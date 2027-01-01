@@ -9,6 +9,7 @@ import { truheBuehne } from '../truhe3d.js';
 import { belohnungText, TRUHEN } from '../truhen.js';
 import { karteVon } from '../data/sammelkarten.js';
 import { klang } from '../klang.js';
+import { Icon } from './Icon.jsx';
 
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -17,7 +18,7 @@ const FUNKEN = { klein: [1, 0.75, 0.3], level: [0.8, 0.6, 1], mittel: [0.35, 0.8
 const RANG = { xp: 0, joker: 1, doppel: 1, schutz: 2, sticker: 3, outfit: 4, karte: 5 };
 
 function Symbol({ t }) {
-  return t.motiv ? <AntjeFigur id={t.motiv} /> : t.bild ? <img src={t.bild} alt="" /> : <span>{t.symbol}</span>;
+  return t.motiv ? <AntjeFigur id={t.motiv} /> : t.bild ? <img src={t.bild} alt="" /> : <span><Icon name={t.symbol} /></span>;
 }
 
 // Eine Belohnung groß, wie sie aus der Truhe fliegt

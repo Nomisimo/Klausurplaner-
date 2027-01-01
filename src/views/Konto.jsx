@@ -18,6 +18,7 @@ import { LexikonVerwaltung } from './LexikonEditor.jsx';
 import { ImportCard } from './Aufgaben.jsx';
 import { WebAppKarte } from './WebAppUpdate.jsx';
 import { STERNE_FILTER, passtSterne, nachSternen, feedbackExport } from '../feedback.js';
+import { Icon } from '../components/Icon.jsx';
 
 // Konto und Verwaltung (nur im Server-Modus). Jeder Teil ist eine eigene Unterseite im Profil
 // (siehe Profil.jsx), damit nichts mehr lang gescrollt werden muss.
@@ -290,7 +291,7 @@ function Katalog({ ctx, store, onEdit, admin }) {
               <small className="muted">
                 {fieldById[t.lf] ? fieldLabel(fieldById[t.lf]) : t.lf} · {t.topic} · {typName(t)} · {t.autor || 'ohne Autor'}
                 {t.agent ? ` (${t.agent})` : ''} · Version {t.version}
-                {t.bewertungen ? ` · ★ ${String(t.sterne).replace('.', ',')} (${t.bewertungen})` : ''}
+                {t.bewertungen ? <> · <Icon name="stern" label="Sterne" /> {String(t.sterne).replace('.', ',')} ({t.bewertungen})</> : null}
                 {wartet.has(t.id) && <b className="wartet"> · wartet auf Freigabe</b>}
                 {meldungenJe.get(t.id) ? ` · ${meldungenJe.get(t.id)} ${meldungenJe.get(t.id) === 1 ? 'Meldung' : 'Meldungen'} offen` : ''}
               </small>

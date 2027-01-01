@@ -9,6 +9,7 @@ import { TruheDialog } from '../components/Truhe.jsx';
 import { outfitVon } from '../data/sammelkarten.js';
 import { BERUF, berufById, fieldById, fieldLabel } from '../data/curriculum.js';
 import { SPIELE, spielVon, restzeit, turnierPreis, SERVER_ALT_SPIELE } from '../spiele.js';
+import { Icon } from '../components/Icon.jsx';
 
 export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff, brett: Dices };
 export const FREUNDE_SEITEN = ['spiele', 'freunde', 'scoreboard'];
@@ -523,7 +524,7 @@ function FreundeListe({ ctx }) {
                   <FreundBild p={x} groesse={64} />
                   <b>{x.name}</b>
                   <small className={x.serie ? 'heiss' : ''} aria-label={`${x.serie} Tage am Stück`}>
-                    <span className="flamme">🔥</span> {x.serie}
+                    <Icon name="flamme" className="flamme" /> {x.serie}
                   </small>
                 </button>
               </li>
@@ -542,9 +543,9 @@ function FreundeListe({ ctx }) {
                   <span className="grow">
                     <b>{x.name}</b>
                     <small className="muted">
-                      🔥 {x.serie} · ⭐ {x.woche}
-                      {x.turniere ? ` · 🏆 ${x.turniere}` : ''}
-                      {x.ziel ? ' · ✓ heute' : ''}
+                      <Icon name="flamme" /> {x.serie} · <Icon name="stern" /> {x.woche}
+                      {x.turniere ? <> · <Icon name="pokal" /> {x.turniere}</> : null}
+                      {x.ziel ? <> · <Icon name="haken" /> heute</> : null}
                       {x.beruf && x.beruf !== BERUF.id && berufById[x.beruf] ? ` · ${berufById[x.beruf].kurz}` : ''}
                     </small>
                   </span>
@@ -682,9 +683,9 @@ function Suche({ onNeu, stand }) {
 
 // ---------- Scoreboard ----------
 const WERTE = [
-  { id: 'woche', label: 'Woche', text: (x) => `⭐ ${x.woche}` },
-  { id: 'serie', label: 'Serie', text: (x) => `🔥 ${x.serie} ${x.serie === 1 ? 'Tag' : 'Tage'}` },
-  { id: 'siege', label: 'Siege', text: (x) => `${x.siege} ${x.siege === 1 ? 'Sieg' : 'Siege'}${x.turniere ? ` · 🏆 ${x.turniere}` : ''}` },
+  { id: 'woche', label: 'Woche', text: (x) => <><Icon name="stern" /> {x.woche}</> },
+  { id: 'serie', label: 'Serie', text: (x) => <><Icon name="flamme" /> {x.serie} {x.serie === 1 ? 'Tag' : 'Tage'}</> },
+  { id: 'siege', label: 'Siege', text: (x) => <>{x.siege} {x.siege === 1 ? 'Sieg' : 'Siege'}{x.turniere ? <> · <Icon name="pokal" /> {x.turniere}</> : null}</> },
 ];
 function Scoreboard({ ctx }) {
   const [art, setArt] = useState('freunde');

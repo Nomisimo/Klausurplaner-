@@ -4,6 +4,7 @@ import { FreundBild } from '../views/Freunde.jsx';
 import { AntjeFigur } from './AntjeFigur.jsx';
 import { SPROSSEN, SICHER, rueckfall } from '../spiele.js';
 import { klang } from '../klang.js';
+import { Icon } from './Icon.jsx';
 
 // Alles, was die Minispiele nach Spiel aussehen lässt: Kulisse, Duell-Bildschirm, Countdown, Punkte-Effekte, Leiter.
 export const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -182,7 +183,7 @@ export function Treffer({ nr, wert, serie = 0 }) {
   return (
     <div className="treffer" key={nr} aria-hidden="true">
       {wert !== 0 && <b className={wert > 0 ? 'plus' : 'minus'}>{wert > 0 ? `+${wert}` : `−${-wert}`}</b>}
-      {serie >= 3 && <span>🔥 {serie} in Folge</span>}
+      {serie >= 3 && <span><Icon name="flamme" /> {serie} in Folge</span>}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Dices, Lock } from 'lucide-react';
 import { TEILE, avatarNormal, feldSichtbar, teilFrei, teilSichtbar, zufallsAvatar } from '../antje/designer.js';
 import { ProfilBild } from '../components/ProfilBild.jsx';
+import { Icon } from '../components/Icon.jsx';
 
 const REITER = [
   { id: 'fell', titel: 'Fell', felder: ['fell'] },
@@ -85,7 +86,7 @@ export function AntjeDesigner({ ctx }) {
           ))}
         </div>
         {REITER.find((r) => r.id === reiter).felder.map((f) => (
-          <Feld key={f} feld={f} avatar={avatar} sammlung={sammlung} onWahl={waehlen} onZu={(x) => setHinweis(`🔒 ${x.titel} steckt noch in einer Truhe.`)} />
+          <Feld key={f} feld={f} avatar={avatar} sammlung={sammlung} onWahl={waehlen} onZu={(x) => setHinweis(<><Icon name="schloss" /> {x.titel} steckt noch in einer Truhe.</>)} />
         ))}
       </div>
     </div>

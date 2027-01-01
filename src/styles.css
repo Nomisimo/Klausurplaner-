@@ -346,8 +346,8 @@ label.file.small { padding: 8px 12px; font-size: 14px; justify-self: start; }
 /* Herkunft unter der Lösung: zugeklappt eine Zeile */
 details.herkunft summary { cursor: pointer; list-style: none; display: flex; gap: 6px; align-items: baseline; }
 details.herkunft summary::-webkit-details-marker { display: none; }
-details.herkunft summary::before { content: '▸'; font-size: 11px; }
-details.herkunft[open] summary::before { content: '▾'; }
+details.herkunft summary::before { content: ''; flex: none; align-self: center; width: 9px; height: 9px; background: currentColor; clip-path: polygon(15% 0, 95% 50%, 15% 100%); }
+details.herkunft[open] summary::before { transform: rotate(90deg); }
 details.herkunft summary .kurz { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 details.herkunft dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 8px 0 0; }
 details.herkunft dt { color: var(--mute); }
@@ -758,13 +758,14 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
   .antje-kopf-ringe { grid-column: 1 / -1; justify-content: center; }
   .antje-blase.gross { font-size: 16px; }
 }
+/* Eigene Icons statt Emojis (components/Icon.jsx), so groß wie die Schrift */
+.icon { display: inline-block; width: 1.2em; height: 1.2em; flex: none; vertical-align: -0.24em; }
 .pfad { display: grid; gap: 28px; padding-bottom: 20px; }
 .pfad-abschnitt { --farbe: #3fa7d6; }
 .pfad-kopf { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: color-mix(in srgb, var(--farbe) 85%, #000); color: #fff; position: sticky; top: 0; z-index: 3; }
 .pfad-kopf h2 { margin: 0; font-size: 18px; }
 .pfad-kopf small { opacity: 0.85; }
 .pfad-kopf .ring-innen b { color: #fff; font-size: 14px; }
-.pfad-abschnitt.fertig .pfad-kopf::after { content: '✓'; margin-left: auto; font-size: 22px; }
 .pfad-knoten { list-style: none; margin: 0; padding: 18px 0 0; display: grid; justify-items: center; gap: 6px; }
 .pfad-knoten li { position: relative; display: grid; justify-items: center; transform: translateX(var(--x)); }
 .knoten { position: relative; width: 84px; height: 84px; padding: 0; border: 0; background: none; border-radius: 50%; display: grid; place-items: center; }

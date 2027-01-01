@@ -3,6 +3,7 @@ import { karten, outfitsZeigen } from '../data/sammelkarten.js';
 import { STICKER } from '../data/sticker.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { KarteDialog, KarteKlein } from '../components/HoloKarte.jsx';
+import { Icon } from '../components/Icon.jsx';
 
 function Bereich({ titel, art, liste, hat, children, an, onWahl }) {
   return (
@@ -52,7 +53,7 @@ export function Sammelheft({ ctx }) {
               ) : (
                 <div className="fehlt">
                   <span>?</span>
-                  {k.selten && '★'}
+                  {k.selten && <Icon name="stern" label="selten" />}
                 </div>
               )}
             </li>

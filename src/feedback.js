@@ -4,9 +4,9 @@
 export const STERNE_FILTER = [
   ['', 'alle Bewertungen'],
   ['bewertet', 'nur bewertete'],
-  ['schlecht', '★ bis 2,5 (überarbeiten)'],
-  ['mittel', '★ 2,5 bis 4'],
-  ['gut', '★ ab 4'],
+  ['schlecht', 'bis 2,5 Sterne (überarbeiten)'],
+  ['mittel', '2,5 bis 4 Sterne'],
+  ['gut', 'ab 4 Sternen'],
   ['gemeldet', 'mit Meldung'],
   ['unbewertet', 'noch nicht bewertet'],
 ];

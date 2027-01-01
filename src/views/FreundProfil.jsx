@@ -5,6 +5,7 @@ import { berufById } from '../data/curriculum.js';
 import { level } from '../gamification.js';
 import { api } from '../server-api.js';
 import { Card } from './ui.jsx';
+import { Icon } from '../components/Icon.jsx';
 
 // Profil einer befreundeten Person (GET /api/lernen/freunde/<id>): Bild, Serie, XP und Lerntage
 export function FreundProfil({ id, breit }) {
@@ -46,17 +47,17 @@ export function FreundProfil({ id, breit }) {
       </div>
       <div className="profil-kacheln">
         <div className={'kachel' + (p.serie ? ' heiss' : '')}>
-          <span className="kachel-icon flamme">🔥</span>
+          <span className="kachel-icon flamme"><Icon name="flamme" /></span>
           <b>{p.serie}</b>
           <small>{p.serie === 1 ? 'Tag Serie' : 'Tage Serie'}</small>
         </div>
         <div className="kachel">
-          <span className="kachel-icon">⭐</span>
+          <span className="kachel-icon"><Icon name="stern" /></span>
           <b>{p.xp.toLocaleString('de-DE')}</b>
           <small>XP gesamt</small>
         </div>
         <div className="kachel">
-          <span className="kachel-icon">🏆</span>
+          <span className="kachel-icon"><Icon name="pokal" /></span>
           <b>{p.siege}</b>
           <small>{p.siege === 1 ? 'Spiel gewonnen' : 'Spiele gewonnen'}</small>
         </div>
