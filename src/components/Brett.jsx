@@ -74,7 +74,7 @@ export function Brett({ frei, spieler, orte, dran, sprung, kamera, ring }) {
       tx = mitte - (px / 100) * bb;
       // Nicht weiter als bis zum Brettrand fahren
       if (bb > fw) tx = Math.min(x + 12, Math.max(x + fw - bb - 12, tx));
-      ty = y + fh * (kamera === 'start' ? 0.5 : 0.62) - (py / 100) * HOEHE * s;
+      ty = y + fh * (kamera === 'start' ? 0.5 : fh < 260 ? 0.85 : 0.62) - (py / 100) * HOEHE * s;
     }
     stil = { transform: `translate(${tx}px, ${ty}px) scale(${s})` };
   }
