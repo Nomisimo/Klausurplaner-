@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- App-Symbol je Beruf: Bild und Ton hat ein eigenes, Antje mit Kopfhörern auf Violett. Veranstaltungstechnik behält das bisherige. Es wechselt im Browser-Tab, in der PC-App (Fenster und Taskleiste, am Mac im Dock, solange die App läuft) und in der Android-App, sobald du sie verlässt. Für die installierte Web-App unter Android und am PC braucht es Planer-Server 0.20.0.
+- Die Einrichtung hat im Browser einen letzten Schritt: Am iPhone zeigt sie, wie der Planer mit dem Symbol deines Berufs auf den Home-Bildschirm kommt, unter Android bietet sie die App (APK) zum Laden an. Der gleiche Hinweis in der Rundführung entfällt dafür beim ersten Mal.
+- iPhone und iPad: iOS übernimmt das Symbol nur beim Hinzufügen zum Home-Bildschirm. Wie du das neue bekommst, steht unter Meine Einstellungen → Beruf.
+
 ## [0.23.0]
 
 - Spiele zwischen Berufen: Freunde aus Veranstaltungstechnik und Bild und Ton können jetzt gegeneinander spielen. Im Blitzduell, in der K.-o.-Runde und im Live-Quiz bekommen alle dieselben Fragen, nur aus Technik, die beide lernen (Ton, Licht, Kamera und Video, Netzwerk, Elektrotechnik). Bei Letzter im Rennen, Stimmt das? und Karriereleiter kommen die Fragen aus dem eigenen Beruf und sind für alle gleich schwer. Beim Fachwort raten kommt das Wort aus einem gemeinsamen Fach. Braucht Planer-Server 0.19.0.

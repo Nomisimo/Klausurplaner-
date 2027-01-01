@@ -53,9 +53,13 @@ async function assemble(result) {
   const safeJs = nachStartbild.replace(/<\/script/gi, '<\\/script');
   // Antje als Favicon und App-Symbol (Startbildschirm), direkt in die Datei eingebettet
   const bild = async (f) => 'data:image/png;base64,' + (await readFile('src/icons/' + f)).toString('base64');
+  // Symbole der weiteren Berufe (src/icons/<beruf>), das der Veranstaltungstechnik steht direkt in der Seite
+  const symbole = { but: { icon: await bild('but/favicon.png'), 'apple-touch-icon': await bild('but/apple-touch-icon.png') } };
+  const symbolKopf = (await readFile('src/symbol-kopf.js', 'utf8')).replace("'/*SYMBOLE*/'", () => JSON.stringify(symbole));
   const html = tpl
     .replace('/*FAVICON*/', await bild('favicon.png'))
     .replace('/*TOUCHICON*/', await bild('apple-touch-icon.png'))
+    .replace('/*SYMBOLKOPF*/', () => symbolKopf)
     .replace('/*STYLES*/', () => css)
     .replace('/*ANTJECSS*/', () => ANTJE_CSS)
     .replace('<!--START-->', () => start)

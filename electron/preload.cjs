@@ -4,6 +4,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('ppDesktop', {
   desktop: true,
   startFertig: () => ipcRenderer.send('start-fertig'), // App ist geladen: Startfenster zu, Hauptfenster zeigen
+  symbol: (beruf) => ipcRenderer.send('app-symbol', beruf), // App-Symbol zum Beruf
   fetch: (url, init = {}) => ipcRenderer.invoke('server-fetch', { url, method: init.method, headers: init.headers, body: init.body, binaer: init.binaer }),
   version: () => ipcRenderer.invoke('app-version'),
   fetchReleases: () => ipcRenderer.invoke('fetch-releases'),

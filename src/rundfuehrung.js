@@ -21,7 +21,8 @@ export const offen = (settings = {}, v) => !!settings.rundfuehrung && !settings.
 export const erledigt = (settings = {}, v, zeit = new Date().toISOString()) => ({ rundfuehrung: { ...(settings.rundfuehrung || {}), [v]: zeit } });
 
 // Schritte. tab: Seite, die dazu offen ist. ziel: hervorgehobenes Element, bei mehreren das erste sichtbare (ohne ziel steht die Karte in der Mitte).
-// art: 'frage' (Einführungen an oder aus), 'mitteilungen', 'home' (iPhone: App auf den Home-Bildschirm).
+// art: 'frage' (Einführungen an oder aus), 'mitteilungen', 'home' (iPhone: App auf den Home-Bildschirm,
+// nur wenn man die Rundführung selbst startet: beim ersten Mal steht das schon am Ende der Einrichtung, views/Installieren.jsx).
 const START = { id: 'start', tab: 'heute', pose: 'begruessung', titel: 'Kurze Rundführung?', text: 'Dauert keine Minute und zeigt dir, wo was ist.' };
 const RUNDE = { id: 'runde', tab: 'heute', ziel: '[data-rundgang="tagesrunde"]', titel: 'Tagesrunde', text: 'Hier fängst du jeden Tag an. Die App mischt Wiederholungen und Neues passend für dich.' };
 const PFAD = { id: 'pfad', tab: 'heute', ziel: '.pfad-abschnitt', titel: 'Lernpfad', text: 'Lernfeld für Lernfeld bis zur Prüfung. Den nächsten Kreis zeigt dir Antje.' };
@@ -62,7 +63,7 @@ export function schritte(v, lage = {}) {
           UEBEN,
           frage,
           mitteilungen === 'ok' && { id: 'mitteilungen', tab: 'heute', art: 'mitteilungen', pose: 'pause', titel: 'Ans Lernen erinnern?', text: 'Höchstens zwei Mitteilungen am Tag, nie zwischen 22 und 7 Uhr.' },
-          mitteilungen === 'ios-home' && { id: 'home', tab: 'heute', art: 'home', titel: 'Als App auf den Home-Bildschirm', text: 'Dann startet sie im Vollbild und kann dich ans Lernen erinnern.' },
+          mitteilungen === 'ios-home' && manuell && { id: 'home', tab: 'heute', art: 'home', titel: 'Als App auf den Home-Bildschirm', text: 'Dann startet sie im Vollbild und kann dich ans Lernen erinnern.' },
           ENDE,
         ];
   return liste.filter(Boolean);
