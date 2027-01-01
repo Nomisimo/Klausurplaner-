@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.23.1]
+
+- Schatztruhe: Tippst du am Ende auf eine Sammelkarte, öffnet sie sich wieder über dem ganzen Bildschirm. Bisher rutschte sie unter den Knopf „Einsammeln“ und hatte beim Kippen einen schwarzen Kasten um sich.
+
 ## [0.23.0]
 
 - Spiele zwischen Berufen: Freunde aus Veranstaltungstechnik und Bild und Ton können jetzt gegeneinander spielen. Im Blitzduell, in der K.-o.-Runde und im Live-Quiz bekommen alle dieselben Fragen, nur aus Technik, die beide lernen (Ton, Licht, Kamera und Video, Netzwerk, Elektrotechnik). Bei Letzter im Rennen, Stimmt das? und Karriereleiter kommen die Fragen aus dem eigenen Beruf und sind für alle gleich schwer. Beim Fachwort raten kommt das Wort aus einem gemeinsamen Fach. Braucht Planer-Server 0.19.0.
