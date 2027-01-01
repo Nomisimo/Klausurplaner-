@@ -69,7 +69,7 @@ test('Material: bekannte Einträge, sichere Links ohne Dopplung, nichts aus der 
     }
   }
   assert.deepEqual(materialZu('constructor'), []);
-  assert.ok(hatVideo('rcd') && !hatVideo('safety'));
+  assert.ok(hatVideo('rcd') && !hatVideo('scheinwerfer-sicherheit'));
 });
 
 test('Videos: Player-Adressen für YouTube und Vimeo, sonst Link nach außen', async () => {
