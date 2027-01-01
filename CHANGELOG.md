@@ -2,6 +2,10 @@
 
 ## [Unveröffentlicht]
 
+- Du beurteilst dich nirgends mehr selbst. „Gewusst / Nicht gewusst“, „Nochmal, Schwer, Gut, Leicht“, „War sinngemäß richtig“, „Musterlösung“ und „Antwort zeigen“ sind weg. Karten beantwortest du jetzt schriftlich, und die App bewertet sie. Wer nicht weiterweiß, tippt auf „Weiß ich nicht“. Keine Aufgabe fällt weg.
+- Kurze Antworten wie „6 dB“ oder „Parallelschaltung“ prüft die App genau, ohne Sprachmodell und ohne Netz. Längere bewertet das Sprachmodell auf deinem Gerät. Es kostet nichts, und nichts geht an einen Server. Es muss einmal geladen werden (ca. 120 MB), die App fragt vorher.
+- Lässt sich eine Antwort gerade nicht bewerten, zählt sie weder als richtig noch als falsch. „Später bewerten“ hebt sie auf, und beim nächsten Mal steht sie wieder da. Nur nach Schlüsselwörtern bewertet die App nicht mehr.
+- Arbeitsblätter: Auch hier bewertet das Sprachmodell den Freitext. Ergebnisse von Hand ändern oder vom Papier nachtragen geht nicht mehr.
 - Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
 - Keine Emojis mehr: Flamme, Stern, Pokal, Eiswürfel, Joker und alle anderen sind jetzt eigene, bunt gezeichnete Icons und sehen auf jedem Gerät gleich aus.
 - Android-App: Sie sieht jetzt aus wie eine Android-App. Die Leiste unten sitzt fest am Rand, Titel stehen links neben dem Android-Pfeil, Schalter, Listen, Reiter und Rückfragen folgen Googles Material Design, und die Schrift ist die deines Handys. Farben je Bereich und Antje bleiben. Auf iPhone, PC und im Browser ändert sich nichts.

@@ -1,12 +1,12 @@
 // Lernmodell: Kompetenz je Lernfeld und Thema (multivariates Elo) plus Schwierigkeit je Aufgabe.
 // Grundlage: Pelánek 2016 (Elo in adaptiven Lernsystemen), Abdi u. a. 2019 (multivariates Elo),
-// Pavlik u. a. 2009 (PFA: Antwortqualität aus Korrektheit, Zeit und Selbsteinschätzung).
+// Pavlik u. a. 2009 (PFA: Antwortqualität aus Korrektheit und Zeit).
 // Der Einstufungstest für die Startwerte steht in einstufung.js.
 // Das Wann der Wiederholung bleibt bei FSRS (srs.js); hier geht es um das Was.
 //
 // Gespeichert in settings.modell (klein, wird mit dem Lernstand synchronisiert):
 //   { v: 1, theta: { 'lf2': 1000, 'lf2|Schutzmaßnahmen': 1040 }, n: { 'lf2': 12, ... },
-//     selbst: { lf2: 3 }, einstieg: { zeit, fragen } | undefined, teilen: bool }
+//     einstieg: { zeit, fragen } | undefined, teilen: bool }
 import { FIELDS } from './data/curriculum.js';
 import { RICHTIG_AB, TEILWEISE_AB } from './punkte.js';
 import { mitStufen, FREI, stufeAus } from './luecken.js';
@@ -14,15 +14,6 @@ import { mitStufen, FREI, stufeAus } from './luecken.js';
 export const START = 1000;
 export const ZIEL_P = 0.8; // angestrebte Lösungswahrscheinlichkeit für neue Aufgaben
 const ANTEIL_THEMA = 0.7; // Thema zählt 70 %, Lernfeld 30 % (Q-Matrix)
-
-// Selbsteinschätzung 1..5 → Startkompetenz
-export const SELBST = [
-  { wert: 1, text: 'Neu für mich', elo: 850 },
-  { wert: 2, text: 'Grundlagen', elo: 925 },
-  { wert: 3, text: 'Geht so', elo: 1000 },
-  { wert: 4, text: 'Sicher', elo: 1100 },
-  { wert: 5, text: 'Sehr sicher', elo: 1200 },
-];
 
 export const leeresModell = () => ({ v: 1, theta: {}, n: {}, tempo: {} });
 export const modellAus = (settings) => {
@@ -101,7 +92,7 @@ export function zeitbedarf(it, st, m) {
   return (luecke < FREI ? zielzeit({ type: 'luecke', auswahl: luecke === 0 }) : zielzeit(it, st)) * 1.15 + 10;
 }
 
-// Antwortqualität Q (0..1) aus Selbstbewertung/Ergebnis, Teilpunkten und Zeit.
+// Antwortqualität Q (0..1) aus Ergebnis, Teilpunkten und Zeit.
 //   rating 1..4 (Nochmal, Schwer, Gut, Leicht), punkte 0..10 (Claude), richtig (Auswahl/Ergebnis)
 export function qualitaet({ rating, punkte, richtig, sek, ziel }) {
   let q = [0, 0, 0.6, 0.85, 1][rating] ?? 0.5;
@@ -148,17 +139,8 @@ export function zaehltFuerKompetenz(st, now = new Date()) {
 // Kompetenz als Anteil 0..1 für Balken: Chance auf eine mittlere Prüfungsaufgabe (Schwierigkeit 1100).
 export const niveau = (theta) => p(theta, 1100);
 
-export function selbstStart(selbst) {
-  const theta = {};
-  for (const f of FIELDS) {
-    const s = SELBST.find((x) => x.wert === selbst[f.id]);
-    if (s) theta[f.id] = s.elo;
-  }
-  return theta;
-}
-
 // Bewertung ohne Selbsteinschätzung: aus richtig/falsch (oder Punkten) und der Zeit.
-//   urteil: 'richtig' | 'teilweise' | 'falsch'; gewusst: bei Karten das eigene Ja/Nein
+//   urteil: 'richtig' | 'teilweise' | 'falsch'
 export function autoBewertung({ urteil, punkte, sek, ziel }) {
   if (Number.isFinite(punkte)) {
     if (punkte < TEILWEISE_AB) return 1;

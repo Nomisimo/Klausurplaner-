@@ -171,7 +171,6 @@ li.pick span { display: grid; gap: 2px; }
 :root[data-theme='light'] .rate .r2 b { color: #8a6d00; }
 :root[data-theme='light'] .rate .r3 b { color: #2e7d4f; }
 :root[data-theme='light'] .rate .r4 b { color: #2a5bb8; }
-.rate button.sug { border-color: var(--acc2); box-shadow: 0 0 0 2px var(--acc2) inset; }
 .flag { color: var(--mute); justify-self: start; font-size: 14px; }
 .flagbox { background: var(--panel); border-radius: 8px; padding: 14px; display: grid; gap: 10px; }
 .flagbox label { display: grid; gap: 4px; font-size: 14px; color: var(--mute); }
@@ -843,10 +842,9 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .ab-auswertung-liste > li.ae-teilweise { border-color: #f2b632; }
 .ab-auswertung-liste > li.ae-falsch, .ab-auswertung-liste > li.ae-leer { border-color: #e5533d; }
 .ab-auswertung-liste p { margin: 2px 0; }
-.ab-wahl { display: flex; gap: 6px; margin-top: 6px; }
-.ab-wahl .on.richtig { background: #2f7d55; color: #fff; }
-.ab-wahl .on.teilweise { background: #a5720f; color: #fff; }
-.ab-wahl .on.falsch { background: #9a3428; color: #fff; }
+.ab-urteil .richtig { color: #2f7d55; }
+.ab-urteil .teilweise { color: #a5720f; }
+.ab-urteil .falsch { color: #9a3428; }
 .ab-auswertung-fuss { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 .lex-herkunft .chip small { opacity: 0.7; font-weight: 400; }
 .eintrag-aufgaben { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
@@ -1127,7 +1125,6 @@ input.ios-schalter:checked::after { transform: translateX(20px); }
 .feedback-text small { color: var(--mute); font-size: 13px; }
 .s-feedback .rate { gap: 6px; }
 .s-feedback .rate button { min-height: 54px; border-radius: 14px; border-width: 2px; box-shadow: 0 3px 0 var(--line); background: var(--panel2); }
-.s-feedback .rate button.sug { box-shadow: 0 3px 0 var(--acc2), inset 0 0 0 1px var(--acc2); }
 .combo-anzeige .combo-flamme { font-weight: 700; }
 
 /* Rundenende */
@@ -1228,7 +1225,6 @@ input[type='radio'] { width: 22px; height: 22px; flex: none; margin: 1px 0 0; ac
 }
 
 /* Bewertung ohne Selbsteinschätzung */
-.rate.rate2 { grid-template-columns: 1fr 1fr; }
 .rate.rate1 { grid-template-columns: 1fr; justify-items: center; }
 .rate.rate1 button.primary { width: 100%; }
 .rate.rate1 button.primary small { color: rgba(255, 255, 255, 0.85); }

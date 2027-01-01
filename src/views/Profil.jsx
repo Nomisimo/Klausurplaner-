@@ -155,7 +155,7 @@ const BEREICHE = [
       {
         id: 'sprachmodell',
         gruppe: 'Aufgaben',
-        titel: 'Antworten lokal prüfen',
+        titel: 'Antworten bewerten',
         icon: Cpu,
         farbe: '#59a14f',
         info: (ctx) => (ctx.data.settings.lokaleKi ? 'An' : 'Aus'),

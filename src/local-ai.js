@@ -1,11 +1,11 @@
 // Lokaler Antwort-Abgleich, läuft komplett im Gerät.
-// Stufe 0: Schlüsselwörter (sofort, ohne Download).
 // Stufe 1: Bedeutungs-Abgleich mit einem kleinen Satz-Modell (paraphrase-multilingual-MiniLM-L12-v2,
 //          über Transformers.js, einmal ca. 120 MB, danach im Browser-Cache). Web und Desktop.
 // Stufe 2: Mini-LLM (Qwen2.5-1.5B-Instruct über WebLLM, ca. 1 GB, braucht WebGPU) nur für Feedback-Text, nur am PC.
 // Die Bibliotheken kommen erst beim Einschalten vom CDN, die App-Datei bleibt klein.
 import { BERUF } from './data/curriculum.js';
 import { schluesselwoerter } from './arbeitsblatt.js';
+import { zahlenCheck } from './kurzantwort.js';
 
 export const TRANSFORMERS_URL = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/dist/transformers.min.js';
 export const EMBED_MODELL = 'Xenova/paraphrase-multilingual-MiniLM-L12-v2';
@@ -45,14 +45,6 @@ export function stichwortCheck(antwort, loesung, stichworte) {
     return t.includes(n.slice(0, Math.max(4, n.length - 2)));
   });
   return { anteil: da.length / ws.length, fehlend: ws.filter((w) => !da.includes(w)), gesamt: ws.length };
-}
-
-// Punkte 0 bis 10 nur aus Schlüsselwörtern (ohne Sprachmodell).
-// Fehlt mehr als ein Drittel der Stichwörter, gibt es höchstens 6 Punkte.
-export function punkteAus({ anteil }) {
-  let p = anteil * 10;
-  if (anteil < 0.67) p = Math.min(p, 6);
-  return Math.max(0, Math.min(10, Math.round(p)));
 }
 
 const woerterVon = (s) => norm(s).match(/[a-z0-9]{3,}/g) || [];
@@ -132,11 +124,12 @@ const skala = (x, von, bis) => Math.max(0, Math.min(1, (x - von) / (bis - von)))
 // oder so viel, wie ihre Fachbegriffe vorkommen, je nachdem was höher ist. Fehlende Aussagen kosten Punkte,
 // fehlende Stichwörter nicht. teilAehnlich: je Aussage die beste Ähnlichkeit zur Antwort.
 // noetig: so viele Aussagen reichen für volle Punkte (0 = alle).
-export function modellPunkte({ ganz, teilAehnlich = [], teilStichworte = [], noetig = 0 }) {
-  const werte = teilAehnlich.map((x, i) => Math.max(skala(x, TEIL_VON, TEIL_BIS), teilStichworte[i] || 0));
+// teilZahlen: true, wenn eine Zahl der Aussage in der Antwort fehlt oder falsch ist. Dann zählt sie höchstens halb.
+export function modellPunkte({ ganz, teilAehnlich = [], teilStichworte = [], teilZahlen = [], noetig = 0 }) {
+  const werte = teilAehnlich.map((x, i) => Math.min(teilZahlen[i] ? 0.45 : 1, Math.max(skala(x, TEIL_VON, TEIL_BIS), teilStichworte[i] || 0)));
   const beste = noetig ? [...werte].sort((a, b) => b - a).slice(0, noetig) : werte;
   const abdeckung = beste.length ? beste.reduce((s, x) => s + x, 0) / beste.length : 0;
-  const gesamt = Math.max(abdeckung, skala(ganz, GANZ_VON, GANZ_BIS));
+  const gesamt = teilZahlen.some(Boolean) ? abdeckung : Math.max(abdeckung, skala(ganz, GANZ_VON, GANZ_BIS));
   return { punkte: Math.round(gesamt * 10), werte, abdeckung };
 }
 
@@ -174,7 +167,7 @@ export function ladeSatzModell() {
     return p;
   })().catch((e) => {
     embedderLaden = null;
-    melde({ modell: 'fehler', fehler: 'Modell konnte nicht geladen werden' + (e && e.message ? ` (${e.message})` : '') + '. Der Schlüsselwort-Abgleich geht trotzdem.' });
+    melde({ modell: 'fehler', fehler: 'Modell konnte nicht geladen werden' + (e && e.message ? ` (${e.message})` : '') + '.' });
     throw e;
   });
   return embedderLaden;
@@ -193,26 +186,20 @@ const mitFrist = (p, ms) =>
     );
   });
 
-// Antwort bewerten. modell: Satz-Modell nutzen (wenn eingeschaltet). Ergebnis im Format von gradeOpen.
-// Ist das Modell noch nicht im Speicher (z. B. nach einem Neustart der Homescreen-App), wird es geladen
-// und darauf gewartet. Nur wenn das nicht klappt, bleibt es beim Schlüsselwort-Abgleich, mit Grund.
-export async function bewerteLokal(antwort, it, { modell = false, wartenMs = MODELL_WARTEN_MS, laden = ladeSatzModell } = {}) {
-  const kw = stichwortCheck(antwort, it.a, it.stichworte);
-  let grund = '';
-  if (modell) {
-    try {
-      const p = await mitFrist(Promise.resolve().then(() => laden()), wartenMs);
-      return await mitModell(p, String(antwort), it, kw);
-    } catch (e) {
-      const m = (e && e.message) || String(e);
-      grund = m === 'Zeitüberschreitung' ? 'Sprachmodell lädt noch, darum nur Schlüsselwörter. ' : `Sprachmodell ging nicht (${m}), darum nur Schlüsselwörter. `;
-      if (typeof console !== 'undefined') console.warn('Lokales Sprachmodell:', e);
-    }
-  }
-  const punkte = punkteAus({ anteil: kw.anteil });
-  const begruendung =
-    grund + `${kw.gesamt - kw.fehlend.length} von ${kw.gesamt} Schlüsselbegriffen gefunden. Lokaler Abgleich: bitte mit der Musterlösung vergleichen und selbst entscheiden.`;
-  return { punkte, begruendung, fehlt: kw.fehlend.slice(0, 5).map((w) => `Begriff „${w}“ fehlt`), ursache: null, lokal: 'stichworte' };
+// Antwort bewerten. Ergebnis im Format von gradeOpen. Ist das Modell noch nicht im Speicher (z. B. nach einem
+// Neustart der Homescreen-App), wird es geladen und darauf gewartet. Klappt das nicht, gibt es einen Fehler und
+// kein Urteil: Schlüsselwörter allein sind zu ungenau, um sie als richtig oder falsch zu zählen.
+// kurz: Ergebnis von kurzUrteil bei kurzen Lösungen, dort zählt nur fast gleiche Bedeutung.
+export async function bewerteLokal(antwort, it, { kurz = null, wartenMs = MODELL_WARTEN_MS, laden = ladeSatzModell } = {}) {
+  const p = await mitFrist(Promise.resolve().then(() => laden()), wartenMs);
+  if (kurz) return mitModellKurz(p, String(antwort), it, kurz);
+  return mitModell(p, String(antwort), it, stichwortCheck(antwort, it.a, it.stichworte));
+}
+
+async function mitModellKurz(p, antwort, it, kurz) {
+  const v = (await p([antwort, String(it.a)], { pooling: 'mean', normalize: true })).tolist();
+  const punkte = Math.max(kurz.punkte, Math.round(skala(cosinus(v[0], v[1]), GANZ_VON, GANZ_BIS) * 10));
+  return { punkte, begruendung: punkte >= 7 ? 'Trifft die Lösung.' : 'Trifft die Lösung nicht genau.', fehlt: [], ursache: null, lokal: 'modell' };
 }
 
 // Bewertung mit Satz-Modell: Antwort und Musterlösung werden in Aussagen zerlegt, und jede Aussage der
@@ -234,12 +221,14 @@ async function mitModell(p, antwort, it, kw) {
     const ws = schluesselwoerter(t, 4).filter((w) => !inFrage(w, it.q));
     return ws.length ? stichwortCheck(antwort, t, ws).anteil : 0;
   });
+  // Zahlen in Klammern sind meist Beispiele („z. B. 16 bit bei der CD“) und werden nicht verlangt
+  const teilZahlen = lt.map((t) => zahlenCheck(antwort, t.replace(/\([^)]*\)/g, ' '), it.q).fehlend.length > 0);
   const noetig = Math.min(verlangt(it.q) || lt.length, lt.length);
-  const { punkte, werte, abdeckung } = modellPunkte({ ganz, teilAehnlich, teilStichworte, noetig });
+  const { punkte, werte, abdeckung } = modellPunkte({ ganz, teilAehnlich, teilStichworte, teilZahlen, noetig });
   const getroffen = werte.filter((x) => x >= 0.5).length;
   const begruendung =
     (lt.length > 1 ? `${Math.min(getroffen, noetig)} von ${noetig} ${noetig < lt.length ? 'verlangten Punkten' : 'Aussagen der Musterlösung'} getroffen` : `Bedeutung ${Math.round(abdeckung * 100)} % getroffen`) +
-    ` (Sprachmodell, Gesamtähnlichkeit ${Math.round(Math.max(0, ganz) * 100)} %). Lokaler Abgleich: bitte mit der Musterlösung vergleichen und selbst entscheiden.`;
+    ` (Sprachmodell, Gesamtähnlichkeit ${Math.round(Math.max(0, ganz) * 100)} %).`;
   const kurz = (t) => (t.length > 90 ? t.slice(0, 87).trimEnd() + ' …' : t);
   const fehlt = lt.length > 1 && getroffen < noetig ? lt.filter((_, i) => werte[i] < 0.5).slice(0, 4).map((t) => `Fehlt noch: „${kurz(t)}“`) : [];
   // Fehlende Fachbegriffe nur als Empfehlung, sie kosten keine Punkte

@@ -97,11 +97,11 @@ Als Antworttext eine neutrale Beschreibung des Aussehens schreiben, nicht die Be
 
 ### karte (Karteikarte)
 
-Frage und kurze Antwort, man deckt die Antwort auf und bewertet sich selbst. Für Wissen, das man unterwegs ohne Stift lernen kann.
+Frage und kurze Antwort, für Wissen, das man unterwegs ohne Stift lernen kann. Man tippt die Antwort ein, und die App bewertet sie. Niemand beurteilt sich selbst. Einen Wert oder ein Fachwort prüft die App genau, deshalb die `antwort` so knapp wie möglich schreiben: „6 dB“ oder „Parallelschaltung“, Zusätze in Klammern oder in die `erklaerung`. Ganze Aussagen bewertet das Sprachmodell auf dem Gerät.
 
 ### offen (offene Prüfungsfrage)
 
-Wie eine offene Frage in der schriftlichen Prüfung. Die `antwort` ist die Musterlösung, möglichst mit Punkten, z. B. „4 Punkte: …; 3 Punkte: …“.
+Wie eine offene Frage in der schriftlichen Prüfung. Das Sprachmodell auf dem Gerät bewertet sie. Die `antwort` ist die Musterlösung, möglichst mit Punkten, z. B. „4 Punkte: …; 3 Punkte: …“.
 
 ### rechnung (Rechenaufgabe)
 

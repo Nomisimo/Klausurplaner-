@@ -2,7 +2,19 @@ import React, { useEffect, useState } from 'react';
 import { Loader2 } from 'lucide-react';
 import { lokalStatus, aufStatus, ladeSatzModell, webgpuDa, istHandy, ladeLlm, llmStatus } from '../local-ai.js';
 
-// Einstellungen für den lokalen Antwort-Abgleich (alles bleibt auf dem Gerät)
+// Ladebalken in Worten, solange das Sprachmodell startet. Sonst nichts.
+export function ModellFortschritt() {
+  const [st, setSt] = useState({ ...lokalStatus });
+  useEffect(() => aufStatus(setSt), []);
+  if (st.modell !== 'laedt') return null;
+  return (
+    <p className="muted" role="status">
+      Sprachmodell wird geladen … {Math.round(st.fortschritt * 100)} %
+    </p>
+  );
+}
+
+// Einstellungen für das Sprachmodell, das Freitext bewertet (alles bleibt auf dem Gerät)
 export function LokaleKiEinstellung({ ctx }) {
   const s = ctx.data.settings;
   const [st, setSt] = useState({ ...lokalStatus });
@@ -11,8 +23,8 @@ export function LokaleKiEinstellung({ ctx }) {
   const pc = webgpuDa() && !istHandy();
   return (
     <div className="lokale-ki">
-      <b>Antworten lokal prüfen</b>
-      <small className="muted">Vergleicht Freitext auf deinem Gerät mit der Musterlösung. Nichts geht an einen Server.</small>
+      <b>Antworten bewerten</b>
+      <small className="muted">Ein Sprachmodell auf deinem Gerät bewertet, was du selbst schreibst. Nichts geht an einen Server, und es läuft ohne Netz. Ohne das Modell bleiben längere Antworten unbewertet.</small>
       <label className="check">
         <input
           type="checkbox"
@@ -23,7 +35,7 @@ export function LokaleKiEinstellung({ ctx }) {
             if (e.target.checked) ladeSatzModell().catch(() => {});
           }}
         />
-        <span>Bedeutung vergleichen mit kleinem Sprachmodell (einmal ca. 120 MB, danach gespeichert)</span>
+        <span>Sprachmodell laden (einmal ca. 120 MB, danach gespeichert)</span>
       </label>
       {s.lokaleKi && st.modell === 'laedt' && (
         <p className="muted">

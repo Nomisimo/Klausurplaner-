@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cosinus, stichwortCheck, punkteAus, bewerteLokal, teile, modellPunkte, verlangt } from '../src/local-ai.js';
+import { cosinus, stichwortCheck, bewerteLokal, teile, modellPunkte, verlangt } from '../src/local-ai.js';
 
 const it = { q: 'Warum braucht man einen RCD?', a: 'Der Fehlerstromschutzschalter vergleicht hin- und zurückfließenden Strom und schaltet bei Differenzstrom ab. Er schützt Personen bei indirektem Berühren.' };
 
@@ -13,13 +13,6 @@ test('Stichwort-Check findet Begriffe auch gebeugt', () => {
   const r = stichwortCheck('Er vergleicht den Strom und schaltet bei einem Differenzstrom ab, das schützt Personen.', it.a);
   assert.ok(r.anteil >= 0.5, JSON.stringify(r));
   assert.ok(stichwortCheck('weiß nicht', it.a).anteil < 0.2);
-});
-
-test('Punkte ohne Modell: Stichwörter, Deckel bei fehlenden Begriffen', () => {
-  assert.equal(punkteAus({ anteil: 1 }), 10);
-  assert.equal(punkteAus({ anteil: 0.5 }), 5);
-  assert.equal(punkteAus({ anteil: 0 }), 0);
-  assert.equal(punkteAus({ anteil: 0.75 }), 8);
 });
 
 test('Musterlösung in Aussagen zerlegen, „bzw.“ beendet keinen Satz', () => {
@@ -42,36 +35,27 @@ test('Punkte mit Modell: Bedeutung führt, fehlende Stichwörter ziehen nicht ru
   assert.equal(modellPunkte({ ganz: 0.3, teilAehnlich: [0.3, 0.3], teilStichworte: [1, 0] }).punkte, 5);
 });
 
-test('Ohne Modell (oder wenn es nicht lädt) bleibt der Stichwort-Abgleich', async () => {
-  const g = await bewerteLokal('Vergleicht Strom, schaltet bei Differenzstrom ab, schützt Personen beim Berühren', it, { modell: false });
-  assert.equal(g.lokal, 'stichworte');
-  assert.ok(g.punkte >= 5 && g.punkte <= 10, JSON.stringify(g));
-  assert.ok(Array.isArray(g.fehlt));
-});
-
 // Nachgebautes Satz-Modell: gibt für beide Texte denselben Vektor zurück
 const fakeModell = async (texte) => ({ tolist: () => texte.map(() => [1, 0, 1]) });
 
 test('Modell eingeschaltet, aber noch nicht im Speicher: es wird geladen und genutzt (z. B. nach Neustart der Homescreen-App)', async () => {
   let geladen = 0;
   const laden = () => new Promise((ok) => setTimeout(() => (geladen++, ok(fakeModell)), 20));
-  const g = await bewerteLokal('Vergleicht Strom, schaltet bei Differenzstrom ab, schützt Personen beim Berühren', it, { modell: true, laden });
+  const g = await bewerteLokal('Vergleicht Strom, schaltet bei Differenzstrom ab, schützt Personen beim Berühren', it, { laden });
   assert.equal(geladen, 1);
   assert.equal(g.lokal, 'modell');
   assert.match(g.begruendung, /3 von 3 Aussagen/);
   assert.equal(g.fehlt.length, 0);
 });
 
-test('Modell lädt zu lange: Schlüsselwörter, mit Grund', async () => {
-  const g = await bewerteLokal('Differenzstrom', it, { modell: true, wartenMs: 20, laden: () => new Promise(() => {}) });
-  assert.equal(g.lokal, 'stichworte');
-  assert.match(g.begruendung, /lädt noch/);
+test('Modell lädt zu lange oder geht nicht: kein Urteil statt eines geratenen', async () => {
+  await assert.rejects(bewerteLokal('Differenzstrom', it, { wartenMs: 20, laden: () => new Promise(() => {}) }), /Zeitüberschreitung/);
+  await assert.rejects(bewerteLokal('Differenzstrom', it, { laden: () => Promise.reject(new Error('kaputt')) }), /kaputt/);
 });
 
-test('Modell geht nicht: Schlüsselwörter, mit Fehlermeldung', async () => {
-  const g = await bewerteLokal('Differenzstrom', it, { modell: true, laden: () => Promise.reject(new Error('kaputt')) });
-  assert.equal(g.lokal, 'stichworte');
-  assert.match(g.begruendung, /kaputt/);
+test('Falscher Wert in einer Aussage zählt höchstens halb, auch wenn der Satz ähnlich klingt', () => {
+  assert.equal(modellPunkte({ ganz: 0.97, teilAehnlich: [0.95], teilZahlen: [true] }).punkte, 5);
+  assert.equal(modellPunkte({ ganz: 0.97, teilAehnlich: [0.95], teilZahlen: [false] }).punkte, 10);
 });
 
 // Nachgebautes Modell, das Wortähnlichkeit misst (gleiche Wortanfänge = ähnlich)
@@ -90,12 +74,12 @@ const wortModell = async (texte) => ({
 
 test('Mit Modell: knappe richtige Antwort bekommt viele Punkte, Stichwörter nur als Tipp', async () => {
   const frage = { q: 'Welche zwei Unterlagen?', a: 'Ein Blockschaltbild (bzw. Übersichtsschaltplan) der Anlage und die ausgefüllten Messprotokolle der Errichtungsprüfung.' };
-  const g = await bewerteLokal('Den Übersichtsschaltplan der Anlage und Messprotokolle', frage, { modell: true, laden: () => wortModell });
+  const g = await bewerteLokal('Den Übersichtsschaltplan der Anlage und Messprotokolle', frage, { laden: () => wortModell });
   assert.equal(g.lokal, 'modell');
   assert.ok(g.punkte >= 7, JSON.stringify(g)); // ab 7 „Richtig!“
   assert.ok(!g.fehlt.some((f) => f.startsWith('Begriff')), JSON.stringify(g.fehlt));
   assert.match(g.tipp, /Blockschaltbild/);
-  const h = await bewerteLokal('Eine Gefährdungsbeurteilung', frage, { modell: true, laden: () => wortModell });
+  const h = await bewerteLokal('Eine Gefährdungsbeurteilung', frage, { laden: () => wortModell });
   assert.ok(h.punkte <= 2, JSON.stringify(h));
   assert.equal(h.fehlt.length, 2);
 });
@@ -131,7 +115,7 @@ test('Hohe Gesamtähnlichkeit überstimmt fehlende Aussagen nicht', () => {
 });
 
 test('Begriffe aus der Frage abschreiben gibt keine Punkte, die richtige Antwort schon', async () => {
-  const opt = { modell: true, laden: () => wortModell };
+  const opt = { laden: () => wortModell };
   const vage = await bewerteLokal('Sampling über die Zeit gemessen\nQuantifizierung in der amplitude', sampling, opt);
   assert.ok(vage.punkte <= 3, JSON.stringify(vage));
   assert.equal(vage.fehlt.length, 3);
@@ -145,7 +129,7 @@ test('„Nennen Sie zwei …“: zwei richtige Punkte reichen', async () => {
   assert.equal(verlangt('Nennen Sie zwei Nachteile von Gantt-Diagrammen und erklären Sie das Kanban-Board.'), 0);
   assert.equal(verlangt(sampling.q), 0);
   const frage = { q: 'Nennen Sie zwei Anforderungen an den Vorhang.', a: '2 Punkte, z. B.: schließt durch Eigengewicht; rauchdicht; akustisches Warnsignal beim Fahren; berieselt durch Löschanlage' };
-  const g = await bewerteLokal('Warnsignal akustisch beim Fahren, schließt durch Eigengewicht', frage, { modell: true, laden: () => wortModell });
+  const g = await bewerteLokal('Warnsignal akustisch beim Fahren, schließt durch Eigengewicht', frage, { laden: () => wortModell });
   assert.equal(g.punkte, 10, JSON.stringify(g));
   assert.equal(g.fehlt.length, 0);
 });
