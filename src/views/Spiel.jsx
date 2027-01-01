@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Check, Lightbulb, Delete, ShieldCheck, Trophy, Radio, Users } from 'lucide-react';
+import { X, Check, Lightbulb, Delete, ShieldCheck, Trophy, Radio, Users, Hand, MessageCircle } from 'lucide-react';
 import { api } from '../server-api.js';
 import { fx } from './Formel.jsx';
 import { Grafik } from './Grafik.jsx';
@@ -17,7 +17,7 @@ import { klang } from '../klang.js';
 import { imLexikon, gemeinsam } from '../data/faecher.js';
 import { waehlbareBerufe } from '../beruf.js';
 import { FIELDS } from '../data/curriculum.js';
-import { spielVon, BEREICHE, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, SPROSSEN, SICHER } from '../spiele.js';
+import { spielVon, BEREICHE, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN, SICHER } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
 
 // Punkte und Fehler nach einem Spiel verbuchen: { xp, truhen }
@@ -903,6 +903,14 @@ function LiveQuiz({ ctx, onClose }) {
 // ---------- Tabu: ein Handy, zu zweit gemeinsam oder zwei Teams ----------
 const TABU_SEK = 60;
 const TABU_RUNDEN = 3;
+function TabuArt({ art }) {
+  const Symbol = art === 'pantomime' ? Hand : MessageCircle;
+  return (
+    <b className={`tabu-art ${art}`}>
+      <Symbol size={18} aria-hidden="true" /> {TABU_ART[art].name}
+    </b>
+  );
+}
 function Tabu({ ctx, onClose }) {
   const mehrere = waehlbareBerufe(ctx.store).length > 1;
   const [gemischt, setGemischt] = useState(false); // nur Begriffe, die alle Berufe kennen
@@ -931,7 +939,15 @@ function Tabu({ ctx, onClose }) {
       <Rahmen titel="Tabu" onZu={onClose}>
         <div className="spiel-start">
           <h1>Tabu</h1>
-          <p>Eine Person erklärt den Begriff, ohne ihn oder die Wörter darunter zu sagen. Jede Runde dauert {TABU_SEK} Sekunden.</p>
+          <p>Eine Person erklärt Begriffe, die anderen raten. Jede Runde dauert {TABU_SEK} Sekunden. Auf jeder Karte steht, wie erklärt wird:</p>
+          <ul className="tabu-arten">
+            <li>
+              <TabuArt art="pantomime" /> Nur zeigen, nicht sprechen.
+            </li>
+            <li>
+              <TabuArt art="synonym" /> Mit anderen Worten erklären, ohne den Begriff oder die Wörter darunter zu sagen.
+            </li>
+          </ul>
           {mehrere && (
             <label className="schalter-zeile">
               <span>Nur Technik, die beide Berufe lernen</span>
@@ -961,7 +977,7 @@ function Tabu({ ctx, onClose }) {
         <div className="spiel-start">
           <h1>{teams === 2 ? `${name(team)} ist dran` : zug % 2 ? 'Jetzt erklärt die andere Person' : 'Wer erklärt?'}</h1>
           <p className="muted">
-            Runde {Math.floor(zug / teams) + 1} von {TABU_RUNDEN}. Nur wer erklärt, schaut aufs Handy.
+            Runde {Math.floor(zug / teams) + 1} von {TABU_RUNDEN}. Nur wer erklärt, schaut aufs Handy und sagt bei jeder Karte zuerst „Pantomime“ oder „Synonym“.
           </p>
           <button className="primary big breit" autoFocus onClick={() => setLaeuft(true)}>
             Los
@@ -973,12 +989,16 @@ function Tabu({ ctx, onClose }) {
   return (
     <Rahmen titel={name(team)} balken={rest / TABU_SEK} onZu={() => setStopp(true)} rechts={<span className="chip">{punkte[team]}</span>}>
       <div className="tabu-karte" key={karte.id}>
+        <TabuArt art={karte.art} />
         <h1 lang="de">{karte.begriff}</h1>
-        <ul>
-          {karte.verboten.map((v) => (
-            <li key={v}>{v}</li>
-          ))}
-        </ul>
+        <p>{TABU_ART[karte.art].regel}</p>
+        {karte.verboten.length > 0 && (
+          <ul>
+            {karte.verboten.map((v) => (
+              <li key={v}>{v}</li>
+            ))}
+          </ul>
+        )}
       </div>
       <div className="stimmt-knoepfe drei">
         <button className="big nein" onClick={() => naechste(-1)}>

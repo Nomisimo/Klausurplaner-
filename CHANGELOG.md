@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Tabu: Es kommen nur noch Begriffe, die sich gut erklären lassen. Sperrige Titel wie „Reihen- und Parallelschaltung“, Normen und Abkürzungen sind raus, dafür gibt es 165 ausgesuchte Begriffe aus dem Lexikon.
+- Tabu: Auf jeder Karte steht groß, ob du den Begriff als Pantomime zeigst oder mit Synonymen erklärst. Bei Pantomime gibt es keine verbotenen Wörter, weil du gar nicht sprichst.
+
 ## [0.24.0]
 
 - Schatztruhe: Tippst du am Ende auf eine Sammelkarte, öffnet sie sich wieder über dem ganzen Bildschirm. Bisher rutschte sie unter den Knopf „Einsammeln“ und hatte beim Kippen einen schwarzen Kasten um sich.

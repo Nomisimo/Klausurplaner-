@@ -3,6 +3,7 @@
 // In den Einstellungen: spielfehler = [ids]. Lernstand (FSRS) und Lernmodell bleiben unberührt,
 // denn unter Zeitdruck Geratenes sagt wenig darüber, was jemand kann.
 import { NACHSCHLAGEWERK } from './data/nachschlagewerk.js';
+import { KARTEN } from './data/tabu.js';
 import { fachById, imLexikon, gemeinsam } from './data/faecher.js';
 import { spielstand, serieAktualisieren } from './gamification.js';
 import { oeffnen, geoeffnet } from './truhen.js';
@@ -107,17 +108,13 @@ export function bewerteWort(versuch, wort) {
 }
 
 // ---------- Tabu ----------
-const stamm = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]/g, '').slice(0, 6);
-// Begriff erklären, ohne die anderen Stichworte aus dem Lexikon zu sagen
-export const TABU = NACHSCHLAGEWERK.map((e) => {
-  const begriff = e.titel.split(/[:(]/)[0].trim();
-  const verboten = [];
-  for (const s of e.stichworte || []) {
-    if (verboten.length === 5) break;
-    if (stamm(s) !== stamm(begriff) && !verboten.some((v) => stamm(v) === stamm(s))) verboten.push(s);
-  }
-  return { id: e.id, begriff, verboten, fach: e.fach };
-}).filter((k) => k.verboten.length >= 3 && !/[,?]/.test(k.begriff) && k.begriff.split(/\s+/).length <= 3);
+// Auswahl und Erklärart je Begriff stehen in data/tabu.js, das Fach kommt vom Lexikon-Eintrag
+export const TABU_ART = {
+  pantomime: { name: 'Pantomime', regel: 'Nur zeigen, nicht sprechen und keine Geräusche.' },
+  synonym: { name: 'Synonym', regel: 'Mit anderen Worten erklären, ohne diese:' },
+};
+const eintragFach = new Map(NACHSCHLAGEWERK.map((e) => [e.id, e.fach]));
+export const TABU = KARTEN.map((k) => ({ ...k, id: `${k.eintrag}:${k.begriff}`, fach: eintragFach.get(k.eintrag) }));
 
 // ---------- Punkte ----------
 export const XP = { challenge: 10, frage: 5, wort: 20, max: 50 };

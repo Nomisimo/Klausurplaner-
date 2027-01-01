@@ -1699,6 +1699,12 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .live-plus.ok { color: var(--gruen); }
 .tabu-karte { display: grid; gap: 14px; text-align: center; padding: 24px 16px; border-radius: 22px; border: 2px solid var(--line); background: var(--panel); min-height: 44vh; align-content: center; }
 .tabu-karte h1 { font-size: clamp(22px, 7vw, 32px); hyphens: auto; overflow-wrap: anywhere; margin: 0; }
+.tabu-karte p { margin: 0; color: var(--mute); }
+.tabu-art { display: inline-flex; justify-self: center; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 999px; color: #14181d; white-space: nowrap; }
+.tabu-art.pantomime { background: #ffc800; }
+.tabu-art.synonym { background: #5cc8ff; }
+.tabu-arten { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.tabu-arten li { display: grid; gap: 6px; }
 .tabu-karte ul { list-style: none; margin: 0; padding: 14px 0 0; border-top: 2px solid var(--rot); display: grid; gap: 6px; font-size: 18px; color: var(--mute); }
 .spiel .s-body { align-content: start; }
 .spiel .ende-kacheln { display: flex; justify-content: center; }

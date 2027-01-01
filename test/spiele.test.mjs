@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WOERTER, TABU, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit } from '../src/spiele.js';
+import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit } from '../src/spiele.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
@@ -38,12 +38,19 @@ test('Fachwort: doppelte Buchstaben zählen nur so oft, wie sie vorkommen', () =
   assert.deepEqual(bewerteWort('ALLES', 'KABEL'), ['wo', 'wo', 'nein', 'da', 'nein']);
 });
 
-test('Tabu: Begriffe und verbotene Wörter aus dem Lexikon, der Begriff steht nicht darunter', () => {
-  assert.ok(TABU.length > 60, String(TABU.length));
+test('Tabu: jeder Begriff steht in seinem Lexikon-Eintrag und hat eine Erklärart', () => {
+  assert.ok(TABU.length > 100, String(TABU.length));
+  assert.equal(new Set(TABU.map((k) => k.begriff)).size, TABU.length, 'kein Begriff doppelt');
+  const lexikon = new Map(NACHSCHLAGEWERK.map((e) => [e.id, JSON.stringify(e).toLowerCase()]));
   for (const k of TABU) {
-    assert.ok(k.verboten.length >= 3 && k.verboten.length <= 5);
-    assert.ok(!k.verboten.some((v) => v.toLowerCase() === k.begriff.toLowerCase()), k.begriff);
+    const b = k.begriff.toLowerCase();
+    assert.ok(lexikon.get(k.eintrag)?.includes(b), k.id);
+    assert.ok(k.fach && TABU_ART[k.art], k.id);
+    if (k.art === 'pantomime') assert.equal(k.verboten.length, 0, k.id);
+    else assert.ok(k.verboten.length >= 3 && k.verboten.length <= 4, k.id);
+    for (const v of k.verboten) assert.ok(!b.includes(v.toLowerCase()) && !v.toLowerCase().includes(b), `${k.id}: ${v}`);
   }
+  for (const art of Object.keys(TABU_ART)) assert.ok(TABU.filter((k) => gemeinsam(k) && k.art === art).length > 10, art);
 });
 
 test('Gleiche Startzahl, gleiche Werte in der Rechenaufgabe', () => {
