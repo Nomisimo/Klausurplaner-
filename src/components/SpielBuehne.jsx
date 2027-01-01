@@ -78,6 +78,21 @@ const STREIFEN = {
       <path d="M240 60h100a14 14 0 0 1 14 14v30a14 14 0 0 1-14 14h-14v20l-22-20h-64a14 14 0 0 1-14-14V74a14 14 0 0 1 14-14z" opacity="0.6" />
     </>
   ),
+  // Gestapelte Cases und ein Würfel
+  brett: (
+    <>
+      <path d="M24 84h84v56H24zM44 40h60v40H44zM112 100h70v40h-70zM300 76h76v64h-76z" />
+      <g fill="none" stroke="var(--bg)" strokeWidth="4">
+        <path d="M24 102h84M44 54h60M112 114h70M300 96h76" />
+      </g>
+      <rect x="222" y="92" width="44" height="44" rx="9" transform="rotate(-9 244 114)" />
+      <g fill="var(--bg)">
+        <circle cx="234" cy="104" r="4" />
+        <circle cx="244" cy="114" r="4" />
+        <circle cx="254" cy="124" r="4" />
+      </g>
+    </>
+  ),
   challenge: (
     <>
       {TRAVERSE(24)}

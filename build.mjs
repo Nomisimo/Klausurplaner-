@@ -80,7 +80,7 @@ const options = {
   format: 'iife',
   target: ['es2020'],
   jsx: 'automatic',
-  loader: { '.md': 'text' },
+  loader: { '.md': 'text', '.webp': 'dataurl' },
   write: false,
   outdir: 'dist',
   define: { 'process.env.NODE_ENV': watch ? '"development"' : '"production"', __APP_VERSION__: JSON.stringify(version) },

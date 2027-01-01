@@ -1821,6 +1821,89 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
   .treffer { display: none; }
 }
 
+/* Brettspiel „Der Weg zur Show“: Das Brett liegt hinter allem, .brett-frei ist der Platz, den Kopf und Leiste frei lassen */
+.brettspiel { height: 100dvh; overflow: hidden; }
+.brettspiel > .s-body { flex: 1; min-height: 0; max-width: none; padding: 0; display: flex; flex-direction: column; gap: 0; animation: none; }
+.brettspiel .s-top { position: relative; }
+.brett-rahmen { position: absolute; inset: 0; overflow: hidden; }
+.brett { position: absolute; top: 0; left: 0; transform-origin: 0 0; transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1); user-select: none; -webkit-user-select: none; }
+.brett-bild { width: 100%; height: 100%; display: block; }
+.brett-figur { position: absolute; transition: left 0.24s linear, top 0.24s linear; }
+.brett-figur img { width: 100%; height: 100%; display: block; }
+.brett-figur .huepft { animation: figur-huepft 0.28s ease-out; }
+@keyframes figur-huepft { 45% { transform: translateY(-17%); } }
+.brett-ring { position: absolute; width: 14%; aspect-ratio: 1.3; translate: -50% -50%; border: 9px solid var(--gold); border-radius: 50%; animation: ring-puls 0.9s ease-in-out infinite; }
+@keyframes ring-puls { 50% { transform: scale(1.1); } }
+.brett-frei { position: relative; flex: 1; min-height: 130px; display: grid; place-items: center; pointer-events: none; }
+
+ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-content: center; gap: 6px; padding: 10px 12px 0; margin: 0; }
+.brett-stand li { flex: 1 1 0; max-width: 104px; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 5px; border-radius: 16px; background: var(--panel); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--line); }
+.brett-stand li.an { border-color: var(--gold); box-shadow: 0 3px 0 var(--gold); }
+.brett-stand.viele li { flex-direction: column; gap: 3px; }
+.brett-stand b { font-size: 18px; line-height: 1; font-variant-numeric: tabular-nums; }
+.brett-stand .brett-kopf { width: clamp(24px, 7.5vw, 36px); height: clamp(24px, 7.5vw, 36px); border-width: 2px; }
+.brett-kopf { flex: none; display: flex; justify-content: center; overflow: hidden; border-radius: 50%; border: 3px solid var(--c); background: color-mix(in srgb, var(--c) 30%, #22303f); }
+.brett-kopf img { flex: none; height: 142%; width: auto; max-width: none; margin-top: 5%; }
+
+.brett-leiste { position: relative; z-index: 1; display: grid; gap: 12px; margin: 0 12px calc(env(safe-area-inset-bottom, 0px) + 16px); padding: 14px; border-radius: 22px; background: var(--panel); border: 2px solid var(--line); box-shadow: 0 5px 0 var(--line); }
+.brett-leiste.voll { margin: 0; padding: 18px 16px calc(env(safe-area-inset-bottom, 0px) + 20px); border-width: 2px 0 0; border-radius: 26px 26px 0 0; box-shadow: 0 -12px 36px rgba(0, 0, 0, 0.35); max-height: calc(100dvh - 250px); overflow-y: auto; overscroll-behavior: contain; animation: leiste-hoch 0.35s var(--sanft) both; }
+@keyframes leiste-hoch { from { transform: translateY(40%); opacity: 0; } }
+.brett-leiste h2 { margin: 0; }
+.brett-leiste p { margin: 0; }
+.brett-leiste .mitte { text-align: center; }
+.brett-zeile { display: flex; align-items: center; gap: 12px; }
+.brett-zeile > div { display: grid; }
+.brett-zeile b { font-size: 19px; line-height: 1.25; overflow-wrap: anywhere; }
+.brett-zeile.klein b { font-size: 16px; }
+.brett-bereich { padding: 4px 12px; border-radius: 999px; color: #fff; font-weight: 700; font-size: 14px; }
+.brett-leiste .primary.big { justify-content: center; }
+.brett-leiste .big.breit, .brett-leiste button.breit { justify-content: center; }
+.brett-loesung { display: grid; gap: 10px; }
+.brett-loesung > p:first-child { display: flex; justify-content: space-between; gap: 12px; }
+.brett-loesung .ok { color: color-mix(in srgb, var(--gruen) 70%, var(--ink)); }
+.brett-loesung .nein { color: color-mix(in srgb, var(--rot) 75%, var(--ink)); }
+.brett-ereignis { justify-items: center; text-align: center; }
+.brett-ereignis .antje-figur { width: 132px; height: 132px; }
+.brett-ereignis h1 { margin: 0; font-weight: 900; }
+.brett-ereignis button { margin-top: 6px; }
+
+.brett-personen { display: grid; gap: 8px; }
+.brett-personen li { display: flex; align-items: center; gap: 8px; }
+.brett-personen input { flex: 1 1 90px; }
+.brett-personen input, .brett-personen select { min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--panel2); font-size: 16px; }
+.brett-personen select { flex: none; width: 124px; }
+.app .brett-figurwahl, .brett-figurwahl { flex: none; padding: 0; min-height: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
+.brett-weiter { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.brett-weiter span { display: grid; }
+.brett-weiter small { overflow-wrap: anywhere; }
+.brett-weiter button { flex: none; }
+
+.wuerfel-platz { --w: 88px; perspective: 700px; width: var(--w); height: var(--w); animation: wuerfel-wurf 1.1s cubic-bezier(0.3, 0.6, 0.4, 1) both; filter: drop-shadow(0 16px 12px rgba(0, 0, 0, 0.45)); }
+.wuerfel-ort { transition: translate 0.45s var(--sanft), scale 0.45s var(--sanft); }
+/* Gefallen: an den Rand, damit die Figur frei steht */
+.wuerfel-ort.liegt { translate: min(32vw, 190px) -60px; scale: 0.62; }
+.wuerfel { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(-20deg) rotateY(24deg) rotateX(var(--wx)) rotateY(var(--wy)); animation: wuerfel-dreh 1.1s cubic-bezier(0.2, 0.6, 0.3, 1) both; }
+.seite { position: absolute; inset: 0; display: grid; grid: repeat(3, 1fr) / repeat(3, 1fr); place-items: center; padding: 12px; border-radius: 15px; background: #fbf6ec; box-shadow: inset 0 0 14px rgba(120, 90, 50, 0.35); }
+.seite i { width: 15px; height: 15px; border-radius: 50%; background: #2b2118; }
+.s1.seite i { width: 22px; height: 22px; background: #b3483f; }
+.seite.s1 { transform: translateZ(calc(var(--w) / 2)); }
+.seite.s6 { transform: rotateY(180deg) translateZ(calc(var(--w) / 2)); }
+.seite.s2 { transform: rotateY(90deg) translateZ(calc(var(--w) / 2)); }
+.seite.s5 { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+.seite.s3 { transform: rotateX(90deg) translateZ(calc(var(--w) / 2)); }
+.seite.s4 { transform: rotateX(-90deg) translateZ(calc(var(--w) / 2)); }
+@keyframes wuerfel-dreh { from { transform: rotateX(-740deg) rotateY(-500deg) rotateX(var(--wx)) rotateY(var(--wy)); } }
+@keyframes wuerfel-wurf { 0% { transform: translate(-70px, 190px) scale(0.5); opacity: 0; } 15% { opacity: 1; } 45% { transform: translate(-20px, -70px) scale(1.2); } 72% { transform: translate(0, 0); } 84% { transform: translate(0, -18px); } 100% { transform: none; } }
+@media (min-width: 900px) {
+  .brettspiel > .s-body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 440px; }
+  .brett-stand { grid-area: 1 / 1; }
+  .brett-frei { grid-area: 1 / 1 / 3 / 2; margin-top: 62px; }
+  .brettspiel .brett-leiste, .brettspiel .brett-leiste.voll { grid-area: 1 / 2 / 3 / 3; align-self: center; margin: 16px 28px 16px 0; padding: 20px; border-width: 2px; border-radius: 22px; box-shadow: 0 5px 0 var(--line); max-height: calc(100dvh - 110px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brett, .brett-figur, .brett-ring, .brett-leiste.voll, .wuerfel, .wuerfel-platz, .wuerfel-ort { animation: none !important; transition: none !important; }
+}
+
 /* ============================================================
    PC-Ansicht. Alles hier gilt erst ab 900 px, das Handy bleibt unberührt.
    .breit setzt App.jsx, sobald im Inhalt Platz für zwei Spalten ist (Maße in breite.js).

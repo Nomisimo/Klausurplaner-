@@ -20,10 +20,11 @@ import { waehlbareBerufe } from '../beruf.js';
 import { FIELDS, BERUF, fieldById } from '../data/curriculum.js';
 import { spielVon, farbeVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
+import { Brettspiel } from './Brettspiel.jsx';
 import { Kulisse, Gegenueber, Auftakt, Treffer, serieAus, trefferKlang, SpielAntje, LeiterTurm, ruhig } from '../components/SpielBuehne.jsx';
 
 // Punkte und Fehler nach einem Spiel verbuchen: { xp, truhen }
-function verbuchen(ctx, art, { richtig = 0, geschafft, fehler = [] }) {
+export function verbuchen(ctx, art, { richtig = 0, geschafft, fehler = [] }) {
   const { store } = ctx;
   const { settings, days } = store.data;
   const vorher = spielstand(settings, days).xp;
@@ -37,12 +38,13 @@ function verbuchen(ctx, art, { richtig = 0, geschafft, fehler = [] }) {
   return { xp, truhen: auf.truhen };
 }
 
-// Vollbild für alle Spiele. spiel: { art: 'spiel', id } | 'challenge' | 'wort' | 'live' | 'tabu'
+// Vollbild für alle Spiele. spiel: { art: 'spiel', id } | 'challenge' | 'wort' | 'live' | 'tabu' | 'brett'
 export function Spiel({ ctx, spiel, onClose }) {
   const zu = () => {
     ctx.store.sync();
     onClose();
   };
+  if (spiel.art === 'brett') return <Brettspiel ctx={ctx} onClose={zu} />;
   if (spiel.art === 'tabu') return <Tabu ctx={ctx} onClose={onClose} />;
   if (spiel.art === 'live') return <LiveQuiz ctx={ctx} onClose={zu} />;
   if (spiel.art === 'challenge') return <Challenge ctx={ctx} onClose={zu} />;
@@ -61,7 +63,7 @@ function Buehne({ art, className = '', children }) {
 }
 
 // rest: Sekunden, solange die Uhr läuft. In den letzten fünf zählt sie groß mit.
-function Rahmen({ art, titel, rechts, onZu, balken, rest, children, className }) {
+export function Rahmen({ art, titel, rechts, onZu, balken, rest, children, className }) {
   const eng = rest > 0 && rest <= 5;
   return (
     <Buehne art={art} className={className}>
@@ -129,7 +131,7 @@ function useCountdown(sek, lauf, onUm) {
 // Die Aufgabe zum Abzug vom Server: Bilder und Schaubilder liegen in der App
 const aufgabeZu = (ctx, f) => ctx.allItems.find((it) => it.id === f.id) || (ctx.store.tasks || []).find((it) => it.id === f.id) || null;
 
-function Frage({ ctx, f, wahl, loesung, weg = [], onWahl }) {
+export function Frage({ ctx, f, wahl, loesung, weg = [], onWahl }) {
   const it = useMemo(() => aufgabeZu(ctx, f), [f]);
   const bild = it || { type: 'mc' };
   return (
@@ -464,7 +466,7 @@ function useNachladen(pfad, aktiv, nimm) {
 }
 
 // antje: Antje oben im Bild, als { settings, pose }. nochmal: { onKlick, busy } für einen zweiten Knopf. treppchen: Eigenschaften für das Siegertreppchen. Titel, Lohn und Liste kommen erst, wenn alle Plätze stehen.
-function Ende({ art, antje, titel, text, lohn, onClose, children, sieg, treppchen, nochmal }) {
+export function Ende({ art, antje, titel, text, lohn, onClose, children, sieg, treppchen, nochmal }) {
   const [warten, setWarten] = useState(!!treppchen);
   const knopf = useRef(null);
   useEffect(() => {
