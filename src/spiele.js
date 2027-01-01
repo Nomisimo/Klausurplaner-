@@ -27,6 +27,15 @@ export const SPIELE = [
 ];
 // Gemeinsame Technik im Live-Quiz und Blitzduell, Namen wie GEMEINSAM im Planer-Server (src/freunde/aufgaben.js)
 export const BEREICHE = ['Ton', 'Licht', 'Kamera und Video', 'Netzwerk', 'Elektrotechnik'];
+// Live-Quiz: wählbare Anzahl, so weit der Bestand reicht. Reicht er nicht bis max, steht am Ende „alle“.
+// anzahl { min, max } und da (passende Fragen) kommen vom Server.
+export const LIVE_SEK = 30; // längstens je Frage: 3 bereit, 20 antworten, 7 Lösung (LIVE im Planer-Server)
+export function liveAnzahlen({ min, max }, da) {
+  const l = [5, 10, 15, 20, 30, 40, 50].filter((n) => n >= min && n <= max && n <= da);
+  return da < max && da >= min && !l.includes(da) ? [...l, da] : l;
+}
+// Platz je Person aus einer nach Punkten sortierten Liste. Gleich viele Punkte: gleicher Platz (1, 1, 3).
+export const mitPlatz = (liste) => liste.map((p) => ({ ...p, platz: liste.findIndex((x) => x.punkte === p.punkte) + 1 }));
 export const spielVon = (id) => SPIELE.find((s) => s.id === id);
 
 // Sprossen der Karriereleiter

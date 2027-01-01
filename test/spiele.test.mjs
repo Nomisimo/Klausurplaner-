@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit } from '../src/spiele.js';
+import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen, mitPlatz } from '../src/spiele.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
@@ -119,4 +119,20 @@ test('Restzeit und Spieleliste', () => {
   assert.equal(restzeit('2026-01-04T12:00:00Z', Date.parse('2026-01-01T12:00:00Z')), 'noch 3 Tage');
   assert.equal(SPIELE.length, 8);
   assert.equal(SPROSSEN.length, 12);
+});
+
+test('Live-Quiz: nur so viele Fragen wählbar, wie es gibt', () => {
+  const g = { min: 5, max: 50 };
+  assert.deepEqual(liveAnzahlen(g, 265), [5, 10, 15, 20, 30, 40, 50]);
+  assert.deepEqual(liveAnzahlen(g, 24), [5, 10, 15, 20, 24]);
+  assert.deepEqual(liveAnzahlen(g, 20), [5, 10, 15, 20]);
+  assert.deepEqual(liveAnzahlen(g, 7), [5, 7]);
+  assert.deepEqual(liveAnzahlen(g, 4), []);
+});
+
+test('Siegertreppchen: gleich viele Punkte, gleicher Platz', () => {
+  const plaetze = (...p) => mitPlatz(p.map((punkte) => ({ punkte }))).map((x) => x.platz);
+  assert.deepEqual(plaetze(900, 500, 100), [1, 2, 3]);
+  assert.deepEqual(plaetze(900, 900, 100, 100), [1, 1, 3, 3]);
+  assert.deepEqual(plaetze(900, 500, 500), [1, 2, 2]);
 });

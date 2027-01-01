@@ -7,6 +7,7 @@ import { mcKlasse, OptionInhalt } from './OptionInhalt.jsx';
 import { useAsync, Status } from './ui.jsx';
 import { useNachschlagewerk } from './Nachschlagen.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
+import { Treppchen } from '../components/Treppchen.jsx';
 import { Konfetti, Hochzaehlen } from '../components/AntjeOverlay.jsx';
 import { rundenTruhen, jokerStreichen } from '../truhen.js';
 import { spielstand } from '../gamification.js';
@@ -16,8 +17,8 @@ import { tipps } from '../hilfe.js';
 import { klang } from '../klang.js';
 import { imLexikon, gemeinsam } from '../data/faecher.js';
 import { waehlbareBerufe } from '../beruf.js';
-import { FIELDS } from '../data/curriculum.js';
-import { spielVon, BEREICHE, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN, SICHER } from '../spiele.js';
+import { FIELDS, BERUF, fieldById } from '../data/curriculum.js';
+import { spielVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, TABU_ART, SPROSSEN, SICHER } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
 
 // Punkte und Fehler nach einem Spiel verbuchen: { xp, truhen }
@@ -430,34 +431,48 @@ function useNachladen(pfad, aktiv, nimm) {
   }, [pfad, aktiv]);
 }
 
-function Ende({ titel, text, lohn, onClose, children, sieg }) {
+// nochmal: { onKlick, busy } für einen zweiten Knopf. treppchen: Eigenschaften für das Siegertreppchen. Titel, Lohn und Liste kommen erst, wenn alle Plätze stehen.
+function Ende({ titel, text, lohn, onClose, children, sieg, treppchen, nochmal }) {
+  const [warten, setWarten] = useState(!!treppchen);
+  const knopf = useRef(null);
+  useEffect(() => {
+    if (treppchen && !warten) knopf.current.focus({ preventScroll: true }); // eine lange Liste soll nicht nach unten springen
+  }, [warten]);
   const [truhen, setTruhen] = useState(lohn.truhen);
   return (
     <div className="session spiel">
-      <div className="s-body center ende">
-        {sieg && <Konfetti />}
+      <div className={'s-body center ende' + (warten ? ' wartet-noch' : '')}>
+        {sieg && !treppchen && <Konfetti />}
         <div role="status">
-          <h1 className="ende-titel" key={titel}>
-            {titel}
+          <h1 className="ende-titel" key={warten ? 'w' : titel}>
+            {warten ? 'Das Siegertreppchen' : titel}
           </h1>
         </div>
+        {treppchen && <Treppchen {...treppchen} onFertig={() => setWarten(false)} />}
         {text && <p>{text}</p>}
         {lohn.xp > 0 && (
           <div className="ende-kacheln">
             <div className="ende-kachel gold">
               <small>XP</small>
               <b>
-                +<Hochzaehlen bis={lohn.xp} />
+                +<Hochzaehlen key={warten ? 'w' : 'da'} bis={lohn.xp} />
               </b>
             </div>
           </div>
         )}
         {children}
-        <button className="primary big" autoFocus onClick={onClose}>
-          Fertig
-        </button>
+        <div className="actions ende-knoepfe">
+          {nochmal && (
+            <button className="primary big" disabled={nochmal.busy} onClick={nochmal.onKlick}>
+              Nochmal spielen
+            </button>
+          )}
+          <button ref={knopf} className={nochmal ? 'big' : 'primary big'} autoFocus={!treppchen} onClick={onClose}>
+            Fertig
+          </button>
+        </div>
       </div>
-      {truhen.length > 0 && <TruheDialog key={truhen[0].id} {...truhen[0]} neu onClose={() => setTruhen(truhen.slice(1))} />}
+      {!warten && truhen.length > 0 && <TruheDialog key={truhen[0].id} {...truhen[0]} neu onClose={() => setTruhen(truhen.slice(1))} />}
     </div>
   );
 }
@@ -761,19 +776,33 @@ function LiveQuiz({ ctx, onClose }) {
   const [stopp, setStopp] = useState(false);
   const [lohn, setLohn] = useState(null);
   const [weg, setWeg] = useState('');
+  const [warnung, setWarnung] = useState(''); // Lernfeld aus einem anderen Beruf: erst fragen, dann beitreten
   const versatz = useRef(0); // Uhr des Servers minus eigene
   const a = useAsync();
   const nimm = (x) => {
     versatz.current = x.jetzt - Date.now();
     setQ(x);
   };
-  const lfs = useMemo(() => FIELDS.filter((f) => ctx.allItems.filter((it) => it.lf === f.id && it.type === 'mc').length >= 15), [ctx.allItems]);
+  const [info, setInfo] = useState(null); // { anzahl, fragen } vom Server ab 0.21.0, false: Server ist älter, null: noch unbekannt
+  const [wunsch, setWunsch] = useState(10);
+  useEffect(() => {
+    api('GET', '/api/lernen/live').then(setInfo, (e) => e.status === 404 && setInfo(false));
+  }, []);
+  const lfs = useMemo(
+    () => FIELDS.filter((f) => (info ? info.fragen[f.id] >= info.anzahl.min : ctx.allItems.filter((it) => it.lf === f.id && it.type === 'mc').length >= 15)),
+    [ctx.allItems, info],
+  );
+  const fremde = info ? waehlbareBerufe(ctx.store).filter((b) => b.id !== BERUF.id).map((b) => ({ ...b, lfs: b.fields.filter((f) => info.fragen[f.id] >= info.anzahl.min) })).filter((b) => b.lfs.length) : [];
+  const fremd = (id) => !!fieldById[id] && fieldById[id].beruf !== BERUF.id;
+  const anzahlen = info ? liveAnzahlen(info.anzahl, info.fragen[lf] || 0) : [];
+  const anzahl = anzahlen.filter((n) => n <= wunsch).pop() || anzahlen[0];
   const [mehrere, setMehrere] = useState(false); // Kann dieser Server verschiedene Berufe zusammen spielen lassen (ab 0.19.0)?
   useEffect(() => {
     if (waehlbareBerufe(ctx.store).length > 1) api('GET', '/api/lernen/freunde').then((f) => setMehrere(!!f.gemischt), () => {});
   }, []);
   const phase = q && q.phase;
-  const aktiv = !!q && phase !== 'ende';
+  const ende = phase === 'ende'; // dann nur noch nachsehen, ob jemand eine neue Runde aufgemacht hat
+  const aktiv = !!q && (!ende || !!info);
   useEffect(() => {
     if (!aktiv) return undefined;
     let aus = false;
@@ -786,6 +815,7 @@ function LiveQuiz({ ctx, onClose }) {
         fehler = 0;
       } catch (e) {
         if (e.status === 404 || e.status === 403) {
+          if (ende) return;
           if (!aus) {
             setWeg('Das Quiz ist vorbei.');
             setQ(null);
@@ -794,16 +824,16 @@ function LiveQuiz({ ctx, onClose }) {
         }
         fehler++;
       }
-      if (!aus) t = setTimeout(hole, fehler ? 3000 : 1000);
+      if (!aus) t = setTimeout(hole, fehler || ende ? 3000 : 1000);
     };
     t = setTimeout(hole, 1000);
-    const u = setInterval(() => setJetzt(Date.now()), 100);
+    const u = ende ? 0 : setInterval(() => setJetzt(Date.now()), 100);
     return () => {
       aus = true;
       clearTimeout(t);
       clearInterval(u);
     };
-  }, [aktiv, q && q.code]);
+  }, [aktiv, ende, q && q.code]);
   // Punkte einmal am Ende gutschreiben
   useEffect(() => {
     if (phase !== 'ende' || lohn) return;
@@ -818,6 +848,25 @@ function LiveQuiz({ ctx, onClose }) {
     if (q) api('POST', `/api/lernen/live/${q.code}/verlassen`, {}).catch(() => {});
     onClose();
   };
+  const beitreten = (trotzdem) => {
+    setWeg('');
+    setWarnung('');
+    a.run(async () => {
+      try {
+        nimm(await api('POST', `/api/lernen/live/${code}/beitreten`, trotzdem ? { trotzdem } : {}));
+      } catch (e) {
+        if (!/^beruf:/.test(e.grund || '')) throw e;
+        setWarnung(e.grund.slice(6));
+      }
+    });
+  };
+  const nochmal = () =>
+    a.run(async () => {
+      const x = await api('POST', `/api/lernen/live/${q.code}/nochmal`, {});
+      setLohn(null);
+      setWahl(null);
+      nimm(x);
+    });
   const zeit = jetzt + versatz.current;
 
   if (!q)
@@ -828,8 +877,7 @@ function LiveQuiz({ ctx, onClose }) {
           className="card live-code"
           onSubmit={(e) => {
             e.preventDefault();
-            setWeg('');
-            a.run(async () => nimm(await api('POST', `/api/lernen/live/${code}/beitreten`, {})));
+            beitreten();
           }}
         >
           <h2>Mitspielen</h2>
@@ -840,7 +888,7 @@ function LiveQuiz({ ctx, onClose }) {
         </form>
         <div className="card live-code">
           <h2>Neues Quiz</h2>
-          <p className="muted">10 Fragen. Alle antworten gleichzeitig, schnelle Antworten bringen mehr Punkte.</p>
+          <p className="muted">{info ? '' : '10 Fragen. '}Alle antworten gleichzeitig, schnelle Antworten bringen mehr Punkte.</p>
           <select aria-label="Themen" value={lf} onChange={(e) => setLf(e.target.value)}>
             <option value="">Alle Themen</option>
             {mehrere && (
@@ -850,20 +898,59 @@ function LiveQuiz({ ctx, onClose }) {
                 ))}
               </optgroup>
             )}
-            <optgroup label={mehrere ? 'Nur für deinen Beruf' : 'Lernfelder'}>
+            <optgroup label={fremde.length ? 'Dein Beruf' : mehrere ? 'Nur für deinen Beruf' : 'Lernfelder'}>
               {lfs.map((f) => (
                 <option key={f.id} value={f.id}>
                   {lfName(f.id)}
                 </option>
               ))}
             </optgroup>
+            {fremde.map((b) => (
+              <optgroup key={b.id} label={`Anderer Beruf: ${b.kurz}`}>
+                {b.lfs.map((f) => (
+                  <option key={f.id} value={f.id}>
+                    {lfName(f.id)}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
           </select>
+          {fremd(lf) && <p className="wartet">Dieses Lernfeld gehört nicht zu deinem Beruf. Du kannst es spielen, aber vieles hast du vielleicht nie gelernt.</p>}
           {mehrere && !lf && <p className="muted small-text">Spielen verschiedene Berufe mit, kommen nur Fragen aus Technik, die beide lernen.</p>}
-          <button className="big" disabled={a.busy} onClick={() => (setWeg(''), a.run(async () => nimm(await api('POST', '/api/lernen/live', lf ? { lf } : {}))))}>
+          {anzahl && (
+            <>
+              <div className="wahl-chips" role="radiogroup" aria-label="Anzahl der Fragen">
+                {anzahlen.map((n) => (
+                  <button key={n} role="radio" aria-checked={n === anzahl} className={'chip' + (n === anzahl ? ' an' : '')} onClick={() => setWunsch(n)}>
+                    {n === info.fragen[lf] ? `Alle ${n}` : n}
+                  </button>
+                ))}
+              </div>
+              <p className="muted small-text">{anzahl} Fragen, höchstens {Math.ceil((anzahl * LIVE_SEK) / 60)} Minuten</p>
+            </>
+          )}
+          {info === false && <p className="muted small-text">Mehr als 10 Fragen gehen ab Planer-Server 0.21.0.</p>}
+          <button className="big" disabled={a.busy} onClick={() => (setWeg(''), a.run(async () => nimm(await api('POST', '/api/lernen/live', { ...(lf ? { lf } : {}), ...(anzahl ? { anzahl } : {}) }))))}>
             Quiz erstellen
           </button>
         </div>
         <Status a={a} />
+        {warnung && (
+          <div className="modal-bg" onClick={() => setWarnung('')}>
+            <div className="modal" role="dialog" aria-modal="true" aria-label="Anderer Beruf" onClick={(e) => e.stopPropagation()}>
+              <h2>Nicht dein Beruf</h2>
+              <p>
+                In diesem Quiz geht es um {lfName(warnung)}. Du kannst mitspielen, aber vieles hast du vielleicht nie gelernt.
+              </p>
+              <div className="actions">
+                <button className="primary" autoFocus onClick={() => beitreten(true)}>
+                  Trotzdem mitspielen
+                </button>
+                <button onClick={() => setWarnung('')}>Abbrechen</button>
+              </div>
+            </div>
+          </div>
+        )}
       </Rahmen>
     );
 
@@ -873,7 +960,8 @@ function LiveQuiz({ ctx, onClose }) {
         <div className="live-warten">
           <small className="muted">Code</small>
           <div className="live-zahl">{q.code}</div>
-          <p className="muted">Die anderen öffnen Live-Quiz und geben den Code ein.</p>
+          <p className="muted">{q.runde > 1 ? 'Die anderen tippen auf „Nochmal spielen“ oder geben den Code ein.' : 'Die anderen öffnen Live-Quiz und geben den Code ein.'}</p>
+          {q.lf && <p>{lfName(q.lf)}</p>}
           <h2>
             <Users size={18} /> {q.spieler.length} dabei
           </h2>
@@ -884,6 +972,9 @@ function LiveQuiz({ ctx, onClose }) {
               </span>
             ))}
           </div>
+          <p className="muted">
+            {q.von} Fragen{q.anzahl > q.von ? '. Mehr gibt es dazu gerade nicht.' : ''}
+          </p>
           {q.gemischt && <p className="muted">{spielVon('live').gemischt}</p>}
           {q.chef ? (
             <button className="primary big breit" disabled={q.spieler.length < 2 || a.busy} onClick={() => a.run(async () => nimm(await api('POST', `/api/lernen/live/${q.code}/starten`, {})))}>
@@ -900,10 +991,27 @@ function LiveQuiz({ ctx, onClose }) {
     );
 
   if (phase === 'ende') {
-    const platz = q.spieler.findIndex((p) => p.ich) + 1;
+    const liste = mitPlatz(q.spieler);
+    const { platz } = liste.find((p) => p.ich);
+    const punkte = (p) => p.punkte.toLocaleString('de-DE');
+    const gewertet = liste[0].punkte > 0; // ohne einen einzigen Punkt gewinnt niemand
+    const sieg = gewertet && platz === 1;
     return lohn ? (
-      <Ende titel={platz === 1 ? 'Gewonnen!' : `Platz ${platz} von ${q.spieler.length}`} sieg={platz === 1} lohn={lohn} onClose={onClose}>
-        <Rangliste liste={q.spieler} wert={(p) => p.punkte.toLocaleString('de-DE')} />
+      <Ende
+        titel={sieg ? 'Gewonnen!' : gewertet ? `Platz ${platz} von ${liste.length}` : 'Diesmal ohne Punkte'}
+        sieg={sieg}
+        lohn={lohn}
+        onClose={onClose}
+        nochmal={info ? { onKlick: nochmal, busy: a.busy } : null}
+        treppchen={gewertet && liste.length > 1 ? { liste, wert: punkte, settings: ctx.data.settings } : null}
+      >
+        <Rangliste liste={liste} wert={punkte} />
+        {q.nochmal && (
+          <p className="live-wartet" role="status">
+            <Radio size={16} /> {q.nochmal.von} wartet auf die nächste Runde
+          </p>
+        )}
+        <Status a={a} />
       </Ende>
     ) : null;
   }
@@ -943,7 +1051,11 @@ function LiveQuiz({ ctx, onClose }) {
           <p className={'live-plus ' + (q.antwort && q.antwort.ok ? 'ok' : 'nein')} role="status">
             {q.antwort ? (q.antwort.ok ? `+${q.antwort.punkte}` : 'Falsch') : 'Keine Antwort'}
           </p>
-          <Rangliste liste={q.spieler.slice(0, 5)} wert={(p) => p.punkte.toLocaleString('de-DE')} />
+          {q.nr + 1 < q.von ? (
+            <Rangliste liste={q.spieler.slice(0, 5)} wert={(p) => p.punkte.toLocaleString('de-DE')} />
+          ) : (
+            <p className="muted">Gleich kommt das Ergebnis.</p>
+          )}
         </>
       )}
       {stopp && <Aufhoeren text="Du kannst danach nicht wieder einsteigen." onNein={() => setStopp(false)} onJa={verlassen} />}

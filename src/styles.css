@@ -1696,6 +1696,33 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .live-bereit { display: grid; justify-items: center; gap: 12px; text-align: center; padding-top: 12vh; }
 .live-bereit b { font-size: 72px; line-height: 1; }
 .live-plus { text-align: center; font-size: 24px; font-weight: 800; margin: 0; }
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Siegertreppchen: 2, 1, 3 nebeneinander. Alles hat von Anfang an seinen Platz, damit beim Enthüllen nichts springt. */
+.treppchen-rahmen { position: relative; width: 100%; max-width: 460px; justify-self: center; }
+.treppchen { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: end; }
+.treppchen.zwei { grid-template-columns: repeat(2, minmax(0, 1fr)); width: 67%; margin-inline: auto; }
+.stufe { display: grid; text-align: center; grid-row: 1; visibility: hidden; --m: #cd8b52; --hoch: 56px; }
+.stufe.da { visibility: visible; }
+.stufe.s1 { grid-column: 2; }
+.stufe.s2 { grid-column: 1; }
+.stufe.s3 { grid-column: 3; }
+.stufe.h2 { --m: #c3c7cc; --hoch: 92px; }
+.stufe.h1 { --m: #f2b632; --hoch: 132px; }
+.stufe-wer { display: grid; justify-items: center; gap: 2px; padding-bottom: 8px; }
+.stufe-wer .profilbild, .stufe-wer .freund-figur { width: clamp(64px, 20vw, 88px); height: clamp(64px, 20vw, 88px); }
+.stufe-wer .profilbild { box-shadow: 0 0 0 3px var(--m); margin: 4px; }
+.stufe-wer b { max-width: 100%; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.stufe-wer small { color: var(--mute); font-variant-numeric: tabular-nums; }
+.stufe-pokal { color: var(--gold); }
+.stufe-block { height: var(--hoch); border-radius: 12px 12px 0 0; background: var(--m); color: #1b1b1b; font-size: 34px; font-weight: 800; line-height: 1; padding-top: 12px; }
+.stufe.da .stufe-block { transform-origin: bottom; animation: stufe-hoch 0.45s var(--sanft) both; }
+.stufe.da .stufe-wer { animation: kachel-pop 0.5s var(--feder) 0.3s both; }
+@keyframes stufe-hoch { from { transform: scaleY(0); } to { transform: none; } }
+.ende-knoepfe { justify-content: center; }
+.live-wartet { display: inline-flex; gap: 6px; align-items: center; margin: 0; }
+.treppchen-weiter { position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 2; }
+.wartet-noch > :not(.ende-titel, .treppchen-rahmen) { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { .stufe.da .stufe-block, .stufe.da .stufe-wer { animation: none; } }
 .live-plus.ok { color: var(--gruen); }
 .tabu-karte { display: grid; gap: 14px; text-align: center; padding: 24px 16px; border-radius: 22px; border: 2px solid var(--line); background: var(--panel); min-height: 44vh; align-content: center; }
 .tabu-karte h1 { font-size: clamp(22px, 7vw, 32px); hyphens: auto; overflow-wrap: anywhere; margin: 0; }
