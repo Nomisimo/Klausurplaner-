@@ -9,8 +9,8 @@ test('Beispieldatei ist fehlerfrei und deckt alle Typen ab', () => {
   const r = parseImport(fs.readFileSync(new URL('../docs/beispiel-aufgaben.json', import.meta.url), 'utf8'));
   assert.deepEqual(r.fehler, []);
   assert.deepEqual(r.hinweise, []);
-  assert.equal(r.items.length, 6);
-  assert.deepEqual(r.items.map((i) => i.type), ['mc', 'card', 'open', 'card', 'card', 'open']);
+  assert.equal(r.items.length, 7);
+  assert.deepEqual(r.items.map((i) => i.type), ['mc', 'card', 'open', 'card', 'card', 'open', 'verbinden']);
   const sz = r.items.filter((i) => i.kontext);
   assert.equal(sz.length, 2);
   assert.equal(sz[0].diagram, 'drehstrom');

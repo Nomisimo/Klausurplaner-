@@ -2,6 +2,7 @@
 
 ## [Unveröffentlicht]
 
+- Neue Aufgabenart „Verbinden“: Links steht zum Beispiel H07RN-F, rechts die Bedeutung, und du ziehst einen Strich dazwischen oder tippst beides nacheinander an. Ob alles stimmt, prüft die App selbst. Die Inhalte stammen aus deinen Arbeitsblättern und dem bisherigen Aufgabenbestand. Die Art lässt sich beim freien Üben auswählen und kommt auch auf Arbeitsblättern und im PDF vor. Braucht den nächsten Planer-Server.
 - Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
 - Keine Emojis mehr: Flamme, Stern, Pokal, Eiswürfel, Joker und alle anderen sind jetzt eigene, bunt gezeichnete Icons und sehen auf jedem Gerät gleich aus.
 - Android-App: Sie sieht jetzt aus wie eine Android-App. Die Leiste unten sitzt fest am Rand, Titel stehen links neben dem Android-Pfeil, Schalter, Listen, Reiter und Rückfragen folgen Googles Material Design, und die Schrift ist die deines Handys. Farben je Bereich und Antje bleiben. Auf iPhone, PC und im Browser ändert sich nichts.

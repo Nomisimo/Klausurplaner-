@@ -62,7 +62,7 @@ const schluessel = (s) => String(s).toLowerCase().replace(/[^a-zäöüß0-9]+/g,
 export function lexikonAusAufgaben(items) {
   const m = new Map();
   for (const it of items) {
-    if (it.type === 'beschriften' || it.src === 'gen' || istBildfrage(it)) continue;
+    if (it.type === 'beschriften' || it.type === 'verbinden' || it.src === 'gen' || istBildfrage(it)) continue;
     const b = begriffAus(it.q);
     if (!b || !it.a) continue;
     const k = schluessel(b);
@@ -86,7 +86,7 @@ const alleinVerstaendlich = (it) => !it.calc && !it.kontext && !/\{\{|\bberechne
 export function themenEintraege(items, max = 6) {
   const m = new Map();
   for (const it of items) {
-    if (!it.topic || it.src === 'gen' || it.type === 'beschriften' || it.type === 'open' || istBildfrage(it)) continue;
+    if (!it.topic || it.src === 'gen' || it.type === 'beschriften' || it.type === 'verbinden' || it.type === 'open' || istBildfrage(it)) continue;
     const a = String(it.a || '').trim();
     if (!a || a.length > 160 || String(it.q).length > 140 || !alleinVerstaendlich(it)) continue;
     const k = it.lf + '|' + it.topic;

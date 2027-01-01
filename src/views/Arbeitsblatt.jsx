@@ -7,6 +7,7 @@ import { Antje, antjeAn } from './Antje.jsx';
 import { instanz } from '../dynamisch.js';
 import { BERUF, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Grafik, svgUrl } from './Grafik.jsx';
+import { PaarListe } from './Verbinden.jsx';
 import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { optionBilder, svgZu } from '../zeichenbild.js';
 import { standbild } from '../standbild.js';
@@ -16,6 +17,7 @@ import { FormelVerweis } from './FormelEintrag.jsx';
 import { formelEintrag, seiteVonEintrag } from '../formelverweis.js';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
 import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
+import { buchstaben } from '../verbinden.js';
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
 
@@ -263,6 +265,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                         <Grafik it={it} still />
                       </div>
                     )}
+                    {it.type === 'verbinden' && <BlattVerbinden it={it} online={modus === 'ausfuellen'} ant={antworten[i]} onChange={(v) => setze(i, v)} />}
                     {it.type === 'mc' &&
                       (modus === 'ausfuellen' ? (
                         <div className={'ab-optionen online' + (optionBilder(it) ? ' mit-bildern' : '')} role="radiogroup">
@@ -280,15 +283,15 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                           ))}
                         </ul>
                       ))}
-                    {it.type !== 'mc' && it.type !== 'beschriften' && modus === 'ausfuellen' && stufeVon(it) === 2 && (
+                    {it.type !== 'mc' && it.type !== 'beschriften' && it.type !== 'verbinden' && modus === 'ausfuellen' && stufeVon(it) === 2 && (
                       <label className="ab-ergebnis-ein">
                         Ergebnis <input value={antworten[i] || ''} onChange={(e) => setze(i, e.target.value)} placeholder={it.ergebnis && it.ergebnis.einheit ? 'z. B. 12,5 ' + it.ergebnis.einheit : 'Zahl mit Einheit'} />
                       </label>
                     )}
-                    {it.type !== 'mc' && it.type !== 'beschriften' && modus === 'ausfuellen' && stufeVon(it) !== 2 && (
+                    {it.type !== 'mc' && it.type !== 'beschriften' && it.type !== 'verbinden' && modus === 'ausfuellen' && stufeVon(it) !== 2 && (
                       <textarea className="ab-text-ein" rows={it.type === 'open' ? 5 : 3} value={antworten[i] || ''} onChange={(e) => setze(i, e.target.value)} placeholder="Deine Antwort" />
                     )}
-                    {it.type !== 'mc' && it.type !== 'beschriften' && modus !== 'ausfuellen' && <div className={'ab-platz' + (it.type === 'open' || it.calc ? ' gross' : '')} />}
+                    {it.type !== 'mc' && it.type !== 'beschriften' && it.type !== 'verbinden' && modus !== 'ausfuellen' && <div className={'ab-platz' + (it.type === 'open' || it.calc ? ' gross' : '')} />}
                     {it.ergebnis && modus !== 'ausfuellen' && <p>Ergebnis: ______________ {it.ergebnis.einheit}</p>}
                   </li>
                 );
@@ -309,7 +312,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                 .map((it, k) => (
                   <li key={it.id + k}>
                     <h3>Aufgabe {k + 1}</h3>
-                    <p className="pre">{fx(it.a, { schritte: true })}</p>
+                    {it.type === 'verbinden' ? <PaarListe paare={it.paare} /> : <p className="pre">{fx(it.a, { schritte: true })}</p>}
                     {optionBilder(it) && <img className="ab-loesung-zeichen" src={svgUrl(svgZu(it.optionBilder[it.a]))} alt="" />}
                     {it.bildLoesung && <img className="ab-loesung-bild" src={svgUrl(standbild(it.bildLoesung))} alt="" />}
                     <LoesungFormel it={it} settings={ctx.data.settings} />
@@ -555,6 +558,41 @@ function useSchmal(grenze = 700) {
   return schmal;
 }
 
+// Verbinden auf dem Blatt: rechts stehen Buchstaben, links schreibt oder wählt man den passenden
+function BlattVerbinden({ it, online, ant, onChange, karten }) {
+  const rechts = buchstaben(it);
+  return (
+    <div className={'ab-verbinden' + (karten ? ' karten-felder' : '')}>
+      <ol>
+        {it.paare.map((p, k) => (
+          <li key={p.l}>
+            {online ? (
+              <select aria-label={'Gegenstück zu ' + p.l} value={(ant || [])[k] || ''} onChange={(e) => onChange(Object.assign([...(ant || it.paare.map(() => ''))], { [k]: e.target.value }))}>
+                <option value="">–</option>
+                {rechts.map((r) => (
+                  <option key={r.text} value={r.text}>
+                    {r.buchstabe}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <span className="ab-kaestchen" />
+            )}
+            <span>{fx(p.l)}</span>
+          </li>
+        ))}
+      </ol>
+      <ul>
+        {rechts.map((r) => (
+          <li key={r.text}>
+            <b>{r.buchstabe}</b> <span>{fx(r.text)}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 // Arbeitsblatt am Handy: eine Aufgabe pro Bildschirm, große Knöpfe, unten Zurück und Weiter.
 // Die Antworten landen in denselben Feldern wie beim Ausfüllen am Blatt, am Ende kommt die Auswertung.
 function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, onAbgeben, onClose }) {
@@ -632,6 +670,7 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
         ) : (
           <Grafik it={it} />
         )}
+        {it.type === 'verbinden' && <BlattVerbinden it={it} online ant={ant} onChange={(v) => setze(i, v)} karten />}
         {it.type === 'mc' && (
           <div className={mcKlasse(it)} role="radiogroup">
             {optionen[it.id].map((o, k) => (
@@ -641,13 +680,13 @@ function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, o
             ))}
           </div>
         )}
-        {it.type !== 'mc' && it.type !== 'beschriften' && stufeVon(it) === 2 && (
+        {it.type !== 'mc' && it.type !== 'beschriften' && it.type !== 'verbinden' && stufeVon(it) === 2 && (
           <label className="ergebnis">
             <span className="muted">Ergebnis{it.ergebnis && it.ergebnis.einheit ? ` in ${it.ergebnis.einheit}` : ''}</span>
             <input inputMode="decimal" autoComplete="off" value={ant || ''} onChange={(e) => setze(i, e.target.value)} placeholder={it.ergebnis && it.ergebnis.einheit ? 'z. B. 12,5 ' + it.ergebnis.einheit : 'Zahl mit Einheit'} />
           </label>
         )}
-        {it.type !== 'mc' && it.type !== 'beschriften' && stufeVon(it) !== 2 && (
+        {it.type !== 'mc' && it.type !== 'beschriften' && it.type !== 'verbinden' && stufeVon(it) !== 2 && (
           <textarea className="answer" rows={it.type === 'open' ? 6 : 4} value={ant || ''} onChange={(e) => setze(i, e.target.value)} placeholder="Deine Antwort" />
         )}
         <p className="muted klein">
