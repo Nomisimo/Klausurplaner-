@@ -4,6 +4,7 @@ import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie } from '../gamification.js';
 import { localDay } from '../srs.js';
 import { klang } from '../klang.js';
+import { Icon } from './Icon.jsx';
 
 // Großer Antje-Dialog für besondere Momente: Serie, Meilenstein, Fehler, Lob.
 // art: idle | happy | streak | fail | milestone
@@ -64,7 +65,7 @@ export function WochenStreifen({ ctx, g: g0 }) {
       {wochenTage(g).map((t, i) => (
         <li key={t.k} className={(t.drin ? 'drin' : '') + (t.heute ? ' heute' : '') + (t.zukunft ? ' zukunft' : '')} style={{ '--v': i * 70 + 'ms' }}>
           <small>{t.kurz}</small>
-          <span>{t.drin ? (t.schutz ? '🧊' : '🔥') : ''}</span>
+          <span>{t.drin ? <Icon name={t.schutz ? 'eis' : 'flamme'} /> : null}</span>
         </li>
       ))}
     </ol>
@@ -109,7 +110,7 @@ export function AntjeOverlay({ art = 'happy', text, meilensteine = [], serie, on
         {art === 'streak' && (
           <>
             <div className="serie-gross">
-              <span className="flamme gross">🔥</span>
+              <Icon name="flamme" className="flamme gross" />
               <b>
                 <Hochzaehlen bis={serie || 0} />
               </b>

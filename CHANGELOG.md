@@ -3,6 +3,7 @@
 ## [Unveröffentlicht]
 
 - Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
+- Keine Emojis mehr: Flamme, Stern, Pokal, Eiswürfel, Joker und alle anderen sind jetzt eigene, bunt gezeichnete Icons und sehen auf jedem Gerät gleich aus.
 
 ## [0.25.0]
 

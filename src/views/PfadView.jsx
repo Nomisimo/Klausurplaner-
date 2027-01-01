@@ -14,6 +14,7 @@ import { Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis, tagesrundeStarten } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { Bar } from './ui.jsx';
+import { Icon } from '../components/Icon.jsx';
 
 const FARBEN = ['#3fa7d6', '#59cd90', '#f2b632', '#e5533d', '#a77de8', '#ff8fab', '#2ec4b6', '#f79256'];
 const ICON = { grundlagen: Star, praxis: Dumbbell, boss: Crown };
@@ -75,9 +76,9 @@ function Pfad({ ctx }) {
           <h2>{plan.fertig ? (heute.ziel ? 'Geschafft' : 'Runde fertig') : `${plan.angefangen ? 'Noch ' : ''}${plan.round.length || plan.zurueckgestellt} ${(plan.round.length || plan.zurueckgestellt) === 1 ? 'Aufgabe' : 'Aufgaben'}`}</h2>
           <p>
             <span className={serie ? 'heiss' : ''}>
-              <span className="flamme">🔥</span> {serie} {serie === 1 ? 'Tag' : 'Tage'}
+              <Icon name="flamme" className="flamme" /> {serie} {serie === 1 ? 'Tag' : 'Tage'}
             </span>
-            <span>🎯 noch {tage}</span>
+            <span><Icon name="ziel" /> noch {tage}</span>
           </p>
         </div>
         <AntjeFigur className="tk-antje" id={outfit} pose={geuebt ? 'richtig' : 'begruessung'} />
@@ -86,7 +87,7 @@ function Pfad({ ctx }) {
         </div>
         {!plan.fertig ? (
           <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
-            {plan.zurueckgestellt && !plan.round.length ? '„Ohne Rechnen“ ist an' : (plan.angefangen ? 'Weiter' : 'Tagesrunde starten') + (data.settings.doppelAktiv ? ' ✨ 2×' : '')}
+            {plan.zurueckgestellt && !plan.round.length ? '„Ohne Rechnen“ ist an' : <>{plan.angefangen ? 'Weiter' : 'Tagesrunde starten'}{data.settings.doppelAktiv ? <> <Icon name="funkeln" /> 2×</> : null}</>}
           </button>
         ) : naechster && naechster.art !== 'truhe' ? (
           <button className="primary big" onClick={() => starten(naechster)}>
@@ -109,6 +110,11 @@ function Pfad({ ctx }) {
                   {a.label} · {Math.round(a.stand.ready * 100)} %
                 </small>
                 <h2>{a.titel}</h2>
+                {a.fertig && (
+                  <span className="pfad-fertig">
+                    <Icon name="haken" /> geschafft
+                  </span>
+                )}
               </header>
               <ol className="pfad-knoten" style={{ height: form.hoehe }}>
                 <li className="linie" aria-hidden="true">
@@ -119,7 +125,7 @@ function Pfad({ ctx }) {
                   </svg>
                 </li>
                 {a.knoten.map((k, i) => {
-                  const Icon = k.zustand === 'zu' ? Lock : k.zustand === 'fertig' && k.art !== 'boss' ? Check : ICON[k.art];
+                  const Zeichen = k.zustand === 'zu' ? Lock : k.zustand === 'fertig' && k.art !== 'boss' ? Check : ICON[k.art];
                   const hier = naechster && naechster.id === k.id;
                   const p = form.punkte[i];
                                     // Am PC steht der Titel unter der Station, in der Kehre innen und am Ende eines Lernfelds in Laufrichtung daneben.
@@ -141,7 +147,7 @@ function Pfad({ ctx }) {
                           label={`${k.titel}: ${k.fertig ? 'geschafft' : Math.round(k.fortschritt * 100) + ' % bis geschafft'}`}
                         />
                         <span className="knoten-kreis">
-                          {k.art === 'truhe' ? <TruheBild zustand={TRUHE_BILD[k.zustand]} /> : <Icon size={k.art === 'boss' ? 30 : 26} />}
+                          {k.art === 'truhe' ? <TruheBild zustand={TRUHE_BILD[k.zustand]} /> : <Zeichen size={k.art === 'boss' ? 30 : 26} />}
                         </span>
                         {k.auffrischen && (
                           <span className="knoten-auffrischen" title="Auffrischen">
@@ -192,8 +198,8 @@ function KnotenBlatt({ k, davor, onStart, onClose }) {
             ))}
           </ul>
         )}
-        {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg">✓ Geschafft</p>}
-        {k.auffrischen && <p className="muted">✓ Geschafft, Zeit zum Auffrischen</p>}
+        {k.zustand === 'fertig' && !k.auffrischen && <p className="okmsg"><Icon name="haken" /> Geschafft</p>}
+        {k.auffrischen && <p className="muted"><Icon name="haken" /> Geschafft, Zeit zum Auffrischen</p>}
         {k.zustand !== 'fertig' && k.art !== 'truhe' && (
           <Bar value={k.fortschritt} />
         )}

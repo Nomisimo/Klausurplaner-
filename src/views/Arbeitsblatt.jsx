@@ -16,6 +16,7 @@ import { FormelVerweis } from './FormelEintrag.jsx';
 import { formelEintrag, seiteVonEintrag } from '../formelverweis.js';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
 import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
+import { Icon } from '../components/Icon.jsx';
 
 const ERGEBNIS_TEXT = { richtig: 'Richtig', teilweise: 'Teilweise', falsch: 'Falsch', leer: 'Nicht bearbeitet', selbst: 'Selbst einschätzen' };
 
@@ -271,7 +272,7 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
                       ) : (
                         <ul className={'ab-optionen' + (optionBilder(it) ? ' mit-bildern' : '')}>
                           {optionen[it.id].map((o) => (
-                            <li key={o}>☐ <OptionInhalt it={it} o={o} /></li>
+                            <li key={o}><Icon name="kaestchen" /> <OptionInhalt it={it} o={o} /></li>
                           ))}
                         </ul>
                       ))}

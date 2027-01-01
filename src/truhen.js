@@ -29,19 +29,19 @@ export const TRUHEN = {
 };
 
 export const VORRAT = {
-  joker: { symbol: '🃏', titel: 'Joker' },
-  doppel: { symbol: '✨', titel: 'Doppelte Punkte' },
-  schutz: { symbol: '🧊', titel: 'Serienschutz' },
+  joker: { symbol: 'joker', titel: 'Joker' },
+  doppel: { symbol: 'funkeln', titel: 'Doppelte Punkte' },
+  schutz: { symbol: 'eis', titel: 'Serienschutz' },
 };
 
 export function belohnungText(b) {
-  if (b.art === 'xp') return { symbol: '⭐', titel: `+${b.menge} XP` };
+  if (b.art === 'xp') return { symbol: 'stern', titel: `+${b.menge} XP` };
   if (VORRAT[b.art]) return VORRAT[b.art];
   if (b.art === 'karte' && karteVon(b.id)) return { motiv: karteVon(b.id).motiv, titel: karteVon(b.id).titel };
   if (b.art === 'outfit' && outfitVon(b.id)) return { motiv: outfitVon(b.id).motiv, titel: outfitVon(b.id).titel };
   const s = b.art === 'sticker' && STICKER.find((x) => x.id === b.id);
   if (s) return { bild: s.bild, titel: s.name };
-  return { symbol: '🎁', titel: b.titel || 'Belohnung' }; // von einer neueren App-Version
+  return { symbol: 'geschenk', titel: b.titel || 'Belohnung' }; // von einer neueren App-Version
 }
 
 // Was in einer geöffneten Truhe war, sonst null. Früher geöffnete Truhen haben keinen Eintrag, darin waren 50 XP.

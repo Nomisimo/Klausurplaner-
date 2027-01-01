@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { localDay, parseDay } from '../srs.js';
 import { level } from '../gamification.js';
+import { Icon } from './Icon.jsx';
 
 // Fortschritt als Formen statt Zahlen: Ringe, Lernkalender, Aufgaben je Tag. Selbst gezeichnetes SVG.
 
@@ -264,7 +265,7 @@ export function Verlauf({ punkte, ziel: zielRoh, label = 'Verlauf' }) {
 export function ComboFlamme({ combo, mult }) {
   return (
     <span className={'combo-gross' + (combo >= 5 ? ' heiss' : '')} title="Combo: richtige Antworten am Stück">
-      🔥 <b>{combo}</b>
+      <Icon name="flamme" /> <b>{combo}</b>
       {mult > 1 && <small>×{String(mult).replace('.', ',')}</small>}
     </span>
   );

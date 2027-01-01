@@ -15,6 +15,7 @@ import { Kalender, Ring, TageBalken, Verlauf } from '../components/Fortschritt.j
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
+import { Icon } from '../components/Icon.jsx';
 
 // Startet die übrigen Tagesaufgaben. Beim ersten Mal am Tag wird die Auswahl festgehalten.
 export function tagesrundeStarten(ctx, plan) {
@@ -45,9 +46,9 @@ export function Today({ ctx }) {
           <h2>{plan.fertig ? (tag.ziel ? 'Geschafft' : 'Runde fertig') : `${plan.angefangen ? 'Noch ' : ''}${offen} ${offen === 1 ? 'Aufgabe' : 'Aufgaben'}`}</h2>
           <p>
             <span className={serie ? 'heiss' : ''}>
-              <span className="flamme">🔥</span> {serie} {serie === 1 ? 'Tag' : 'Tage'}
+              <Icon name="flamme" className="flamme" /> {serie} {serie === 1 ? 'Tag' : 'Tage'}
             </span>
-            <span>🎯 noch {Math.max(0, days)}</span>
+            <span><Icon name="ziel" /> noch {Math.max(0, days)}</span>
           </p>
         </div>
         <Ring wert={tag.anteil} groesse={88} dicke={9} farbe={tag.farbe} spur="var(--fuell)" label={tag.label}>

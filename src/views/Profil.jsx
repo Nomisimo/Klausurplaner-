@@ -82,6 +82,7 @@ import { Sammelheft } from './Sammelheft.jsx';
 import { vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
 import { koSiege } from '../spiele.js';
 import { rolleText } from '../nutzung.js';
+import { Icon } from '../components/Icon.jsx';
 
 const server = (ctx) => ctx.store.mode === 'server';
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -431,14 +432,14 @@ export function Profil({ ctx, seite = 'profil' }) {
           </p>
           {koSiege(data.settings) > 0 && (
             <span className="chip abzeichen" title="Gewonnene K.-o.-Runden">
-              🏆 K.-o.-Sieg{koSiege(data.settings) > 1 ? ` × ${koSiege(data.settings)}` : ''}
+              <Icon name="pokal" /> K.-o.-Sieg{koSiege(data.settings) > 1 ? ` × ${koSiege(data.settings)}` : ''}
             </span>
           )}
         </div>
       </div>
       <div className="profil-kacheln">
         <div className={'kachel' + (serie ? ' heiss' : '')}>
-          <span className="kachel-icon flamme">🔥</span>
+          <span className="kachel-icon flamme"><Icon name="flamme" /></span>
           <b>{serie}</b>
           <small>{serie === 1 ? 'Tag' : 'Tage'}</small>
         </div>
@@ -448,7 +449,7 @@ export function Profil({ ctx, seite = 'profil' }) {
           <small>{tag.einheit} heute</small>
         </div>
         <div className="kachel">
-          <span className="kachel-icon">⭐</span>
+          <span className="kachel-icon"><Icon name="stern" /></span>
           <b>{g.xp.toLocaleString('de-DE')}</b>
           <small>XP gesamt</small>
         </div>
@@ -503,7 +504,7 @@ function PowerUps({ ctx }) {
         const an = art === 'doppel' && !!settings.doppelAktiv;
         const innen = (
           <>
-            <span aria-hidden="true">{v.symbol}</span>
+            <span><Icon name={v.symbol} /></span>
             <b>{n}</b>
           </>
         );
@@ -539,7 +540,7 @@ export function SerieKarte({ ctx }) {
     <button className="serie-karte" onClick={() => ctx.go('profil')} aria-label="Serie und Punkte, zum Profil">
       <span className="serie-werte nur-pc">
         <span className={'serie-wert' + (serie ? ' heiss' : '')}>
-          <span className="flamme">🔥</span>
+          <Icon name="flamme" className="flamme" />
           <b>{serie}</b>
           <small>{serie === 1 ? 'Tag' : 'Tage'}</small>
         </span>
@@ -549,7 +550,7 @@ export function SerieKarte({ ctx }) {
           <small>{tag.einheit}</small>
         </span>
         <span className="serie-wert">
-          <span>⭐</span>
+          <Icon name="stern" />
           <b>Lvl {l.level}</b>
         </span>
       </span>

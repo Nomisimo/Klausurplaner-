@@ -9,6 +9,7 @@ import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie, xpHeute, level } from '../gamification.js';
 import { localDay, daysUntil } from '../srs.js';
 import { Ring, Kalender } from './Fortschritt.jsx';
+import { Icon } from './Icon.jsx';
 
 // Oben links: das Bild der Person öffnet das Profil. Ohne eigenes Profilbild Antje, ohne Antje-Modus der Anfangsbuchstabe.
 function KopfProfil({ ctx }) {
@@ -48,12 +49,12 @@ export function KopfHandy({ ctx, titel, zurueck, unterTitel }) {
       <h1>{titel}</h1>
       {serie > 0 || settings.antje ? (
         <span className={'chip serie' + (serie ? ' an' : '')} title="Lerntage am Stück">
-          <span className="flamme">🔥</span> {serie}
+          <Icon name="flamme" className="flamme" /> {serie}
         </span>
       ) : null}
       {settings.antje && (
         <span className="chip xp" title={tag.label}>
-          ⭐ {g.xp.toLocaleString('de-DE')}
+          <Icon name="stern" /> {g.xp.toLocaleString('de-DE')}
         </span>
       )}
       <button className="kopf-profil" aria-label={`Profil${settings.antje ? `, Level ${l.level}` : ''}${neu ? `, ${neu} offen` : ''}`} onClick={() => ctx.go('profil')}>
@@ -92,10 +93,10 @@ export function AntjeKopf({ ctx }) {
       <KopfProfil ctx={ctx} />
       <div className="antje-kopf-chips">
         <span className={'chip serie' + (serie ? ' an' : '') + (tag.ziel ? ' heute' : '')} title="Lerntage am Stück">
-          <span className="flamme">🔥</span> {serie}
+          <Icon name="flamme" className="flamme" /> {serie}
         </span>
         <span className="chip xp" title={tag.label}>
-          ⭐ {g.xp.toLocaleString('de-DE')}
+          <Icon name="stern" /> {g.xp.toLocaleString('de-DE')}
         </span>
         <span className="chip level" title={`Level ${l.level}, noch ${l.rest} XP`}>
           <Ring wert={l.anteil} groesse={20} dicke={4} farbe="#a77de8" spur="var(--line)" label={`Level ${l.level}`} />
@@ -116,11 +117,11 @@ export function KopfOhneAntje({ ctx }) {
       <KopfProfil ctx={ctx} />
       <div className="antje-kopf-chips">
         <span className="chip" title="Tage bis zur Prüfung">
-          🎯 {tage} T
+          <Icon name="ziel" /> {tage} T
         </span>
         {serie > 0 && (
           <span className="chip serie an" title="Lerntage am Stück">
-            <span className="flamme">🔥</span> {serie}
+            <Icon name="flamme" className="flamme" /> {serie}
           </span>
         )}
       </div>

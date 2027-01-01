@@ -16,6 +16,7 @@ import { fx } from './Formel.jsx';
 import { MitLinks, useOhneScrollen } from './ui.jsx';
 import { Video } from './Video.jsx';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
+import { Icon } from '../components/Icon.jsx';
 
 // Eingebaute Einträge plus die vom Server, die zum Beruf passen. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
@@ -308,7 +309,7 @@ export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege, fes
         </button>
         {weiter && (
           <button type="button" className="small link" onClick={() => setWeiter(null)}>
-            ← {eintrag.titel}
+            <Icon name="zurueck" /> {eintrag.titel}
           </button>
         )}
         <Eintrag e={e} ctx={ctx} onUeben={onUeben} eintraege={eintraege} onOpen={setWeiter} />
@@ -401,8 +402,8 @@ export function Nachschlagen({ ctx }) {
               <button key={e.id} className={'field' + (e.art === 'thema' ? ' lex-thema' : '') + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
                 <span className="ti">
                   {e.titel}
-                  {e.grafik || e.zeichen ? ' 🖼' : ''}
-                  {hatVideo(e.id) ? ' ▶' : ''}
+                  {e.grafik || e.zeichen ? <> <Icon name="bild" label="mit Bild" /></> : null}
+                  {hatVideo(e.id) ? <> <Icon name="abspielen" label="mit Video" /></> : null}
                 </span>
                 <ChevronRight size={17} className="muted" />
               </button>

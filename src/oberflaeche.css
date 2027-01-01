@@ -142,7 +142,7 @@ details[open] > summary > svg:last-child { transform: rotate(180deg); }
 .pfad-kopf { position: static; display: block; padding: 0 12px; background: none; text-align: center; color: var(--ink); }
 .pfad-kopf small { font-size: 14px; color: var(--mute); opacity: 1; }
 .pfad-kopf h2 { font-size: 22px; letter-spacing: -0.025em; }
-.pfad-abschnitt.fertig .pfad-kopf::after { content: '✓ geschafft'; margin: 0; font-size: 14px; color: #ffb340; }
+.pfad-fertig { font-size: 14px; color: #ffb340; }
 .pfad-abschnitt .knoten-kreis, .pfad-abschnitt .knoten:active .knoten-kreis { box-shadow: none; }
 .knoten.z-gesperrt .knoten-kreis, .knoten.z-zu .knoten-kreis { box-shadow: none; background: color-mix(in srgb, var(--farbe) 22%, var(--panel)); color: color-mix(in srgb, var(--farbe) 55%, #fff); }
 .knoten.z-fertig .knoten-kreis { box-shadow: none; }
@@ -378,7 +378,7 @@ button.stufe-wer { background: none; border: 0; padding: 0 0 8px; font-size: 15p
 .ende-zahlen b { font-size: 27px; letter-spacing: -0.03em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .ende-zahlen small { color: var(--mute); font-size: 15px; }
 .ios-liste.fortschritt-zeilen { display: block; width: 100%; max-width: 460px; text-align: left; }
-.ios-liste.fortschritt-zeilen li { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; font-size: 17px; }
+.ios-liste.fortschritt-zeilen li { display: flex; width: 100%; align-items: center; gap: 12px; min-height: 50px; padding: 0 16px; font-size: 17px; }
 .ios-liste.fortschritt-zeilen li + li { border-top: 1px solid var(--trenn); }
 .ios-liste.fortschritt-zeilen li > *:first-child { border: 0; }
 
