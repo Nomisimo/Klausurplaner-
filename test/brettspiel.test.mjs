@@ -35,6 +35,8 @@ test('Fragen: nur aus dem Bestand, passend zum Bereich, keine doppelt, bis alle 
   for (let i = 0; i < 3; i++) benutzt.push(frageFuer(gut, 1, benutzt).id);
   assert.equal(new Set(benutzt).size, 3);
   assert.ok(frageFuer(gut, 1, benutzt), 'danach geht es von vorn los');
+  const naechstes = neuesSpiel([{ name: 'A' }, { name: 'B' }], benutzt.slice(0, 2));
+  assert.equal(frageFuer(gut, 1, naechstes.benutzt).id, benutzt[2], 'im nächsten Spiel zuerst, was noch nicht dran war');
   assert.equal(frageFuer([], 1), null);
 });
 

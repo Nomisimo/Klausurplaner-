@@ -134,6 +134,18 @@ function useCountdown(sek, lauf, onUm) {
 // Die Aufgabe zum Abzug vom Server: Bilder und Schaubilder liegen in der App
 const aufgabeZu = (ctx, f) => ctx.allItems.find((it) => it.id === f.id) || (ctx.store.tasks || []).find((it) => it.id === f.id) || null;
 
+// Mehrzeilige Fragen vom Server: oben Ausgangslage oder Aufgabe, in der letzten Zeile das, was gefragt ist
+function FrageText({ q }) {
+  const zeilen = String(q || '').split('\n');
+  const frage = zeilen.pop();
+  return (
+    <div className="frage-block">
+      {zeilen.length > 0 && <p className="muted frage-lage">{fx(zeilen.join('\n'))}</p>}
+      <h2 className="frage-text">{fx(frage)}</h2>
+    </div>
+  );
+}
+
 export function Frage({ ctx, f, wahl, loesung, weg = [], onWahl }) {
   const it = useMemo(() => aufgabeZu(ctx, f), [f]);
   const bild = it || { type: 'mc' };
@@ -142,7 +154,7 @@ export function Frage({ ctx, f, wahl, loesung, weg = [], onWahl }) {
       <div className="tags">
         <span className="tag ghost">{f.topic}</span>
       </div>
-      <h2 className="frage-text">{fx(f.q)}</h2>
+      <FrageText q={f.q} />
       {it && <Grafik it={it} />}
       <div className={mcKlasse(bild)}>
         {f.optionen.map((o, i) => {
@@ -303,7 +315,7 @@ function Stimmt({ ctx, fragen, sek, onFertig }) {
           if (Math.abs(zug) > 80) antwort(zug > 0);
         }}
       >
-        <p className="muted">{fx(f.q)}</p>
+        <p className="muted frage-lage">{fx(f.q)}</p>
         {it && <Grafik it={it} />}
         <h2>{fx(f.gezeigt)}</h2>
       </div>

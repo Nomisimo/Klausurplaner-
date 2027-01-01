@@ -1629,6 +1629,8 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .spiel-uhr i { display: block; height: 100%; background: var(--spiel); transition: width 0.1s linear; }
 .spiel-uhr i.knapp { background: var(--rot); }
 .spiel .frage-text { font-size: 20px; line-height: 1.35; margin: 0; }
+.frage-block { display: grid; gap: 6px; }
+.frage-lage { margin: 0; white-space: pre-line; }
 .spiel-start { display: grid; gap: 12px; text-align: center; padding-top: 6vh; }
 .spiel-start .rangliste { margin: 8px 0; }
 .spiel-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 14px; }

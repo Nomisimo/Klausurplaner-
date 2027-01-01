@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Spiele: Fragen wiederholen sich viel seltener. Der Server merkt sich, welche Fragen du im Spiel schon hattest, und nimmt zuerst neue. Gegen andere Berufe stehen doppelt so viele zur Auswahl. Neu dabei sind vorhandene Verbinden-Aufgaben, je Paar als eine Frage, und kurze Aufgaben mit Ausgangslage. Braucht den nächsten Planer-Server.
+- „Der Weg zur Show“ an einem Handy: Fragen aus den letzten Spielen kommen erst wieder, wenn andere dran waren.
+
 ## [0.26.0]
 
 - Karten beantwortest du jetzt schriftlich, und die App bewertet sie mit derselben Bewertung wie offene Fragen. „Antwort zeigen“ und danach selbst entscheiden gibt es dort nicht mehr. Ist die Antwort nur ein Wert wie „6 dB“, vergleicht die App ihn direkt. Auch der Freitext auf Arbeitsblättern wird so bewertet.
