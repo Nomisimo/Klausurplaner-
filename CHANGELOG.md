@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Statistik: Die Linie bis zur Prüfung ist wieder da, jetzt mit Datum, Prozent und beschriftetem Ziel. Antippen zeigt, wie viel an einem Tag saß.
+
 ## [0.23.0]
 
 - Spiele zwischen Berufen: Freunde aus Veranstaltungstechnik und Bild und Ton können jetzt gegeneinander spielen. Im Blitzduell, in der K.-o.-Runde und im Live-Quiz bekommen alle dieselben Fragen, nur aus Technik, die beide lernen (Ton, Licht, Kamera und Video, Netzwerk, Elektrotechnik). Bei Letzter im Rennen, Stimmt das? und Karriereleiter kommen die Fragen aus dem eigenen Beruf und sind für alle gleich schwer. Beim Fachwort raten kommt das Wort aus einem gemeinsamen Fach. Braucht Planer-Server 0.19.0.

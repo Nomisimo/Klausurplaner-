@@ -180,6 +180,86 @@ export function TageBalken({ days, anzahl = 14, heute = new Date() }) {
   );
 }
 
+// Linie über die Zeit bis zur Prüfung. punkte: [{ tag: 'YYYY-MM-DD', wert: 0..1 }], ziel: { tag, wert } für die
+// gestrichelte Ziellinie. Antippen oder Darüberfahren zeigt Datum und Wert.
+export function Verlauf({ punkte, ziel: zielRoh, label = 'Verlauf' }) {
+  const [tag, setTag] = useState(null);
+  const p = punkte.filter((q) => Number.isFinite(q.wert));
+  if (!p.length) return <p className="muted">Die Linie erscheint nach deiner ersten Runde.</p>;
+  const letzt = p[p.length - 1];
+  const ziel = zielRoh && zielRoh.tag > letzt.tag ? zielRoh : null;
+  const breite = 340, hoehe = 180, links = 38, rechts = breite - 8, oben = 10, unten = hoehe - 22;
+  const t = (k) => parseDay(k).getTime();
+  const t0 = t(p[0].tag);
+  const t1 = t(ziel ? ziel.tag : letzt.tag);
+  const x = (k) => links + ((t(k) - t0) / Math.max(1, t1 - t0)) * (rechts - links);
+  const y = (v) => oben + (1 - v) * (unten - oben);
+  const pfad = p.map((q, i) => `${i ? 'L' : 'M'}${x(q.tag).toFixed(1)},${y(q.wert).toFixed(1)}`).join(' ');
+  const kurz = (k) => datum(parseDay(k), { day: 'numeric', month: 'short' }).replace(/\.$/, '');
+  const ende = ziel ? ziel.tag : letzt.tag;
+  // Monatsanfänge dazwischen, soweit neben Anfang und Ende Platz ist
+  const monate = [];
+  let naechster = links + 46;
+  for (let d = new Date(parseDay(p[0].tag).getFullYear(), parseDay(p[0].tag).getMonth() + 1, 1); d.getTime() < t1; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) {
+    const px = x(localDay(d));
+    if (px < naechster || px > rechts - 58) continue;
+    monate.push({ px, name: datum(d, { month: 'short' }).replace('.', '') });
+    naechster = px + 30;
+  }
+  const gewaehlt = p.find((q) => q.tag === tag) || letzt;
+  const waehlen = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = ((e.clientX - r.left) / r.width) * breite;
+    setTag(p.reduce((a, q) => (Math.abs(x(q.tag) - px) < Math.abs(x(a.tag) - px) ? q : a)).tag);
+  };
+  return (
+    <div className="verlauf-block">
+      <svg className="verlauf" viewBox={`0 0 ${breite} ${hoehe}`} role="img" aria-label={`${label}. Zuletzt ${Math.round(letzt.wert * 100)} %.`} onClick={waehlen} onPointerMove={waehlen}>
+        <defs>
+          <linearGradient id="verlauf-fl" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#59cd90" stopOpacity="0.4" />
+            <stop offset="1" stopColor="#59cd90" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        {[0, 0.5, 1].map((v) => (
+          <g key={v}>
+            <line x1={links} x2={rechts} y1={y(v)} y2={y(v)} stroke="var(--line)" />
+            <text x={links - 5} y={y(v) + 4} textAnchor="end">
+              {v * 100} %
+            </text>
+          </g>
+        ))}
+        {ende !== p[0].tag && (
+          <text x={links} y={hoehe - 5}>
+            {kurz(p[0].tag)}
+          </text>
+        )}
+        {monate.map((m) => (
+          <text key={m.px} x={m.px} y={hoehe - 5} textAnchor="middle">
+            {m.name}
+          </text>
+        ))}
+        <text x={rechts} y={hoehe - 5} textAnchor="end">
+          {kurz(ende)}
+        </text>
+        {ziel && <line x1={x(letzt.tag)} y1={y(letzt.wert)} x2={x(ziel.tag)} y2={y(ziel.wert)} stroke="#f2b632" strokeWidth="2" strokeDasharray="5 5" />}
+        {ziel && <circle cx={x(ziel.tag)} cy={y(ziel.wert)} r="4" fill="#f2b632" />}
+        {ziel && (
+          <text className="verlauf-wert" x={rechts - 10} y={y(ziel.wert) - 1} textAnchor="end">
+            Ziel {Math.round(ziel.wert * 100)} %
+          </text>
+        )}
+        {p.length > 1 && <path d={`${pfad} L${x(letzt.tag).toFixed(1)},${y(0)} L${x(p[0].tag).toFixed(1)},${y(0)} Z`} fill="url(#verlauf-fl)" />}
+        <path d={pfad} fill="none" stroke="#59cd90" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        <circle cx={x(gewaehlt.tag)} cy={y(gewaehlt.wert)} r="4.5" fill="#59cd90" stroke="var(--panel)" strokeWidth="2" />
+      </svg>
+      <p className="ablesen" aria-live="polite">
+        {datum(parseDay(gewaehlt.tag), { weekday: 'short', day: 'numeric', month: 'long' })}: {Math.round(gewaehlt.wert * 100)} % sitzen
+      </p>
+    </div>
+  );
+}
+
 // Combo-Flamme mit Multiplikator
 export function ComboFlamme({ combo, mult }) {
   return (

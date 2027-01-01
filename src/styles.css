@@ -694,6 +694,12 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .lerntage h3 { margin: 18px 0 4px; font-size: 14px; font-weight: 600; color: var(--mute); }
 .lerntage h2 + .lt-balken h3 { margin-top: 0; }
 .lerntage .kalender { max-width: 460px; }
+.weg-titel { margin-top: 24px; }
+.verlauf-block { max-width: 560px; }
+.verlauf { width: 100%; height: auto; display: block; cursor: pointer; }
+.verlauf text { font-size: 11px; fill: var(--mute); }
+.verlauf .verlauf-wert { fill: var(--ink); font-weight: 600; }
+.breit .verlauf text { font-size: 8.5px; }
 .kal-legende { margin: 2px 0 0; font-size: 13px; }
 
 /* Statistik: Aufgaben je Tag und Stand mit Balken */
