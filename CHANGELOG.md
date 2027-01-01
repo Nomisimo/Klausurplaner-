@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Live-Quiz: Beim Erstellen stellst du 5 bis 50 Fragen ein, bisher waren es immer 10. Zur Wahl steht nur, was es zum Thema wirklich gibt, und jetzt auch kleinere Lernfelder ab 5 Fragen. Im Warteraum sehen alle, wie viele Fragen kommen. Braucht Planer-Server 0.21.0.
+
 ## [0.24.0]
 
 - Schatztruhe: Tippst du am Ende auf eine Sammelkarte, öffnet sie sich wieder über dem ganzen Bildschirm. Bisher rutschte sie unter den Knopf „Einsammeln“ und hatte beim Kippen einen schwarzen Kasten um sich.

@@ -17,7 +17,7 @@ import { klang } from '../klang.js';
 import { imLexikon, gemeinsam } from '../data/faecher.js';
 import { waehlbareBerufe } from '../beruf.js';
 import { FIELDS } from '../data/curriculum.js';
-import { spielVon, BEREICHE, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, SPROSSEN, SICHER } from '../spiele.js';
+import { spielVon, BEREICHE, LIVE_SEK, liveAnzahlen, spielXp, gutschreiben, fehlerMerken, zufallAus, wortFuer, bewerteWort, mische, TABU, SPROSSEN, SICHER } from '../spiele.js';
 import { Rangliste, lfName } from './Freunde.jsx';
 
 // Punkte und Fehler nach einem Spiel verbuchen: { xp, truhen }
@@ -716,7 +716,17 @@ function LiveQuiz({ ctx, onClose }) {
     versatz.current = x.jetzt - Date.now();
     setQ(x);
   };
-  const lfs = useMemo(() => FIELDS.filter((f) => ctx.allItems.filter((it) => it.lf === f.id && it.type === 'mc').length >= 15), [ctx.allItems]);
+  const [info, setInfo] = useState(null); // { anzahl, fragen } vom Server ab 0.21.0, false: Server ist älter, null: noch unbekannt
+  const [wunsch, setWunsch] = useState(10);
+  useEffect(() => {
+    api('GET', '/api/lernen/live').then(setInfo, (e) => e.status === 404 && setInfo(false));
+  }, []);
+  const lfs = useMemo(
+    () => FIELDS.filter((f) => (info ? info.fragen[f.id] >= info.anzahl.min : ctx.allItems.filter((it) => it.lf === f.id && it.type === 'mc').length >= 15)),
+    [ctx.allItems, info],
+  );
+  const anzahlen = info ? liveAnzahlen(info.anzahl, info.fragen[lf] || 0) : [];
+  const anzahl = anzahlen.filter((n) => n <= wunsch).pop() || anzahlen[0];
   const [mehrere, setMehrere] = useState(false); // Kann dieser Server verschiedene Berufe zusammen spielen lassen (ab 0.19.0)?
   useEffect(() => {
     if (waehlbareBerufe(ctx.store).length > 1) api('GET', '/api/lernen/freunde').then((f) => setMehrere(!!f.gemischt), () => {});
@@ -789,7 +799,7 @@ function LiveQuiz({ ctx, onClose }) {
         </form>
         <div className="card live-code">
           <h2>Neues Quiz</h2>
-          <p className="muted">10 Fragen. Alle antworten gleichzeitig, schnelle Antworten bringen mehr Punkte.</p>
+          <p className="muted">{info ? '' : '10 Fragen. '}Alle antworten gleichzeitig, schnelle Antworten bringen mehr Punkte.</p>
           <select aria-label="Themen" value={lf} onChange={(e) => setLf(e.target.value)}>
             <option value="">Alle Themen</option>
             {mehrere && (
@@ -808,7 +818,20 @@ function LiveQuiz({ ctx, onClose }) {
             </optgroup>
           </select>
           {mehrere && !lf && <p className="muted small-text">Spielen verschiedene Berufe mit, kommen nur Fragen aus Technik, die beide lernen.</p>}
-          <button className="big" disabled={a.busy} onClick={() => (setWeg(''), a.run(async () => nimm(await api('POST', '/api/lernen/live', lf ? { lf } : {}))))}>
+          {anzahl && (
+            <>
+              <div className="wahl-chips" role="radiogroup" aria-label="Anzahl der Fragen">
+                {anzahlen.map((n) => (
+                  <button key={n} role="radio" aria-checked={n === anzahl} className={'chip' + (n === anzahl ? ' an' : '')} onClick={() => setWunsch(n)}>
+                    {n === info.fragen[lf] ? `Alle ${n}` : n}
+                  </button>
+                ))}
+              </div>
+              <p className="muted small-text">{anzahl} Fragen, höchstens {Math.ceil((anzahl * LIVE_SEK) / 60)} Minuten</p>
+            </>
+          )}
+          {info === false && <p className="muted small-text">Mehr als 10 Fragen gehen ab Planer-Server 0.21.0.</p>}
+          <button className="big" disabled={a.busy} onClick={() => (setWeg(''), a.run(async () => nimm(await api('POST', '/api/lernen/live', { ...(lf ? { lf } : {}), ...(anzahl ? { anzahl } : {}) }))))}>
             Quiz erstellen
           </button>
         </div>
@@ -833,6 +856,9 @@ function LiveQuiz({ ctx, onClose }) {
               </span>
             ))}
           </div>
+          <p className="muted">
+            {q.von} Fragen{q.anzahl > q.von ? '. Mehr gibt es dazu gerade nicht.' : ''}
+          </p>
           {q.gemischt && <p className="muted">{spielVon('live').gemischt}</p>}
           {q.chef ? (
             <button className="primary big breit" disabled={q.spieler.length < 2 || a.busy} onClick={() => a.run(async () => nimm(await api('POST', `/api/lernen/live/${q.code}/starten`, {})))}>
