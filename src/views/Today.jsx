@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { setzeVideosImmer, videosImmer } from '../video.js';
-import { Play, CheckCircle2, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
+import { Play, BarChart3, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
 import { Antje } from './Antje.jsx';
 import { makeEndless } from '../endless.js';
@@ -8,7 +8,7 @@ import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js'
 import { neuProTag, naechsterBlock, empfehlungen } from '../auswahl.js';
 import { modellAus } from '../lernmodell.js';
 import { tagesaufgaben, festhalten } from '../tagesplan.js';
-import { spielstand, xpHeute, TAGES_XP } from '../gamification.js';
+import { spielstand, xpHeute, aktuelleSerie } from '../gamification.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
 import { Kalender, Ring, TageBalken, Verlauf } from '../components/Fortschritt.jsx';
@@ -33,56 +33,69 @@ export function Today({ ctx }) {
   const tipps = empfehlungen(items, data).slice(0, ctx.breit ? 4 : 2);
   const today = data.days[localDay()] || {};
   const tag = xpHeute(spielstand(data.settings, data.days));
-  const examDate = parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
+  const serie = aktuelleSerie(spielstand(data.settings, data.days));
+  const endlosLernen = () => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }));
+  const offen = plan.round.length || plan.zurueckgestellt;
 
-  const endlos = (
-    <button className="ghost-btn" data-rundgang="endlos" onClick={() => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }))}>
-      <Endless size={20} /> Einfach lernen
-    </button>
-  );
-
-  // Am Handy passt die Startseite auf einen Bildschirm: Countdown, Tagesrunde, zwei Tipps.
-  // Statistik und Einstellungen liegen im Profil.
+  // Dieselbe Karte wie über dem Lernpfad, statt Antje steht der Ring für das Tagesziel
   const held = (
-    <Card className="hero">
-      <div className="count">
-        <b>{days > 0 ? days : 0}</b>
-        <span>Tage bis zum {examDate}</span>
-      </div>
-      {plan.fertig ? (
-        <div className="ziel-geschafft" data-rundgang="tagesrunde">
-          {tag.ziel ? (
-            <b>
-              <CheckCircle2 size={20} /> Tagesziel geschafft
-            </b>
-          ) : (
-            <span>Keine Tagesaufgaben übrig. Noch {TAGES_XP - tag.xp} XP bis zum Tagesziel.</span>
-          )}
-          {endlos}
+    <>
+      <section className="card tages-karte">
+        <div className="tk-text">
+          <h2>{plan.fertig ? (tag.ziel ? 'Geschafft' : 'Runde fertig') : `${plan.angefangen ? 'Noch ' : ''}${offen} ${offen === 1 ? 'Aufgabe' : 'Aufgaben'}`}</h2>
+          <p>
+            <span className={serie ? 'heiss' : ''}>
+              <span className="flamme">🔥</span> {serie} {serie === 1 ? 'Tag' : 'Tage'}
+            </span>
+            <span>🎯 noch {Math.max(0, days)}</span>
+          </p>
         </div>
-      ) : (
-        <div className="round">
-          <div>
-            <h2>{plan.angefangen ? `Noch ${plan.round.length || plan.zurueckgestellt} von ${plan.gesamt}` : 'Heutige Runde'}</h2>
-            <p>
-              {plan.round.length
-                ? `${plan.angefangen ? '' : `${plan.round.length} ${plan.round.length === 1 ? 'Aufgabe' : 'Aufgaben'}, `}${plan.neu ? `${plan.neu} neu, ` : ''}etwa ${Math.max(1, Math.round(plan.sekunden / 60))} Min.`
-                : plan.zurueckgestellt
-                  ? 'Nur noch Rechenaufgaben, „Ohne Rechnen“ ist an.'
-                  : 'Noch keine Aufgaben da.'}
-            </p>
-            {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
-          </div>
-          <div className="round-btns">
-            <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
-              <Play size={20} /> {plan.angefangen ? 'Weiter' : 'Tagesrunde'}
+        <Ring wert={tag.anteil} groesse={88} dicke={9} farbe={tag.farbe} spur="var(--fuell)" label={tag.label}>
+          <b>{tag.xp}</b>
+          <small>{tag.einheit}</small>
+        </Ring>
+        {plan.fertig ? (
+          <button className="primary big" data-rundgang="tagesrunde" onClick={endlosLernen}>
+            Einfach lernen
+          </button>
+        ) : (
+          <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
+            {plan.round.length ? (plan.angefangen ? 'Weiter' : 'Tagesrunde starten') : plan.zurueckgestellt ? '„Ohne Rechnen“ ist an' : 'Noch keine Aufgaben da'}
+          </button>
+        )}
+      </section>
+      <ul className="ios-liste">
+        <li>
+          <button data-rundgang="endlos" onClick={endlosLernen}>
+            <span className="ios-icon" style={{ background: '#3fb57a' }}>
+              <Endless size={18} />
+            </span>
+            <b className="grow">Einfach lernen</b>
+            <ChevronRight size={18} className="muted" />
+          </button>
+        </li>
+        <li>
+          <label className="schalter-zeile">
+            <span className="ios-icon" style={{ background: '#2eb5c8' }}>
+              <TrainFront size={18} />
+            </span>
+            <b className="grow">Ohne Rechnen</b>
+            <input type="checkbox" className="ios-schalter" role="switch" id="go" checked={onTheGo} onChange={(e) => ctx.store.putSettings({ onTheGo: e.target.checked })} />
+          </label>
+        </li>
+        {!ctx.leiste && (
+          <li>
+            <button onClick={() => ctx.go('statistik')}>
+              <span className="ios-icon" style={{ background: '#ff6a2b' }}>
+                <BarChart3 size={18} />
+              </span>
+              <b className="grow">Statistik</b>
+              <ChevronRight size={18} className="muted" />
             </button>
-            {endlos}
-          </div>
-          <UnterwegsSchalter ctx={ctx} />
-        </div>
-      )}
-    </Card>
+          </li>
+        )}
+      </ul>
+    </>
   );
   const naechstes = tipps.length > 0 && (
         <Card className="tipps">
@@ -147,9 +160,6 @@ export function Today({ ctx }) {
       <MarkiertZeile ctx={ctx} />
 
       {naechstes}
-      <button className="link mehr-link" onClick={() => ctx.go('statistik')}>
-        Statistik <ChevronRight size={16} />
-      </button>
     </div>
   );
 }

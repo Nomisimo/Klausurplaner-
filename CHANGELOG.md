@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
+
 ## [0.25.0]
 
 - Neue Oberfläche: ruhige Flächen ohne Rahmen, ein Farbverlauf je Bereich, runde Knöpfe und eine Leiste aus Glas. Flammen, Sterne, Antje und die bunten Symbole bleiben.
