@@ -3,6 +3,7 @@ import { ergebnisAus, pruefe, zeigeErgebnis } from './ergebnis.js';
 import { review, recall, localDay, Rating } from './srs.js';
 import { spielstand, antwort } from './gamification.js';
 import { formelEintrag, seiteVonEintrag } from './formelverweis.js';
+import { buchstaben, werteAus } from './verbinden.js';
 
 const sid = (it) => it.stateId || it.id;
 
@@ -16,7 +17,7 @@ export const STUFEN = [
 export function stufeVon(it) {
   if (it.type === 'open' || it.kontext) return 3;
   if (it.calc || it.ergebnis || it.variablen || it.formula) return 2;
-  if (it.type === 'beschriften' || String(it.a || '').length > 140) return 1;
+  if (it.type === 'beschriften' || it.type === 'verbinden' || String(it.a || '').length > 140) return 1;
   return 0;
 }
 
@@ -131,6 +132,11 @@ export function bewerte(it, ant) {
     const anteil = felder.length ? ok / felder.length : 0;
     return { ergebnis: anteil === 1 ? 'richtig' : anteil >= 0.5 ? 'teilweise' : 'falsch', hinweis: `${ok} von ${felder.length} richtig`, loesung: felder.map((f, i) => `${i + 1}: ${f.a}`).join(', ') };
   }
+  if (it.type === 'verbinden') {
+    if (leer) return { ergebnis: 'leer' };
+    const { richtig, gesamt } = werteAus(it.paare, ant);
+    return { ergebnis: richtig === gesamt ? 'richtig' : richtig / gesamt >= 0.5 ? 'teilweise' : 'falsch', hinweis: `${richtig} von ${gesamt} richtig`, loesung: it.a };
+  }
   const erg = ergebnisAus(it);
   if (erg) {
     if (leer) return { ergebnis: 'leer' };
@@ -193,6 +199,7 @@ export function blattDaten({ titel, liste, optionen = {}, settings }) {
       a: it.a,
       ...(it.type === 'mc' ? { options: optionen[it.id] || it.options } : {}),
       ...(it.type === 'beschriften' ? { felder: (it.felder || []).map((f) => ({ a: f.a, x: f.x, y: f.y })), options: it.options } : {}),
+      ...(it.type === 'verbinden' ? { paare: it.paare, options: buchstaben(it).map((x) => x.text) } : {}),
       ...(it.ergebnis ? { ergebnis: it.ergebnis } : {}),
       ...(it.calc ? { calc: true } : {}),
       ...(it.kontext ? { kontext: it.kontext } : {}),

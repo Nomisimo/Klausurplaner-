@@ -11,6 +11,7 @@ import { eintragZuFormel, eintragZuWeg, formelEintrag } from '../formelverweis.j
 import { Ring } from '../components/Fortschritt.jsx';
 import { FormelVerweis } from './FormelEintrag.jsx';
 import { Beschriften } from './Beschriften.jsx';
+import { PaarListe, Verbinden } from './Verbinden.jsx';
 import { MitLinks } from './ui.jsx';
 import { leseQuellen } from '../quellen.js';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
@@ -44,6 +45,7 @@ import { einfuehrungVor, alsEingefuehrt } from '../einfuehrung.js';
 import { autoBewertung, modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
+import { wertNote } from '../wertvergleich.js';
 import { seitenTaste } from '../kuerzel.js';
 
 const RATINGS = [
@@ -102,6 +104,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   }, [roh, idx]);
   const done = stopped || (!it && !moreItems);
   const sid = it ? it.stateId || it.id : null;
+  const erg = it && it.type === 'card' ? ergebnisAus(it) : null;
+  // Freitext: offene Fragen und Karten ohne festes Ergebnis, beides geht durch dieselbe Bewertung
+  const frei = !!it && (it.type === 'open' || (it.type === 'card' && !erg));
   const st = it ? data.state[sid] : null;
   // Kurze Einführung vor einem neuen Inhalt, wenn eingeschaltet. Nicht im Boss-Level, das ist die Mini-Prüfung.
   const einfuehrung = useMemo(
@@ -266,8 +271,18 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     next();
   }
 
+  // Karten wie „6 dB“: Wert direkt vergleichen, da gibt es sonst nichts zu bewerten
+  function wertGeprueft() {
+    const g = wertNote(answer, it);
+    if (!g) return false;
+    setGrade(g);
+    setPhase('shown');
+    return true;
+  }
+
   // Lokal prüfen: Schlüsselwörter, auf Wunsch Satz-Modell und Mini-LLM, alles im Gerät
   async function lokalPruefen() {
+    if (wertGeprueft()) return;
     setPhase('grading');
     setErr('');
     try {
@@ -292,12 +307,15 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   }
 
   async function askClaude() {
+    if (wertGeprueft()) return;
     setPhase('grading');
     setErr('');
     try {
       const g = await gradeOpen({ q: it.q, a: it.a, answer });
       setGrade(g);
     } catch (e) {
+      // Karten beurteilt man nicht selbst: dann prüft das Gerät
+      if (it.type === 'card') return lokalPruefen();
       setErr(aiError(e));
     }
     setPhase('shown');
@@ -353,7 +371,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         }
       }
       if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
-      else if (phase === 'ask' && it.type === 'card' && (e.key === ' ' || e.key === 'Enter')) {
+      else if (phase === 'ask' && erg && (e.key === ' ' || e.key === 'Enter')) {
         e.preventDefault();
         setPhase('shown');
       } else if (phase === 'shown' && store.data.settings.bewertung4 && ['1', '2', '3', '4'].includes(e.key)) rate(Number(e.key));
@@ -427,7 +445,6 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const ansatz = rwFormel ? { f: rw.formel, z: rw.zeichen } : formula ? { f: formula.f, z: formula.vars } : eintrag;
   const formelOffen = formelHilfe || rwStufe === 'zeigen';
   const iv = phase === 'shown' ? preview(st, examDay) : null;
-  const erg = it.type === 'card' ? ergebnisAus(it) : null;
   // Bewertung ohne Selbsteinschätzung: aus richtig/falsch bzw. Punkten und der Antwortzeit.
   const geholfen = tippStufe > 0 || !!roh.wdh;
   // Mit Hilfe höchstens „teilweise“. Ein schnell gefüllter Lückentext heißt noch nicht „leicht“.
@@ -495,6 +512,18 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           />
         )}
 
+        {it.type === 'verbinden' && (
+          <Verbinden
+            key={'v' + idx}
+            it={it}
+            fertig={phase === 'shown'}
+            onPruefen={(r) => {
+              setBeschr(r);
+              setPhase('shown');
+            }}
+          />
+        )}
+
         {it.type === 'luecke' && (
           <Luecken
             key={'l' + idx}
@@ -528,12 +557,12 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           </button>
         )}
 
-        {it.type === 'open' && (
+        {frei && (
           <textarea
             id="answer"
             className="answer"
-            rows={6}
-            placeholder="Deine Antwort, wie in der Prüfung"
+            rows={it.type === 'open' ? 6 : 3}
+            placeholder={it.type === 'open' ? 'Deine Antwort, wie in der Prüfung' : 'Deine Antwort'}
             value={answer}
             disabled={phase !== 'ask'}
             onChange={(e) => setAnswer(e.target.value)}
@@ -620,7 +649,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
               {it.type !== 'mc' && (
                 <>
                   <h3>{it.type === 'open' || it.type === 'luecke' ? 'Musterlösung' : 'Antwort'}</h3>
-                  <p>{fx(it.a, { schritte: true })}</p>
+                  {it.type === 'verbinden' ? <PaarListe paare={it.paare} /> : <p>{fx(it.a, { schritte: true })}</p>}
                 </>
               )}
               {rwFormel && !formula && (
@@ -721,6 +750,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
       ) : (
         it.type !== 'mc' &&
         it.type !== 'beschriften' &&
+        it.type !== 'verbinden' &&
         it.type !== 'luecke' &&
         phase === 'ask' && (
           <div className="s-fuss">
@@ -748,19 +778,21 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <Check size={18} /> Prüfen
                 </button>
               )}
-              {it.type === 'open' && hasAi && (
+              {frei && hasAi && (
                 <button className="primary big" onClick={askClaude} disabled={!answer.trim()}>
                   <Sparkles size={18} /> Bewerten lassen
                 </button>
               )}
-              {it.type === 'open' && (
+              {frei && (
                 <button className={'big' + (hasAi ? '' : ' primary')} id="lokal-pruefen" onClick={lokalPruefen} disabled={!answer.trim()} title="Wird auf deinem Gerät mit der Musterlösung verglichen">
                   <Check size={18} /> Lokal prüfen
                 </button>
               )}
-              <button className={'big' + (it.type === 'card' && !erg ? ' primary' : '')} onClick={() => setPhase('shown')}>
-                <Eye size={18} /> {it.type === 'card' ? (erg ? 'Lösung zeigen' : 'Antwort zeigen') : 'Musterlösung'}
-              </button>
+              {!(it.type === 'card' && frei) && (
+                <button className="big" onClick={() => setPhase('shown')}>
+                  <Eye size={18} /> {erg ? 'Lösung zeigen' : 'Musterlösung'}
+                </button>
+              )}
             </div>
           </div>
         )
@@ -847,7 +879,7 @@ function Feedback({ urteil, it, picked, check, beschr, grade, gepasst, geholfen,
     : geholfen && urteil === 'richtig'
       ? 'Mit Hilfe, zählt als teilweise.'
       : beschr && urteil !== 'richtig'
-      ? `${beschr.richtig} von ${beschr.gesamt} ${it.type === 'luecke' ? 'Lücken richtig' : 'richtig beschriftet'}.`
+      ? `${beschr.richtig} von ${beschr.gesamt} ${it.type === 'luecke' ? 'Lücken richtig' : it.type === 'verbinden' ? 'richtig verbunden' : 'richtig beschriftet'}.`
       : grade
         ? `${grade.punkte} von 10 Punkten.`
         : '';

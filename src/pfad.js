@@ -21,7 +21,7 @@ function stand(items, data, now) {
   return { total: items.length, seen, ready: items.length ? sum / items.length : 0 };
 }
 
-const istPraxis = (it) => it.type === 'beschriften' || it.calc || it.formula || it.variablen || it.niveau >= 3 || it.type === 'open';
+const istPraxis = (it) => it.type === 'beschriften' || it.type === 'verbinden' || it.calc || it.formula || it.variablen || it.niveau >= 3 || it.type === 'open';
 
 // Abschnitte bauen. weg: Ergebnis von lernweg() (optional), progress: gamification.pathProgress
 export function pfadAbschnitte(items, data, { weg, progress = {}, now = new Date() } = {}) {

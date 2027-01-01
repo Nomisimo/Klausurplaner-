@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Eye, EyeOff, X } from 'lucide-react';
+import { Eye, EyeOff, Plus, X } from 'lucide-react';
 import { FIELDS, berufById, berufVonLf, fieldById, fieldLabel } from '../data/curriculum.js';
 import { RECHENWEGE } from '../data/rechenwege.js';
 import { DIAGRAMME, safeSvg } from '../importformat.js';
 import { ARTEN, formAus, aufgabeAus, aenderungen, mitErgebnis } from '../editor-form.js';
+import { MAX_PAARE } from '../verbinden.js';
 import { FELD_NAMEN, istInhaltlich, standDavor } from '../unterschied.js';
 import { svgUrl, istAnimiert } from './Grafik.jsx';
 import { useNachschlagewerk } from './Nachschlagen.jsx';
@@ -164,7 +165,9 @@ function Inhalt({ f, setF, set, neu, basis, themen }) {
         Frage
         <textarea id="editor-frage" rows={3} value={f.q} onChange={set('q')} />
       </label>
-      {f.art === 'beschriften' ? (
+      {f.art === 'verbinden' ? (
+        <PaareFeld f={f} setF={setF} set={set} />
+      ) : f.art === 'beschriften' ? (
         <div className="feld">
           Falsche Begriffe zum Ablenken (optional)
           <ListenFeld werte={f.ablenker} onChange={set('ablenker')} name="Begriff" max={6} />
@@ -209,6 +212,38 @@ function Inhalt({ f, setF, set, neu, basis, themen }) {
         Ausgangslage (optional, steht über der Frage)
         <textarea rows={f.kontext ? 4 : 1} value={f.kontext} onChange={set('kontext')} />
       </label>
+    </>
+  );
+}
+
+// Verbinden: je Zeile links ein Begriff, rechts sein Gegenstück
+function PaareFeld({ f, setF, set }) {
+  const setze = (i, k) => (e) => setF({ ...f, paare: f.paare.map((p, j) => (j === i ? { ...p, [k]: e.target.value } : p)) });
+  return (
+    <>
+      <div className="feld">
+        Paare: links der Begriff, rechts sein Gegenstück
+        <div className="listen-feld">
+          {f.paare.map((p, i) => (
+            <div key={i} className="listen-zeile">
+              <textarea rows={1} aria-label={`Paar ${i + 1} links`} value={p.l} onChange={setze(i, 'l')} />
+              <textarea rows={1} aria-label={`Paar ${i + 1} rechts`} value={p.r} onChange={setze(i, 'r')} />
+              <button type="button" className="icon-btn" aria-label={`Paar ${i + 1} entfernen`} onClick={() => setF({ ...f, paare: f.paare.filter((_, j) => j !== i) })}>
+                <X size={16} />
+              </button>
+            </div>
+          ))}
+          {f.paare.length < MAX_PAARE && (
+            <button type="button" className="small" onClick={() => setF({ ...f, paare: [...f.paare, { l: '', r: '' }] })}>
+              <Plus size={15} /> Paar
+            </button>
+          )}
+        </div>
+      </div>
+      <div className="feld">
+        Falsche Gegenstücke zum Ablenken (optional)
+        <ListenFeld werte={f.ablenker} onChange={set('ablenker')} name="Gegenstück" max={4} />
+      </div>
     </>
   );
 }

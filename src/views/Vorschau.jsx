@@ -7,6 +7,7 @@ import { istDynamisch, standardWerte, instanz, ziehe, rechneNeu } from '../dynam
 import { Grafik } from './Grafik.jsx';
 import { OptionInhalt, mcKlasse } from './OptionInhalt.jsx';
 import { Beschriften } from './Beschriften.jsx';
+import { PaarListe, Verbinden } from './Verbinden.jsx';
 import { Quellen } from './Quellen.jsx';
 
 // So sieht die Aufgabe beim Lernen aus: Frage mit Grafik, darunter die aufgedeckte Lösung.
@@ -50,6 +51,7 @@ export function Vorschau({ it: vorlage }) {
       <h1 className="q">{it.q || '…'}</h1>
       <Grafik it={it} />
       {it.type === 'beschriften' && it.bild && it.felder && <Beschriften key={JSON.stringify(it.felder)} it={it} fertig loesungZeigen onPruefen={() => {}} />}
+      {it.type === 'verbinden' && it.paare && <Verbinden key={JSON.stringify([it.paare, it.options])} it={it} fertig loesungZeigen onPruefen={() => {}} />}
       {it.type === 'mc' && (
         <div className={mcKlasse(it)}>
           {(it.options || []).map((o, i) => (
@@ -72,7 +74,7 @@ export function Vorschau({ it: vorlage }) {
       )}
       <div className="solution">
         <b>{it.type === 'open' ? 'Musterlösung' : 'Lösung'}</b>
-        <p className="pre">{it.a || '…'}</p>
+        {it.type === 'verbinden' && it.paare ? <PaarListe paare={it.paare} /> : <p className="pre">{it.a || '…'}</p>}
         {it.bildLoesung && <Grafik it={it} loesung />}
         {it.erkl && <p className="pre muted">{fx(it.erkl)}</p>}
         {it.quelle && (
