@@ -402,7 +402,9 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const rw = it && it.calc ? rechenwegVon(it) : null;
   const rwStufe = rw ? formelStufe(rwFortschritt(ctx.data.settings, rw.key)) : null;
   const eintrag = formelEintrag(it);
-  const ansatz = rw ? { f: rw.formel, z: rw.zeichen } : formula ? { f: formula.f, z: formula.vars } : eintrag;
+  // Der Rechenweg „Hosts“ enthält auch Binärzahlen: dann gilt die Formel des Eintrags, nicht die des Rechenwegs
+  const rwFormel = rw && eintrag === eintragZuWeg(rw) ? rw : null;
+  const ansatz = rwFormel ? { f: rw.formel, z: rw.zeichen } : formula ? { f: formula.f, z: formula.vars } : eintrag;
   const formelOffen = formelHilfe || rwStufe === 'zeigen';
   const iv = phase === 'shown' ? preview(st, examDay) : null;
   const erg = it.type === 'card' ? ergebnisAus(it) : null;
@@ -566,7 +568,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         {phase === 'ask' && eintrag && (
           <div className={'formula ' + (formelOffen ? 'rw-formel' : 'rw-formel-zu')}>
             {formelOffen && <FormelBlock formel={ansatz.f} zeichen={ansatz.z} />}
-            {formelOffen && rw && <small>{rw.name}</small>}
+            {formelOffen && rwFormel && <small>{rw.name}</small>}
             <FormelVerweis eintrag={eintrag} settings={ctx.data.settings} onAuf={() => !formelOffen && setFormelHilfe(true)} />
             {rw && erg && !formelOffen && <small className="muted">Ohne Hilfe zählt es für „sicher“.</small>}
           </div>
@@ -638,7 +640,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
             <div className="solution">
               <h3>{it.type === 'open' || it.type === 'luecke' ? 'Musterlösung' : 'Antwort'}</h3>
               <p>{fx(it.a, { schritte: true })}</p>
-              {rw && !formula && (
+              {rwFormel && !formula && (
                 <div className="formula">
                   <FormelBlock formel={rw.formel} zeichen={rw.zeichen} />
                   <small>Rechenweg: {rw.name}</small>
@@ -651,7 +653,7 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
                   <FormelVerweis eintrag={eintragZuFormel(formula.key)} settings={ctx.data.settings} />
                 </div>
               )}
-              {!rw && !formula && eintrag && (
+              {!rwFormel && !formula && eintrag && (
                 <div className="formula">
                   <FormelVerweis eintrag={eintrag} settings={ctx.data.settings} />
                 </div>

@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.24.0]
+
+- Schatztruhe: Tippst du am Ende auf eine Sammelkarte, öffnet sie sich wieder über dem ganzen Bildschirm. Bisher rutschte sie unter den Knopf „Einsammeln“ und hatte beim Kippen einen schwarzen Kasten um sich.
+- „Formel zeigen“ steht jetzt auch beim Umwandeln von Dezimal-, Binär- und Hexadezimalzahlen. Dafür gibt es den neuen Eintrag „Binär- und Hexadezimalzahlen“ in der Formelsammlung (Buchseite 14) mit Stellenwerten und Rechenbeispiel.
+- Seitenzahl und Knopf gibt es auch bei offenen Fragen, in denen du rechnen musst, zum Beispiel zum Projektionsabstand, und bei 51 weiteren Rechnungen aus Bild und Ton (Pegel, Brennweite, Datenmenge). Der Eintrag „Linsengleichung“ hat dafür die Näherung für Kameras.
+- Statistik: Die Linie bis zur Prüfung ist wieder da, jetzt mit Datum, Prozent und beschriftetem Ziel. Antippen zeigt, wie viel an einem Tag saß.
+- App-Symbol je Beruf: Bild und Ton hat ein eigenes, Antje mit Kopfhörern auf Violett. Veranstaltungstechnik behält das bisherige. Es wechselt im Browser-Tab, in der PC-App (Fenster und Taskleiste, am Mac im Dock, solange die App läuft) und in der Android-App, sobald du sie verlässt. Für die installierte Web-App unter Android und am PC braucht es Planer-Server 0.20.0.
+- Die Einrichtung hat im Browser einen letzten Schritt: Am iPhone zeigt sie, wie der Planer mit dem Symbol deines Berufs auf den Home-Bildschirm kommt, unter Android bietet sie die App (APK) zum Laden an. Der gleiche Hinweis in der Rundführung entfällt dafür beim ersten Mal.
+- iPhone und iPad: iOS übernimmt das Symbol nur beim Hinzufügen zum Home-Bildschirm. Wie du das neue bekommst, steht unter Meine Einstellungen → Beruf.
+- Videos von YouTube und Vimeo laufen jetzt direkt in der App, im Lexikon und im Moodle-Tab. Der Player lädt erst beim Antippen, vorher geht keine Anfrage an YouTube. Daneben steht immer der Link zum Video im Browser. Die ARD-Mediathek, die lokal geöffnete HTML-Datei und die Claude-Seite öffnen Videos weiter im Browser.
+- Videodateien aus der Schul-Moodle (MP4, MOV) laufen mit dem verbundenen Moodle-Konto ebenfalls in der App, im Moodle-Tab, im Lexikon und auf der Einführungskarte. Sie werden vor dem Abspielen ganz geladen.
+- Lexikon: 133 weitere Videos aus dem Netz, auch englische. Fast jeder Eintrag hat jetzt eins, auch für Bild und Ton.
+- Einführungskarte: Gibt es zum Thema Videos, stehen sie direkt unter dem Titel.
+- Mehr Videos aus den Moodle-Kursen im Lexikon, erstmals auch für Bild und Ton (16 Einträge).
+
 ## [0.23.0]
 
 - Spiele zwischen Berufen: Freunde aus Veranstaltungstechnik und Bild und Ton können jetzt gegeneinander spielen. Im Blitzduell, in der K.-o.-Runde und im Live-Quiz bekommen alle dieselben Fragen, nur aus Technik, die beide lernen (Ton, Licht, Kamera und Video, Netzwerk, Elektrotechnik). Bei Letzter im Rennen, Stimmt das? und Karriereleiter kommen die Fragen aus dem eigenen Beruf und sind für alle gleich schwer. Beim Fachwort raten kommt das Wort aus einem gemeinsamen Fach. Braucht Planer-Server 0.19.0.

@@ -56,6 +56,10 @@ Die Android-App (Ordner `android/`, [Capacitor](https://capacitorjs.com)) enthä
   Unter Settings → Secrets and variables → Actions anlegen: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`pruefungsplaner`), bei abweichendem Schlüssel-Passwort `ANDROID_KEY_PASSWORD`. Ohne diese Secrets veröffentlicht der Release-Workflow keine APK. Wer vorher eine Test-APK aus der CI installiert hat, muss sie einmal deinstallieren.
 - Icons und Startbild in `android/app/src/main/res` sind aus `src/icons/icon-512.png` erzeugt.
 
+## App-Symbol je Beruf
+
+Bild und Ton hat ein eigenes Symbol. `scripts/app-icons.mjs` zeichnet es in allen Größen aus dem Antje-Motiv 212, auch für den Planer-Server. `src/symbol.js` setzt es passend zum gewählten Beruf: im Browser über `src/symbol-kopf.js` (Favicon, Apple-Symbol, Manifest), in der PC-App über `electron/main.cjs`, unter Android über `AppSymbol.java` und zwei `activity-alias`. Der Alias `.MainActivity` darf nicht umbenannt werden, sonst verschwindet die App beim Update vom Startbildschirm. iOS liest das Symbol nur beim Hinzufügen zum Home-Bildschirm.
+
 ## Startbild
 
 Beim Öffnen zeigt die App Antje mit Ladepunkten in der Denkblase (zufällig nachdenklich oder beim Teeeinschenken). `src/antje/startbild.js` baut das Bild aus den Antje-Motiven, `build.mjs` schreibt es fest in die Seite, damit es vor dem Skript zu sehen ist; `src/start.js` blendet es aus. Die PC-App zeigt dafür ein eigenes durchsichtiges Fenster (`dist/start.html`, `electron/main.cjs`). Das kurze Standbild davor (App-Symbol) kommt vom Handy-System.
@@ -96,6 +100,7 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/store.js` | Speicher: Planer-Server, Claude-Datenbank oder localStorage |
 | `src/quellen.js`, `src/moodle.js` | Quellen mit Links lesen, Moodle-Katalog und seine Suche |
 | `scripts/moodle-index.mjs` | Verzeichnis aller Moodle-Dokumente für die `moodle-links.json` bauen |
+| `src/video.js`, `src/views/Video.jsx` | Videos in der App abspielen (YouTube, Vimeo), lädt erst beim Antippen |
 | `src/data/lexikon-material.js` | Öffentliche Videos und Erklärseiten je Lexikon-Eintrag. Infoblätter aus Moodle liegen auf dem Server (Inhalt `moodle`, Abschnitt `lexikon`) |
 | `src/editor-form.js`, `src/unterschied.js` | Aufgaben-Editor: Formular und Aufgabe, Vergleich alt/neu |
 | `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |

@@ -97,8 +97,23 @@ export async function anfrage(base, tok, method, path, body, { timeoutMs } = {})
   return data;
 }
 
+async function alleBytes(r, onAnteil) {
+  const ganz = Number(r.headers.get('content-length')) || 0;
+  if (!onAnteil || !ganz || !r.body) return r.arrayBuffer();
+  const teile = [];
+  let da = 0;
+  const leser = r.body.getReader();
+  for (let t = await leser.read(); !t.done; t = await leser.read()) {
+    teile.push(t.value);
+    da += t.value.length;
+    onAnteil(Math.min(1, da / ganz));
+  }
+  return new Blob(teile).arrayBuffer();
+}
+
 // Datei vom Planer-Server holen: { bytes: ArrayBuffer, typ }. Große Dateien dürfen dauern, daher ohne Frist.
-export async function apiDatei(path, body) {
+// onAnteil bekommt dabei den Anteil von 0 bis 1, wenn die Länge bekannt ist (nicht in der PC-App).
+export async function apiDatei(path, body, onAnteil) {
   const base = serverUrl();
   if (!base) throw new ApiError(0, 'Keine Server-Adresse eingetragen.');
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(body) };
@@ -112,7 +127,7 @@ export async function apiDatei(path, body) {
       const r = await fetch(base + path, init);
       status = r.status;
       typ = r.headers.get('content-type') || '';
-      bytes = await r.arrayBuffer();
+      bytes = await alleBytes(r, status < 400 && onAnteil);
     }
   } catch (e) {
     throw new ApiError(0, 'Server nicht erreichbar' + (e && e.message ? ` (${e.message})` : ''));

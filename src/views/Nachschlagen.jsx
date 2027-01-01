@@ -1,9 +1,10 @@
 import React, { Fragment, useMemo, useRef, useState, useEffect } from 'react';
-import { X, Search, BookMarked, ExternalLink, Play, SquarePlay } from 'lucide-react';
+import { X, Search, BookMarked, ExternalLink, Play } from 'lucide-react';
 import { lexikonGesamt, aufgabenZu, passendeEintraege, eintraegeFuerAufgabe, textBloecke, mitBegriff } from '../lexikon.js';
 import { svgUrl } from './Grafik.jsx';
 import { useMoodle } from './Moodle.jsx';
-import { BlattOeffnen } from './MoodleKatalog.jsx';
+import { BlattOeffnen, MoodleVideo } from './MoodleKatalog.jsx';
+import { istVideoDatei } from '../moodle-konto.js';
 import { materialZu, hatVideo, MAX_MATERIAL } from '../data/lexikon-material.js';
 import { NACHSCHLAGEWERK } from '../data/nachschlagewerk.js';
 import { fachById, imLexikon, lexikonFaecher } from '../data/faecher.js';
@@ -13,6 +14,7 @@ import { useInhalt } from '../inhalte.js';
 import { kursKurz } from '../moodle.js';
 import { fx } from './Formel.jsx';
 import { MitLinks, useOhneScrollen } from './ui.jsx';
+import { Video } from './Video.jsx';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
 
 // Eingebaute Einträge plus die vom Server, die zum Beruf passen. Gleiche id ersetzt, aus: true blendet aus.
@@ -163,9 +165,13 @@ export function LexTabelle({ tabelle }) {
 }
 
 // Höchstens drei Links je Eintrag: Videos und Erklärseiten, dann Infoblätter aus der Schul-Moodle (nur für freigeschaltete Konten)
-function Material({ e, ctx }) {
+export function useMaterial(ctx, id) {
   const moodle = useMoodle(ctx);
-  const liste = [...materialZu(e.id), ...((moodle && moodle.lexikon && moodle.lexikon[e.id]) || [])].slice(0, MAX_MATERIAL);
+  return [...materialZu(id), ...((moodle && moodle.lexikon && moodle.lexikon[id]) || [])].slice(0, MAX_MATERIAL);
+}
+
+function Material({ e, ctx }) {
+  const liste = useMaterial(ctx, e.id);
   if (!liste.length) return null;
   return (
     <div className="lex-material">
@@ -173,9 +179,13 @@ function Material({ e, ctx }) {
       <ul>
         {liste.map((m) => (
           <li key={m.url} className="lex-blatt">
-            {m.art ? (
+            {m.art === 'video' ? (
+              <Video url={m.url} titel={m.titel} />
+            ) : !m.art && istVideoDatei(m.url) ? (
+              <MoodleVideo ctx={ctx} blatt={m} />
+            ) : m.art ? (
               <a href={m.url} target="_blank" rel="noopener noreferrer">
-                {m.art === 'video' ? <SquarePlay size={16} aria-label="Video" /> : <ExternalLink size={16} aria-hidden="true" />} {m.titel}
+                <ExternalLink size={16} aria-hidden="true" /> {m.titel}
               </a>
             ) : (
               <>

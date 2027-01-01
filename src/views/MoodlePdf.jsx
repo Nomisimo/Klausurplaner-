@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, ExternalLink, Link2, Printer, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { ladePdfjs } from '../extract.js';
-import { dateiArt, dateiName, moodleDatei, moodleKonto, moodleTrennen, moodleVerbinden, unverschluesselt } from '../moodle-konto.js';
+import { dateiArt, dateiName, videoTyp, moodleDatei, moodleKonto, moodleTrennen, moodleVerbinden, unverschluesselt } from '../moodle-konto.js';
 import { Card, Status, useAsync } from './ui.jsx';
 
 // Anmeldung bei Moodle. Danach holt der Server Dateien mit dem eigenen Zugang.
@@ -231,11 +231,24 @@ async function herunterladen({ blob, name }) {
   setTimeout(() => URL.revokeObjectURL(url), 60000);
 }
 
-// Datei aus Moodle bildschirmfüllend: ansehen, herunterladen, drucken
+// Kennt der Browser nur die Tonspur, meldet er keinen Fehler, sondern spielt ohne Bild.
+function Film({ src, titel, onFehler }) {
+  const [ohneBild, setOhneBild] = useState(false);
+  const pruefen = (e) => setOhneBild(!e.currentTarget.videoWidth);
+  return (
+    <>
+      <video className="mp-video" src={src} controls playsInline aria-label={titel} onLoadedMetadata={pruefen} onResize={pruefen} onPlaying={pruefen} onError={onFehler} />
+      {ohneBild && <p className="mp-hinweis">Dein Gerät zeigt bei diesem Video kein Bild, nur den Ton. Über „Speichern“ kannst du es in einer anderen App ansehen.</p>}
+    </>
+  );
+}
+
+// Datei aus Moodle bildschirmfüllend: ansehen oder abspielen, herunterladen, drucken
 export function MoodleDatei({ url, titel, kurs, onClose }) {
   const [stand, setStand] = useState({ art: 'laden' });
   const [versuch, setVersuch] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [anteil, setAnteil] = useState(0);
   const [druckSeite, setDruckSeite] = useState(0);
   const a = useAsync();
   const name = dateiName(url);
@@ -245,12 +258,13 @@ export function MoodleDatei({ url, titel, kurs, onClose }) {
     let doc;
     let bild;
     setStand({ art: 'laden' });
+    setAnteil(0);
     (async () => {
-      const { bytes, typ } = await moodleDatei(url);
+      const { bytes, typ } = await moodleDatei(url, (x) => !weg && setAnteil(Math.round(x * 100)));
       const art = dateiArt(name, typ);
-      const blob = new Blob([bytes], { type: art === 'pdf' ? 'application/pdf' : typ });
+      const blob = new Blob([bytes], { type: art === 'pdf' ? 'application/pdf' : art === 'video' ? videoTyp(name, typ) : typ });
       if (weg) return;
-      if (art === 'bild') {
+      if (art === 'bild' || art === 'video') {
         bild = URL.createObjectURL(blob);
         return setStand({ art, blob, name, bild });
       }
@@ -302,9 +316,11 @@ export function MoodleDatei({ url, titel, kurs, onClose }) {
           <button className="small" id="mp-laden" disabled={!da || a.busy} onClick={() => a.run(() => herunterladen(stand))}>
             <Download size={16} /> Speichern
           </button>
-          <button className="small" id="mp-drucken" disabled={!zeigbar || a.busy} onClick={() => a.run(() => drucken(stand, setDruckSeite)).then(() => setDruckSeite(0))}>
-            <Printer size={16} /> {druckSeite ? `Seite ${druckSeite} von ${stand.doc.numPages}` : 'Drucken'}
-          </button>
+          {stand.art !== 'video' && (
+            <button className="small" id="mp-drucken" disabled={!zeigbar || a.busy} onClick={() => a.run(() => drucken(stand, setDruckSeite)).then(() => setDruckSeite(0))}>
+              <Printer size={16} /> {druckSeite ? `Seite ${druckSeite} von ${stand.doc.numPages}` : 'Drucken'}
+            </button>
+          )}
           {zeigbar && (
             <>
               <button className="small" aria-label="Kleiner" disabled={zoom <= 0.5} onClick={() => setZoom(zoom / 1.25)}>
@@ -323,7 +339,7 @@ export function MoodleDatei({ url, titel, kurs, onClose }) {
         <Status a={a} />
       </header>
       <div className="mp-inhalt">
-        {stand.art === 'laden' && <p className="mp-info">Wird aus Moodle geladen …</p>}
+        {stand.art === 'laden' && <p className="mp-info">Wird aus Moodle geladen …{anteil > 0 && ` ${anteil} %`}</p>}
         {stand.art === 'verbinden' && (
           <Card>
             <p>{stand.text}</p>
@@ -342,6 +358,9 @@ export function MoodleDatei({ url, titel, kurs, onClose }) {
           </Card>
         )}
         {stand.art === 'bild' && <img className="mp-bild" src={stand.bild} alt={titel} style={{ width: `${zoom * 100}%`, maxWidth: 900 * zoom }} />}
+        {stand.art === 'video' && (
+          <Film src={stand.bild} titel={titel} onFehler={() => setStand({ art: 'andere', blob: stand.blob, name: stand.name, grund: 'Dein Gerät kann dieses Videoformat hier nicht abspielen. Du kannst das Video speichern.' })} />
+        )}
         {stand.art === 'pdf' && <Pdf doc={stand.doc} zoom={zoom} />}
       </div>
     </div>,

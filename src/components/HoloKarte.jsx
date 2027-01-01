@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ExternalLink, RefreshCw, Smartphone, X } from 'lucide-react';
 import { AntjeFigur } from './AntjeFigur.jsx';
 
@@ -129,18 +130,20 @@ export function HoloKarte({ karte, neigen = true }) {
   );
 }
 
+// Hängt direkt am body: In der Truhe würde .buehne > * sonst das position: fixed überschreiben
 export function KarteDialog({ karte, onClose }) {
   useEffect(() => {
     const on = (e) => e.key === 'Escape' && (e.stopImmediatePropagation(), onClose());
     addEventListener('keydown', on, true);
     return () => removeEventListener('keydown', on, true);
   }, [onClose]);
-  return (
+  return createPortal(
     <div className="karte-buehne" role="dialog" aria-modal="true" aria-label={karte.titel} onClick={(e) => (e.stopPropagation(), onClose())}>
       <button className="icon-btn buehne-zu" aria-label="Schließen" autoFocus onClick={onClose}>
         <X size={24} />
       </button>
       <HoloKarte karte={karte} />
-    </div>
+    </div>,
+    document.body
   );
 }

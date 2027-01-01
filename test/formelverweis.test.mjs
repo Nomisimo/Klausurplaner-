@@ -26,6 +26,15 @@ test('Nur Rechenaufgaben bekommen den Verweis, eigene Seite geht vor', () => {
   assert.equal(seiteVonEintrag({ formulaPages: { 'rw-spannungsfall': '99' } }, e), '99');
 });
 
+test('Zahlen umwandeln: Eintrag auch bei offenen Fragen, Auswahl und wenn der Auftrag nur in der Ausgangslage steht', () => {
+  const key = (it) => (formelEintrag({ id: 'x', type: 'open', ...it }) || {}).key;
+  assert.equal(key({ kontext: 'Wandeln Sie die Dezimalzahlen in Binärzahlen um.', q: '25' }), 'zahlensysteme');
+  assert.equal(key({ type: 'mc', q: 'Wie lautet die Dezimalzahl 496 als Hexadezimalzahl?' }), 'zahlensysteme');
+  assert.equal(key({ type: 'card', calc: true, rechenweg: 'hosts', q: 'Wandle die Binärzahl 101 in eine Dezimalzahl um.' }), 'zahlensysteme');
+  assert.equal(key({ type: 'card', calc: true, rechenweg: 'hosts', q: 'Wie viele Hosts hat ein /24-Netz?' }), 'hosts');
+  assert.equal(key({ q: 'Wie ist eine MAC-Adresse aufgebaut?', a: '6 Bytes in Hexadezimal' }), undefined);
+});
+
 test('Arbeitsblatt fürs PDF: Name und Seite bei Rechenaufgaben, sonst nichts', () => {
   const liste = [
     { id: 'w', type: 'card', q: 'Was ist Strom?', a: 'x' },

@@ -7,7 +7,7 @@ const WEG = '/api/lernen/moodle';
 export const moodleKonto = () => api('GET', WEG + '/konto');
 export const moodleVerbinden = (name, passwort) => api('POST', WEG + '/konto', { name, passwort }, { timeoutMs: 45000 }).then((k) => (ladeStellen(true), k));
 export const moodleTrennen = () => api('DELETE', WEG + '/konto');
-export const moodleDatei = (url) => apiDatei(WEG + '/datei', { url });
+export const moodleDatei = (url, onAnteil) => apiDatei(WEG + '/datei', { url }, onAnteil);
 
 // Wo Material im Kurs liegt. Einmal je Sitzung, nach dem Verbinden neu. Ältere Server kennen das nicht: null.
 let stellen = null;
@@ -65,8 +65,14 @@ export function dateiName(url) {
 export function dateiArt(name, typ = '') {
   if (typ === 'application/pdf' || /\.pdf$/i.test(name)) return 'pdf';
   if (/^image\/(png|jpeg|gif|webp)$/.test(typ) || /\.(png|jpe?g|gif|webp)$/i.test(name)) return 'bild';
+  if (/^video\/(mp4|quicktime|x-m4v|webm)$/.test(typ) || VIDEO.test(name)) return 'video';
   return 'andere';
 }
+const VIDEO = /\.(mp4|m4v|mov|webm)$/i;
+// Videodatei in Moodle. MPEG, AVI und Ähnliches spielt kein Browser ab, das bleibt ein Dokument.
+export const istVideoDatei = (url) => istDatei(url) && VIDEO.test(dateiName(url));
+// Browser spielen ein Video nur mit passendem Typ. MOV vom iPhone ist meist dasselbe wie MP4.
+export const videoTyp = (name, typ = '') => (/webm/i.test(typ) || /\.webm$/i.test(name) ? 'video/webm' : 'video/mp4');
 
 // Ohne https ginge das Schul-Passwort im Klartext durchs Netz.
 export function unverschluesselt(url = serverUrl()) {
