@@ -252,7 +252,7 @@ function ChallengeKarte({ ctx, c }) {
             Los
           </button>
         )}
-        {ctx.data.settings.antje && <AntjeFigur id="antje_011_goldener_pokal" pose="jubel" abwechseln={false} />}
+        {ctx.data.settings.antje ? <AntjeFigur id="antje_011_goldener_pokal" pose="jubel" abwechseln={false} /> : <Trophy className="held-symbol" size={92} strokeWidth={1.4} aria-hidden="true" />}
       </div>
       {c.ich && c.liste.length > 1 && <Rangliste liste={c.liste} wert={(x) => `${x.punkte}/${c.fragen.length} · ${x.sek} s`} />}
       <div className="challenge-zeile">

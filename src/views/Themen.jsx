@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronRight, Printer } from 'lucide-react';
+import { BookOpen, ChevronRight, Printer } from 'lucide-react';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
-import { FACH_BILD, FARBEN } from '../bilder.js';
+import { FACH_BILD, FACH_ICON, FARBEN } from '../bilder.js';
 import { Arbeitsblatt } from './Arbeitsblatt.jsx';
 import { faecher, fachById, themenImFach } from '../data/faecher.js';
 import { recall, imLernplan } from '../srs.js';
@@ -58,10 +58,11 @@ export function Themen({ ctx }) {
         {faecher().map((f, i) => {
           const its = ctx.lernItems.filter((it) => themenImFach(f.id, [it]).length);
           const s = stats(its, ctx.data);
+          const Icon = FACH_ICON[f.id] || BookOpen;
           return (
             <button key={f.id} className="fach-kachel" style={{ '--farbe': FARBEN[i % FARBEN.length] }} onClick={() => setFach(f.id)}>
               <span className="fk-bild">
-                {ctx.data.settings.antje ? <AntjeFigur id={FACH_BILD[f.id]} pose="neutral" abwechseln={false} /> : f.name[0]}
+                {ctx.data.settings.antje ? <AntjeFigur id={FACH_BILD[f.id]} pose="neutral" abwechseln={false} /> : <Icon size={34} strokeWidth={1.9} />}
               </span>
               {s.due > 0 && <span className="zahl-punkt" aria-label={`${s.due} fällig`}>{s.due}</span>}
               <b>{f.name}</b>

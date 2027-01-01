@@ -8,6 +8,7 @@ import { getSample, gradeOpen, explainMore, aiError } from '../ai.js';
 import { formulaByKey } from '../data/formulas.js';
 import { seiteZu } from '../data/formelsammlung.js';
 import { eintragZuFormel, eintragZuWeg, formelEintrag } from '../formelverweis.js';
+import { Ring } from '../components/Fortschritt.jsx';
 import { FormelVerweis } from './FormelEintrag.jsx';
 import { Beschriften } from './Beschriften.jsx';
 import { MitLinks } from './ui.jsx';
@@ -978,6 +979,10 @@ function Summary({ ctx, pfad, title, results, onClose, antje, spiel = { xp: 0, b
       <div className="s-body center ende">
         {antje && results.length > 0 ? (
           <Antje anlass={ok / b.gesamt >= 0.8 ? 'endeGut' : ok / b.gesamt >= 0.5 ? 'endeMittel' : 'endeSchwer'} werte={{ n: ok, m: b.gesamt }} />
+        ) : results.length > 0 ? (
+          <Ring className="ende-ring" wert={ok / b.gesamt} groesse={148} dicke={14} farbe="#35b866" spur="var(--fuell)" label={`${ok} von ${b.gesamt} richtig`}>
+            <b>{Math.round((ok / b.gesamt) * 100)} %</b>
+          </Ring>
         ) : null}
         <h1 className="ende-titel">{!tag || tag.fertig ? 'Geschafft' : `${tag.erledigt} von ${tag.gesamt} geschafft`}</h1>
         {results.length > 0 && (

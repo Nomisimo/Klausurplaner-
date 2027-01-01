@@ -423,3 +423,11 @@ button.stufe-wer { background: none; border: 0; padding: 0 0 8px; font-size: 15p
 .s-fuss-innen > button { padding-inline: 12px; justify-content: center; line-height: 1.2; }
 .s-fuss-innen > button svg { flex: none; }
 .ende-titel { margin-top: 10px; }
+
+/* Ohne Antje-Modus: Ring und Symbole an ihrer Stelle */
+.tages-karte .ring-innen b { font-size: 23px; line-height: 1.05; letter-spacing: -0.03em; }
+.tages-karte .ring-innen small { font-size: 12px; color: var(--mute); }
+.held-symbol { position: absolute; right: 26px; bottom: 28px; color: rgba(255, 255, 255, 0.9); }
+.ende-ring { margin: 18px 0 2px; }
+.ende-ring .ring-innen b { font-size: 34px; letter-spacing: -0.035em; }
+.ring.voll svg { overflow: visible; }
