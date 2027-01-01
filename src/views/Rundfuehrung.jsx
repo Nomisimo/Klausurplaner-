@@ -229,7 +229,7 @@ export function Rundfuehrung({ ctx, art, manuell, onClose }) {
               In Safari auf Teilen tippen <Share size={15} aria-label="Teilen" />
             </li>
             <li>„Zum Home-Bildschirm“ wählen</li>
-            <li>Dort öffnen, dann unter Profil → Meine Einstellungen → Mitteilungen einschalten</li>
+            <li>Dort öffnen, dann unter Profil → Einstellungen → Mitteilungen einschalten</li>
           </ol>
         )}
         {fehler && (

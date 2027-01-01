@@ -1,7 +1,8 @@
 import React, { useState, useMemo } from 'react';
+import { setzeVideosImmer, videosImmer } from '../video.js';
 import { Play, CheckCircle2, TrainFront, Infinity as Endless, Bookmark, X, Compass, ChevronRight } from 'lucide-react';
 import { instanz } from '../dynamisch.js';
-import { Antje, antjeAn } from './Antje.jsx';
+import { Antje } from './Antje.jsx';
 import { makeEndless } from '../endless.js';
 import { fieldStats, areaStats, daysUntil, localDay, parseDay } from '../srs.js';
 import { neuProTag, naechsterBlock, empfehlungen } from '../auswahl.js';
@@ -10,7 +11,7 @@ import { tagesaufgaben, festhalten } from '../tagesplan.js';
 import { spielstand, xpHeute, TAGES_XP } from '../gamification.js';
 import { FIELDS, fieldById, fieldLabel } from '../data/curriculum.js';
 import { Bar, pct, Card } from './ui.jsx';
-import { Kalender, TageBalken, Verlauf } from '../components/Fortschritt.jsx';
+import { Kalender, Ring, TageBalken, Verlauf } from '../components/Fortschritt.jsx';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
@@ -67,7 +68,7 @@ export function Today({ ctx }) {
               {plan.round.length
                 ? `${plan.angefangen ? '' : `${plan.round.length} ${plan.round.length === 1 ? 'Aufgabe' : 'Aufgaben'}, `}${plan.neu ? `${plan.neu} neu, ` : ''}etwa ${Math.max(1, Math.round(plan.sekunden / 60))} Min.`
                 : plan.zurueckgestellt
-                  ? 'Nur noch Rechenaufgaben. Schalte „Unterwegs“ aus, um sie zu machen.'
+                  ? 'Nur noch Rechenaufgaben, „Ohne Rechnen“ ist an.'
                   : 'Noch keine Aufgaben da.'}
             </p>
             {today.n ? <p className="muted">Heute {today.ok || 0}/{today.n} richtig</p> : null}
@@ -159,7 +160,7 @@ export function UnterwegsSchalter({ ctx }) {
   return (
     <label className="schalter-zeile">
       <span>
-        <TrainFront size={16} /> Unterwegs, ohne Rechnen
+        <TrainFront size={16} /> Ohne Rechnen
       </span>
       <input type="checkbox" className="ios-schalter" role="switch" id="go" checked={an} onChange={(e) => ctx.store.putSettings({ onTheGo: e.target.checked })} />
     </label>
@@ -213,27 +214,7 @@ function MarkiertZeile({ ctx }) {
   );
 }
 
-// Eine Zeile der Statistik: Name, Balken, Prozent, darunter was die Zahl heißt
-function StandZeile({ titel, info, wert, children }) {
-  return (
-    <li className="stand-zeile">
-      <div className="stand-kopf">
-        <b>{titel}</b>
-        <span>{pct(wert)}</span>
-      </div>
-      <Bar value={wert} />
-      <div className="stand-fuss">
-        <small className="muted">{info}</small>
-        {children}
-      </div>
-    </li>
-  );
-}
-
-const zahl = (n) => n.toLocaleString('de-DE');
-const geuebtText = (s) => `${zahl(s.seen)} von ${zahl(s.total)} Aufgaben geübt`;
-
-// Statistik im Profil: Lerntage, Stand je Prüfungsbereich, Lernfelder zum Üben
+// Statistik im Profil: wie viel sitzt, der Weg bis zur Prüfung, Aufgaben je Tag, schwache Lernfelder
 export function Statistik({ ctx }) {
   const { data, lernItems: items, examDay } = ctx;
   const [alle, setAlle] = useState(false);
@@ -244,32 +225,30 @@ export function Statistik({ ctx }) {
     .filter((f) => fstats[f.id].seen > 0)
     .sort((a, b) => fstats[a.id].ready - fstats[b.id].ready)
     .slice(0, 3);
-  const tage = daysUntil(examDay);
+  // Derselbe Wert wie in der Linie darunter (Session.jsx, reifeTage)
+  const summe = felder.reduce((a, f) => ({ tot: a.tot + fstats[f.id].total, rec: a.rec + fstats[f.id].recall }), { tot: 0, rec: 0 });
+  const gesamt = summe.tot ? summe.rec / summe.tot : 0;
   return (
     <div className="stack-v statistik">
-      <Card className="lerntage">
-        <h2>Lerntage</h2>
-        <div className="lt-balken">
-          <h3>Aufgaben pro Tag, letzte 2 Wochen</h3>
-          <TageBalken days={data.days} />
+      <div className="stack-v">
+        <div className="stat-ring">
+          <Ring wert={gesamt} groesse={176} dicke={15} farbe="var(--lf)" label={`${pct(gesamt)} vom Stoff sitzen`}>
+            <b>{pct(gesamt)}</b>
+            <small>sitzt</small>
+          </Ring>
         </div>
-        <div className="lt-kalender">
-          <h3>{ctx.breit ? 'Letztes halbes Jahr' : 'Letzte 14 Wochen'}</h3>
-          <Kalender days={data.days} wochen={ctx.breit ? 26 : 14} />
-          <p className="muted kal-legende">Je kräftiger das Grün, desto mehr Aufgaben an dem Tag.</p>
-        </div>
-      </Card>
-      <Card>
-        <h2>Wie viel sitzt für die Prüfung?</h2>
-        <p className="muted">
-          100 % heißt: Du hast alle Aufgaben des Bereichs geübt und weißt sie noch.{tage > 0 ? ` Noch ${tage} ${tage === 1 ? 'Tag' : 'Tage'} bis zur Prüfung.` : ''}
-        </p>
-        <ul className="stand">
+        <ul className="stat-kacheln">
           {areas.map((a) => (
-            <StandZeile key={a.id} titel={a.name} wert={a.ready} info={`${geuebtText(a)} · zählt ${a.weight} % der Note`} />
+            <li key={a.id}>
+              <small>{a.short || a.name}</small>
+              <b>{pct(a.ready)}</b>
+              <Bar value={a.ready} />
+            </li>
           ))}
         </ul>
-        <h3 className="weg-titel">Dein Weg bis zur Prüfung</h3>
+      </div>
+      <Card>
+        <h2>Weg zur Prüfung</h2>
         <Verlauf
           punkte={Object.entries(spielstand(data.settings, data.days).reifeTage || {})
             .sort()
@@ -278,24 +257,33 @@ export function Statistik({ ctx }) {
           ziel={{ tag: examDay, wert: 0.85 }}
           label="Wie viel vom ganzen Stoff sitzt, mit Ziellinie bis zur Prüfung"
         />
-        <p className="muted kal-legende">Grün: so viel vom ganzen Stoff sitzt. Gelb: der gerade Weg zu 85 % am Prüfungstag.</p>
       </Card>
-      <Card>
-        <h2>{alle ? 'Alle Lernfelder' : 'Hier lohnt sich Üben'}</h2>
-        {!alle && <p className="muted">{schwach.length ? 'Von den Lernfeldern, die du schon geübt hast, sitzen diese am wenigsten.' : 'Zeigt sich nach den ersten Runden.'}</p>}
-        <ul className="stand">
-          {(alle ? felder : schwach).map((f) => (
-            <StandZeile key={f.id} titel={f.nr ? `${fieldLabel(f)} ${f.title}` : f.title} wert={fstats[f.id].ready} info={geuebtText(fstats[f.id])}>
-              <button className="small" aria-label={`${fieldLabel(f)} üben`} onClick={() => ctx.startSession(fieldLabel(f), naechsterBlock(items.filter((it) => it.lf === f.id), data, { groesse: 10 }))}>
-                <Play size={16} /> Üben
-              </button>
-            </StandZeile>
-          ))}
-        </ul>
-        <button className="link" aria-expanded={alle} onClick={() => setAlle(!alle)}>
-          {alle ? 'Nur die schwächsten zeigen' : 'Alle Lernfelder zeigen'}
-        </button>
+      <Card className="lerntage">
+        <h2>Aufgaben</h2>
+        <TageBalken days={data.days} />
+        <Kalender days={data.days} wochen={ctx.breit ? 26 : 14} />
       </Card>
+      {schwach.length > 0 && (
+        <section>
+          <h2 className="liste-gruppe mit-knopf">
+            {alle ? 'Alle Lernfelder' : 'Hier lohnt sich Üben'}
+            <button className="link" aria-expanded={alle} onClick={() => setAlle(!alle)}>
+              {alle ? 'Weniger' : 'Alle'}
+            </button>
+          </h2>
+          <ul className="ios-liste">
+            {(alle ? felder : schwach).map((f) => (
+              <li key={f.id}>
+                <button aria-label={`${fieldLabel(f)} ${f.title} üben, ${pct(fstats[f.id].ready)}`} onClick={() => ctx.startSession(fieldLabel(f), naechsterBlock(items.filter((it) => it.lf === f.id), data, { groesse: 10 }))}>
+                  <b className="grow">{f.title}</b>
+                  <span className="wert">{pct(fstats[f.id].ready)}</span>
+                  <Play size={16} className="muted" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }
@@ -344,8 +332,33 @@ export function EinstellungenLernplan({ ctx }) {
         <span>Kurze Einführung vor neuen Themen</span>
         <input type="checkbox" className="ios-schalter" role="switch" id="set-einfuehrungen" checked={!!s.einfuehrungen} onChange={(e) => ctx.store.putSettings({ einfuehrungen: e.target.checked })} />
       </label>
+      <VideoSchalter />
       <p className="muted">Hamburg: 11./12. Mai 2027, Anmeldeschluss 1. Februar 2027</p>
     </div>
+  );
+}
+
+// Gilt je Gerät. Am PC stehen Videos ohnehin gleich als Player da.
+function VideoSchalter() {
+  const [an, setAn] = useState(videosImmer);
+  return (
+    <>
+      <label className="schalter-zeile">
+        <span>Videos immer gleich laden, auch mit mobilen Daten</span>
+        <input
+          type="checkbox"
+          className="ios-schalter"
+          role="switch"
+          id="set-videos"
+          checked={an}
+          onChange={(e) => {
+            setzeVideosImmer(e.target.checked);
+            setAn(e.target.checked);
+          }}
+        />
+      </label>
+      <p className="muted">Gilt nur für dieses Gerät.</p>
+    </>
   );
 }
 
@@ -371,13 +384,13 @@ export function EinstellungenLernmodell({ ctx }) {
   return (
     <div className="card einstellungen">
       <label className="schalter-zeile">
-        <span>Aufgaben selbst einstufen (Nochmal, Schwer, Gut, Leicht)</span>
+        <span>Selbst einstufen: Nochmal, Schwer, Gut, Leicht</span>
         <input type="checkbox" className="ios-schalter" role="switch" id="set-bewertung4" checked={!!s.bewertung4} onChange={(e) => ctx.store.putSettings({ bewertung4: e.target.checked })} />
       </label>
       {ctx.store.mode === 'server' && (
         <label className="check">
           <input type="checkbox" id="set-teilen" checked={!!mod.teilen} onChange={(e) => ctx.store.putSettings({ modell: { ...mod, teilen: e.target.checked } })} />
-          <span>Anonym helfen, die Schwierigkeit der Aufgaben zu messen (Aufgaben-ID, richtig/falsch, Zeit, ohne Konto)</span>
+          <span>Schwierigkeit anonym mitmessen (Aufgaben-ID, richtig oder falsch, Zeit, ohne Konto)</span>
         </label>
       )}
       <EinstufungKarte ctx={ctx} mod={mod} />

@@ -36,6 +36,8 @@ import {
   Compass,
   Pencil,
   Briefcase,
+  Smile,
+  TrainFront,
 } from 'lucide-react';
 import { BERUF } from '../data/curriculum.js';
 import { waehlbareBerufe } from '../beruf.js';
@@ -44,6 +46,7 @@ import { ProfilBild } from '../components/ProfilBild.jsx';
 import { AntjeDesigner } from './AntjeDesigner.jsx';
 import { FreundProfil } from './FreundProfil.jsx';
 import { Ring, Kalender } from '../components/Fortschritt.jsx';
+import { karten as sammelkarten } from '../data/sammelkarten.js';
 import { spielstand, aktuelleSerie, xpHeute, level } from '../gamification.js';
 import { Card } from './ui.jsx';
 import { Statistik, Markiert, EinstellungenLernplan, EinstellungenAntje, EinstellungenLernmodell, EinstellungenSprachmodell } from './Today.jsx';
@@ -77,7 +80,6 @@ import { EinstellungenMitteilungen } from './Mitteilungen.jsx';
 import { Nutzung, Nutzer } from './Nutzung.jsx';
 import { Sammelheft } from './Sammelheft.jsx';
 import { vorratVon, doppelSchalten, VORRAT } from '../truhen.js';
-import { karten } from '../data/sammelkarten.js';
 import { koSiege } from '../spiele.js';
 import { rolleText } from '../nutzung.js';
 
@@ -88,10 +90,10 @@ const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { da
 // beim Konto oder (Lernzettel) in der Inhaltsverwaltung.
 const AUSWAHL = {
   id: 'auswahl',
-  titel: 'Welche Aufgaben nutzen?',
+  titel: 'Quellen',
   icon: Filter,
   farbe: '#3fa7d6',
-  info: (ctx) => (ctx.items.length === ctx.allItems.length ? `alle ${ctx.allItems.length} Aufgaben` : `${ctx.items.length} von ${ctx.allItems.length} Aufgaben`),
+  info: (ctx) => (ctx.items.length === ctx.allItems.length ? 'Alle' : `${ctx.items.length} von ${ctx.allItems.length}`),
   View: TaskChoice,
   titelImInhalt: true,
 };
@@ -102,12 +104,12 @@ const LERNZETTEL = {
   farbe: '#a77de8',
   info: (ctx) => {
     const n = Object.keys(ctx.data.materials || {}).length;
-    return (n ? `${n} importiert` : 'Foto, PDF, Word oder Text') + (ctx.store.mode === 'db' ? '' : ' · nur auf der Claude-Seite');
+    return n ? String(n) : '';
   },
   View: Lernzettel,
   titelImInhalt: true,
 };
-const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', info: () => 'Formeln mit Schaubild und Buchseite', wenn: () => BERUF.rechnen, View: FormulaBook, titelImInhalt: true };
+const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe: '#8e8e93', wenn: () => BERUF.rechnen, View: FormulaBook, titelImInhalt: true };
 
 // tun statt View: Der Punkt öffnet keine Seite, sondern startet etwas.
 // Bereiche des Profils. Jeder Bereich ist eine kurze Liste, jeder Punkt darin eine eigene Seite,
@@ -116,52 +118,52 @@ const FORMELN = { id: 'formeln', titel: 'Formelsammlung', icon: BookOpen, farbe:
 const BEREICHE = [
   {
     id: 'einstellungen',
-    titel: 'Meine Einstellungen',
+    titel: 'Einstellungen',
     icon: Settings,
     farbe: '#8e8e93',
     kinder: [
-      { id: 'beruf', titel: 'Beruf', icon: Briefcase, farbe: '#a77de8', wenn: (ctx) => waehlbareBerufe(ctx.store).length > 1, info: () => BERUF.name, View: EinstellungBeruf },
+      { id: 'beruf', gruppe: 'Lernen', titel: 'Beruf', icon: Briefcase, farbe: '#a77de8', wenn: (ctx) => waehlbareBerufe(ctx.store).length > 1, info: () => BERUF.kurz || BERUF.name, View: EinstellungBeruf },
       {
         id: 'lernplan',
+        gruppe: 'Lernen',
         titel: 'Lernplan',
         icon: CalendarDays,
         farbe: '#ff6a2b',
-        info: (ctx) => `Prüfung am ${datum(ctx.examDay)} · ${ctx.data.settings.minuten || 20} Minuten am Tag`,
+        info: (ctx) => `${ctx.data.settings.minuten || 20} Min.`,
         View: EinstellungenLernplan,
       },
-      {
-        id: 'antje',
-        titel: 'Antje und Töne',
-        icon: Volume2,
-        farbe: '#f2b632',
-        info: (ctx) => `Antje ${ctx.data.settings.antje ? 'an' : 'aus'} · Töne ${ctx.data.settings.toene !== false ? 'an' : 'aus'}${ctx.data.settings.onTheGo ? ' · unterwegs' : ''}`,
-        View: EinstellungenAntje,
-      },
+      { id: 'unterwegs', gruppe: 'Lernen', titel: 'Ohne Rechnen', icon: TrainFront, farbe: '#34a8c9', schalter: { an: (s) => !!s.onTheGo, setze: (an) => ({ onTheGo: an }) } },
+      { id: 'antje-an', gruppe: 'App', titel: 'Antje', icon: Smile, farbe: '#f2b632', schalter: { an: (s) => !!s.antje, setze: (an) => ({ antje: an }) } },
+      { id: 'toene', gruppe: 'App', titel: 'Töne', icon: Volume2, farbe: '#8e8e93', schalter: { an: (s) => s.toene !== false, setze: (an) => ({ toene: an }) } },
+      // Ziel aus Mitteilungen des Servers, in der Liste stehen dafür die Schalter
+      { id: 'antje', titel: 'Antje und Töne', versteckt: true, View: EinstellungenAntje },
       {
         id: 'mitteilungen',
+        gruppe: 'App',
         titel: 'Mitteilungen',
         icon: Bell,
         farbe: '#e5484d',
         wenn: server,
         info: (ctx) => {
           const aus = ((ctx.data.settings.mitteilungen || {}).aus || []).length;
-          return aus ? `${aus} ausgeschaltet` : 'Erinnerungen ans Lernen';
+          return aus ? `${aus} aus` : '';
         },
         View: EinstellungenMitteilungen,
       },
-      { id: 'lernmodell', titel: 'Lernmodell', icon: Gauge, farbe: '#3fa7d6', View: EinstellungenLernmodell },
+      { id: 'lernmodell', gruppe: 'Aufgaben', titel: 'Lernmodell', icon: Gauge, farbe: '#3fa7d6', View: EinstellungenLernmodell },
       {
         id: 'sprachmodell',
+        gruppe: 'Aufgaben',
         titel: 'Antworten lokal prüfen',
         icon: Cpu,
         farbe: '#59a14f',
-        info: (ctx) => (ctx.data.settings.lokaleKi ? 'Sprachmodell an' : 'Sprachmodell aus'),
+        info: (ctx) => (ctx.data.settings.lokaleKi ? 'An' : 'Aus'),
         View: EinstellungenSprachmodell,
       },
-      { ...AUSWAHL, wenn: (ctx) => server(ctx) && ctx.allItems.length > 0 },
-      { ...FORMELN, wenn: (ctx) => server(ctx) && BERUF.rechnen },
-      { id: 'rundfuehrung', titel: 'Rundführung', icon: Compass, farbe: '#3fa7d6', info: () => 'Die App noch mal zeigen lassen', tun: (ctx) => ctx.zeigeRundfuehrung() },
-      { id: 'version', titel: 'App-Version', icon: Info, farbe: '#8e8e93', info: () => APP_VERSION, View: VersionCard, titelImInhalt: true },
+      { ...AUSWAHL, gruppe: 'Aufgaben', wenn: (ctx) => server(ctx) && ctx.allItems.length > 0 },
+      { ...FORMELN, gruppe: 'Aufgaben', wenn: (ctx) => server(ctx) && BERUF.rechnen },
+      { id: 'rundfuehrung', gruppe: 'Hilfe', titel: 'Rundführung', icon: Compass, farbe: '#3fa7d6', tun: (ctx) => ctx.zeigeRundfuehrung() },
+      { id: 'version', gruppe: 'Hilfe', titel: 'App-Version', icon: Info, farbe: '#8e8e93', info: () => APP_VERSION, View: VersionCard, titelImInhalt: true },
     ],
   },
   {
@@ -184,11 +186,11 @@ const BEREICHE = [
     icon: UserRound,
     farbe: '#3fa7d6',
     wenn: (ctx) => server(ctx) || ctx.store.mode === 'local',
-    info: (ctx) => (server(ctx) ? ctx.store.konto.name + (istAdmin(ctx.store) ? ` · ${rolleText(ctx.store.konto)}` : '') : 'Nicht angemeldet, Stand nur auf diesem Gerät'),
+    info: (ctx) => (server(ctx) ? (istAdmin(ctx.store) ? rolleText(ctx.store.konto) : '') : 'Nicht angemeldet'),
     Kopf: ({ ctx }) => (server(ctx) ? <KontoKopf store={ctx.store} /> : <MitServerVerbinden ctx={ctx} />),
     kinder: [
       { id: 'passwort', titel: 'Passwort ändern', icon: KeyRound, farbe: '#8e8e93', wenn: server, View: KontoPasswort, titelImInhalt: true },
-      { id: 'mitnehmen', titel: 'Lernstand mitnehmen', icon: ArrowRightLeft, farbe: '#59a14f', info: () => 'Auf einen anderen Server', wenn: server, View: KontoMitnehmen, titelImInhalt: true },
+      { id: 'mitnehmen', titel: 'Lernstand mitnehmen', icon: ArrowRightLeft, farbe: '#59a14f', wenn: server, View: KontoMitnehmen, titelImInhalt: true },
       { id: 'meldungen', titel: 'Meine Meldungen', icon: Flag, farbe: '#e5484d', wenn: server, View: KontoMeldungen, titelImInhalt: true },
       { id: 'katalog', titel: 'Alle Aufgaben', icon: ListChecks, farbe: '#ff6a2b', wenn: (ctx) => server(ctx) && !istAdmin(ctx.store), View: AufgabenAnsehen, titelImInhalt: true },
       { id: 'blatt', titel: 'Arbeitsblatt einlesen', icon: School, farbe: '#f2b632', wenn: server, View: MoodleBlaetter, titelImInhalt: true },
@@ -201,10 +203,9 @@ const BEREICHE = [
     farbe: '#e5484d',
     wenn: (ctx) => server(ctx) && istAdmin(ctx.store),
     zahl: (ctx) => ctx.store.offen,
-    hinweis: () => 'Gilt für alle Konten.',
     kinder: [
-      { id: 'nutzung', gruppe: 'Super-Admin', titel: 'Nutzung der App', icon: BarChart3, farbe: '#3fa7d6', wenn: (ctx) => istSuper(ctx.store), info: () => 'Lernzeit, Aufgaben, Erfolg, ohne Namen', View: Nutzung, titelImInhalt: true },
-      { id: 'nutzer', gruppe: 'Super-Admin', titel: 'Alle Nutzer', icon: Users, farbe: '#59a14f', wenn: (ctx) => istSuper(ctx.store), info: () => 'Statistik und Geräte je Konto', View: Nutzer, titelImInhalt: true },
+      { id: 'nutzung', gruppe: 'Super-Admin', titel: 'Nutzung der App', icon: BarChart3, farbe: '#3fa7d6', wenn: (ctx) => istSuper(ctx.store), View: Nutzung, titelImInhalt: true },
+      { id: 'nutzer', gruppe: 'Super-Admin', titel: 'Alle Nutzer', icon: Users, farbe: '#59a14f', wenn: (ctx) => istSuper(ctx.store), View: Nutzer, titelImInhalt: true },
       {
         id: 'meldungen',
         gruppe: 'Inhaltsverwaltung',
@@ -224,7 +225,7 @@ const BEREICHE = [
       { id: 'moodle', gruppe: 'Inhaltsverwaltung', titel: 'Moodle-Katalog', icon: Link, farbe: '#f2b632', View: VerwaltungMoodle, titelImInhalt: true },
       { id: 'grundbestand', gruppe: 'Inhaltsverwaltung', titel: 'Grundbestand', icon: Database, farbe: '#8e8e93', View: VerwaltungGrundbestand, titelImInhalt: true },
       { id: 'konten', gruppe: 'Benutzer', titel: 'Benutzer verwalten', icon: Users, farbe: '#3fa7d6', View: VerwaltungKonten, titelImInhalt: true },
-      { id: 'berufe', gruppe: 'Server', titel: 'Berufe', icon: Briefcase, farbe: '#ff6a2b', wenn: (ctx) => !!ctx.store.berufe, info: () => 'Welche Berufe alle wählen können', View: VerwaltungBerufe, titelImInhalt: true },
+      { id: 'berufe', gruppe: 'Server', titel: 'Berufe', icon: Briefcase, farbe: '#ff6a2b', wenn: (ctx) => !!ctx.store.berufe, View: VerwaltungBerufe, titelImInhalt: true },
       { id: 'webapp', gruppe: 'Server', titel: 'Web-App auf dem Server', icon: Globe, farbe: '#a77de8', View: VerwaltungWebApp, titelImInhalt: true },
       { id: 'umzug', gruppe: 'Server', titel: 'Daten übertragen', icon: ArrowRightLeft, farbe: '#ff6a2b', wenn: (ctx) => darfSichern(ctx.store), View: VerwaltungUmzug, titelImInhalt: true },
     ],
@@ -237,29 +238,50 @@ const sichtbar = (ctx, e) => !e.wenn || e.wenn(ctx);
 export const profilNeu = (ctx) => BEREICHE.reduce((n, b) => n + (b.zahl && sichtbar(ctx, b) ? b.zahl(ctx) || 0 : 0), 0);
 
 // Unterseiten des Profils, jede mit eigener Adresse (#statistik, #einstellungen/lernplan …)
-export const PROFIL_SEITEN = ['profil', 'antje', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => !k.tun).map((k) => `${b.id}/${k.id}`)])];
+export const PROFIL_SEITEN = ['profil', 'antje', 'statistik', 'sammelheft', 'markiert', ...BEREICHE.flatMap((b) => [b.id, ...b.kinder.filter((k) => k.View).map((k) => `${b.id}/${k.id}`)])];
 
 // Umschalter oben auf den Einstellungsseiten am PC
 const KURZ = { einstellungen: 'Einstellungen', material: 'Material', verwaltung: 'Server' };
 export const einstellBereiche = (ctx) => BEREICHE.filter((b) => sichtbar(ctx, b)).map((b) => ({ id: b.id, label: KURZ[b.id] || b.titel }));
 
-// Eine Zeile in einer Liste: Symbol, Titel, Kurzinfo, Pfeil
+// Kopf am Handy: Unterseiten haben den Zurück-Pfeil und ihren Titel in der Mitte
+const TITEL = { profil: 'Profil', antje: 'Deine Antje', statistik: 'Statistik', sammelheft: 'Sammelheft', markiert: 'Markiert' };
+export function seitenKopf(ctx) {
+  const [bid, kid] = ctx.tab.split('/');
+  if (bid === 'person') return { unterTitel: 'Profil', zurueck: () => (history.length > 1 ? history.back() : ctx.go('freunde')) };
+  const b = BEREICHE.find((x) => x.id === bid);
+  if (!b && !TITEL[bid]) return {};
+  const k = b && kid && b.kinder.find((x) => x.id === kid);
+  return { unterTitel: k ? k.titel : b ? b.titel : TITEL[bid], zurueck: () => ctx.go(k ? b.id : bid === 'profil' ? 'heute' : 'profil') };
+}
+
+// Eine Zeile in einer Liste: Symbol, Titel, Wert, Pfeil. Mit schalter lässt sie sich gleich hier umlegen.
 function Liste({ ctx, zeilen, aktiv }) {
   return (
     <ul className="ios-liste">
       {zeilen.map((z) => {
         const info = z.info ? z.info(ctx) : '';
         const zahl = z.zahl ? z.zahl(ctx) : 0;
+        if (z.schalter)
+          return (
+            <li key={z.ziel}>
+              <label className="schalter-zeile">
+                <span className="ios-icon" style={{ background: z.farbe }}>
+                  <z.icon size={18} />
+                </span>
+                <b className="grow">{z.titel}</b>
+                <input type="checkbox" className="ios-schalter" role="switch" id={'set-' + z.id} checked={z.schalter.an(ctx.data.settings)} onChange={(e) => ctx.store.putSettings(z.schalter.setze(e.target.checked))} />
+              </label>
+            </li>
+          );
         return (
           <li key={z.ziel}>
             <button className={z.ziel === aktiv ? 'on' : undefined} aria-current={z.ziel === aktiv ? 'page' : undefined} onClick={() => (z.tun ? z.tun(ctx) : ctx.go(z.ziel))}>
               <span className="ios-icon" style={z.farbe ? { background: z.farbe } : undefined}>
                 <z.icon size={18} />
               </span>
-              <span className="grow">
-                <b>{z.titel}</b>
-                {info && <small className="muted">{info}</small>}
-              </span>
+              <b className="grow">{z.titel}</b>
+              {info && <span className="wert">{info}</span>}
               {zahl > 0 && <span className="zahl-marke" aria-label={`${zahl} offen`}>{zahl}</span>}
               <ChevronRight size={18} className="muted" />
             </button>
@@ -283,9 +305,11 @@ function Unterseite({ ctx, seite }) {
   if (bid === 'person')
     return (
       <div className="stack-v unterseite">
-        <button className="link back" onClick={() => (history.length > 1 ? history.back() : ctx.go('profil'))}>
-          <ChevronLeft size={18} /> Zurück
-        </button>
+        {ctx.leiste && (
+          <button className="link back" onClick={() => (history.length > 1 ? history.back() : ctx.go('profil'))}>
+            <ChevronLeft size={18} /> Zurück
+          </button>
+        )}
         {server(ctx) ? <FreundProfil id={kid} breit={ctx.breit} /> : <p className="muted">Nur mit Server-Konto.</p>}
       </div>
     );
@@ -295,11 +319,10 @@ function Unterseite({ ctx, seite }) {
     if (!sichtbar(ctx, b) || (k && !sichtbar(ctx, k)))
       return (
         <div className="stack-v unterseite">
-          {!ctx.leiste && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
           <p className="muted">{ctx.store.mode === 'server' ? 'Nur für Admins.' : 'Nur mit Server-Konto.'}</p>
         </div>
       );
-    const zeilen = b.kinder.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: `${b.id}/${x.id}` }));
+    const zeilen = b.kinder.filter((x) => !x.versteckt && sichtbar(ctx, x)).map((x) => ({ ...x, ziel: `${b.id}/${x.id}` }));
     const listen = (aktiv) =>
       [...new Set(zeilen.map((z) => z.gruppe || ''))].map((g) => (
         <React.Fragment key={g}>
@@ -314,7 +337,6 @@ function Unterseite({ ctx, seite }) {
         <div className="einst-raster">
           <div className="stack-v einst-liste">
             <h1 className="page">{b.titel}</h1>
-            {b.hinweis && <p className="muted">{b.hinweis(ctx)}</p>}
             {listen(da ? `${b.id}/${da.id}` : '')}
           </div>
           <div className="stack-v einst-inhalt">
@@ -333,45 +355,43 @@ function Unterseite({ ctx, seite }) {
     if (k)
       return (
         <div className="stack-v unterseite">
-          <Zurueck ctx={ctx} ziel={b.id} titel={b.titel} />
-          {!k.titelImInhalt && <h1 className="page">{k.titel}</h1>}
+          {ctx.leiste && <Zurueck ctx={ctx} ziel={b.id} titel={b.titel} />}
+          {ctx.leiste && !k.titelImInhalt && <h1 className="page">{k.titel}</h1>}
           <k.View ctx={ctx} />
         </div>
       );
     return (
       <div className="stack-v unterseite">
-        {!ctx.leiste && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
-        <h1 className="page">{b.titel}</h1>
+        {ctx.leiste && <h1 className="page">{b.titel}</h1>}
         {b.Kopf && <b.Kopf ctx={ctx} />}
-        {b.hinweis && <p className="muted">{b.hinweis(ctx)}</p>}
         {listen()}
       </div>
     );
   }
   return (
     <div className="stack-v unterseite">
-      {!(ctx.leiste && seite === 'statistik') && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
+      {ctx.leiste && seite !== 'statistik' && <Zurueck ctx={ctx} ziel="profil" titel="Profil" />}
       {seite === 'antje' && (
         <>
-          <h1 className="page">Deine Antje</h1>
+          {ctx.leiste && <h1 className="page">Deine Antje</h1>}
           <AntjeDesigner ctx={ctx} />
         </>
       )}
       {seite === 'statistik' && (
         <>
-          <h1 className="page">Statistik</h1>
+          {ctx.leiste && <h1 className="page">Statistik</h1>}
           <Statistik ctx={ctx} />
         </>
       )}
       {seite === 'sammelheft' && (
         <>
-          <h1 className="page">Sammelheft</h1>
+          {ctx.leiste && <h1 className="page">Sammelheft</h1>}
           <Sammelheft ctx={ctx} />
         </>
       )}
       {seite === 'markiert' && (
         <>
-          <h1 className="page">Markierte Aufgaben</h1>
+          {ctx.leiste && <h1 className="page">Markierte Aufgaben</h1>}
           <MarkiertSeite ctx={ctx} />
         </>
       )}
@@ -390,22 +410,22 @@ export function Profil({ ctx, seite = 'profil' }) {
   const markiert = ctx.items.filter((it) => (data.state[it.stateId || it.id] || {}).markiert).length;
   const lernen = [
     { ziel: 'statistik', icon: BarChart3, farbe: '#ff6a2b', titel: 'Statistik' },
-    data.settings.antje ? { ziel: 'sammelheft', icon: Gift, farbe: '#f2b632', titel: 'Sammelheft', info: () => `${karten().filter((k) => (data.settings.sammlung || {})[`karte:${k.id}`]).length}/${karten().length}` } : null,
-    markiert ? { ziel: 'markiert', icon: Bookmark, farbe: '#3fa7d6', titel: 'Markierte Aufgaben', info: () => `${markiert} gemerkt` } : null,
+    data.settings.antje ? { ziel: 'sammelheft', icon: Gift, farbe: '#f2b632', titel: 'Sammelheft', info: () => `${sammelkarten().filter((k) => (data.settings.sammlung || {})[`karte:${k.id}`]).length}/${sammelkarten().length}` } : null,
+    markiert ? { ziel: 'markiert', icon: Bookmark, farbe: '#3fa7d6', titel: 'Markiert', info: () => String(markiert) } : null,
   ].filter(Boolean);
   const bereiche = BEREICHE.filter((x) => sichtbar(ctx, x)).map((x) => ({ ...x, ziel: x.id }));
 
   const oben = (
     <>
-      <div className="profil-kopf">
+      <div className="card profil-kopf">
         <button className="profilbild-knopf" aria-label="Deine Antje gestalten" onClick={() => ctx.go('antje')}>
-          <ProfilBild avatar={data.settings.avatar} groesse={96} />
+          <ProfilBild avatar={data.settings.avatar} groesse={72} />
           <span className="stift">
             <Pencil size={14} />
           </span>
         </button>
         <div>
-          <h1 className="page">{store.konto ? store.konto.name : 'Dein Profil'}</h1>
+          <h2>{store.konto ? store.konto.name : 'Dein Profil'}</h2>
           <p className="muted">
             Level {l.level} · noch {l.rest} XP
           </p>
@@ -439,8 +459,7 @@ export function Profil({ ctx, seite = 'profil' }) {
   const woche = (
     <Card className="woche-karte">
       <WochenStreifen ctx={ctx} />
-      <h2>Lerntage</h2>
-      <Kalender days={data.days} wochen={ctx.breit ? 20 : 10} />
+      {ctx.breit && <Kalender days={data.days} wochen={20} />}
     </Card>
   );
   // Statistik und Einstellungen stehen am PC in der Seitenleiste
@@ -518,7 +537,7 @@ export function SerieKarte({ ctx }) {
   const tag = xpHeute(g);
   return (
     <button className="serie-karte" onClick={() => ctx.go('profil')} aria-label="Serie und Punkte, zum Profil">
-      <span className="serie-werte">
+      <span className="serie-werte nur-pc">
         <span className={'serie-wert' + (serie ? ' heiss' : '')}>
           <span className="flamme">🔥</span>
           <b>{serie}</b>

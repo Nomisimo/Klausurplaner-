@@ -3,6 +3,7 @@
 // In den Einstellungen: spielfehler = [ids]. Lernstand (FSRS) und Lernmodell bleiben unberührt,
 // denn unter Zeitdruck Geratenes sagt wenig darüber, was jemand kann.
 import { NACHSCHLAGEWERK } from './data/nachschlagewerk.js';
+import { KARTEN } from './data/tabu.js';
 import { fachById, imLexikon, gemeinsam } from './data/faecher.js';
 import { spielstand, serieAktualisieren } from './gamification.js';
 import { oeffnen, geoeffnet } from './truhen.js';
@@ -15,22 +16,36 @@ export const SERVER_ALT_SPIELE = 'Dafür braucht dein Planer-Server Version 0.15
 const GLEICHE = 'Verschiedene Berufe: Alle bekommen dieselben Fragen, nur aus Technik, die beide lernen.';
 const EIGENE = 'Verschiedene Berufe: Du bekommst Fragen aus deinem Beruf, die anderen aus ihrem. Sie sind gleich schwer.';
 export const SPIELE = [
-  { id: 'blitzduell', name: 'Blitzduell', info: 'Abwechselnd Themen wählen, 3 Runden', personen: '2', max: 1, gemischt: GLEICHE, regel: '3 Fragen je Runde, 20 Sekunden pro Frage.' },
-  { id: 'ko', name: 'K.-o.-Runde', info: 'Turnier im Blitzduell', personen: '2 bis 8', max: 7, gemischt: 'Verschiedene Berufe: In jedem Duell bekommen beide dieselben Fragen, nur aus Technik, die beide lernen.', regel: '9 Fragen, 20 Sekunden pro Frage. Wer mehr richtig hat, kommt weiter. Bei Gleichstand zählt die Zeit.' },
-  { id: 'rennen', name: 'Letzter im Rennen', info: 'Der erste Fehler beendet es', personen: '2+', max: 19, gemischt: EIGENE, regel: '20 Sekunden pro Frage. Beim ersten Fehler ist Schluss.' },
-  { id: 'stimmt', name: 'Stimmt das?', info: '60 Sekunden, richtig oder falsch', personen: '2+', max: 19, gemischt: EIGENE, regel: 'So viele wie möglich in 60 Sekunden. Falsche ziehen einen Punkt ab.' },
-  { id: 'leiter', name: 'Karriereleiter', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, gemischt: EIGENE, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
-  { id: 'fachwort', name: 'Fachwort raten', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, gemischt: 'Verschiedene Berufe: Das Wort kommt aus einem Fach, das beide lernen.', regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
-  { id: 'live', name: 'Live-Quiz', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40', gemischt: GLEICHE },
-  { id: 'tabu', name: 'Tabu', info: 'Erklären an einem Handy', personen: '2, ab 4 in Teams' },
+  { id: 'blitzduell', name: 'Blitzduell', farbe: '#e0662b', info: 'Abwechselnd Themen wählen, 3 Runden', personen: '2', max: 1, gemischt: GLEICHE, regel: '3 Fragen je Runde, 20 Sekunden pro Frage.' },
+  { id: 'ko', name: 'K.-o.-Runde', farbe: '#a8760f', info: 'Turnier im Blitzduell', personen: '2 bis 8', max: 7, gemischt: 'Verschiedene Berufe: In jedem Duell bekommen beide dieselben Fragen, nur aus Technik, die beide lernen.', regel: '9 Fragen, 20 Sekunden pro Frage. Wer mehr richtig hat, kommt weiter. Bei Gleichstand zählt die Zeit.' },
+  { id: 'rennen', name: 'Letzter im Rennen', farbe: '#2f8f4e', info: 'Der erste Fehler beendet es', personen: '2+', max: 19, gemischt: EIGENE, regel: '20 Sekunden pro Frage. Beim ersten Fehler ist Schluss.' },
+  { id: 'stimmt', name: 'Stimmt das?', farbe: '#7c5ce0', info: '60 Sekunden, richtig oder falsch', personen: '2+', max: 19, gemischt: EIGENE, regel: 'So viele wie möglich in 60 Sekunden. Falsche ziehen einen Punkt ab.' },
+  { id: 'leiter', name: 'Karriereleiter', farbe: '#2b7fd0', info: 'Vom Praktikum zur Leitung', personen: '2+', max: 19, gemischt: EIGENE, regel: '12 Fragen, sie werden schwerer. Bei einem Fehler fällst du auf Sprosse 4 oder 8 zurück. Aufhören geht jederzeit.' },
+  { id: 'fachwort', name: 'Fachwort raten', farbe: '#16877f', info: 'Ein Wort, sechs Versuche', personen: '2+', max: 19, gemischt: 'Verschiedene Berufe: Das Wort kommt aus einem Fach, das beide lernen.', regel: 'Grün: richtige Stelle. Gelb: kommt vor, aber woanders. Alle raten dasselbe Wort.' },
+  { id: 'live', name: 'Live-Quiz', farbe: '#d13f86', info: 'Alle gleichzeitig, mit Code', personen: '2 bis 40', gemischt: GLEICHE },
+  { id: 'brett', name: 'Der Weg zur Show', farbe: '#8a5a3c', info: 'Brettspiel vom Lager bis zur Bühne', personen: '2 bis 6', max: 5, gemischt: 'Verschiedene Berufe: Jede Person bekommt Fragen aus ihrem Beruf.', regel: 'Jeder spielt am eigenen Handy, wann er Zeit hat. Würfeln, Frage beantworten, weiter. Wer zuerst auf der Bühne steht, gewinnt.' },
+  { id: 'tabu', name: 'Tabu', farbe: '#cf4036', info: 'Erklären an einem Handy', personen: '2, ab 4 in Teams' },
 ];
 // Gemeinsame Technik im Live-Quiz und Blitzduell, Namen wie GEMEINSAM im Planer-Server (src/freunde/aufgaben.js)
 export const BEREICHE = ['Ton', 'Licht', 'Kamera und Video', 'Netzwerk', 'Elektrotechnik'];
+// Live-Quiz: wählbare Anzahl, so weit der Bestand reicht. Reicht er nicht bis max, steht am Ende „alle“.
+// anzahl { min, max } und da (passende Fragen) kommen vom Server.
+export const LIVE_SEK = 30; // längstens je Frage: 3 bereit, 20 antworten, 7 Lösung (LIVE im Planer-Server)
+export function liveAnzahlen({ min, max }, da) {
+  const l = [5, 10, 15, 20, 30, 40, 50].filter((n) => n >= min && n <= max && n <= da);
+  return da < max && da >= min && !l.includes(da) ? [...l, da] : l;
+}
+// Platz je Person aus einer nach Punkten sortierten Liste. Gleich viele Punkte: gleicher Platz (1, 1, 3).
+export const mitPlatz = (liste) => liste.map((p) => ({ ...p, platz: liste.findIndex((x) => x.punkte === p.punkte) + 1 }));
+// Farbe der Kulisse, auch für die Tages-Challenge. Weiße Schrift bleibt darauf lesbar.
+export const farbeVon = (art) => (spielVon(art) || { farbe: '#a8760f' }).farbe;
 export const spielVon = (id) => SPIELE.find((s) => s.id === id);
 
 // Sprossen der Karriereleiter
 export const SPROSSEN = ['Praktikum', 'Aushilfe', '1. Lehrjahr', '2. Lehrjahr', '3. Lehrjahr', 'Fachkraft', 'Systemtechnik', 'Operating', 'Crew Chief', 'Meister', 'Technische Leitung', 'Produktionsleitung'];
 export const SICHER = [4, 8];
+// Wohin man bei einem Fehler fällt, wenn so viele Sprossen geschafft sind
+export const rueckfall = (stufe) => SICHER.filter((n) => n <= stufe).pop() || 0;
 
 // ---------- Zufall mit Startzahl: gleiche Startzahl, gleiche Werte auf jedem Gerät ----------
 export function zufallAus(seed) {
@@ -63,7 +78,7 @@ export function mische(liste, rnd = Math.random) {
 const DOPPELT = new Set(['SAFETYS', 'SAFETIES', 'PRESETS']); // Mehrzahl, das Wort selbst ist schon dabei
 // Der Satz aus dem Lexikon, in dem das Wort steht, sonst der erste
 function satzZu(text, wort) {
-  const l = text.split(/\n+|(?<=[a-zäöüß)]{2}[.!?])\s+(?=[A-ZÄÖÜ])/).map((s) => s.replace(/^\s*-\s*/, '').trim()).filter(Boolean);
+  const l = text.split(/\n+|(?<=[a-zäöüß)]{2}[.!?])\s+(?=[A-ZÄÖÜ])/).filter((s) => !/^\s*#/.test(s)).map((s) => s.replace(/^\s*-\s*/, '').trim()).filter(Boolean);
   return l.find((s) => s.toLowerCase().includes(wort.toLowerCase())) || l[0];
 }
 // Alle einfachen Begriffe aus dem Lexikon mit 5 bis 9 Buchstaben
@@ -107,17 +122,13 @@ export function bewerteWort(versuch, wort) {
 }
 
 // ---------- Tabu ----------
-const stamm = (s) => s.toLowerCase().replace(/[^a-zäöüß0-9]/g, '').slice(0, 6);
-// Begriff erklären, ohne die anderen Stichworte aus dem Lexikon zu sagen
-export const TABU = NACHSCHLAGEWERK.map((e) => {
-  const begriff = e.titel.split(/[:(]/)[0].trim();
-  const verboten = [];
-  for (const s of e.stichworte || []) {
-    if (verboten.length === 5) break;
-    if (stamm(s) !== stamm(begriff) && !verboten.some((v) => stamm(v) === stamm(s))) verboten.push(s);
-  }
-  return { id: e.id, begriff, verboten, fach: e.fach };
-}).filter((k) => k.verboten.length >= 3 && !/[,?]/.test(k.begriff) && k.begriff.split(/\s+/).length <= 3);
+// Auswahl und Erklärart je Begriff stehen in data/tabu.js, das Fach kommt vom Lexikon-Eintrag
+export const TABU_ART = {
+  pantomime: { name: 'Pantomime', regel: 'Nur zeigen, nicht sprechen und keine Geräusche.' },
+  synonym: { name: 'Synonym', regel: 'Mit anderen Worten erklären, ohne diese:' },
+};
+const eintragFach = new Map(NACHSCHLAGEWERK.map((e) => [e.id, e.fach]));
+export const TABU = KARTEN.map((k) => ({ ...k, id: `${k.eintrag}:${k.begriff}`, fach: eintragFach.get(k.eintrag) }));
 
 // ---------- Punkte ----------
 export const XP = { challenge: 10, frage: 5, wort: 20, max: 50 };

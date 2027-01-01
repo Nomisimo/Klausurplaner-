@@ -7,8 +7,8 @@ import { KarteDialog, KarteKlein } from '../components/HoloKarte.jsx';
 function Bereich({ titel, art, liste, hat, children, an, onWahl }) {
   return (
     <section>
-      <h2>
-        {titel} <small className="muted">{liste.filter((x) => hat[`${art}:${x.id}`]).length} von {liste.length}</small>
+      <h2 className="liste-gruppe mit-knopf">
+        {titel} <small className="muted">{liste.filter((x) => hat[`${art}:${x.id}`]).length}/{liste.length}</small>
       </h2>
       <ul className="heft-raster">
         {liste.map((x) =>
@@ -41,8 +41,8 @@ export function Sammelheft({ ctx }) {
   return (
     <>
       <section>
-        <h2>
-          Sammelkarten <small className="muted">{liste.filter((k) => hat[`karte:${k.id}`]).length} von {liste.length}</small>
+        <h2 className="liste-gruppe mit-knopf">
+          Karten <small className="muted">{liste.filter((k) => hat[`karte:${k.id}`]).length}/{liste.length}</small>
         </h2>
         <ul className="karten-raster">
           {liste.map((k, i) => (

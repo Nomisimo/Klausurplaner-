@@ -17,20 +17,20 @@ import { Practice } from './views/Practice.jsx';
 import { Exam } from './views/Exam.jsx';
 import { Session } from './views/Session.jsx';
 import { Login } from './views/Login.jsx';
-import { Profil, PROFIL_SEITEN, profilNeu, einstellBereiche } from './views/Profil.jsx';
+import { Profil, PROFIL_SEITEN, profilNeu, einstellBereiche, seitenKopf } from './views/Profil.jsx';
 import { Seitenleiste } from './components/Seitenleiste.jsx';
 import { useAufteilung } from './breite.js';
 import { filterItems } from './importformat.js';
 import { desktop } from './server-api.js';
 import { UpdateBanner } from './views/Update.jsx';
-import { WebAppBanner } from './views/WebAppUpdate.jsx';
+import { WebAppBanner, NeueFassung } from './views/WebAppUpdate.jsx';
 import { istAdmin } from './views/Konto.jsx';
 import { Einstieg } from './views/Einstieg.jsx';
 import { Installieren, installierbar } from './views/Installieren.jsx';
 import { PfadView } from './views/PfadView.jsx';
 import { Rechenwege } from './views/Rechenwege.jsx';
 import { Haftung, haftungOffen } from './views/Haftung.jsx';
-import { AntjeKopf, AntjeSeiten, KopfOhneAntje } from './components/AntjeKopf.jsx';
+import { AntjeKopf, AntjeSeiten, KopfOhneAntje, KopfHandy } from './components/AntjeKopf.jsx';
 import { Rundfuehrung } from './views/Rundfuehrung.jsx';
 import { variante, offen as rundfuehrungOffen } from './rundfuehrung.js';
 import { auffrischen, zielAusNachricht } from './mitteilungen.js';
@@ -111,8 +111,9 @@ export function App({ store }) {
   }, [lokaleKi]);
 
   // Serienschutz einlösen, sobald der Lernstand da ist und Tage fehlen (nur im Antje-Modus, dort gibt es Truhen)
+  // und mit dem Server abgeglichen ist: Vielleicht wurde gestern auf einem anderen Gerät gelernt.
   useEffect(() => {
-    if (!data.settings.antje || !['server', 'db', 'local'].includes(store.mode) || (store.mode === 'db' && !store.loaded.has('settings'))) return;
+    if (!store.abgeglichen || !data.settings.antje || !['server', 'db', 'local'].includes(store.mode) || (store.mode === 'db' && !store.loaded.has('settings'))) return;
     const patch = schutzAnwenden(data.settings);
     if (patch) store.putSettings(patch);
   }, [store.version]);
@@ -251,13 +252,14 @@ export function App({ store }) {
 
   return (
     <AppKontext.Provider value={ctx}>
-      <div className={'app' + (antje ? ' antje-modus' : '') + (platz.breit ? ' breit' : '')}>
+      <div className={'app' + (antje ? ' antje-modus' : '') + (platz.breit ? ' breit' : '')} data-bereich={aktiv}>
         {antje && <AntjeSeiten ctx={ctx} />}
-        <Kopf antje={antje} ctx={ctx} />
+        <Kopf antje={antje} ctx={ctx} titel={lern ? 'Lernen' : (NAV.find((n) => n.id === aktiv) || { label: 'Profil' }).label} />
         {store.note && <div className="banner">{store.note}</div>}
         <UpdateBanner />
+        <NeueFassung />
         {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
-        {lern && <Segmente werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
+        {lern && <Segmente className="reiter" werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
         {bereich && bereiche.length > 1 && <Segmente werte={bereiche} aktiv={bereich.id} onWahl={(t) => ctx.go(t)} />}
         <main key={BERUF.id + tab} className={'ansicht ' + richtung.current}>
           {inhalt}
@@ -283,7 +285,7 @@ export function App({ store }) {
 
 // Kopfzeile aus Glas: lässt oben Platz für die Statusleiste (iOS blendet dort unscharf über),
 // misst ihre Höhe, damit klebende Abschnittsköpfe darunter andocken.
-function Kopf({ antje, ctx }) {
+function Kopf({ antje, ctx, titel }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -296,7 +298,7 @@ function Kopf({ antje, ctx }) {
   }, [antje]);
   return (
     <header ref={ref} className={'top' + (antje ? ' antje-top' : '')}>
-      {antje ? <AntjeKopf ctx={ctx} /> : <KopfOhneAntje ctx={ctx} />}
+      {!ctx.leiste ? <KopfHandy ctx={ctx} titel={titel} {...seitenKopf(ctx)} /> : antje ? <AntjeKopf ctx={ctx} /> : <KopfOhneAntje ctx={ctx} />}
     </header>
   );
 }
@@ -304,8 +306,15 @@ function Kopf({ antje, ctx }) {
 // Segmentschalter wie in iOS, mit gleitendem Hintergrund
 export function Segmente({ werte, aktiv, onWahl, className = '' }) {
   const i = Math.max(0, werte.findIndex((w) => w.id === aktiv));
+  const ref = useRef(null);
+  // Passen nicht alle Reiter nebeneinander, den offenen in den Blick holen
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const on = el && el.querySelector('.on');
+    if (on && el.scrollWidth > el.clientWidth) el.scrollLeft = on.offsetLeft - (el.clientWidth - on.offsetWidth) / 2;
+  }, [aktiv, werte.length]);
   return (
-    <div className={'segmente ' + className} role="tablist" style={{ '--i': i, '--n': werte.length }}>
+    <div ref={ref} className={'segmente ' + className} role="tablist" style={{ '--i': i, '--n': werte.length }}>
       <span className="segment-pille" aria-hidden="true" />
       {werte.map((w) => (
         <button key={w.id} role="tab" aria-selected={w.id === aktiv} className={w.id === aktiv ? 'on' : ''} onClick={() => onWahl(w.id)}>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Play } from 'lucide-react';
+import { ChevronsUpDown, Minus, Plus } from 'lucide-react';
 import { FIELDS, fieldLabel } from '../data/curriculum.js';
 import { practiceSet } from '../srs.js';
 
@@ -15,18 +15,25 @@ const ARTEN = [
   ['wissen', 'Wissen'],
   ['rechnen', 'Rechnen'],
 ];
-const GROESSEN = [5, 10, 15, 25];
+const SCHRITT = 5;
+const MAX = 50;
 
-// Auswahl als Chips statt Klapplisten: passt am Handy auf einen Bildschirm.
-function Chips({ werte, wert, onWahl, label }) {
+// Zeile mit Klappliste: links der Name, rechts die Wahl
+function Wahl({ id, name, werte, wert, onWahl }) {
   return (
-    <div className="wahl-chips" role="radiogroup" aria-label={label}>
-      {werte.map(([v, name]) => (
-        <button key={String(v)} role="radio" aria-checked={wert === v} className={'chip' + (wert === v ? ' an' : '')} onClick={() => onWahl(v)}>
-          {name}
-        </button>
-      ))}
-    </div>
+    <li>
+      <label className="wahl-zeile">
+        <b>{name}</b>
+        <select id={id} value={wert} onChange={(e) => onWahl(e.target.value)}>
+          {werte.map(([v, text]) => (
+            <option key={v} value={v}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <ChevronsUpDown size={16} className="muted" />
+      </label>
+    </li>
   );
 }
 
@@ -39,35 +46,31 @@ export function Practice({ ctx }) {
   const set = practiceSet(ctx.items, ctx.data, { lf, type, weak, kind, size: 1000 });
   return (
     <div className="stack-v ueben">
-      <h1 className="page">Üben</h1>
-      <div className="card form-kompakt">
-        <label className="feld">
-          <span>Lernfeld</span>
-          <select id="p-lf" value={lf} onChange={(e) => setLf(e.target.value)}>
-            <option value="">Alle gemischt</option>
-            {FIELDS.map((f) => (
-              <option key={f.id} value={f.id}>
-                {fieldLabel(f)} {f.title}
-              </option>
-            ))}
-          </select>
-        </label>
-        <div className="feld">
-          <span>Aufgabentyp</span>
-          <Chips label="Aufgabentyp" werte={TYPEN} wert={type} onWahl={setType} />
+      {ctx.leiste && <h1 className="page">Üben</h1>}
+      <div className="form-kompakt">
+        <div className="stepper" role="group" aria-label="Anzahl der Aufgaben">
+          <button className="rund" aria-label="Weniger" disabled={size <= SCHRITT} onClick={() => setSize(size - SCHRITT)}>
+            <Minus size={22} />
+          </button>
+          <span aria-live="polite">
+            <b>{size}</b>
+            <small>Aufgaben</small>
+          </span>
+          <button className="rund" aria-label="Mehr" disabled={size >= MAX} onClick={() => setSize(size + SCHRITT)}>
+            <Plus size={22} />
+          </button>
         </div>
-        <div className="feld">
-          <span>Wissen oder Rechnen</span>
-          <Chips label="Wissen oder Rechnen" werte={ARTEN} wert={kind} onWahl={setKind} />
-        </div>
-        <div className="feld">
-          <span>Anzahl</span>
-          <Chips label="Anzahl" werte={GROESSEN.map((g) => [g, String(g)])} wert={size} onWahl={setSize} />
-        </div>
-        <label className="schalter-zeile">
-          <span>Nur meine Schwächen</span>
-          <input id="p-weak" type="checkbox" className="ios-schalter" role="switch" checked={weak} onChange={(e) => setWeak(e.target.checked)} />
-        </label>
+        <ul className="ios-liste">
+          <Wahl id="p-lf" name="Lernfeld" werte={[['', 'Alle'], ...FIELDS.map((f) => [f.id, `${fieldLabel(f)} ${f.title}`])]} wert={lf} onWahl={setLf} />
+          <Wahl id="p-typ" name="Aufgabentyp" werte={TYPEN} wert={type} onWahl={setType} />
+          <Wahl id="p-art" name="Art" werte={ARTEN} wert={kind} onWahl={setKind} />
+          <li>
+            <label className="schalter-zeile">
+              <b>Nur Schwächen</b>
+              <input id="p-weak" type="checkbox" className="ios-schalter" role="switch" checked={weak} onChange={(e) => setWeak(e.target.checked)} />
+            </label>
+          </li>
+        </ul>
       </div>
       <div className="fuss-aktion">
         <button
@@ -75,7 +78,7 @@ export function Practice({ ctx }) {
           disabled={!set.length}
           onClick={() => ctx.startSession('Übung', practiceSet(ctx.items, ctx.data, { lf, type, weak, kind, size }))}
         >
-          <Play size={20} /> {Math.min(size, set.length)} Aufgaben starten
+          {set.length && set.length < size ? `${set.length} ${set.length === 1 ? 'Aufgabe' : 'Aufgaben'} starten` : 'Starten'}
         </button>
         {!set.length && <p className="muted">{weak ? 'Noch keine Schwächen bekannt. Mach zuerst ein paar Runden.' : 'Keine passenden Aufgaben.'}</p>}
       </div>

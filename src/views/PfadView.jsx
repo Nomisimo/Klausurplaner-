@@ -1,17 +1,16 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { Star, Dumbbell, Crown, Lock, Check, Play, X, RotateCcw } from 'lucide-react';
+import { Star, Dumbbell, Crown, Lock, Check, X, RotateCcw } from 'lucide-react';
 import * as auswahl from '../auswahl.js';
 import { tagesaufgaben } from '../tagesplan.js';
 import { pfadAbschnitte, naechsterKnoten, knotenRunde } from '../pfad.js';
-import { pfadForm } from '../pfadlinie.js';
+import { pfadForm, pfadHandy } from '../pfadlinie.js';
 import { spielstand, aktuelleSerie, xpHeute } from '../gamification.js';
 import { daysUntil, localDay } from '../srs.js';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
-import { spruch } from '../antje/sprueche.js';
 import { TruheBild } from '../components/TruheBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
 import { truheOeffnen, geoeffnet, outfitMotiv } from '../truhen.js';
-import { TageszielRing, LevelRing, Ring } from '../components/Fortschritt.jsx';
+import { Ring } from '../components/Fortschritt.jsx';
 import { EinstufungErinnerung, KorrekturHinweis, tagesrundeStarten } from './Today.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { Bar } from './ui.jsx';
@@ -19,7 +18,6 @@ import { Bar } from './ui.jsx';
 const FARBEN = ['#3fa7d6', '#59cd90', '#f2b632', '#e5533d', '#a77de8', '#ff8fab', '#2ec4b6', '#f79256'];
 const ICON = { grundlagen: Star, praxis: Dumbbell, boss: Crown };
 const TRUHE_BILD = { fertig: 'offen', offen: 'bereit', zu: 'zu' };
-const VERSATZ = [0, 56, 84, 56, 0, -56, -84, -56]; // Schlangenlinie
 
 // Startseite im Antje-Modus: Antje mit Tagesziel, darunter der Lernpfad. Statistik liegt im Profil.
 export function PfadView({ ctx }) {
@@ -33,7 +31,8 @@ function Pfad({ ctx }) {
   const abschnitte = useMemo(() => pfadAbschnitte(items, data, { weg, progress: g.pathProgress }), [items, weg, ctx.store.version]);
   // Am PC schwingt der Pfad als Band durch alle Lernfelder, jedes setzt dort an, wo das davor endet.
   const formen = [];
-  if (ctx.breit) abschnitte.forEach((a, i) => formen.push(pfadForm(a.knoten.length, formen[i - 1]?.ende, i < abschnitte.length - 1)));
+  // Am Handy springen die Stationen links und rechts, der Titel steht jeweils daneben.
+  abschnitte.forEach((a, i) => formen.push(ctx.breit ? pfadForm(a.knoten.length, formen[i - 1]?.ende, i < abschnitte.length - 1) : pfadHandy(a.knoten.length)));
   const naechster = naechsterKnoten(abschnitte);
   const [wahl, setWahl] = useState(null);
   const [truhe, setTruhe] = useState(null); // { titel, eintrag, neu }
@@ -51,12 +50,6 @@ function Pfad({ ctx }) {
     const r = el.getBoundingClientRect();
     if (r.top > innerHeight * 1.1) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, []);
-
-  const gruss = useMemo(() => {
-    if (!geuebt) return spruch('pause');
-    if (serie > 1) return spruch('streak', { n: serie });
-    return spruch('start', { name: ctx.store.konto ? ctx.store.konto.name : '', thema: naechster ? naechster.titel : '' });
-  }, [geuebt, serie]);
 
   function starten(k) {
     if (k.art === 'truhe') {
@@ -77,36 +70,30 @@ function Pfad({ ctx }) {
     <div className="stack-v pfad-seite">
       <KorrekturHinweis ctx={ctx} />
       <div className="pfad-oben">
-      <div className="antje-kopf-karte">
-        <AntjeFigur className="antje-kopf-bild" id={outfit} pose={geuebt ? 'richtig' : 'pause'} sprechen={1600} />
-        <div className="antje-kopf-text">
-          <p className="antje-blase gross">{gruss}</p>
-          <div className="tagesziel-balken" title={heute.ziel ? undefined : 'XP für die Serie'} data-rundgang={plan.fertig ? 'tagesrunde' : undefined}>
-            <div className="balken">
-              <i style={{ width: heute.anteil * 100 + '%' }} />
-            </div>
-            <small>
-              {heute.ziel ? 'Tagesziel geschafft 🔥' : `${heute.xp}${heute.einheit}`} · 🎯 {tage} Tage
-            </small>
-          </div>
+      <section className="card tages-karte">
+        <div className="tk-text">
+          <h2>{plan.fertig ? (heute.ziel ? 'Geschafft' : 'Runde fertig') : `${plan.angefangen ? 'Noch ' : ''}${plan.round.length || plan.zurueckgestellt} ${(plan.round.length || plan.zurueckgestellt) === 1 ? 'Aufgabe' : 'Aufgaben'}`}</h2>
+          <p>
+            <span className={serie ? 'heiss' : ''}>
+              <span className="flamme">🔥</span> {serie} {serie === 1 ? 'Tag' : 'Tage'}
+            </span>
+            <span>🎯 noch {tage}</span>
+          </p>
         </div>
-        <div className="antje-kopf-ringe">
-          {!plan.fertig && <TageszielRing erledigt={plan.erledigt} ziel={plan.gesamt} groesse={96} />}
-          <LevelRing xp={g.xp} groesse={72} />
+        <AntjeFigur className="tk-antje" id={outfit} pose={geuebt ? 'richtig' : 'begruessung'} />
+        <div className="balken" role="img" aria-label={heute.label} title={heute.label} data-rundgang={plan.fertig ? 'tagesrunde' : undefined}>
+          <i style={{ width: heute.anteil * 100 + '%' }} />
         </div>
-        <div className="antje-kopf-aktionen">
-          {!plan.fertig && (
-            <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
-              <Play size={18} /> {plan.zurueckgestellt && !plan.round.length ? `Noch ${plan.zurueckgestellt} Rechenaufgaben, „Unterwegs“ ist an` : `${plan.angefangen ? 'Noch' : 'Tagesrunde'} ${plan.angefangen ? `${plan.round.length} Tagesaufgabe${plan.round.length === 1 ? '' : 'n'}` : `(${plan.round.length})`}${data.settings.doppelAktiv ? ' ✨ 2×' : ''}`}
-            </button>
-          )}
-          {naechster && naechster.art !== 'truhe' && (
-            <button className="big weiter-btn" onClick={() => starten(naechster)}>
-              Weiter: {naechster.titel}
-            </button>
-          )}
-        </div>
-      </div>
+        {!plan.fertig ? (
+          <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
+            {plan.zurueckgestellt && !plan.round.length ? '„Ohne Rechnen“ ist an' : (plan.angefangen ? 'Weiter' : 'Tagesrunde starten') + (data.settings.doppelAktiv ? ' ✨ 2×' : '')}
+          </button>
+        ) : naechster && naechster.art !== 'truhe' ? (
+          <button className="primary big" onClick={() => starten(naechster)}>
+            {naechster.titel}
+          </button>
+        ) : null}
+      </section>
       <SerieKarte ctx={ctx} />
       </div>
       <EinstufungErinnerung ctx={ctx} />
@@ -118,33 +105,27 @@ function Pfad({ ctx }) {
           return (
             <section key={a.lf} className={'pfad-abschnitt' + (a.fertig ? ' fertig' : '')} style={{ '--farbe': farbe }}>
               <header className="pfad-kopf">
-                <Ring wert={a.stand.ready} groesse={52} dicke={6} marken={[0.5, 0.8]} label={`${a.label}: ${Math.round(a.stand.ready * 100)} % prüfungsreif`}>
-                  <b>{Math.round(a.stand.ready * 100)}</b>
-                </Ring>
-                <div>
-                  <small>{a.label}</small>
-                  <h2>{a.titel}</h2>
-                </div>
+                <small>
+                  {a.label} · {Math.round(a.stand.ready * 100)} %
+                </small>
+                <h2>{a.titel}</h2>
               </header>
-              <ol className="pfad-knoten" style={form && { height: form.hoehe }}>
-                {form && (
-                  <li className="linie" aria-hidden="true">
-                    <svg width="2" height="2">
-                      <path className="rand" d={form.d} />
-                      <path className="band" d={form.d} />
-                      <path className="mitte" d={form.d} />
-                    </svg>
-                  </li>
-                )}
+              <ol className="pfad-knoten" style={{ height: form.hoehe }}>
+                <li className="linie" aria-hidden="true">
+                  <svg width="2" height="2">
+                    <path className="rand" d={form.d} />
+                    <path className="band" d={form.d} />
+                    <path className="mitte" d={form.d} />
+                  </svg>
+                </li>
                 {a.knoten.map((k, i) => {
                   const Icon = k.zustand === 'zu' ? Lock : k.zustand === 'fertig' && k.art !== 'boss' ? Check : ICON[k.art];
                   const hier = naechster && naechster.id === k.id;
-                  const p = form && form.punkte[i];
-                  const x = p ? p.x : VERSATZ[i % VERSATZ.length];
-                  // Am PC steht der Titel unter der Station, in der Kehre innen und am Ende eines Lernfelds in Laufrichtung daneben.
-                  const seite = !p ? 0 : p.kehre ? -p.dir : i === a.knoten.length - 1 ? p.dir : 0;
+                  const p = form.punkte[i];
+                                    // Am PC steht der Titel unter der Station, in der Kehre innen und am Ende eines Lernfelds in Laufrichtung daneben.
+                  const seite = p.seite ? p.seite : p.kehre ? -p.dir : i === a.knoten.length - 1 ? p.dir : 0;
                   return (
-                    <li key={k.id} className={seite ? (seite > 0 ? 'titel-rechts' : 'titel-links') : undefined} style={{ '--x': x + 'px', top: p && p.y - 42 }} ref={hier ? hinRef : undefined}>
+                    <li key={k.id} className={seite ? (seite > 0 ? 'titel-rechts' : 'titel-links') : undefined} style={{ '--x': p.x + 'px', top: p.y - 42 }} ref={hier ? hinRef : undefined}>
                       <button
                         className={`knoten art-${k.art} z-${k.zustand}`}
                         aria-label={`${k.titel}, ${{ fertig: 'geschafft', offen: 'als Nächstes dran', gesperrt: 'noch nicht dran, trotzdem startbar', zu: 'öffnet sich, wenn alles davor geschafft ist' }[k.zustand]}`}
@@ -169,7 +150,7 @@ function Pfad({ ctx }) {
                         )}
                       </button>
                       <span className="knoten-titel">{k.titel}</span>
-                      {hier && <AntjeFigur className={'antje-am-knoten' + (!p && x > 0 ? ' links' : '')} id={outfit} pose="neutral" abwechseln={false} />}
+                      {hier && <AntjeFigur className={'antje-am-knoten' + (p.seite > 0 ? ' links' : '')} id={outfit} pose="neutral" abwechseln={false} />}
                     </li>
                   );
                 })}
@@ -179,10 +160,6 @@ function Pfad({ ctx }) {
         })}
         {!abschnitte.length && <p className="muted">Noch keine Aufgaben da. Importiere Aufgaben unter Profil → Material und Import.</p>}
       </div>
-
-      <button className="link" onClick={() => ctx.store.putSettings({ antje: false })}>
-        Antje-Modus ausschalten
-      </button>
 
       {wahl && <KnotenBlatt k={wahl} davor={abschnitte.find((a) => a.lf === wahl.lf).knoten} onStart={() => starten(wahl)} onClose={() => setWahl(null)} />}
       {truhe && <TruheDialog {...truhe} settings={data.settings} onClose={() => setTruhe(null)} />}

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WOERTER, TABU, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit } from '../src/spiele.js';
+import { WOERTER, TABU, TABU_ART, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen, mitPlatz, rueckfall, farbeVon } from '../src/spiele.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
@@ -38,12 +38,19 @@ test('Fachwort: doppelte Buchstaben zählen nur so oft, wie sie vorkommen', () =
   assert.deepEqual(bewerteWort('ALLES', 'KABEL'), ['wo', 'wo', 'nein', 'da', 'nein']);
 });
 
-test('Tabu: Begriffe und verbotene Wörter aus dem Lexikon, der Begriff steht nicht darunter', () => {
-  assert.ok(TABU.length > 60, String(TABU.length));
+test('Tabu: jeder Begriff steht in seinem Lexikon-Eintrag und hat eine Erklärart', () => {
+  assert.ok(TABU.length > 100, String(TABU.length));
+  assert.equal(new Set(TABU.map((k) => k.begriff)).size, TABU.length, 'kein Begriff doppelt');
+  const lexikon = new Map(NACHSCHLAGEWERK.map((e) => [e.id, JSON.stringify(e).toLowerCase()]));
   for (const k of TABU) {
-    assert.ok(k.verboten.length >= 3 && k.verboten.length <= 5);
-    assert.ok(!k.verboten.some((v) => v.toLowerCase() === k.begriff.toLowerCase()), k.begriff);
+    const b = k.begriff.toLowerCase();
+    assert.ok(lexikon.get(k.eintrag)?.includes(b), k.id);
+    assert.ok(k.fach && TABU_ART[k.art], k.id);
+    if (k.art === 'pantomime') assert.equal(k.verboten.length, 0, k.id);
+    else assert.ok(k.verboten.length >= 3 && k.verboten.length <= 4, k.id);
+    for (const v of k.verboten) assert.ok(!b.includes(v.toLowerCase()) && !v.toLowerCase().includes(b), `${k.id}: ${v}`);
   }
+  for (const art of Object.keys(TABU_ART)) assert.ok(TABU.filter((k) => gemeinsam(k) && k.art === art).length > 10, art);
 });
 
 test('Gleiche Startzahl, gleiche Werte in der Rechenaufgabe', () => {
@@ -110,6 +117,36 @@ test('Restzeit und Spieleliste', () => {
   assert.equal(restzeit('2026-01-01T12:00:00Z', Date.parse('2026-01-01T11:30:00Z')), 'noch 30 Min.');
   assert.equal(restzeit('2026-01-02T12:00:00Z', Date.parse('2026-01-01T12:00:00Z')), 'noch 24 Std.');
   assert.equal(restzeit('2026-01-04T12:00:00Z', Date.parse('2026-01-01T12:00:00Z')), 'noch 3 Tage');
-  assert.equal(SPIELE.length, 8);
+  assert.equal(SPIELE.length, 9);
   assert.equal(SPROSSEN.length, 12);
+});
+
+test('Live-Quiz: nur so viele Fragen wählbar, wie es gibt', () => {
+  const g = { min: 5, max: 50 };
+  assert.deepEqual(liveAnzahlen(g, 265), [5, 10, 15, 20, 30, 40, 50]);
+  assert.deepEqual(liveAnzahlen(g, 24), [5, 10, 15, 20, 24]);
+  assert.deepEqual(liveAnzahlen(g, 20), [5, 10, 15, 20]);
+  assert.deepEqual(liveAnzahlen(g, 7), [5, 7]);
+  assert.deepEqual(liveAnzahlen(g, 4), []);
+});
+
+test('Siegertreppchen: gleich viele Punkte, gleicher Platz', () => {
+  const plaetze = (...p) => mitPlatz(p.map((punkte) => ({ punkte }))).map((x) => x.platz);
+  assert.deepEqual(plaetze(900, 500, 100), [1, 2, 3]);
+  assert.deepEqual(plaetze(900, 900, 100, 100), [1, 1, 3, 3]);
+  assert.deepEqual(plaetze(900, 500, 500), [1, 2, 2]);
+});
+
+test('Karriereleiter: Rückfall auf die letzte sichere Sprosse', () => {
+  assert.deepEqual([0, 3, 4, 7, 8, 11].map(rueckfall), [0, 0, 4, 4, 8, 8]);
+});
+
+test('Spielfarben: jedes Spiel hat eine eigene, weiße Schrift bleibt lesbar', () => {
+  const hell = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)).reduce((n, c, i) => n + c * [0.2126, 0.7152, 0.0722][i], 0);
+  assert.equal(new Set(SPIELE.map((s) => s.farbe)).size, SPIELE.length);
+  for (const f of [...SPIELE.map((s) => s.farbe), farbeVon('challenge')]) assert.ok(1.05 / (hell(f) + 0.05) >= 3, f);
+});
+
+test('Fachwort: Überschriften aus dem Lexikon sind kein Tipp', () => {
+  for (const w of WOERTER) assert.ok(w.satz && !w.satz.startsWith('#'), w.wort);
 });

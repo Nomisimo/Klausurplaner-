@@ -72,4 +72,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- WLAN oder mobile Daten: unterwegs laden Videos erst beim Antippen (src/video.js) -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 </manifest>

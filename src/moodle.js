@@ -181,7 +181,7 @@ export function appLink(url) {
 }
 
 // „VT_LF08_Mikrofone_Schallwellen (1)“ → „VT LF08 Mikrofone Schallwellen“
-export const schoenerTitel = (t) => String(t || '').replace(/_+/g, ' ').replace(/\s*\(\d\)\s*$/, '').replace(/\.(pdf|docx?|pptx?|xlsx?)$/i, '').replace(/\s+/g, ' ').trim();
+export const schoenerTitel = (t) => String(t || '').replace(/^Arbeitsblatt-Aufgabe \([^)]*\): (Moodle )?/, '').replace(/^Lösung nach: /, '').replace(/_+/g, ' ').replace(/\s*\(\d\)\s*$/, '').replace(/\.(pdf|docx?|pptx?|xlsx?)$/i, '').replace(/\s+/g, ' ').trim();
 
 // Wie eine Aufgabe zu ihrer Quelle steht, kurz gesagt
 function kurzHerkunft(vor) {

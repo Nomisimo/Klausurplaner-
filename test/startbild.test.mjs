@@ -23,7 +23,7 @@ test('ohneGruppe entfernt genau die Gruppe mit Inhalt', () => {
 });
 
 test('Mindestzeit nur beim Öffnen der installierten App', () => {
-  assert.equal(restzeit({ installiert: true, neuGeladen: false, seitStart: 300 }), 900);
+  assert.equal(restzeit({ installiert: true, neuGeladen: false, seitStart: 200 }), 400);
   assert.equal(restzeit({ installiert: true, neuGeladen: false, seitStart: 5000 }), 0);
   assert.equal(restzeit({ installiert: true, neuGeladen: true, seitStart: 300 }), 0);
   assert.equal(restzeit({ installiert: false, neuGeladen: false, seitStart: 300 }), 0);

@@ -22,6 +22,21 @@ function UpdateKnopf({ u, klein }) {
   );
 }
 
+// Der Service Worker startet die gespeicherte App und holt eine neue Fassung im Hintergrund.
+// Beim nächsten Öffnen gilt sie von selbst, hier geht es auch gleich.
+export function NeueFassung() {
+  const neu = useSyncExternalStore(abonniere, () => zustand().bereit);
+  if (!neu) return null;
+  return (
+    <div className="banner update">
+      <span>Eine neue Version ist da.</span>
+      <button className="small" onClick={() => location.reload()}>
+        <RefreshCw size={15} /> Neu laden
+      </button>
+    </div>
+  );
+}
+
 // Hinweisleiste für Admins in der Web-App. Die PC- und Android-App zeigen dort ihr eigenes Update.
 export function WebAppBanner() {
   const u = useWebAppUpdate();

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Share, Trash2 } from 'lucide-react';
 import { status, vorbereiten, einschalten, ausschalten, testSenden, geraetEntfernen, geraetId, einstellungen, istAn, schalten, zeitSetzen, zeitOk, verweigertText } from '../mitteilungen.js';
 
-// Profil → Meine Einstellungen → Mitteilungen. Nur mit Server-Konto.
+// Profil → Einstellungen → Mitteilungen. Nur mit Server-Konto.
 export function EinstellungenMitteilungen({ ctx }) {
   const [st, setSt] = useState(null);
   const [laeuft, setLaeuft] = useState(false);
@@ -80,7 +80,7 @@ export function EinstellungenMitteilungen({ ctx }) {
       {inhalte.length > 0 && (
         <div className="card einstellungen">
           <h3>Welche Mitteilungen?</h3>
-          <p className="muted">Gilt für alle deine Geräte. Höchstens zwei Erinnerungen am Tag, dazu Spiele und Anfragen. Nie zwischen 22 und 7 Uhr.</p>
+          <p className="muted">Höchstens zwei Erinnerungen am Tag, nie zwischen 22 und 7 Uhr.</p>
           {inhalte.map((e) => {
             const an = istAn(ctx.data.settings, e);
             const zeit = eig.zeiten[e.id] || e.zeit;

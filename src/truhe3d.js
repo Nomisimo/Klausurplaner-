@@ -320,8 +320,10 @@ export function truheBuehne(canvas, groesse, { foto = false, fov = 0.74, zielY =
 
 // Standbilder für Pfad, Leiste und Sammelheft: einmal gezeichnet, dann aus dem Speicher
 const fotos = new Map();
+const fotoKey = (groesse, offen) => groesse + (offen ? ':offen' : '');
+export const truheFotoDa = (groesse, offen) => typeof document === 'undefined' || fotos.has(fotoKey(groesse, offen));
 export function truheFoto(groesse, offen) {
-  const k = groesse + (offen ? ':offen' : '');
+  const k = fotoKey(groesse, offen);
   if (!fotos.has(k)) {
     let bild = '';
     if (typeof document !== 'undefined') {

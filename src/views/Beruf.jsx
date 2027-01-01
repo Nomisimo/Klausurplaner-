@@ -5,7 +5,7 @@ import { api, desktop } from '../server-api.js';
 import { geraetArt } from '../mitteilungen.js';
 import { Card, useAsync, Status } from './ui.jsx';
 
-// Auswahl des Berufs, beim ersten Start und unter Meine Einstellungen. Bei nur einem Beruf steht hier nichts.
+// Auswahl des Berufs, beim ersten Start und unter Einstellungen. Bei nur einem Beruf steht hier nichts.
 export function BerufWahl({ ctx }) {
   const berufe = waehlbareBerufe(ctx.store);
   if (berufe.length < 2) return null;
@@ -31,7 +31,7 @@ export function EinstellungBeruf({ ctx }) {
   return (
     <Card className="einstellungen">
       <BerufWahl ctx={ctx} />
-      <p className="muted">Aufgaben, Lernfelder, Lexikon und Prüfung richten sich danach. Dein Lernstand bleibt beim Wechseln erhalten, XP und Serie laufen weiter. Prüfungstag und Einstufung merkt sich die App je Beruf.</p>
+      <p className="muted">Beim Wechseln bleibt dein Lernstand erhalten.</p>
       {!desktop && geraetArt().ios && (
         <p className="muted">
           Das App-Symbol passt zum Beruf. iOS übernimmt es aber nur beim Hinzufügen zum Home-Bildschirm. So bekommst du das neue: App vom Home-Bildschirm löschen, den Planer in Safari öffnen, anmelden und die Seite einmal neu laden, dann über Teilen neu hinzufügen. Dein Lernstand liegt auf dem Server. Öffne die App vor dem Löschen einmal mit Netz und schalte Mitteilungen danach neu ein.
@@ -55,7 +55,7 @@ export function VerwaltungBerufe({ ctx }) {
   return (
     <Card className="einstellungen">
       <h2>Berufe</h2>
-      <p className="muted">Offene Berufe können alle wählen. Geschlossene siehst nur du als Admin, unter Meine Einstellungen → Beruf.</p>
+      <p className="muted">Offene Berufe können alle wählen. Geschlossene siehst nur du als Admin, unter Einstellungen → Beruf.</p>
       {BERUFE.map((b, i) => {
         const n = (store.tasks || []).filter((t) => !t.verborgen && berufVonLf(t.lf) === b.id).length;
         return (

@@ -1,25 +1,36 @@
 import React, { useState } from 'react';
-import { ExternalLink, SquarePlay, X } from 'lucide-react';
-import { einbettung, spieltInApp } from '../video.js';
+import { ExternalLink, Play, X } from 'lucide-react';
+import { darfVorladen, einbettung, spieltInApp } from '../video.js';
 
-// Video als Zeile zum Antippen, danach der Player an derselben Stelle.
-// Erst beim Antippen geht eine Anfrage an YouTube oder Vimeo. Lässt sich das Video nicht einbetten, öffnet es der Browser.
-export function Video({ url, titel }) {
-  const [an, setAn] = useState(false);
-  const e = spieltInApp() ? einbettung(url) : null;
+// Inhalt des Abspielknopfs, auch für Videodateien aus Moodle
+export const VideoKnopf = ({ titel, von }) => (
+  <>
+    <span className="video-play" aria-hidden="true">
+      <Play size={20} fill="currentColor" />
+    </span>
+    <span>
+      <b>{titel}</b>
+      {von && <small className="muted">{von}</small>}
+    </span>
+  </>
+);
+
+// Video als Abspielknopf, nach dem Antippen der Player an derselben Stelle. Vorher geht keine Anfrage raus.
+// direkt: im WLAN steht gleich der Player da und wartet auf den Tipp auf Abspielen (siehe darfVorladen).
+// Lässt sich das Video nicht einbetten, öffnet es der Browser.
+export function Video({ url, titel, direkt = false }) {
+  const [an, setAn] = useState(() => (direkt && darfVorladen() ? 'bereit' : ''));
+  const e = spieltInApp() ? einbettung(url, an === 'spielt') : null;
   if (!e)
     return (
       <a className="video-zeile" href={url} target="_blank" rel="noopener noreferrer">
-        <SquarePlay size={18} aria-label="Video" /> <span>{titel}</span>
+        <VideoKnopf titel={titel} von="Öffnet im Browser" />
       </a>
     );
   if (!an)
     return (
-      <button type="button" className="video-zeile" onClick={() => setAn(true)}>
-        <SquarePlay size={18} aria-label="Video abspielen:" />{' '}
-        <span>
-          {titel} <small className="muted">{e.anbieter}</small>
-        </span>
+      <button type="button" className="video-zeile" aria-label={`Video abspielen: ${titel}, ${e.anbieter}`} onClick={() => setAn('spielt')}>
+        <VideoKnopf titel={titel} von={e.anbieter} />
       </button>
     );
   return (
@@ -27,17 +38,21 @@ export function Video({ url, titel }) {
       <iframe
         src={e.src}
         title={titel}
+        loading={an === 'bereit' ? 'lazy' : undefined}
         allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
         allowFullScreen
         referrerPolicy="strict-origin-when-cross-origin"
       />
       <div className="video-fuss">
+        {an === 'bereit' && <span>{titel}</span>}
         <a href={url} target="_blank" rel="noopener noreferrer">
           <ExternalLink size={15} aria-hidden="true" /> Bei {e.anbieter} öffnen
         </a>
-        <button type="button" className="small link" onClick={() => setAn(false)}>
-          <X size={15} aria-hidden="true" /> Schließen
-        </button>
+        {an === 'spielt' && (
+          <button type="button" className="small link" onClick={() => setAn('')}>
+            <X size={15} aria-hidden="true" /> Schließen
+          </button>
+        )}
       </div>
     </div>
   );

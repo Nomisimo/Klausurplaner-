@@ -1,5 +1,39 @@
 # Changelog
 
+## [0.25.0]
+
+- Neue Oberfläche: ruhige Flächen ohne Rahmen, ein Farbverlauf je Bereich, runde Knöpfe und eine Leiste aus Glas. Flammen, Sterne, Antje und die bunten Symbole bleiben.
+- Startseite: Aufgaben, Serie und Tage bis zur Prüfung stehen auf einer Karte mit Antje. Auf dem Lernpfad stehen die Namen neben den Punkten.
+- Dein Profil öffnest du am Handy jetzt über das Bild oben rechts. Der Ring darum zeigt dein Level.
+- Lernen: Fächer als Kacheln mit Antje. In einem Fach oder Lernfeld startet ein Tipp auf ein Thema gleich die Runde.
+- Lernrunde: Die Erklärung steht nach der Antwort direkt im grünen oder roten Feld. Die Seite springt dabei nicht mehr nach unten.
+- Freunde: Oben stehen alle mit ihrer Serie, darunter forderst du sie mit einem Tipp zum Blitzduell. Die Bestenliste hat ein Treppchen.
+- Statistik: ein großer Ring, vier Prüfungsbereiche und die Linie bis zur Prüfung.
+- Einstellungen: „Ohne Rechnen“, Antje und Töne schaltest du direkt in der Liste um.
+- Die meisten Erklärtexte in der Bedienung sind weg oder kürzer. An den Aufgaben hat sich nichts geändert.
+- Videos von YouTube und Vimeo stehen im Lexikon und auf der Einführungskarte gleich als Player da. Abgespielt wird erst, wenn du auf Abspielen tippst. Der Player lädt dafür schon beim Anzeigen etwas von YouTube oder Vimeo.
+- Mit mobilen Daten oder im Datensparmodus lädt nichts vor, dann steht dort ein großer Abspielknopf. Android erkennt das selbst. iPhone und iPad verraten die Verbindung nicht und zeigen immer den Knopf. Unter Einstellungen → Lernplan lässt sich das Vorladen für ein Gerät immer einschalten.
+- Die App öffnet schneller, vor allem auf dem iPhone. Aufgaben und Lernstand liegen jetzt auf dem Gerät und sind sofort da. Im Hintergrund fragt die App den Server und lädt nur, was sich geändert hat. Bisher kam bei jedem Öffnen alles neu. Mit dem nächsten Planer-Server gilt das auch für die Web-App selbst.
+- Ohne Netz startet die App wieder mit allen Aufgaben. Für den bisherigen Speicher im Browser waren sie zu groß geworden.
+- Was du kurz vor dem Schließen oder ohne Netz gelernt hast, kommt beim nächsten Öffnen an. Hat inzwischen ein anderes Gerät Serie, XP oder Einstellungen geändert, bleibt das erhalten.
+- Gibt es eine neue Version der Web-App, steht oben ein Hinweis mit „Neu laden“. Beim nächsten Öffnen gilt sie von selbst.
+- Das Startbild mit Antje bleibt mindestens 0,6 statt 1,2 Sekunden stehen.
+- Neues Spiel „Der Weg zur Show“: ein Brettspiel in 3D für 2 bis 6 Personen, zusammen an einem Handy oder gegen Freunde, jeder am eigenen Gerät und wann er Zeit hat (braucht Planer-Server 0.21.0). Ihr würfelt und zieht vom Lager über Aufbau und Soundcheck bis auf die Bühne. Eine richtige Antwort bringt zwei Felder, Leitern kürzen ab, am Kabel rutscht ihr zurück, dazu kommen Pannen und Kaffeepausen. Die Fragen stammen aus dem Aufgabenbestand und passen möglichst zum Bereich auf dem Brett. Lernt ihr verschiedene Berufe, wählt ihr den Beruf je Person. Ein angefangenes Spiel bleibt auf dem Gerät gespeichert.
+- Minispiele: Jedes Spiel hat jetzt eine eigene Farbe und eine Bühne im Hintergrund, mit Scheinwerfern, die langsam schwenken.
+- Minispiele: Vor einem Spiel steht ihr euch mit euren Profilbildern gegenüber, dann zählt es 3, 2, 1 herunter. Tippen überspringt. Wie deine Freunde ihre Antje gestaltet haben, zeigt es ab Planer-Server 0.21.0.
+- Minispiele: Punkte fliegen hoch, ab drei richtigen Antworten am Stück wird die Serie gefeiert, und in den letzten fünf Sekunden zählt die Uhr groß mit. Im Antje-Modus jubelt oder tröstet Antje.
+- Karriereleiter: Antje klettert eine richtige Leiter hoch und rutscht bei einem Fehler auf die letzte sichere Sprosse.
+- Fachwort raten: Die Buchstaben drehen sich nacheinander um. Außerdem ist der Tipp keine Zwischenüberschrift mehr.
+- Wer auf dem Gerät weniger Bewegung eingestellt hat, spielt ohne Countdown und Animationen.
+- Tabu: Es kommen nur noch Begriffe, die sich gut erklären lassen. Sperrige Titel wie „Reihen- und Parallelschaltung“, Normen und Abkürzungen sind raus, dafür gibt es 165 ausgesuchte Begriffe aus dem Lexikon.
+- Tabu: Auf jeder Karte steht groß, ob du den Begriff als Pantomime zeigst oder mit Synonymen erklärst. Bei Pantomime gibt es keine verbotenen Wörter, weil du gar nicht sprichst.
+- Minispiele: Die Endbildschirme stehen auf dem Handy jetzt mittig statt am oberen Rand, auch der Zwischenstand im Blitzduell.
+- Minispiele: Der Endbildschirm aktualisiert sich von selbst, sobald andere fertig sind. Du siehst also ohne Schließen, ob du gewonnen hast, und im Blitzduell, wann du wieder dran bist. Gilt auch für Tages-Challenge und Wort des Tages.
+- Live-Quiz: Beim Erstellen stellst du 5 bis 50 Fragen ein, bisher waren es immer 10. Zur Wahl steht nur, was es zum Thema wirklich gibt, und jetzt auch kleinere Lernfelder ab 5 Fragen. Im Warteraum sehen alle, wie viele Fragen kommen. Braucht Planer-Server 0.21.0.
+- Live-Quiz: Am Ende kommt ein Siegertreppchen. Platz 3, 2 und 1 erscheinen nacheinander mit ihrer Antje, danach die ganze Rangliste. Tippen überspringt. Wie deine Freunde ihre Antje gestaltet haben, zeigt es ab Planer-Server 0.21.0. Gleich viele Punkte ergeben denselben Platz.
+- Live-Quiz: „Nochmal spielen“ am Ende öffnet gleich die nächste Runde mit denselben Einstellungen und neuen Fragen. Die anderen sehen, dass jemand wartet, und kommen mit demselben Knopf dazu. Braucht Planer-Server 0.21.0.
+- Live-Quiz: Auch Lernfelder aus anderen Berufen gehen jetzt. Wer das Lernfeld nicht hat, bekommt vorher eine Warnung und kann trotzdem mitspielen. Braucht Planer-Server 0.21.0.
+
 ## [0.24.0]
 
 - Schatztruhe: Tippst du am Ende auf eine Sammelkarte, öffnet sie sich wieder über dem ganzen Bildschirm. Bisher rutschte sie unter den Knopf „Einsammeln“ und hatte beim Kippen einen schwarzen Kasten um sich.

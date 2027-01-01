@@ -72,6 +72,22 @@ test('Material: bekannte Einträge, sichere Links ohne Dopplung, nichts aus der 
   assert.ok(hatVideo('rcd') && !hatVideo('scheinwerfer-sicherheit'));
 });
 
+test('Videos: vorladen nur, wenn die Verbindung sicher nicht mobil ist', async () => {
+  const { darfVorladen } = await import('../src/video.js');
+  const android = 'Mozilla/5.0 (Linux; Android 15) Chrome/150 Mobile Safari/537.36';
+  const nav = (userAgent, connection, rest) => ({ userAgent, connection, onLine: true, maxTouchPoints: 0, ...rest });
+  assert.ok(darfVorladen(nav(android, { type: 'wifi' }), false));
+  assert.ok(!darfVorladen(nav(android, { type: 'cellular' }), false));
+  assert.ok(!darfVorladen(nav(android, { type: 'wifi', saveData: true }), false));
+  assert.ok(!darfVorladen(nav(android, { type: 'unknown' }), false));
+  assert.ok(!darfVorladen(nav('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148'), false));
+  assert.ok(!darfVorladen(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', undefined, { maxTouchPoints: 5 }), false));
+  assert.ok(darfVorladen(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'), false));
+  assert.ok(darfVorladen(nav('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', { effectiveType: '4g' }), false));
+  assert.ok(darfVorladen(nav(android, { type: 'cellular' }), true));
+  assert.ok(!darfVorladen(nav(android, { type: 'wifi' }, { onLine: false }), true));
+});
+
 test('Videos: Player-Adressen für YouTube und Vimeo, sonst Link nach außen', async () => {
   const { einbettung, spieltInApp } = await import('../src/video.js');
   const src = (u) => (einbettung(u) || {}).src;
@@ -80,6 +96,11 @@ test('Videos: Player-Adressen für YouTube und Vimeo, sonst Link nach außen', a
   assert.match(src('https://www.youtube.com/playlist?list=PLHZD33csOYTQ-x'), /embed\/videoseries\?.*list=PLHZD33csOYTQ-x/);
   assert.match(src('https://vimeo.com/328401888'), /^https:\/\/player\.vimeo\.com\/video\/328401888\?/);
   for (const u of ['https://www.ardmediathek.de/video/x', 'https://youtube.com.example.org/watch?v=pumMJ_8VwRo', 'https://www.youtube.com/watch?v=a/../b', 'http://youtu.be/uIDQLMgJZrw', 'javascript:alert(1)', '']) assert.equal(einbettung(u), null, u);
+  // Direkt eingebettet spielt nichts von allein los
+  for (const u of ['https://youtu.be/uIDQLMgJZrw', 'https://vimeo.com/328401888']) {
+    assert.doesNotMatch(src(u), /autoplay/);
+    assert.match(einbettung(u, true).src, /autoplay=1/);
+  }
   const w = (protocol, rest) => ({ location: { protocol }, ...rest });
   assert.ok(spieltInApp(w('https:')) && spieltInApp(w('file:', { ppDesktop: {} })));
   assert.ok(!spieltInApp(w('file:')) && !spieltInApp(w('https:', { claude: {} })));

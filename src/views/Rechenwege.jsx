@@ -1,7 +1,7 @@
 // Rechenwege: je Rechenweg Mini-Lektion, geführte Schritte, freies Üben und gemischtes Üben,
 // bei dem man erst erkennen muss, welcher Rechenweg passt.
 import React, { useState, useMemo } from 'react';
-import { ChevronLeft, ChevronRight, Play, Shuffle, Check, X, BookOpen, Footprints, Calculator, Lightbulb, AlertTriangle, FileText } from 'lucide-react';
+import { Play, Check, X, BookOpen, Footprints, Calculator, Lightbulb, AlertTriangle, FileText } from 'lucide-react';
 import { fx, FormelKurz, FormelBlock, groesse } from './Formel.jsx';
 import { FormelVerweis } from './FormelEintrag.jsx';
 import { eintragZuWeg } from '../formelverweis.js';
@@ -31,7 +31,8 @@ import { Diagram } from './Diagram.jsx';
 import { Grafik } from './Grafik.jsx';
 import { pruefe, ergebnisAus, zeigeErgebnis } from '../ergebnis.js';
 import { instanz, mitStandard } from '../dynamisch.js';
-import { Bar } from './ui.jsx';
+import { Bar, SeitenKopf, StartLeiste } from './ui.jsx';
+import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { useTastatur } from '../tastatur.js';
 
 // Feste Zufallsquelle für das Beispiel in der Lektion (bleibt beim erneuten Öffnen gleich)
@@ -64,41 +65,30 @@ export function Rechenwege({ ctx }) {
   const { da, faell } = gemischteAuswahl(s);
   return (
     <div className="stack-v rechenwege">
-      <h1 className="page">Rechenwege</h1>
-      <p className="muted">
-        Sicher heißt: an {SICHER_TAGE} Tagen frei und ohne Formel-Hilfe gelöst.
-      </p>
-      <div className="card rw-kopf">
+      <div className="rw-oben">
         <div>
-          <b>
-            {sicher} von {RECHENWEGE.length}
-          </b>{' '}
-          Rechenwegen sicher
-          <Bar value={sicher / RECHENWEGE.length} />
+          <h1>{RECHENWEGE.length} Wege</h1>
+          <p>
+            <b>{sicher}</b> sicher
+          </p>
         </div>
-        <button className="primary" id="rw-gemischt" disabled={da.length < 2} onClick={() => setGemischt(true)}>
-          <Shuffle size={18} /> Gemischt üben{faell.length ? ` (${faell.length} fällig)` : ''}
-        </button>
-        {da.length < 2 && <small className="muted">Ab zwei geführt geschafften Rechenwegen</small>}
+        {s.antje && <AntjeFigur id="antje_017_taschenrechner" pose="neutral" abwechseln={false} />}
       </div>
       {GRUPPEN.map((g) => (
         <section key={g.id}>
           <h2 className="rw-gruppe">{g.name}</h2>
-          <ul className="list card rw-liste">
+          <ul className="rw-karten">
             {RECHENWEGE.filter((r) => r.gruppe === g.id).map((r) => {
               const p = fortschritt(s, r.key);
               return (
                 <li key={r.key}>
-                  <button className="rw-zeile" id={'rw-' + r.key} onClick={() => setOffen(r.key)}>
-                    <span className="rw-name">
-                      <b>{r.name}</b>
-                      <FormelKurz formel={r.formel} />
-                      <Bar value={anteil(p)} />
+                  <button id={'rw-' + r.key} onClick={() => setOffen(r.key)}>
+                    <span className="rw-titel">
+                      <small>{r.name}</small>
+                      {faellig(p) ? <span className="rw-chip rw-faellig">fällig</span> : stufeVon(p) !== 'lektion' ? <StufenChip p={p} /> : null}
                     </span>
-                    <span className="rw-rechts">
-                      {faellig(p) ? <span className="rw-chip rw-faellig">wieder fällig</span> : <StufenChip p={p} />}
-                      <ChevronRight size={18} />
-                    </span>
+                    <FormelKurz formel={r.formel} />
+                    {anteil(p) > 0 && <Bar value={anteil(p)} />}
                   </button>
                 </li>
               );
@@ -106,6 +96,7 @@ export function Rechenwege({ ctx }) {
           </ul>
         </section>
       ))}
+      <StartLeiste id="rw-gemischt" titel="Gemischt üben" info={da.length < 2 ? 'ab zwei geübten Wegen' : faell.length ? `${faell.length} fällig` : ''} disabled={da.length < 2} onStart={() => setGemischt(true)} />
     </div>
   );
 }
@@ -132,9 +123,7 @@ export function RechenwegSeite({ ctx, r, onBack }) {
   const frei = () => ctx.startSession(`Rechenweg: ${r.name}`, freieRunde(ctx.items, r, 5));
   return (
     <div className="stack-v rechenweg">
-      <button className="link zurueck" onClick={onBack}>
-        <ChevronLeft size={18} /> Alle Rechenwege
-      </button>
+      <SeitenKopf ctx={ctx} titel="Rechenweg" davor="Alle Rechenwege" onBack={onBack} />
       <h1 className="page">{r.name}</h1>
       <div className="rw-stufen" aria-label="Stufen">
         {['lektion', 'gefuehrt', 'frei', 'sicher'].map((x) => (
@@ -291,9 +280,7 @@ function Gefuehrt({ ctx, r, onBack }) {
   const jetzt = (p.gefuehrt || 0) + 0;
   return (
     <div className={'stack-v rechenweg gefuehrt' + (!fertig && st.art === 'zahl' ? ' mit-fuss' : '')}>
-      <button className="link zurueck" onClick={onBack}>
-        <ChevronLeft size={18} /> {r.name}
-      </button>
+      <SeitenKopf ctx={ctx} titel={r.name} davor={r.name} onBack={onBack} />
       <h1 className="page">Geführt: {r.name}</h1>
       <div className="card">
         <p className="q-klein">{fx(g.q)}</p>
@@ -423,9 +410,7 @@ function Gemischt({ ctx, onBack }) {
   }
   return (
     <div className={'stack-v rechenweg gemischt' + (erg && wahl && !check ? ' mit-fuss' : '')}>
-      <button className="link zurueck" onClick={onBack}>
-        <ChevronLeft size={18} /> Alle Rechenwege
-      </button>
+      <SeitenKopf ctx={ctx} titel="Rechenweg" davor="Alle Rechenwege" onBack={onBack} />
       <h1 className="page">Gemischt üben</h1>
       {zahl.n > 0 && (
         <p className="muted klein">
