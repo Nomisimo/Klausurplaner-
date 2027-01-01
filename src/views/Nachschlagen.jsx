@@ -17,6 +17,7 @@ import { MitLinks, useOhneScrollen } from './ui.jsx';
 import { Video } from './Video.jsx';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
 import { Icon } from '../components/Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 // Eingebaute Einträge plus die vom Server, die zum Beruf passen. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
@@ -298,6 +299,7 @@ export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege, fes
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
+  useZurueck(() => (weiter ? setWeiter(null) : onClose()), { aktiv: !!eintrag && !fest, ebene: 1 });
   if (!eintrag) return null;
   const e = weiter || eintrag;
   return (

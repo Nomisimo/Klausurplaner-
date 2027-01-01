@@ -7,6 +7,7 @@ import { level } from '../gamification.js';
 import { api } from '../server-api.js';
 import { ZEITRAEUME, SORTIERUNG, zahl, zeitText, anteile, quote, wannText, geraetInfo, rolleText, nutzerListe } from '../nutzung.js';
 import { Card } from './ui.jsx';
+import { useZurueck } from '../zurueck.js';
 
 // Nur für Super-Admins. Der Server prüft das bei jeder Abfrage selbst.
 
@@ -281,6 +282,7 @@ export function Nutzer() {
 }
 
 function Person({ k, zurueck }) {
+  useZurueck(zurueck);
   const zeilen = [
     ['Heute', k.heute],
     ['7 Tage', k.woche],

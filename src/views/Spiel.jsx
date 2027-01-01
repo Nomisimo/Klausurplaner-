@@ -22,6 +22,7 @@ import { spielVon, farbeVon, BEREICHE, LIVE_SEK, liveAnzahlen, mitPlatz, spielXp
 import { Rangliste, lfName } from './Freunde.jsx';
 import { Brettspiel } from './Brettspiel.jsx';
 import { Kulisse, Gegenueber, Auftakt, Treffer, serieAus, trefferKlang, SpielAntje, LeiterTurm, ruhig } from '../components/SpielBuehne.jsx';
+import { useZurueck } from '../zurueck.js';
 
 // Punkte und Fehler nach einem Spiel verbuchen: { xp, truhen }
 export function verbuchen(ctx, art, { richtig = 0, geschafft, fehler = [] }) {
@@ -65,6 +66,7 @@ function Buehne({ art, className = '', children }) {
 // rest: Sekunden, solange die Uhr läuft. In den letzten fünf zählt sie groß mit.
 export function Rahmen({ art, titel, rechts, onZu, balken, rest, children, className }) {
   const eng = rest > 0 && rest <= 5;
+  useZurueck(onZu);
   return (
     <Buehne art={art} className={className}>
       <header className="s-top">
@@ -90,6 +92,7 @@ export function Rahmen({ art, titel, rechts, onZu, balken, rest, children, class
 }
 
 function Aufhoeren({ text, onJa, onNein }) {
+  useZurueck(onNein, { ebene: 1 });
   return (
     <div className="modal-bg" onClick={onNein}>
       <div className="modal" role="dialog" aria-modal="true" aria-label="Aufhören?" onClick={(e) => e.stopPropagation()}>
@@ -473,6 +476,7 @@ export function Ende({ art, antje, titel, text, lohn, onClose, children, sieg, t
     if (treppchen && !warten) knopf.current.focus({ preventScroll: true }); // eine lange Liste soll nicht nach unten springen
   }, [warten]);
   const [truhen, setTruhen] = useState(lohn.truhen);
+  useZurueck(onClose);
   return (
     <Buehne art={art}>
       <div className={'s-body center ende' + (warten ? ' wartet-noch' : '')}>
@@ -514,6 +518,7 @@ export function Ende({ art, antje, titel, text, lohn, onClose, children, sieg, t
 
 // Abgeben mit neuem Versuch, falls das Netz weg ist: Gespieltes geht nicht verloren
 function Abgeben({ art, titel, a, onNochmal, onClose }) {
+  useZurueck(() => a.err && onClose()); // solange gesendet wird, bleibt die Seite stehen
   return (
     <Buehne art={art}>
       <div className="s-body center">
@@ -823,6 +828,7 @@ function LiveQuiz({ ctx, onClose }) {
   const [lohn, setLohn] = useState(null);
   const [weg, setWeg] = useState('');
   const [warnung, setWarnung] = useState(''); // Lernfeld aus einem anderen Beruf: erst fragen, dann beitreten
+  useZurueck(() => setWarnung(''), { aktiv: !!warnung, ebene: 1 });
   const versatz = useRef(0); // Uhr des Servers minus eigene
   const a = useAsync();
   const nimm = (x) => {

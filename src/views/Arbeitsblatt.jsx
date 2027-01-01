@@ -17,6 +17,7 @@ import { formelEintrag, seiteVonEintrag } from '../formelverweis.js';
 import { useNachschlagewerk, passendeEintraege } from './Nachschlagen.jsx';
 import { baueBlatt, nachStufen, sucheBlatt, unterthemen, bewerte, eintragen, blattDaten, stufeVon } from '../arbeitsblatt.js';
 import { Icon } from '../components/Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 const ERGEBNIS_TEXT = { richtig: 'Richtig', teilweise: 'Teilweise', falsch: 'Falsch', leer: 'Nicht bearbeitet', selbst: 'Selbst einschätzen' };
 
@@ -55,6 +56,9 @@ export function Arbeitsblatt({ ctx, titel, items, fach, thema, onClose }) {
     setAuswertung(null);
     setModus((m) => (m === 'auswertung' ? 'blatt' : m));
   }, [liste]);
+
+  const ausgefuellt = Object.values(antworten).some((x) => (Array.isArray(x) ? x.some(Boolean) : x));
+  useZurueck(() => (!ausgefuellt || confirm('Arbeitsblatt schließen? Deine Antworten gehen verloren.')) && onClose(), { ebene: 1 });
 
   const datum = new Date().toLocaleDateString('de-DE');
   const setze = (i, v) => setAntworten((a) => ({ ...a, [i]: v }));
@@ -372,6 +376,7 @@ export function BlattEinlesen({ ctx, onGelesen }) {
 
 // Auswertung mit Möglichkeit zum Korrigieren, dann ins Lernen übernehmen
 export function Auswertung({ ctx, titel, zeilen, onZurueck, onClose }) {
+  useZurueck(onZurueck || onClose, { ebene: 1 });
   const [wahl, setWahl] = useState(() => zeilen.map((z) => (z.ergebnis === 'selbst' ? z.vorschlag || '' : z.ergebnis)));
   const [fertig, setFertig] = useState(null);
   const zaehl = (e) => wahl.filter((w) => w === e).length;
@@ -553,6 +558,7 @@ function useSchmal(grenze = 700) {
 // Arbeitsblatt am Handy: eine Aufgabe pro Bildschirm, große Knöpfe, unten Zurück und Weiter.
 // Die Antworten landen in denselben Feldern wie beim Ausfüllen am Blatt, am Ende kommt die Auswertung.
 function BlattKarten({ ctx, titel, liste, optionen, antworten, setze, i, setI, onAbgeben, onClose }) {
+  useZurueck(onClose, { ebene: 1 });
   const it = liste[i];
   const letzte = i === liste.length - 1;
   const ant = antworten[i];

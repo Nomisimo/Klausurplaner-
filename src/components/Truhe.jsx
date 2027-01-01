@@ -10,6 +10,7 @@ import { belohnungText, TRUHEN } from '../truhen.js';
 import { karteVon } from '../data/sammelkarten.js';
 import { klang } from '../klang.js';
 import { Icon } from './Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 const datum = (tag) => new Date(tag + 'T12:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' });
 const ruhig = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -136,6 +137,7 @@ export function TruheDialog({ titel, groesse = 'gross', eintrag, neu = false, se
   }, [schritt]);
   // Solange die Truhe offen ist, scrollt nichts: weder die Seite dahinter noch die Bühne selbst
   useOhneScrollen();
+  useZurueck(onClose, { ebene: 1 });
   useEffect(() => {
     const on = (e) => e.key === 'Escape' && onClose();
     addEventListener('keydown', on);

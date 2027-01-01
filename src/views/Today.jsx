@@ -16,6 +16,7 @@ import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
 import { fx } from './Formel.jsx';
 import { Icon } from '../components/Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 // Startet die übrigen Tagesaufgaben. Beim ersten Mal am Tag wird die Auswahl festgehalten.
 export function tagesrundeStarten(ctx, plan) {
@@ -181,6 +182,7 @@ export function UnterwegsSchalter({ ctx }) {
 // Hinweis, wenn Aufgaben zentral korrigiert wurden
 export function KorrekturHinweis({ ctx }) {
   const korrigiert = ctx.data.settings.korrigiert || [];
+  useZurueck(() => ctx.store.putSettings({ korrigiert: [] }), { aktiv: korrigiert.length > 0, ebene: 1 });
   if (!korrigiert.length) return null;
   return (
     <div className="modal-bg">

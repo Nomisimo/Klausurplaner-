@@ -4,6 +4,7 @@ import { Download, ExternalLink, Link2, Printer, X, ZoomIn, ZoomOut } from 'luci
 import { ladePdfjs } from '../extract.js';
 import { dateiArt, dateiName, videoTyp, moodleDatei, moodleKonto, moodleTrennen, moodleVerbinden, unverschluesselt } from '../moodle-konto.js';
 import { Card, Status, useAsync } from './ui.jsx';
+import { useZurueck } from '../zurueck.js';
 
 // Anmeldung bei Moodle. Danach holt der Server Dateien mit dem eigenen Zugang.
 export function MoodleAnmeldung({ onFertig }) {
@@ -291,6 +292,7 @@ export function MoodleDatei({ url, titel, kurs, onClose }) {
     };
   }, [url, versuch]);
 
+  useZurueck(onClose, { ebene: 1 });
   useEffect(() => {
     const k = (e) => e.key === 'Escape' && onClose();
     addEventListener('keydown', k);

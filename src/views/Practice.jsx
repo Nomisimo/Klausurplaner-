@@ -31,7 +31,7 @@ function Wahl({ id, name, werte, wert, onWahl }) {
             </option>
           ))}
         </select>
-        <ChevronsUpDown size={16} className="muted" />
+        <ChevronsUpDown size={16} className="muted wahl-pfeil" />
       </label>
     </li>
   );

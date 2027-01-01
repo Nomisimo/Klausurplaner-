@@ -11,6 +11,7 @@ import { Eintrag, useNachschlagewerk } from './Nachschlagen.jsx';
 import { Card, useAsync, Status, Eingereicht } from './ui.jsx';
 import { VerlaufListe } from './Verlauf.jsx';
 import { Reiter, QuellenFeld, MehrfachWahl, SvgFeld, EditorFuss } from './Eingaben.jsx';
+import { useZurueck } from '../zurueck.js';
 
 const themenListe = () => [...new Set(FIELDS.flatMap((f) => f.topics))].sort((a, b) => a.localeCompare(b, 'de')).map((t) => [t, t]);
 const EINGEBAUT = new Map(NACHSCHLAGEWERK.map((e) => [e.id, e]));
@@ -62,6 +63,7 @@ function eintragAus(f) {
 
 // eintrag: jetzige Fassung oder null (neu). meldung: offener Eintrag im Pool, der hier überarbeitet wird.
 export function LexikonEditor({ ctx, eintrag, meldung, onClose }) {
+  useZurueck(() => confirm('Schließen? Ungespeicherte Änderungen gehen verloren.') && onClose(), { ebene: 1 });
   const { store } = ctx;
   const neu = !eintrag;
   const server = useInhalt(store, 'nachschlagewerk');

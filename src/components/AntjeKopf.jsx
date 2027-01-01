@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { ChevronLeft, ChevronRight, UserRound } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, UserRound } from 'lucide-react';
 import { navVon } from '../App.jsx';
 import { profilNeu } from '../views/Profil.jsx';
 import { AntjeFigur } from './AntjeFigur.jsx';
@@ -7,6 +7,7 @@ import { ProfilBild } from './ProfilBild.jsx';
 import { outfitMotiv } from '../truhen.js';
 import { spruch } from '../antje/sprueche.js';
 import { spielstand, aktuelleSerie, xpHeute, level } from '../gamification.js';
+import { desktop } from '../server-api.js';
 import { localDay, daysUntil } from '../srs.js';
 import { Ring, Kalender } from './Fortschritt.jsx';
 import { Icon } from './Icon.jsx';
@@ -74,7 +75,7 @@ export function NavKopf({ titel, onBack, rechts, className = '' }) {
   return (
     <div className={'nav-kopf ' + className}>
       <button className="rund" aria-label="Zurück" onClick={onBack}>
-        <ChevronLeft size={24} />
+        {desktop && desktop.android ? <ArrowLeft size={24} /> : <ChevronLeft size={24} />}
       </button>
       <h1>{titel}</h1>
       <span>{rechts}</span>

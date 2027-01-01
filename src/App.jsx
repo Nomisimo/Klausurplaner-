@@ -37,6 +37,7 @@ import { auffrischen, zielAusNachricht } from './mitteilungen.js';
 import { startbild } from './start.js';
 import { FreundeSeite, FREUNDE_SEITEN, spieleDa } from './views/Freunde.jsx';
 import { Spiel } from './views/Spiel.jsx';
+import { useZurueck } from './zurueck.js';
 
 // Ziele unten wie in iOS: Start, Lernen (Themen, Lernfelder, Lexikon, Rechenwege), Üben, Klausur und mit Server-Konto
 // Freunde (Spiele, Freunde, Scoreboard). Das Profil mit Material, Einstellungen und Konto öffnet das Bild oben links.
@@ -197,6 +198,11 @@ export function App({ store }) {
       scrollTo(0, 0);
     },
   };
+
+  // Zurück-Geste (Android): von Unterseiten zur übergeordneten Seite, von jedem Tab zum Start. Runden und Spiele melden sich selbst.
+  const inNav = store.mode !== 'login' && !laedt && !session && !spiel;
+  useZurueck(() => (seitenKopf(ctx).zurueck || (() => ctx.go('heute')))(), { aktiv: inNav && tab !== 'heute', ebene: -1 });
+  useZurueck(() => {}, { aktiv: !!session || !!spiel, ebene: -1 });
 
   if (store.mode === 'login') return <Login store={store} />;
 

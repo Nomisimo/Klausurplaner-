@@ -9,6 +9,7 @@ import { FormelBlock, fx } from './Formel.jsx';
 import { svgUrl } from './Grafik.jsx';
 import { LexTabelle } from './Nachschlagen.jsx';
 import { useOhneScrollen } from './ui.jsx';
+import { useZurueck } from '../zurueck.js';
 
 // Schaubild, Formel mit Legende, Hinweis und Tabelle
 export function EintragInhalt({ e }) {
@@ -29,6 +30,7 @@ export function EintragInhalt({ e }) {
 }
 
 function FormelPanel({ e, seite, eigene, onClose }) {
+  useZurueck(onClose, { ebene: 1 });
   useOhneScrollen();
   useEffect(() => {
     const k = (ev) => ev.key === 'Escape' && onClose();

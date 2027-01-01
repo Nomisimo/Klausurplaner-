@@ -10,6 +10,7 @@ import { outfitVon } from '../data/sammelkarten.js';
 import { BERUF, berufById, fieldById, fieldLabel } from '../data/curriculum.js';
 import { SPIELE, spielVon, restzeit, turnierPreis, SERVER_ALT_SPIELE } from '../spiele.js';
 import { Icon } from '../components/Icon.jsx';
+import { useZurueck } from '../zurueck.js';
 
 export const SPIEL_ICON = { blitzduell: Swords, ko: Trophy, rennen: Flag, stimmt: HelpCircle, leiter: TrendingUp, fachwort: SpellCheck2, live: Radio, tabu: MessageCircleOff, brett: Dices };
 export const FREUNDE_SEITEN = ['spiele', 'freunde', 'scoreboard'];
@@ -404,6 +405,7 @@ function Turnier({ t, tun, busy }) {
 
 // Freunde auswählen und losspielen
 function NeuesSpiel({ ctx, spiel, mit, onClose, onFertig }) {
+  useZurueck(onClose, { ebene: 1 });
   const f = useDaten('freunde');
   const [wahl, setWahl] = useState(mit ? [mit] : []);
   const a = useAsync();
