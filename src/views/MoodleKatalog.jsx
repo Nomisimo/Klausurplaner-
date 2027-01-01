@@ -199,7 +199,6 @@ export function MoodleKatalog({ ctx }) {
   }
   return (
     <div className="stack-v">
-      {ctx.leiste && <h1 className="page">Moodle</h1>}
       <div className="such-zeile">
       <label className="suche">
         <Search size={18} />

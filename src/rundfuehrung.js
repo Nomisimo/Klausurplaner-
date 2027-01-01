@@ -27,11 +27,11 @@ const START = { id: 'start', tab: 'heute', pose: 'begruessung', titel: 'Kurze Ru
 const RUNDE = { id: 'runde', tab: 'heute', ziel: '[data-rundgang="tagesrunde"]', titel: 'Tagesrunde', text: 'Hier fängst du jeden Tag an. Die App mischt Wiederholungen und Neues passend für dich.' };
 const PFAD = { id: 'pfad', tab: 'heute', ziel: '.pfad-abschnitt', titel: 'Lernpfad', text: 'Lernfeld für Lernfeld bis zur Prüfung. Den nächsten Kreis zeigt dir Antje.' };
 const ENDLOS = { id: 'endlos', tab: 'heute', ziel: '[data-rundgang="endlos"]', titel: 'Einfach lernen', text: 'Aufgaben ohne Ende. Du hörst auf, wann du willst.' };
-const SERIE = { id: 'serie', tab: 'heute', ziel: '.serie-karte', titel: 'Serie und Punkte', text: 'Ab 50 XP am Tag oder mit fertiger Tagesrunde wächst deine Serie. Für jede Aufgabe gibt es Punkte.' };
+const SERIE = { id: 'serie', tab: 'heute', ziel: '.serie-karte, [data-rundgang="serie"]', titel: 'Serie und Punkte', text: 'Ab 50 XP am Tag oder mit fertiger Tagesrunde wächst deine Serie. Für jede Aufgabe gibt es Punkte.' };
 const LERNEN = { id: 'lernen', tab: 'themen', ziel: '.segmente', titel: 'Lernen', text: 'Nachlesen nach Thema oder Lernfeld, dazu das Lexikon und Rechenwege Schritt für Schritt.' };
 const UEBEN = { id: 'ueben', tab: 'ueben', ziel: '.form-kompakt', titel: 'Üben', text: 'Such dir Lernfeld, Aufgabentyp und Anzahl aus. Oder übe nur deine Schwächen.' };
 const FRAGE = { id: 'frage', tab: 'heute', art: 'frage', pose: 'einstieg', titel: 'Erst eine kurze Einführung?', text: 'Antje erklärt ein neues Thema kurz, bevor die ersten Aufgaben dazu kommen.', textOhneAntje: 'Ein neues Thema wird kurz erklärt, bevor die ersten Aufgaben dazu kommen.' };
-const ENDE = { id: 'ende', tab: 'heute', ziel: '.kopf-profil', titel: 'Profil', text: 'Tipp auf dein Bild: Statistik und Einstellungen. Die Rundführung findest du dort auch wieder.' };
+const ENDE = { id: 'ende', tab: 'heute', ziel: '.kopf-profil, .sl-profil', titel: 'Profil', text: 'Tipp auf dein Bild: Statistik und Einstellungen. Die Rundführung findest du dort auch wieder.' };
 
 // lage: { antje, server, mitteilungen: Zustand aus mitteilungen.js oder '', gefragt: Frage schon beantwortet, manuell }
 export function schritte(v, lage = {}) {
@@ -73,6 +73,8 @@ export const TASTEN = [
   ['1 bis 4', 'Antwort wählen'],
   ['Leertaste', 'Karte umdrehen'],
   ['Enter', 'Weiter nach der Lösung'],
+  ['T, W', 'Tipp oder „Weiß ich nicht“'],
+  ['G, M', 'Nur geraten oder markieren'],
 ];
 
 // Wo steht die Karte? r: hervorgehobenes Rechteck, k: Kartengröße, f: Fenster. Unter, über oder neben dem Ziel,
