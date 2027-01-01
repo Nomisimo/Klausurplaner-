@@ -52,7 +52,7 @@ export const MATERIAL = {
   // Beleuchtungstechnik
   lichtpositionen: [yt('fV4ummbhI1U', 'Dreipunktbeleuchtung')],
   lichtpult: [liste('PLHZD33csOYTQWcUjLii6r9PFFS1unWdV-', 'grandMA3 onPC: Tutorial-Reihe (stage223)')],
-  'licht-theater': [seite('https://www.production-partner.de/basics/die-scheinwerferpositionen-im-theater/', 'Scheinwerferpositionen im Theater (Production Partner)')],
+  'licht-theater': [yt('oSyePmKixs4', 'Wohin mit den Scheinwerfern auf der Bühne? (englisch)'), seite('https://www.production-partner.de/basics/die-scheinwerferpositionen-im-theater/', 'Scheinwerferpositionen im Theater (Production Partner)')],
   'scheinwerfer-sicherheit': [seite('https://wiki.production-partner.de/licht/aufhaengung-von-scheinwerfern/', 'Aufhängung von Scheinwerfern (Production Partner)')],
   dimmer: [
     yt('ffzFu4X9lb0', 'Phasenanschnittsteuerung einfach erklärt'),
@@ -64,8 +64,8 @@ export const MATERIAL = {
   ],
   farbtemperatur: [yt('SdgezygcM1k', 'Was bedeutet Kelvin?'), seite('https://www.production-partner.de/basics/farbwiedergabe-tm-30-15-cri-und-co/', 'Farbwiedergabe: TM-30-15, CRI und Co. (Production Partner)')],
   'rdm-netzwerk-dmx': [
+    yt('5Nwy1PPq7pY', 'DMX, Art-Net und sACN im Vergleich (englisch)'),
     seite('https://wiki.production-partner.de/licht/rdm-dmx-mit-rueckmeldungen/', 'RDM: DMX mit Rückmeldungen (Production Partner)'),
-    seite('https://felusch.de/art-net-oder-sacn/', 'Art-Net oder sACN? (Bodo Felusch)'),
   ],
 
   // Medientechnik
@@ -98,7 +98,7 @@ export const MATERIAL = {
   ],
 
   // Montagetechnik
-  safety: [seite('https://wiki.production-partner.de/buehne/safety-das-richtige-sicherungsseil-verwenden/', 'Das richtige Sicherungsseil (Production Partner)')],
+  safety: [yt('CaeAaZdbpCU', 'Kleine Scheinwerfer aufhängen (englisch)'), seite('https://wiki.production-partner.de/buehne/safety-das-richtige-sicherungsseil-verwenden/', 'Das richtige Sicherungsseil (Production Partner)')],
   'kraefte-zerlegen': [yt('An1qPOBIQZQ', 'Kräftezerlegung einfach erklärt'), seite('https://toolbox.edu.tum.de/pages/modules/3/57.html', 'Sinus und Cosinus zum Ausprobieren (TU München)')],
   obermaschinerie: [yt('JTc-93rptII', 'Aufbau eines Theaters: Oper Leipzig')],
 
@@ -123,6 +123,18 @@ export const MATERIAL = {
   vertragsschluss: [yt('uN5HfwhNNl8', 'Kaufvertrag einfach erklärt'), seite('https://www.zum.de/Faecher/kurse/boeing/udb/recht.htm', 'Vertragsrecht mit Übersichten (ZUM)')],
 
   // Online gefunden und freigegeben
+  hebelgesetz: [yt('WAlfHHxJHGU', 'Das Hebelgesetz einfach erklärt')],
+  wartung: [yt('M1E76tbrO1M', 'Instandhaltung: Wartung, Inspektion und Co.')],
+  vertragsarten: [yt('6Xs4OogLJ-w', 'Vertragsarten')],
+  verantwortung: [yt('KrLI-l-YE-Q', 'Verantwortung einer Führungskraft im Arbeitsschutz')],
+  gespraeche: [yt('G9Yrr-P0CxQ', 'Feedback geben und nehmen: 5 Regeln')],
+  transportplanung: [yt('MC7TGtX_A64', 'Nutzlast, Leergewicht und zulässiges Gesamtgewicht berechnen')],
+  'angebot-inhalt': [yt('0pDUCDznQJ0', 'Das Angebot einfach erklärt')],
+  bridle: [yt('NBtxV4JZ9BM', 'Bridle berechnen: Grundlagen (englisch)')],
+  'leitungen-umgang': [yt('uKlaXb-fLrg', 'Kabel richtig aufwickeln: Over Under (englisch)')],
+  grenzflaeche: [yt('PLM70P1xrEA', 'Wie funktioniert ein Grenzflächenmikrofon? (Sweetwater, englisch)')],
+  'buehne-begriffe': [yt('65S5Z2pjcsg', 'Die Bereiche der Bühne (englisch)')],
+  showablauf: [yt('Vq0si84oaz4', 'Was ein Showcaller während der Show denkt (englisch)')],
   spannungsfall: [yt('gK7bpG06WYg', 'Leitungsberechnung: Verlustleistung und Spannungsfall')],
   sicherheitsregeln: [yt('Ywg0EufJvvM', 'Die fünf Sicherheitsregeln einfach erklärt')],
   leiterfarben: [yt('qLy1GRlJuYU', 'Aderfarben und ihre Bedeutung')],
@@ -223,6 +235,11 @@ export const MATERIAL = {
   'bt-preisbildung': [yt('nJV75nUuO1w', 'Angebot und Nachfrage einfach erklärt')],
   'bt-konjunkturpolitik': [yt('NYLcaTHimUA', 'Das magische Viereck einfach erklärt')],
   // Online gefunden und freigegeben
+  'bt-beleuchtungsschere': [yt('1-sWq6GiT78', 'Kontrastverhältnis beim Filmlicht (englisch)')],
+  'bt-schnittrechner': [yt('XdZ9ZzOdkZ0', 'Wichtige Daten für einen Schnittrechner (englisch)')],
+  'bt-streaming': [yt('jYYhwbF3tvM', 'Streaming-Protokolle im Vergleich (englisch)')],
+  'bt-distribution': [yt('BPtliDtwQpQ', 'Wie Filmvertrieb funktioniert (englisch)')],
+  'bt-produktionsunterlagen': [yt('fuzi8Db6KRw', 'Call Sheets in der Filmproduktion (englisch)')],
   'bt-schaerfentiefe': [yt('m_TWdthyhoQ', 'Schärfentiefe erklärt (englisch)')],
   'bt-synchronitaet': [yt('7b2F6QQ1lyI', 'Timecode')],
   'bt-arbeitsschutz': [yt('M93LJ_kxxWs', 'Was ist das Arbeitsschutzgesetz?')],

@@ -4,7 +4,7 @@
 
 - Videos von YouTube und Vimeo laufen jetzt direkt in der App, im Lexikon und im Moodle-Tab. Der Player lädt erst beim Antippen, vorher geht keine Anfrage an YouTube. Daneben steht immer der Link zum Video im Browser. Die ARD-Mediathek, die lokal geöffnete HTML-Datei und die Claude-Seite öffnen Videos weiter im Browser.
 - Videodateien aus der Schul-Moodle (MP4, MOV) laufen mit dem verbundenen Moodle-Konto ebenfalls in der App, im Moodle-Tab, im Lexikon und auf der Einführungskarte. Sie werden vor dem Abspielen ganz geladen.
-- Lexikon: 113 weitere Videos aus dem Netz, auch englische. Fast jeder Eintrag hat jetzt eins, auch für Bild und Ton.
+- Lexikon: 133 weitere Videos aus dem Netz, auch englische. Fast jeder Eintrag hat jetzt eins, auch für Bild und Ton.
 - Einführungskarte: Gibt es zum Thema Videos, stehen sie direkt unter dem Titel.
 - Mehr Videos aus den Moodle-Kursen im Lexikon, erstmals auch für Bild und Ton (16 Einträge).
 
