@@ -1,10 +1,20 @@
-import React from 'react';
-import { truheFoto } from '../truhe3d.js';
+import React, { useEffect, useState } from 'react';
+import { truheFoto, truheFotoDa } from '../truhe3d.js';
 
 // Truhe als Bild, im Stil von Antjes Cases. zustand: zu (verschlossen, grau) | bereit (geschlossen, darf geöffnet werden) | offen
 // groesse: klein | level | mittel | gross, jede sieht anders aus. Ohne WebGL gibt es die gezeichnete Fassung.
 export function TruheBild({ zustand = 'zu', groesse = 'gross', className = '' }) {
-  const foto = truheFoto(groesse, zustand === 'offen');
+  const offen = zustand === 'offen';
+  // Das erste Zeichnen in 3D dauert am Handy spürbar: erst die Seite zeigen, dann die Truhe
+  const [, setN] = useState(0);
+  const da = truheFotoDa(groesse, offen);
+  useEffect(() => {
+    if (da) return undefined;
+    const uhr = setTimeout(() => (truheFoto(groesse, offen), setN((n) => n + 1)), 60);
+    return () => clearTimeout(uhr);
+  }, [groesse, offen, da]);
+  if (!da) return <span className={`truhe-bild ${className}`} style={{ aspectRatio: 1 }} aria-hidden="true" />;
+  const foto = truheFoto(groesse, offen);
   if (foto) return <img className={`truhe-bild t-${zustand} ${className}`} src={foto} alt="" draggable="false" />;
   return (
     <svg className={`truhe-bild t-${zustand} g-${groesse} ${className}`} viewBox="0 0 120 110" aria-hidden="true" stroke="#102b4d" strokeWidth="4" strokeLinejoin="round">
