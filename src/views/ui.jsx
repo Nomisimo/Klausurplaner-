@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, Inbox, Play } from 'lucide-react';
 import { NavKopf } from '../components/AntjeKopf.jsx';
 import { fx } from './Formel.jsx';
@@ -128,4 +129,11 @@ export function StartLeiste({ titel, info, bild, disabled, onStart, id }) {
       </button>
     </div>
   );
+}
+
+// Knopf der Seite oben rechts im Kopf am PC
+export function KopfAktion({ children }) {
+  const [platz, setPlatz] = useState(null);
+  useEffect(() => setPlatz(document.getElementById('pc-aktion')), []);
+  return platz ? createPortal(children, platz) : null;
 }

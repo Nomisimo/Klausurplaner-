@@ -5,13 +5,14 @@ import { FACH_BILD, FACH_ICON, FARBEN } from '../bilder.js';
 import { Arbeitsblatt } from './Arbeitsblatt.jsx';
 import { faecher, fachById, themenImFach } from '../data/faecher.js';
 import { recall, imLernplan } from '../srs.js';
-import { Bar, SeitenKopf, StartLeiste } from './ui.jsx';
+import { Bar, KopfAktion, SeitenKopf, StartLeiste } from './ui.jsx';
+import { Lernspalten } from './Lernspalten.jsx';
 import { MoodleLinks } from './Moodle.jsx';
 
 const sid = (it) => it.stateId || it.id;
 
 // Statistik einer Aufgabenliste: gesehen, fällig, abrufbar (Durchschnitt der Abrufwahrscheinlichkeit)
-function stats(items, data, now = new Date()) {
+export function stats(items, data, now = new Date()) {
   let seen = 0;
   let due = 0;
   let sum = 0;
@@ -49,10 +50,36 @@ export function Themen({ ctx }) {
   useEffect(() => {
     scrollTo(0, 0);
   }, [fach]);
+  if (ctx.breit)
+    return (
+      <>
+        {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
+        <KopfAktion>
+          <button id="blatt-stichwort" onClick={() => setBlatt({ titel: 'Eigene Auswahl', items: ctx.items })}>
+            <Printer size={16} /> Arbeitsblatt
+          </button>
+        </KopfAktion>
+        <Lernspalten
+          ctx={ctx}
+          seite="themen"
+          gruppen={faecher().map((f, i) => {
+            const Icon = FACH_ICON[f.id] || BookOpen;
+            const themen = themenImFach(f.id, ctx.items);
+            return {
+              id: f.id,
+              name: f.name,
+              farbe: FARBEN[i % FARBEN.length],
+              bild: <span className="pc-fach">{ctx.data.settings.antje ? <AntjeFigur id={FACH_BILD[f.id]} pose="neutral" abwechseln={false} /> : <Icon size={24} strokeWidth={1.9} />}</span>,
+              themen,
+              onAlle: () => ctx.startSession(f.name, themenRunde(themen.flatMap((t) => t.items).filter(imLernplan), ctx.data)),
+            };
+          })}
+        />
+      </>
+    );
   if (fach) return <FachDetail ctx={ctx} fach={fachById[fach]} onBack={() => setFach(null)} />;
   return (
     <div className="stack-v">
-      {ctx.leiste && <h1 className="page">Themen</h1>}
       {blatt && <Arbeitsblatt ctx={ctx} {...blatt} onClose={() => setBlatt(null)} />}
       <div className="fach-kacheln">
         {faecher().map((f, i) => {

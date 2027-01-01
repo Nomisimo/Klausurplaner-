@@ -46,6 +46,7 @@ import { einfuehrungVor, alsEingefuehrt } from '../einfuehrung.js';
 import { autoBewertung, modellAus, aktualisiere, qualitaet, zielzeit, zaehltFuerKompetenz, kompetenz, startSchwierigkeit } from '../lernmodell.js';
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
+import { seitenTaste } from '../kuerzel.js';
 
 const CAUSES = { wissen: 'Wissen fehlt', formel: 'Formel verwechselt', einheit: 'Einheit falsch', gelesen: 'Aufgabe falsch gelesen' };
 
@@ -337,6 +338,16 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
     const on = (e) => {
       if (document.querySelector('.moodle-pdf, .formel-panel')) return; // darüber liegt ein geöffnetes Arbeitsblatt oder die Formel
       if (done || !it || einfuehrung || etappe || flagging || e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT') return;
+      if (ctx.leiste && seitenTaste(e)) {
+        // Am PC: T Tipp, W weiß ich nicht, M markieren, G nur geraten
+        const knopf = { t: 'tipp', w: 'weiss-nicht', m: 'merken', g: 'geraten' }[e.key.toLowerCase()];
+        const el = knopf && document.getElementById(knopf);
+        if (el && !el.disabled) {
+          e.preventDefault();
+          el.click();
+          return;
+        }
+      }
       if (phase === 'ask' && it.type === 'mc' && ['1', '2', '3', '4'].includes(e.key)) pick(options[Number(e.key) - 1]);
       else if (phase === 'shown' && e.key === 'Enter' && e.target.tagName !== 'BUTTON') {
         e.preventDefault();
@@ -434,44 +445,8 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
   const wiederholt = !!roh.wdh;
   const seitenAnlass =
     phase === 'shown' ? antjeAnlass({ it, picked, check, beschr, grade, gepasst }) : wiederholt ? 'wieder' : [3, 5, 10, 15, 20, 25].includes(spiel.combo) ? 'combo' : idx === 0 ? 'start' : null;
-  return (
-    <div className={'session' + (antje ? ' antje-session' : '')}>
-      {antje && (
-        <aside className="session-antje" aria-hidden="true">
-          {seitenAnlass ? <Antje anlass={seitenAnlass} werte={{ n: spiel.combo, name: store.konto ? store.konto.name : '', thema: it.topic }} /> : <Antje anlass="start" stumm />}
-          <div className="session-antje-werte">
-            <span>
-              <Icon name="flamme" /> <b>{spiel.combo}</b> Combo
-            </span>
-            <span>
-              <Icon name="stern" /> <b>{spiel.xp}</b> XP
-            </span>
-          </div>
-        </aside>
-      )}
-      <NachschlagPanel eintrag={nach} ctx={ctx} eintraege={lexikon} onClose={() => setNach(null)} />
-      <header className="s-top">
-        <button className="icon-btn" aria-label="Runde beenden" onClick={beenden}>
-          <X size={22} />
-        </button>
-        <div className="s-prog" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin={0} aria-valuemax={100} aria-valuenow={moreItems ? 100 : Math.round((geschafft(queue, idx) / geplant(queue)) * 100)}>
-          <i style={{ width: moreItems ? '100%' : (geschafft(queue, idx) / geplant(queue)) * 100 + '%' }} />
-        </div>
-        <span className={'muted s-zahl' + (moreItems || roh.wdh || roh.extra ? '' : ' nur-pc')}>{moreItems ? `${geschafft(queue, idx)} geschafft` : roh.wdh ? 'Wiederholung' : roh.extra ? 'Zwischendurch' : `${geschafft(queue, idx) + 1}/${geplant(queue)}`}</span>
-        {antjeAn(ctx) && <ComboAnzeige spiel={spiel} />}
-        {it && it.src !== 'gen' && (
-          <button
-            className={'icon-btn merken' + (st && st.markiert ? ' on' : '')}
-            aria-label={st && st.markiert ? 'Markierung entfernen' : 'Aufgabe markieren'}
-            title={st && st.markiert ? 'Markiert. Tippen zum Entfernen' : 'Markieren: auf der Startseite wiederfinden'}
-            onClick={() => store.put('state', sid, { ...(st || {}), markiert: st && st.markiert ? undefined : new Date().toISOString() })}
-          >
-            <Bookmark size={20} fill={st && st.markiert ? 'currentColor' : 'none'} />
-          </button>
-        )}
-      </header>
-
-      <div className="s-body rein" key={idx}>
+  const teilFrage = (
+    <>
         <p className="ctx">
           {[
             it.topic,
@@ -491,6 +466,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         )}
         <h1 className="q">{fx(it.q)}</h1>
         <Grafik it={it} diagram={diagram} loesung={phase === 'shown'} />
+    </>
+  );
+  const teilAntwort = (
+    <>
         {it.type === 'beschriften' && (
           <Beschriften
             key={idx}
@@ -576,11 +555,11 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           <div className="hilfe-zeile">
             {tippStufe < tippListe.length && (
               <button type="button" className="small" id="tipp" onClick={() => setTippStufe((n) => n + 1)}>
-                <Lightbulb size={16} /> {tippStufe ? 'Noch ein Tipp' : 'Tipp'}
+                <Lightbulb size={16} /> {tippStufe ? 'Noch ein Tipp' : 'Tipp'} {ctx.breit && <kbd>T</kbd>}
               </button>
             )}
             <button type="button" className="small" id="weiss-nicht" onClick={passen}>
-              <HelpCircle size={16} /> Weiß ich nicht
+              <HelpCircle size={16} /> Weiß ich nicht {ctx.breit && <kbd>W</kbd>}
             </button>
           </div>
         )}
@@ -604,6 +583,10 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           </p>
         )}
 
+    </>
+  );
+  const teilLoesung = (
+    <>
         {phase === 'shown' && (
           <>
             {err && <p className="error">{err}</p>}
@@ -689,18 +672,20 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
         {flagging && (
           <FlagBox item={roh} mode={!it.server ? 'local' : store.darfAendern(it) ? 'central' : 'report'} onHide={hide} onSave={correct} onCancel={() => setFlagging(false)} />
         )}
-      </div>
-
+    </>
+  );
+  const fuss = (
+    <>
       {phase === 'shown' ? (
         <Feedback key={'f' + idx} urteil={urteil} it={it} picked={picked} check={check} beschr={beschr} grade={grade} gepasst={gepasst} geholfen={geholfen} kommtNoch={(requeued.current.get(roh.id) || 0) < MAX_WIEDERHOLUNG} antje={antje} settings={store.data.settings}>
           <div className={'rate rate1' + (urteil === 'richtig' && !gestrichen && !geholfen ? ' zwei' : '')}>
               <button className="primary big" id="weiter" onClick={() => rate(auto(urteil))}>
-                <b>Weiter</b>
+                <b>Weiter {ctx.breit && <kbd>↵</kbd>}</b>
                 <small>{gestrichen && urteil === 'richtig' ? <><Icon name="joker" /> zählt nicht als gekonnt</> : `kommt wieder ${fmtInterval(iv[auto(urteil)])}`}</small>
               </button>
               {urteil === 'richtig' && !gestrichen && !geholfen && (
                 <button id="geraten" onClick={() => rate(Rating.Hard)} title="Richtig, aber geraten: kommt früher wieder">
-                  <b>Nur geraten</b>
+                  <b>Nur geraten {ctx.breit && <kbd>G</kbd>}</b>
                   <small>{fmtInterval(iv[Rating.Hard])}</small>
                 </button>
               )}
@@ -755,6 +740,53 @@ export function Session({ ctx, title, items, onClose, more: moreItems, pfad }) {
           </div>
         )
       )}
+    </>
+  );
+  return (
+    <div className={'session' + (antje ? ' antje-session' : '')}>
+      <NachschlagPanel eintrag={nach} ctx={ctx} eintraege={lexikon} onClose={() => setNach(null)} />
+      <header className="s-top">
+        <button className="icon-btn" aria-label="Runde beenden" onClick={beenden}>
+          <X size={22} />
+        </button>
+        <div className="s-prog" role="progressbar" aria-label="Fortschritt der Runde" aria-valuemin={0} aria-valuemax={100} aria-valuenow={moreItems ? 100 : Math.round((geschafft(queue, idx) / geplant(queue)) * 100)}>
+          <i style={{ width: moreItems ? '100%' : (geschafft(queue, idx) / geplant(queue)) * 100 + '%' }} />
+        </div>
+        <span className={'muted s-zahl' + (moreItems || roh.wdh || roh.extra ? '' : ' nur-pc')}>{moreItems ? `${geschafft(queue, idx)} geschafft` : roh.wdh ? 'Wiederholung' : roh.extra ? 'Zwischendurch' : `${geschafft(queue, idx) + 1}/${geplant(queue)}`}</span>
+        {antjeAn(ctx) && <ComboAnzeige spiel={spiel} />}
+        {it && it.src !== 'gen' && (
+          <button
+            id="merken"
+            className={'icon-btn merken' + (st && st.markiert ? ' on' : '')}
+            aria-label={st && st.markiert ? 'Markierung entfernen' : 'Aufgabe markieren'}
+            title={st && st.markiert ? 'Markiert. Tippen zum Entfernen' : 'Markieren: auf der Startseite wiederfinden'}
+            onClick={() => store.put('state', sid, { ...(st || {}), markiert: st && st.markiert ? undefined : new Date().toISOString() })}
+          >
+            <Bookmark size={20} fill={st && st.markiert ? 'currentColor' : 'none'} />
+          </button>
+        )}
+      </header>
+
+      {ctx.breit ? (
+        // Am PC: links Frage und Bild, rechts Antworten, Urteil und Erklärung.
+        <div className={'s-body rein s-zwei t-' + it.type} key={idx}>
+          <section className="s-links">{teilFrage}</section>
+          <section className="s-rechts">
+            {teilAntwort}
+            {fuss}
+            {teilLoesung}
+          </section>
+        </div>
+      ) : (
+        <>
+          <div className="s-body rein" key={idx}>
+            {teilFrage}
+            {teilAntwort}
+            {teilLoesung}
+          </div>
+          {fuss}
+        </>
+      )}
     </div>
   );
 }
@@ -773,6 +805,11 @@ function Feedback({ urteil, it, picked, check, beschr, grade, gepasst, geholfen,
   useEffect(() => {
     const weiter = document.getElementById('weiter');
     if (weiter) weiter.focus({ preventScroll: true });
+    // Am PC steht das Urteil unter den Antworten und verdeckt nichts
+    if (blatt.current && blatt.current.closest('.s-zwei')) {
+      blatt.current.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      return;
+    }
     const ziel = document.querySelector('.mc .right') || document.querySelector('.solution');
     if (!ziel || !blatt.current) return;
     const platz = ziel.getBoundingClientRect();

@@ -221,8 +221,6 @@ details[open] > summary > svg:last-child { transform: rotate(180deg); }
 .nach-liste .field .ti { font-size: 17px; font-weight: 450; }
 .nach-liste .field.on .ti { font-weight: 650; }
 .nach-liste svg { flex: none; }
-.breit .nach-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
-.breit .nach-liste .field:nth-child(2) { border-top: 0; }
 
 .rw-oben { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .rw-oben h1 { margin: 0 0 2px; font-size: 33px; letter-spacing: -0.03em; }
@@ -257,7 +255,6 @@ details[open] > summary > svg:last-child { transform: rotate(180deg); }
 .stepper b { font-size: 68px; line-height: 1; letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
 .stepper small { color: var(--mute); font-size: 16px; }
 .fuss-aktion::before { content: none; }
-.breit .ueben .form-kompakt { grid-template-columns: 1fr; max-width: 560px; padding: 0; }
 
 /* Klausur */
 .countdown { display: grid; justify-items: center; text-align: center; }
@@ -333,7 +330,6 @@ button.stufe-wer { background: none; border: 0; padding: 0 0 8px; font-size: 15p
 .stat-kacheln small { color: var(--mute); font-size: 15px; }
 .stat-kacheln b { font-size: 25px; letter-spacing: -0.03em; line-height: 1.15; }
 .stat-kacheln .bar { margin-top: 5px; }
-.breit .statistik .lerntage { display: block; grid-column: auto; }
 .tb-flaeche i { background: var(--lf); }
 .tage-balken .gewaehlt .tb-flaeche i { background: #ff9f0a; }
 
@@ -434,7 +430,6 @@ button.stufe-wer { background: none; border: 0; padding: 0 0 8px; font-size: 15p
   .ios-liste li:has(> button.on, > button[aria-current]) { background: var(--fuell); }
   .start-leiste { position: sticky; bottom: 20px; }
   .segmente.reiter { padding-inline: 30px; }
-  .antje-session .feedback-antje { display: none; }
 }
 .s-body.ende { padding-top: calc(env(safe-area-inset-top, 0px) + 20px); }
 .ende .antje-bild, .ende .antje .antje-figur { width: 172px; height: 172px; }

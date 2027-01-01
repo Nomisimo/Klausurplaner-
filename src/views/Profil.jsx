@@ -337,7 +337,6 @@ function Unterseite({ ctx, seite }) {
       return (
         <div className="einst-raster">
           <div className="stack-v einst-liste">
-            <h1 className="page">{b.titel}</h1>
             {listen(da ? `${b.id}/${da.id}` : '')}
           </div>
           <div className="stack-v einst-inhalt">
@@ -363,7 +362,6 @@ function Unterseite({ ctx, seite }) {
       );
     return (
       <div className="stack-v unterseite">
-        {ctx.leiste && <h1 className="page">{b.titel}</h1>}
         {b.Kopf && <b.Kopf ctx={ctx} />}
         {listen()}
       </div>
@@ -380,7 +378,6 @@ function Unterseite({ ctx, seite }) {
       )}
       {seite === 'statistik' && (
         <>
-          {ctx.leiste && <h1 className="page">Statistik</h1>}
           <Statistik ctx={ctx} />
         </>
       )}

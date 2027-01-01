@@ -791,25 +791,6 @@ details.moodle-laden summary { cursor: pointer; color: var(--acc2); font-weight:
 .pfad-ergebnis { max-width: 520px; }
 @media (prefers-reduced-motion: reduce) { .knoten-kreis, .antje-am-knoten, .antje-kopf-bild { animation: none !important; } }
 
-/* Seitenspalte am breiten Bildschirm */
-.antje-seite { display: none; }
-@media (min-width: 1280px) {
-  .app.antje-modus main { max-width: min(980px, calc(100vw - 200px - 340px)); margin-left: max(16px, calc((100vw - 200px - 340px - 980px) / 2)); }
-  .antje-seite { display: grid; gap: 18px; align-content: start; position: fixed; right: 0; top: 0; bottom: 0; width: 320px; padding: 24px 20px; border-left: 1px solid var(--line); background: var(--panel); overflow: auto; z-index: 4; }
-  .antje-seite-figur { display: grid; gap: 8px; justify-items: center; }
-  .antje-seite-figur .antje-seite-bild { width: 200px; height: 200px; animation: antje-hopp 1s ease-out; }
-  .antje-seite-ziel { display: grid; justify-items: center; gap: 6px; }
-}
-.session-antje { display: none; }
-@media (min-width: 1200px) {
-  .antje-session .session-antje { display: grid; gap: 14px; position: fixed; left: 0; top: 80px; width: calc((100vw - 760px) / 2 - 24px); max-width: 360px; padding: 0 20px; z-index: 3; }
-  .antje-session .session-antje .antje { flex-direction: column-reverse; align-items: center; }
-  .antje-session .session-antje .antje-bild { width: min(220px, 100%); height: auto; aspect-ratio: 1; }
-  .antje-session .session-antje .antje-blase { font-size: 18px; font-weight: 600; border-radius: 18px 18px 4px 18px; }
-  .antje-session .s-body .antje.klein { display: none; }
-  .session-antje-werte { display: flex; gap: 16px; justify-content: center; font-size: 15px; }
-  .session-antje-werte b { color: #f2b632; font-size: 20px; }
-}
 .antje-modus .hero { background: var(--panel); color: var(--ink); border: 1px solid var(--line); }
 
 /* Arbeitsblatt 2: Suche, Stufen, online ausfüllen, Auswertung */
@@ -1912,18 +1893,11 @@ ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-co
 .seitenleiste { display: none; }
 .pfad-oben, .sb-wahl { display: contents; }
 @media (min-width: 900px) {
-  .app { --leiste-b: 224px; padding-left: var(--leiste-b); }
-  .top { width: var(--leiste-b); padding: 14px 12px 8px; }
   .app .tabs { display: none; }
-  .app { --inhalt: 980px; }
-  .app.breit { --inhalt: 1280px; }
-  .segmente { width: auto; margin: 24px 28px -8px calc(max(0px, (100% - var(--inhalt)) / 2) + 28px); }
-  .app > .segmente { justify-self: start; align-self: flex-start; min-width: min(520px, 100% - 56px); }
   .freunde-segmente { width: 520px; margin: 0; }
   .ansicht.von-rechts, .ansicht.von-links { animation: none; }
 
   .seitenleiste { position: fixed; z-index: 20; top: 0; bottom: 0; left: 0; width: var(--leiste-b); padding: calc(var(--kopf-h) + 10px) 10px 12px; display: flex; flex-direction: column; gap: 4px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; background: var(--panel); border-right: 1px solid var(--line); }
-  .top { background: var(--panel); border-right: 1px solid var(--line); }
   .seitenleiste button { width: 100%; padding: 8px 12px; gap: 12px; border: 0; border-radius: 10px; background: none; color: var(--ink); font-size: 15px; font-weight: 500; text-align: left; flex: none; }
   .seitenleiste button svg { flex: none; color: var(--mute); }
   .seitenleiste button span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1932,7 +1906,6 @@ ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-co
   .seitenleiste .zahl-marke { min-width: 20px; height: 20px; padding: 0 6px; font-size: 12px; font-style: normal; }
   .sl-punkt { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #ff453a; }
 
-  main { max-width: var(--inhalt); padding: 28px 28px 48px; }
   h1.page { font-size: 26px; margin-bottom: 4px; }
   .kalender, .lerntage .kalender, .woche-karte .kalender-block { max-width: none; }
   .kalender { width: min(100%, calc(var(--wochen) * 19px + 28px)); }
@@ -1950,11 +1923,8 @@ ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-co
   .app .serie-karte { padding: 14px 16px; }
   .app .seitenleiste button { min-height: 40px; }
   .app .segmente button { min-height: 32px; padding-block: 4px; }
-  .app .kopf-profil { min-height: 46px; padding-block: 3px; }
   .app .field { padding: 14px 16px; }
   .app .field .ti { font-size: 16px; }
-  .app .nach-liste .field { padding: 9px 12px; }
-  .app .nach-liste .field .ti { font-size: 15px; }
   .app .ios-liste button { min-height: 48px; padding: 7px 14px; }
   .app .rw-zeile { padding: 10px 16px; }
   .app .knoten { min-height: 0; padding: 0; }
@@ -1970,25 +1940,12 @@ ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-co
   .app button.link:hover b, .app button.link:hover, .app .link-zeile:hover b, .app .person-knopf:hover b { text-decoration: underline; }
 }
 
-@media (min-width: 900px) {
-  .top .antje-kopf-chips { flex-wrap: nowrap; gap: 4px; margin-top: 8px; }
-  .top .antje-kopf-chips .chip { padding: 2px 7px; gap: 4px; font-size: 13px; white-space: nowrap; flex: none; }
-  .antje-kopf { gap: 0; }
-}
 /* Zwei Spalten */
 .spalten { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .spalten.gleich { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .breit .stack-v { gap: 16px; }
-.breit .heute .hero .count b { font-size: 60px; }
-.breit .statistik { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
-.breit .statistik .lerntage { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; }
-.breit .statistik .lerntage h2 { grid-column: 1 / -1; }
-.breit .statistik .lt-kalender h3 { margin-top: 0; }
 .breit .klausur { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); align-items: start; }
 .breit .klausur > h1, .breit .klausur > .warn { grid-column: 1 / -1; }
-.breit .ueben .form-kompakt { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 32px; padding: 20px; align-items: start; }
-.breit .ueben .fuss-aktion { justify-items: start; }
-.breit .ueben .fuss-aktion button { width: auto; min-width: 240px; }
 .breit .list.themen, .breit .blatt-liste, .breit .rw-liste { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
 .breit .rw-liste { column-gap: 0; }
 .breit .list.themen > li:nth-child(2), .breit .rw-liste > li:nth-child(2) { border-top: 0; }
@@ -1996,8 +1953,6 @@ ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-co
 .breit .blatt-liste > li { align-content: start; }
 .breit .sb-wahl { display: flex; justify-content: space-between; gap: 16px; }
 .breit .scoreboard { max-width: 760px; width: 100%; margin-inline: auto; }
-.breit .pfad-oben { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; }
-.breit .pfad-oben .serie-karte { align-content: center; }
 /* Ein Pfad in Reihen mit Kehren (pfadForm in pfadlinie.js), dort steht auch, wo der Titel sitzt */
 .breit .pfad-knoten { position: relative; display: block; padding: 0; }
 .breit .pfad-knoten li { position: absolute; left: 50%; width: 84px; margin-left: -42px; }
@@ -2020,26 +1975,6 @@ ul.plain.brett-stand { position: relative; z-index: 1; display: flex; justify-co
 .einst-liste .ios-liste button.on { background: color-mix(in srgb, var(--acc2) 18%, transparent); }
 .einst-inhalt > .einstellungen { max-width: 640px; }
 .einst-titel { font-size: 20px; margin: 4px 0 0; }
-
-/* Lexikon: Eintrag neben der Liste */
-.breit .nach-liste .ti { overflow-wrap: break-word; }
-.nach-liste .field.on { border-color: var(--acc2); }
-.breit .lexikon .field { scroll-margin: 90px; }
-.nach-panel.fest { z-index: 21; width: 440px; box-shadow: none; animation: none; padding-top: 28px; }
-.breit:has(.nach-panel.fest) main { margin-right: 440px; width: auto; }
-.breit:has(.nach-panel.fest) { --inhalt: 100vw !important; }
-
-/* Antje rechts: schmaler und erst, wenn daneben noch zwei Spalten passen */
-@media (min-width: 900px) {
-  .app.antje-modus main { max-width: var(--inhalt); margin-inline: auto; }
-  .app.antje-modus .antje-seite { display: none; }
-}
-@media (min-width: 1440px) {
-  .app.antje-modus { padding-right: 260px; }
-  .app.antje-modus .antje-seite { display: grid; width: 260px; padding: 20px 16px; }
-  .app.antje-modus .antje-seite-figur .antje-seite-bild { width: 160px; height: 160px; }
-  .app.antje-modus:has(.nach-panel.fest) main { margin: 0 180px 0 0; }
-}
 
 /* Super-Admin: Nutzung der App und Alle Nutzer */
 .nz-kopf p { margin: 0; }

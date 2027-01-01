@@ -9,23 +9,24 @@ import { Bar, pct, Card, SeitenKopf, StartLeiste } from './ui.jsx';
 import { Ring } from '../components/Fortschritt.jsx';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { themenRunde } from './Themen.jsx';
+import { Lernspalten } from './Lernspalten.jsx';
 import { fachVon } from '../data/faecher.js';
 import { FACH_BILD, FARBEN, FELD_BILD } from '../bilder.js';
 import { mitStandard } from '../dynamisch.js';
 import { fx } from './Formel.jsx';
 
 export function Fields({ ctx }) {
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(() => ctx.sprungZu('lernfelder'));
   const [lesson, setLesson] = useState(null);
   useEffect(() => {
     scrollTo(0, 0);
   }, [open, lesson]);
   if (lesson) return <Lesson ctx={ctx} lesson={lesson} onBack={() => setLesson(null)} />;
-  if (open) return <FieldDetail ctx={ctx} field={fieldById[open]} onBack={() => setOpen(null)} onLesson={setLesson} />;
   const fs = fieldStats(ctx.lernItems, ctx.data);
+  if (ctx.breit) return <FelderBreit ctx={ctx} fs={fs} start={open} onLesson={setLesson} />;
+  if (open) return <FieldDetail ctx={ctx} field={fieldById[open]} onBack={() => setOpen(null)} onLesson={setLesson} />;
   return (
     <div className="stack-v">
-      {ctx.leiste && <h1 className="page">Lernfelder</h1>}
       <ul className="ios-liste lf-liste">
         {FIELDS.map((f, i) => {
           const s = fs[f.id];
@@ -43,47 +44,48 @@ export function Fields({ ctx }) {
           );
         })}
       </ul>
-      {BERUF.id === 'vt' && (
-        <Card>
-          <details>
-          <summary>Häufige Fehler in Lernzetteln</summary>
-          <table className="stack">
-            <thead>
-              <tr>
-                <th>Im Zettel</th>
-                <th>Richtig</th>
-              </tr>
-            </thead>
-            <tbody>
-              {KNOWN_ERRORS.map(([w, r]) => (
-                <tr key={w}>
-                  <td>{w}</td>
-                  <td>{r}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </details>
-        </Card>
-      )}
+      <HaeufigeFehler />
     </div>
   );
 }
 
-function FieldDetail({ ctx, field, onBack, onLesson }) {
-  const { data, items, store } = ctx;
+function HaeufigeFehler() {
+  if (BERUF.id !== 'vt') return null;
+  return (
+    <Card>
+      <details>
+      <summary>Häufige Fehler in Lernzetteln</summary>
+      <table className="stack">
+        <thead>
+          <tr>
+            <th>Im Zettel</th>
+            <th>Richtig</th>
+          </tr>
+        </thead>
+        <tbody>
+          {KNOWN_ERRORS.map(([w, r]) => (
+            <tr key={w}>
+              <td>{w}</td>
+              <td>{r}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </details>
+    </Card>
+  );
+}
+
+// Lücken füllen: Claude schreibt auf Wunsch eine Lektion mit Karten (nur, wo Claude erreichbar ist)
+function useLektion(ctx) {
+  const { store } = ctx;
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
   const [hasAi, setHasAi] = useState(false);
   useEffect(() => {
     getSample().then((s) => setHasAi(!!s));
   }, []);
-  const fs = fieldStats(ctx.lernItems, data)[field.id];
-  const cov = topicCoverage(field.id, items, data);
-  const lessons = [...BASIS_LESSON_LIST.filter((l) => l.lf === field.id), ...Object.values(data.lessons).filter((l) => l.lf === field.id)];
-  const fItems = items.filter((it) => it.lf === field.id);
-
-  async function fillGap(topic) {
+  async function fillGap(field, topic) {
     setBusy(topic);
     setErr('');
     try {
@@ -99,6 +101,82 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
     }
     setBusy('');
   }
+  return { busy, err, hasAi, fillGap };
+}
+
+function Lektionen({ lessons, onLesson }) {
+  return (
+    <Card>
+      <h2>Lektionen</h2>
+      <ul className="list">
+        {lessons.map((l) => (
+          <li key={l.id}>
+            <button className="rowbtn" onClick={() => onLesson(l)}>
+              <span>
+                <b>{l.title}</b>
+                {l.src !== 'basis' && <small className="muted"> · {l.src === 'ki' ? 'von Claude, prüfen' : 'aus deinem Material'}</small>}
+              </span>
+              <ChevronRight size={18} />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+const lektionenZu = (data, lf) => [...BASIS_LESSON_LIST.filter((l) => l.lf === lf), ...Object.values(data.lessons).filter((l) => l.lf === lf)];
+
+// Lernfelder am PC: Liste, Themen und Thema nebeneinander
+function FelderBreit({ ctx, fs, start, onLesson }) {
+  const { data, items } = ctx;
+  const { busy, err, hasAi, fillGap } = useLektion(ctx);
+  return (
+    <Lernspalten
+      ctx={ctx}
+      seite="lernfelder"
+      start={start}
+      gruppen={FIELDS.map((f, i) => {
+        const its = items.filter((it) => it.lf === f.id);
+        return {
+          id: f.id,
+          name: f.title,
+          farbe: FARBEN[i % FARBEN.length],
+          bild: (
+            <Ring wert={fs[f.id].ready} groesse={34} dicke={4} farbe={FARBEN[i % FARBEN.length]} label={`${fieldLabel(f)}: ${pct(fs[f.id].ready)}`}>
+              <b>{f.nr || '§'}</b>
+            </Ring>
+          ),
+          themen: f.topics.map((topic) => ({ lf: f.id, topic, items: its.filter((it) => it.topic === topic) })),
+          onAlle: () => ctx.startSession(fieldLabel(f), [...its].sort(() => Math.random() - 0.5).slice(0, 20)),
+        };
+      })}
+      links={<HaeufigeFehler />}
+      unten={(g) => {
+        const l = lektionenZu(data, g.id);
+        return l.length ? <Lektionen lessons={l} onLesson={onLesson} /> : null;
+      }}
+      zusatz={(g, t) =>
+        hasAi ? (
+          <div>
+            {err && <p className="error">{err}</p>}
+            <button disabled={!!busy} onClick={() => fillGap(fieldById[g.id], t.topic)}>
+              {busy === t.topic ? <Loader2 className="spin" size={16} /> : <Sparkles size={16} />} Lektion erzeugen
+            </button>
+          </div>
+        ) : null
+      }
+    />
+  );
+}
+
+function FieldDetail({ ctx, field, onBack, onLesson }) {
+  const { data, items, store } = ctx;
+  const { busy, err, hasAi, fillGap } = useLektion(ctx);
+  const fs = fieldStats(ctx.lernItems, data)[field.id];
+  const cov = topicCoverage(field.id, items, data);
+  const lessons = lektionenZu(data, field.id);
+  const fItems = items.filter((it) => it.lf === field.id);
 
   return (
     <div className="stack-v">
@@ -127,7 +205,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
                 <ChevronRight size={18} className="muted" />
               </button>
               {hasAi && (
-                <button className="small" aria-label={`Lektion zu ${c.topic} erzeugen`} title="Lektion erzeugen" disabled={!!busy} onClick={() => fillGap(c.topic)}>
+                <button className="small" aria-label={`Lektion zu ${c.topic} erzeugen`} title="Lektion erzeugen" disabled={!!busy} onClick={() => fillGap(field, c.topic)}>
                   {busy === c.topic ? <Loader2 className="spin" size={16} /> : <Sparkles size={16} />}
                 </button>
               )}
@@ -136,24 +214,7 @@ function FieldDetail({ ctx, field, onBack, onLesson }) {
         })}
       </ul>
 
-      {lessons.length > 0 && (
-        <Card>
-          <h2>Lektionen</h2>
-          <ul className="list">
-            {lessons.map((l) => (
-              <li key={l.id}>
-                <button className="rowbtn" onClick={() => onLesson(l)}>
-                  <span>
-                    <b>{l.title}</b>
-                    {l.src !== 'basis' && <small className="muted"> · {l.src === 'ki' ? 'von Claude, prüfen' : 'aus deinem Material'}</small>}
-                  </span>
-                  <ChevronRight size={18} />
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      )}
+      {lessons.length > 0 && <Lektionen lessons={lessons} onLesson={onLesson} />}
 
       <StartLeiste
         titel="Üben"

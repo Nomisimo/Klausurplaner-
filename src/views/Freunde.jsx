@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, Dices, UserPlus, Check, X, Search, ChevronDown, Play, Users } from 'lucide-react';
+import { Swords, Trophy, Flag, HelpCircle, TrendingUp, SpellCheck2, Radio, MessageCircleOff, Dices, UserPlus, Check, X, Search, ChevronDown, ChevronLeft, Play, Users } from 'lucide-react';
 import { api } from '../server-api.js';
-import { Card, useAsync, Status } from './ui.jsx';
+import { Card, KopfAktion, useAsync, Status } from './ui.jsx';
 import { Segmente } from '../App.jsx';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
 import { ProfilBild } from '../components/ProfilBild.jsx';
@@ -58,7 +58,22 @@ export function FreundeSeite({ ctx, seite }) {
   const Seite = { spiele: SpieleSeite, freunde: FreundeListe, scoreboard: Scoreboard }[seite];
   return (
     <div className="stack-v freunde-seite">
-      <Segmente className="freunde-segmente" werte={SEITEN} aktiv={seite} onWahl={(t) => ctx.go(t)} />
+      {ctx.breit ? (
+        // Am PC stehen Spiele, Freunde und Bestenliste auf einer Seite, die übrigen Seiten zeigen alles dazu
+        seite === 'spiele' ? (
+          <KopfAktion>
+            <button onClick={() => ctx.go('freunde')}>
+              <UserPlus size={16} /> Freunde verwalten
+            </button>
+          </KopfAktion>
+        ) : (
+          <button className="link back" onClick={() => ctx.go('spiele')}>
+            <ChevronLeft size={18} /> Übersicht
+          </button>
+        )
+      ) : (
+        <Segmente className="freunde-segmente" werte={SEITEN} aktiv={seite} onWahl={(t) => ctx.go(t)} />
+      )}
       <Seite ctx={ctx} />
     </div>
   );
@@ -198,16 +213,18 @@ function SpieleSeite({ ctx }) {
   return (
     <>
       {ctx.breit ? (
-        <div className="spalten">
+        <div className="pc-freunde">
           <div className="stack-v">
             <Status a={a} />
             {amZug}
-            {neues}
-          </div>
-          <div className="stack-v">
             {challenge}
+            {neues}
             {wartet}
             {zuletzt}
+          </div>
+          <div className="stack-v">
+            <FreundeKurz ctx={ctx} onDuell={(id) => setNeu({ ...spielVon('blitzduell'), mit: id })} />
+            <BesteKurz ctx={ctx} />
           </div>
         </div>
       ) : (
@@ -225,6 +242,7 @@ function SpieleSeite({ ctx }) {
         <NeuesSpiel
           ctx={ctx}
           spiel={neu}
+          mit={neu.mit}
           onClose={() => setNeu(null)}
           onFertig={(s) => {
             setNeu(null);
@@ -236,6 +254,108 @@ function SpieleSeite({ ctx }) {
       )}
       {truhe && <TruheDialog {...truhe} onClose={() => setTruhe(null)} />}
     </>
+  );
+}
+
+// Freunde am PC: alle auf einen Blick, offene Anfragen gleich dabei
+function FreundeKurz({ ctx, onDuell }) {
+  const f = useDaten('freunde');
+  const a = useAsync();
+  const annehmen = (id) =>
+    a.run(async () => {
+      f.setDaten(await api('POST', `/api/lernen/freunde/anfragen/${id}`, { annehmen: true }));
+      ctx.store.sync();
+    });
+  return (
+    <section className="pc-karte">
+      <h3>Deine Freunde</h3>
+      {!f.daten && <Laden d={f} />}
+      <Status a={a} />
+      {f.daten && (
+        <ul className="pc-liste">
+          {f.daten.anfragen.rein.map((x) => (
+            <li key={x.id}>
+              <span className="grow">
+                <b>{x.name}</b>
+                <small className="muted">möchte dein Freund sein</small>
+              </span>
+              <button className="small primary" disabled={a.busy} onClick={() => annehmen(x.id)}>
+                Annehmen
+              </button>
+            </li>
+          ))}
+          {f.daten.freunde.map((x) => (
+            <li key={x.id}>
+              <button className="person-knopf grow" onClick={() => ctx.go('person/' + x.id)}>
+                <FreundBild p={x} groesse={32} />
+                <b>{x.name}</b>
+              </button>
+              <span className={'pc-serie' + (x.serie ? ' heiss' : '')} title={`${x.serie} Tage am Stück`}>
+                <Icon name="flamme" /> {x.serie}
+              </span>
+              <button className="small" aria-label={`${x.name} zum Blitzduell fordern`} onClick={() => onDuell(x.id)}>
+                Duell
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {f.daten && !f.daten.freunde.length && (
+        <button onClick={() => ctx.go('freunde')}>
+          <UserPlus size={16} /> Freunde finden
+        </button>
+      )}
+    </section>
+  );
+}
+
+// Die ersten Plätze der Woche am PC, dazu der eigene
+function BesteKurz({ ctx }) {
+  const s = useDaten('freunde/scoreboard?art=freunde');
+  const liste = s.daten ? [...s.daten.liste].sort((x, y) => y.woche - x.woche).map((x, i) => ({ ...x, platz: i + 1 })) : [];
+  if (liste.length < 2) return null;
+  return (
+    <section className="pc-karte pc-beste">
+      <div className="pc-zeile">
+        <h3>Bestenliste der Woche</h3>
+        <button className="link" onClick={() => ctx.go('scoreboard')}>
+          Alle
+        </button>
+      </div>
+      <Rangliste liste={liste.filter((x) => x.platz <= 6 || x.ich)} wert={WERTE[0].text} bilder onPerson={(x) => ctx.go(x.ich ? 'profil' : 'person/' + x.id)} />
+    </section>
+  );
+}
+
+// Startseite am PC: Spiele, bei denen du am Zug bist. Ohne Server oder ohne offene Spiele bleibt sie weg.
+export function DuBistDran({ ctx }) {
+  return spieleDa(ctx.store) ? <Dran ctx={ctx} /> : null;
+}
+function Dran({ ctx }) {
+  const sp = useDaten('spiele');
+  const ch = useDaten('challenge');
+  const dran = sp.daten ? sp.daten.spiele.filter((s) => s.dran) : [];
+  const challenge = ch.daten && !ch.daten.ich && ch.daten.fragen.length > 0;
+  if (!dran.length && !challenge) return null;
+  const zeile = (key, titel, info, los) => (
+    <li key={key}>
+      <span className="grow">
+        <b>{titel}</b>
+        <small className="muted">{info}</small>
+      </span>
+      <button className="small" aria-label={`${titel} spielen`} onClick={los}>
+        Los
+      </button>
+    </li>
+  );
+  return (
+    <section className="pc-karte">
+      <h3>Du bist dran</h3>
+      <ul className="pc-liste">
+        {dran.slice(0, 4).map((s) => zeile(s.id, s.name, 'gegen ' + s.spieler.filter((p) => !p.ich).map((p) => p.name).join(', '), () => oeffne(ctx, s)))}
+        {challenge && zeile('challenge', 'Tages-Challenge', 'heute für alle', () => ctx.startSpiel({ art: 'challenge' }))}
+      </ul>
+    </section>
   );
 }
 
