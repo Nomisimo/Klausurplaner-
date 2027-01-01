@@ -2,7 +2,7 @@
 
 ## [Unveröffentlicht]
 
-- Neues Spiel „Wortwabe“: Aus 5 bis 8 Buchstaben bildest du möglichst viele Wörter, der Buchstabe in der Mitte muss immer dabei sein. In jeder Wabe steckt ein Fachbegriff aus dem Lexikon, der alle Buchstaben benutzt. Fachbegriffe geben Extrapunkte. Allein spielst du ohne Zeit und steigst von der Aushilfe zum Meister auf, gegen Freunde habt ihr 3 Minuten für dieselben Buchstaben (braucht Planer-Server 0.23.0).
+- Neues Spiel „Wortwabe“: Aus 5 bis 8 Buchstaben bildest du möglichst viele Wörter, der Buchstabe in der Mitte muss immer dabei sein. In jeder Wabe steckt ein Fachbegriff aus dem Lexikon, der alle Buchstaben benutzt. Fachbegriffe geben Extrapunkte. Du tippst die Buchstaben an oder wischst darüber: abbiegen oder kurz bleiben wählt ein Feld, länger bleiben verdoppelt den Buchstaben, loslassen prüft das Wort. Allein spielst du ohne Zeit und steigst von der Aushilfe zum Meister auf, gegen Freunde habt ihr 3 Minuten für dieselben Buchstaben (braucht Planer-Server 0.23.0).
 
 ## [0.26.0]
 

@@ -77,7 +77,7 @@ export function stufeBei(punkte, ziel) {
   return { nr: i, name: STUFEN[i].name, naechste: STUFEN[i + 1] ? Math.ceil(STUFEN[i + 1].ab * ziel) : null };
 }
 
-// Plätze der Felder um die Mitte, in Feldbreiten (x) und Feldhöhen (y). Links und rechts immer gleich.
-const RING = { ol: [-0.75, -0.5], or: [0.75, -0.5], ul: [-0.75, 0.5], ur: [0.75, 0.5], o: [0, -1], u: [0, 1], uu: [0, 2] };
-const PLAETZE = { 4: ['ol', 'or', 'ul', 'ur'], 5: ['o', 'ol', 'or', 'ul', 'ur'], 6: ['o', 'ol', 'or', 'ul', 'ur', 'u'], 7: ['o', 'ol', 'or', 'ul', 'ur', 'u', 'uu'] };
+// Plätze der Felder um die Mitte, in Feldbreiten (x) und Feldhöhen (y). Ein achtes Feld schmiegt sich unten rechts an.
+const RING = { ol: [-0.75, -0.5], or: [0.75, -0.5], ul: [-0.75, 0.5], ur: [0.75, 0.5], o: [0, -1], u: [0, 1], ru: [0.75, 1.5] };
+const PLAETZE = { 4: ['ol', 'or', 'ul', 'ur'], 5: ['o', 'ol', 'or', 'ul', 'ur'], 6: ['o', 'ol', 'or', 'ul', 'ur', 'u'], 7: ['o', 'ol', 'or', 'ul', 'ur', 'u', 'ru'] };
 export const plaetze = (n) => PLAETZE[n].map((k) => RING[k]);

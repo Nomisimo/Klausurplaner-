@@ -105,7 +105,7 @@ Die Claude-Seite braucht diese Fähigkeiten: `db`, `user`, `sample` (mit Bildern
 | `src/video.js`, `src/views/Video.jsx` | Videos in der App abspielen (YouTube, Vimeo): im Lexikon und auf der Einführungskarte im WLAN gleich als Player, mit mobilen Daten und im Moodle-Tab erst beim Antippen |
 | `src/data/lexikon-material.js` | Öffentliche Videos und Erklärseiten je Lexikon-Eintrag. Infoblätter aus Moodle liegen auf dem Server (Inhalt `moodle`, Abschnitt `lexikon`) |
 | `src/editor-form.js`, `src/unterschied.js` | Aufgaben-Editor: Formular und Aufgabe, Vergleich alt/neu |
-| `src/waben.js`, `src/views/Wortwabe.jsx` | Spiel Wortwabe. `src/data/waben.js` baut `scripts/waben-bauen.mjs` aus dem Lexikon und einer freien Wortliste (CC0) |
+| `src/waben.js`, `src/wischen.js`, `src/views/Wortwabe.jsx` | Spiel Wortwabe. `src/data/waben.js` baut `scripts/waben-bauen.mjs` aus dem Lexikon und einer freien Wortliste (CC0) |
 | `src/server-api.js` | Anmeldung und Anfragen an den Planer-Server |
 | `src/formel.js`, `src/views/Formel.jsx` | Formeln im Aufgabentext erkennen und mit [KaTeX](https://katex.org) (MIT, in die HTML-Datei eingebettet) setzen |
 | `src/importformat.js` | Aufgaben-Format einlesen und prüfen ([Beschreibung](docs/AUFGABEN-FORMAT.md), [Beispiel](docs/beispiel-aufgaben.json)) |
