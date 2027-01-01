@@ -8,6 +8,11 @@
 - Android-App: Sie sieht jetzt aus wie eine Android-App. Die Leiste unten sitzt fest am Rand, Titel stehen links neben dem Android-Pfeil, Schalter, Listen, Reiter und Rückfragen folgen Googles Material Design, und die Schrift ist die deines Handys. Farben je Bereich und Antje bleiben. Auf iPhone, PC und im Browser ändert sich nichts.
 - Android-App: Die Zurück-Geste schließt jetzt das, was gerade offen ist: Fenster, Lernrunde, Spiel oder Unterseite. Von jedem Tab geht es zum Start, von dort aus der App. Bisher blieb eine Runde offen, und nur die Seite dahinter wechselte.
 - Android-App: Beim Antippen läuft eine Welle vom Finger aus, und Fenster von unten lassen sich nach unten wegziehen.
+- Lernpfad: Der Weg läuft in jedem Lernfeld anders, mit Bögen und Kehren in ungleichen Abständen. Die Stationen sitzen mal innen, mal außen, bei jedem Öffnen aber an derselben Stelle.
+- Lernpfad: Neben dem Weg stehen je Lernfeld ein bis zwei kleine Szenen mit Antje, zum Beispiel beim Mikrofontest oder am Kettenzug.
+- Lernpfad: Jedes Lernfeld beginnt wieder mit einer eigenen Karte mit Titel und Fortschritt, im selben Glas-Stil wie der Rest der App.
+- Antje steht an der aktuellen Station ruhig da und hüpft nicht mehr.
+- „Nur geraten“ ist jetzt ein richtiger Knopf neben „Weiter“ und zeigt, wann die Aufgabe dann wiederkommt.
 
 ## [0.25.0]
 
