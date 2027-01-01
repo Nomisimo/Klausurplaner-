@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unveröffentlicht]
+
+- „Formel zeigen“ steht jetzt auch beim Umwandeln von Dezimal-, Binär- und Hexadezimalzahlen. Dafür gibt es den neuen Eintrag „Binär- und Hexadezimalzahlen“ in der Formelsammlung (Buchseite 14) mit Stellenwerten und Rechenbeispiel.
+- Seitenzahl und Knopf gibt es auch bei offenen Fragen, in denen du rechnen musst, zum Beispiel zum Projektionsabstand, und bei 51 weiteren Rechnungen aus Bild und Ton (Pegel, Brennweite, Datenmenge). Der Eintrag „Linsengleichung“ hat dafür die Näherung für Kameras.
+
 ## [0.23.0]
 
 - Spiele zwischen Berufen: Freunde aus Veranstaltungstechnik und Bild und Ton können jetzt gegeneinander spielen. Im Blitzduell, in der K.-o.-Runde und im Live-Quiz bekommen alle dieselben Fragen, nur aus Technik, die beide lernen (Ton, Licht, Kamera und Video, Netzwerk, Elektrotechnik). Bei Letzter im Rennen, Stimmt das? und Karriereleiter kommen die Fragen aus dem eigenen Beruf und sind für alle gleich schwer. Beim Fachwort raten kommt das Wort aus einem gemeinsamen Fach. Braucht Planer-Server 0.19.0.
