@@ -1,9 +1,10 @@
 import React, { useMemo, useState, useEffect } from 'react';
 import { ArrowRight, BookMarked, X } from 'lucide-react';
 import { kurzfassung } from '../einfuehrung.js';
-import { materialZu } from '../data/lexikon-material.js';
+import { istVideoDatei } from '../moodle-konto.js';
 import { zeichenById } from '../data/zeichen.js';
-import { Absaetze, LexBild, LexTabelle, NachschlagPanel, ZeichenTafel } from './Nachschlagen.jsx';
+import { Absaetze, LexBild, LexTabelle, NachschlagPanel, useMaterial, ZeichenTafel } from './Nachschlagen.jsx';
+import { MoodleVideo } from './MoodleKatalog.jsx';
 import { Video } from './Video.jsx';
 import { Antje, antjeAn } from './Antje.jsx';
 
@@ -12,7 +13,7 @@ export function Einfuehrung({ ctx, eintrag, eintraege, anteil, onWeiter, onClose
   const [nach, setNach] = useState(null);
   const k = useMemo(() => kurzfassung(eintrag), [eintrag]);
   const zeichen = k.zeichen.map((id) => zeichenById[id]).filter(Boolean);
-  const videos = materialZu(eintrag.id).filter((m) => m.art === 'video');
+  const videos = useMaterial(ctx, eintrag.id).filter((m) => m.art === 'video' || (!m.art && istVideoDatei(m.url)));
   useEffect(() => {
     scrollTo(0, 0); // Klammern: neuere Browser geben hier ein Promise zurück
   }, [eintrag.id]);
@@ -36,9 +37,7 @@ export function Einfuehrung({ ctx, eintrag, eintraege, anteil, onWeiter, onClose
           <h1 className="q">{eintrag.titel}</h1>
           {videos.length > 0 && (
             <div className="einf-videos" key={eintrag.id}>
-              {videos.map((v) => (
-                <Video key={v.url} url={v.url} titel={v.titel} />
-              ))}
+              {videos.map((v) => (v.art ? <Video key={v.url} url={v.url} titel={v.titel} /> : <MoodleVideo key={v.url} ctx={ctx} blatt={v} />))}
             </div>
           )}
           {k.grafik && <LexBild e={eintrag} />}

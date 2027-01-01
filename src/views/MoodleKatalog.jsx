@@ -1,9 +1,9 @@
 import React, { useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { ExternalLink, FileText, FolderOpen, Play, Search } from 'lucide-react';
+import { ExternalLink, FileText, FolderOpen, Play, Search, SquarePlay } from 'lucide-react';
 import { faecher as faecherVon, fachById } from '../data/faecher.js';
 import { mitStandard } from '../dynamisch.js';
-import { ARTEN, findeBlaetter, istMoodle, moodleBlaetter, moodleIndex, passtFilter, schoenerTitel, stelle, urlKern } from '../moodle.js';
-import { beiStellen, inMoodleApp, istDatei, ladeStellen, setzeMoodleApp, stellenDa } from '../moodle-konto.js';
+import { ARTEN, findeBlaetter, istMoodle, kursKurz, moodleBlaetter, moodleIndex, passtFilter, schoenerTitel, stelle, urlKern } from '../moodle.js';
+import { beiStellen, inMoodleApp, istDatei, istVideoDatei, ladeStellen, setzeMoodleApp, stellenDa } from '../moodle-konto.js';
 import { einbettung } from '../video.js';
 import { istHandy } from '../local-ai.js';
 import { MoodleKnopf, useMoodle } from './Moodle.jsx';
@@ -51,7 +51,7 @@ export function BlattOeffnen({ ctx, blatt, knapp }) {
     <>
       {ctx.store.mode === 'server' && darfMoodle(ctx.store) && istDatei(blatt.url) ? (
         <button type="button" className="small" onClick={() => setAuf(true)}>
-          <FileText size={15} /> Öffnen
+          {istVideoDatei(blatt.url) ? <><SquarePlay size={15} /> Abspielen</> : <><FileText size={15} /> Öffnen</>}
         </button>
       ) : (
         <MoodleKnopf url={blatt.url} icon={<ExternalLink size={15} />}>
@@ -60,6 +60,33 @@ export function BlattOeffnen({ ctx, blatt, knapp }) {
       )}
       {!knapp && kurs}
       {auf && <MoodleDatei url={blatt.url} titel={blatt.titel} kurs={kurs} onClose={() => setAuf(false)} />}
+    </>
+  );
+}
+
+// Video aus der Schul-Moodle als Zeile zum Antippen, wie Video.jsx. Es läuft über das verbundene Moodle-Konto.
+export function MoodleVideo({ ctx, blatt }) {
+  const [auf, setAuf] = useState(false);
+  const inhalt = (
+    <>
+      <SquarePlay size={18} aria-label="Video:" />{' '}
+      <span>
+        {blatt.titel} <small className="muted">Moodle{blatt.kurs ? ' ' + kursKurz(blatt.kurs) : ''}</small>
+      </span>
+    </>
+  );
+  if (ctx.store.mode !== 'server' || !darfMoodle(ctx.store))
+    return (
+      <a className="video-zeile" href={blatt.url} target="_blank" rel="noopener noreferrer">
+        {inhalt}
+      </a>
+    );
+  return (
+    <>
+      <button type="button" className="video-zeile" onClick={() => setAuf(true)}>
+        {inhalt}
+      </button>
+      {auf && <MoodleDatei url={blatt.url} titel={blatt.titel} kurs={<ImKurs ctx={ctx} {...blatt} />} onClose={() => setAuf(false)} />}
     </>
   );
 }
