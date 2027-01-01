@@ -44,7 +44,7 @@ async function assemble(result) {
   const js = result.outputFiles.find((f) => f.path.endsWith('.js')).text;
   const startCss = await readFile('src/start.css', 'utf8');
   const start = startMarkup((id) => inflateSync(Buffer.from(MOTIVE[id], 'base64')).toString('utf8'));
-  const css = (await katexCss()) + '\n' + (await readFile('src/styles.css', 'utf8')) + '\n' + (await readFile('src/oberflaeche.css', 'utf8')) + '\n' + startCss;
+  const css = (await katexCss()) + '\n' + (await readFile('src/styles.css', 'utf8')) + '\n' + (await readFile('src/oberflaeche.css', 'utf8')) + '\n' + (await readFile('src/pc.css', 'utf8')) + '\n' + startCss;
   const tpl = await readFile('src/index.html', 'utf8');
   // Spaltenbeschriftung für mobile Tabellen (.stack) automatisch setzen.
   const labels = "new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true});";

@@ -14,6 +14,8 @@ import { Bar, pct, Card } from './ui.jsx';
 import { Kalender, Ring, TageBalken, Verlauf } from '../components/Fortschritt.jsx';
 import { LokaleKiEinstellung } from '../components/LokaleKi.jsx';
 import { SerieKarte } from './Profil.jsx';
+import { DuBistDran } from './Freunde.jsx';
+import { useKuerzel } from '../kuerzel.js';
 import { fx } from './Formel.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
@@ -39,6 +41,8 @@ export function Today({ ctx }) {
   const endlosLernen = () => ctx.startSession('Einfach lernen', [], makeEndless(ctx, { noCalc: onTheGo }));
   const offen = plan.round.length || plan.zurueckgestellt;
 
+  useKuerzel({ Enter: () => (plan.fertig ? endlosLernen() : plan.round.length && tagesrundeStarten(ctx, plan)) }, ctx.breit);
+
   // Dieselbe Karte wie über dem Lernpfad, statt Antje steht der Ring für das Tagesziel
   const held = (
     <>
@@ -63,6 +67,7 @@ export function Today({ ctx }) {
         ) : (
           <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
             {plan.round.length ? (plan.angefangen ? 'Weiter' : 'Tagesrunde starten') : plan.zurueckgestellt ? '„Ohne Rechnen“ ist an' : 'Noch keine Aufgaben da'}
+            {ctx.breit && plan.round.length > 0 && <kbd>↵</kbd>}
           </button>
         )}
       </section>
@@ -138,12 +143,11 @@ export function Today({ ctx }) {
           </div>
           <div className="stack-v">
             <SerieKarte ctx={ctx} />
+            <DuBistDran ctx={ctx} />
+            <Schwaechen ctx={ctx} />
             <Card className="lerntage">
               <h2>Lerntage</h2>
               <Kalender days={data.days} wochen={16} />
-              <button className="link" onClick={() => ctx.go('statistik')}>
-                Statistik <ChevronRight size={16} />
-              </button>
             </Card>
             <AntjeKarte ctx={ctx} />
             <MarkiertZeile ctx={ctx} />
@@ -163,6 +167,31 @@ export function Today({ ctx }) {
 
       {naechstes}
     </div>
+  );
+}
+
+// Startseite am PC: die schwächsten Lernfelder, ein Klick übt sie
+export function Schwaechen({ ctx }) {
+  const { data, lernItems: items } = ctx;
+  const fs = fieldStats(items, data);
+  const schwach = FIELDS.filter((f) => fs[f.id].seen > 0)
+    .sort((a, b) => fs[a.id].ready - fs[b.id].ready)
+    .slice(0, 3);
+  if (!schwach.length) return null;
+  return (
+    <section className="pc-karte">
+      <h3>Hier lohnt sich Üben</h3>
+      <ul className="pc-liste">
+        {schwach.map((f) => (
+          <li key={f.id}>
+            <button onClick={() => ctx.startSession(fieldLabel(f), naechsterBlock(items.filter((it) => it.lf === f.id), data, { groesse: 10 }))}>
+              <span className="grow">{f.title}</span>
+              <b>{pct(fs[f.id].ready)}</b>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -237,10 +266,83 @@ export function Statistik({ ctx }) {
   const schwach = felder
     .filter((f) => fstats[f.id].seen > 0)
     .sort((a, b) => fstats[a.id].ready - fstats[b.id].ready)
-    .slice(0, 3);
+    .slice(0, ctx.breit ? 4 : 3);
   // Derselbe Wert wie in der Linie darunter (Session.jsx, reifeTage)
   const summe = felder.reduce((a, f) => ({ tot: a.tot + fstats[f.id].total, rec: a.rec + fstats[f.id].recall }), { tot: 0, rec: 0 });
   const gesamt = summe.tot ? summe.rec / summe.tot : 0;
+  const verlauf = (
+    <Verlauf
+      punkte={Object.entries(spielstand(data.settings, data.days).reifeTage || {})
+        .sort()
+        .slice(-60)
+        .map(([tag, wert]) => ({ tag, wert }))}
+      ziel={{ tag: examDay, wert: 0.85 }}
+      label="Wie viel vom ganzen Stoff sitzt, mit Ziellinie bis zur Prüfung"
+    />
+  );
+  const ueben = (f) => ctx.startSession(fieldLabel(f), naechsterBlock(items.filter((it) => it.lf === f.id), data, { groesse: 10 }));
+  // Am PC alles auf einen Blick
+  if (ctx.breit)
+    return (
+      <div className="pc-statistik">
+        <section className="pc-karte pc-ring">
+          <Ring wert={gesamt} groesse={150} dicke={13} farbe="var(--lf)" label={`${pct(gesamt)} vom Stoff sitzen`}>
+            <b>{pct(gesamt)}</b>
+            <small>sitzt</small>
+          </Ring>
+        </section>
+        <ul className="stat-kacheln">
+          {areas.map((a) => (
+            <li key={a.id}>
+              <small>{a.short || a.name}</small>
+              <b>{pct(a.ready)}</b>
+              <Bar value={a.ready} />
+            </li>
+          ))}
+        </ul>
+        <section className="pc-karte pc-weg">
+          <div className="pc-zeile">
+            <h3>Weg zur Prüfung</h3>
+            <small className="muted">{parseDay(examDay).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' })}</small>
+          </div>
+          {verlauf}
+        </section>
+        <section className="pc-karte pc-tage">
+          <h3>Aufgaben pro Tag</h3>
+          <TageBalken days={data.days} anzahl={21} />
+        </section>
+        <section className="pc-karte pc-kalender">
+          <h3>Lerntage</h3>
+          <Kalender days={data.days} wochen={26} />
+        </section>
+        <section className="pc-karte pc-schwach">
+          <div className="pc-zeile">
+            <h3>{alle ? 'Alle Lernfelder' : 'Hier lohnt sich Üben'}</h3>
+            <button className="link" aria-expanded={alle} onClick={() => setAlle(!alle)}>
+              {alle ? 'Weniger' : 'Alle'}
+            </button>
+          </div>
+          {schwach.length || alle ? (
+            <ul className="pc-liste">
+              {(alle ? felder : schwach).map((f) => (
+                <li key={f.id}>
+                  <button aria-label={`${fieldLabel(f)} ${f.title} üben, ${pct(fstats[f.id].ready)}`} onClick={() => ueben(f)}>
+                    <span className="grow">
+                      {f.title}
+                      <Bar value={fstats[f.id].ready} />
+                    </span>
+                    <b>{pct(fstats[f.id].ready)}</b>
+                    <Play size={15} />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="muted">Nach deinen ersten Runden siehst du hier, wo du noch unsicher bist.</p>
+          )}
+        </section>
+      </div>
+    );
   return (
     <div className="stack-v statistik">
       <div className="stack-v">
@@ -262,19 +364,12 @@ export function Statistik({ ctx }) {
       </div>
       <Card>
         <h2>Weg zur Prüfung</h2>
-        <Verlauf
-          punkte={Object.entries(spielstand(data.settings, data.days).reifeTage || {})
-            .sort()
-            .slice(-60)
-            .map(([tag, wert]) => ({ tag, wert }))}
-          ziel={{ tag: examDay, wert: 0.85 }}
-          label="Wie viel vom ganzen Stoff sitzt, mit Ziellinie bis zur Prüfung"
-        />
+        {verlauf}
       </Card>
       <Card className="lerntage">
         <h2>Aufgaben</h2>
         <TageBalken days={data.days} />
-        <Kalender days={data.days} wochen={ctx.breit ? 26 : 14} />
+        <Kalender days={data.days} wochen={14} />
       </Card>
       {schwach.length > 0 && (
         <section>
@@ -287,7 +382,7 @@ export function Statistik({ ctx }) {
           <ul className="ios-liste">
             {(alle ? felder : schwach).map((f) => (
               <li key={f.id}>
-                <button aria-label={`${fieldLabel(f)} ${f.title} üben, ${pct(fstats[f.id].ready)}`} onClick={() => ctx.startSession(fieldLabel(f), naechsterBlock(items.filter((it) => it.lf === f.id), data, { groesse: 10 }))}>
+                <button aria-label={`${fieldLabel(f)} ${f.title} üben, ${pct(fstats[f.id].ready)}`} onClick={() => ueben(f)}>
                   <b className="grow">{f.title}</b>
                   <span className="wert">{pct(fstats[f.id].ready)}</span>
                   <Play size={16} className="muted" />

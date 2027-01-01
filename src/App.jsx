@@ -30,11 +30,13 @@ import { Installieren, installierbar } from './views/Installieren.jsx';
 import { PfadView } from './views/PfadView.jsx';
 import { Rechenwege } from './views/Rechenwege.jsx';
 import { Haftung, haftungOffen } from './views/Haftung.jsx';
-import { AntjeKopf, AntjeSeiten, KopfOhneAntje, KopfHandy } from './components/AntjeKopf.jsx';
+import { KopfHandy } from './components/AntjeKopf.jsx';
+import { Schnellsuche } from './views/Schnellsuche.jsx';
 import { Rundfuehrung } from './views/Rundfuehrung.jsx';
 import { variante, offen as rundfuehrungOffen } from './rundfuehrung.js';
 import { auffrischen, zielAusNachricht } from './mitteilungen.js';
 import { startbild } from './start.js';
+import { fensterOffen } from './kuerzel.js';
 import { FreundeSeite, FREUNDE_SEITEN, spieleDa } from './views/Freunde.jsx';
 import { Spiel } from './views/Spiel.jsx';
 import { useZurueck } from './zurueck.js';
@@ -90,9 +92,12 @@ export function App({ store }) {
   const [installieren, setInstallieren] = useState(schrittOffen); // letzter Schritt der Einrichtung
   const [rundfuehrung, setRundfuehrung] = useState(false); // aus dem Profil gestartet
   const [art] = useState(() => variante()); // Rundführung für Handy oder PC
+  const [suche, setSuche] = useState(false); // Suche über alles am PC
+  const sprung = useRef(null); // { seite, id }: Eintrag, den die nächste Seite gleich öffnet
+  const [sprungNr, setSprungNr] = useState(0);
   const richtung = useRef('');
   const vorher = useRef(tab);
-  const platz = useAufteilung(!!data.settings.antje);
+  const platz = useAufteilung();
 
   // Startbild mit Antje, bis der Lernstand da ist
   const laedt = store.mode === 'loading' || (store.mode === 'server' && !store.konto);
@@ -149,6 +154,24 @@ export function App({ store }) {
     return () => removeEventListener('hashchange', on);
   }, []);
 
+  // Suche am PC: Strg K (Mac: ⌘ K). Nicht in einer Runde oder während der Einrichtung.
+  const sucheGeht = platz.leiste && !session && !spiel && !einstieg && !rundfuehrung && !laedt && store.mode !== 'login';
+  useEffect(() => {
+    if (!sucheGeht) {
+      setSuche(false);
+      return undefined;
+    }
+    const on = (e) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
+      // Ohne Seitenleiste läuft gerade die Einrichtung, und über einem Fenster geht keine Suche auf
+      if (!document.querySelector('.seitenleiste') || (fensterOffen() && !document.querySelector('.ps-bg'))) return;
+      e.preventDefault();
+      setSuche((x) => !x);
+    };
+    addEventListener('keydown', on);
+    return () => removeEventListener('keydown', on);
+  }, [sucheGeht]);
+
   function wechsle(t) {
     const a = navIndex(vorher.current);
     const b = navIndex(t);
@@ -191,7 +214,18 @@ export function App({ store }) {
       setSpiel(s);
       scrollTo(0, 0);
     },
-    go: (t) => {
+    // Seite öffnen und dort gleich einen Eintrag zeigen. Die Seite holt ihn sich mit sprungZu.
+    oeffne: (seite, id) => {
+      sprung.current = { seite, id };
+      setSprungNr((n) => n + 1);
+      ctx.go(seite, true);
+    },
+    sprungZu: (seite) => {
+      const s = sprung.current;
+      return s && s.seite === seite ? s.id : null;
+    },
+    go: (t, mitSprung) => {
+      if (!mitSprung) sprung.current = null;
       const ziel = t === 'lernen' ? letzterLernTab() : t;
       if (location.hash.slice(1) !== ziel) location.hash = ziel;
       wechsle(ziel);
@@ -248,6 +282,14 @@ export function App({ store }) {
     { id: 'statistik', label: 'Statistik', icon: BarChart3 },
     { id: 'einstellungen', label: 'Einstellungen', icon: Settings, zahl: profilNeu(ctx) },
   ];
+  // Kopf am PC: Titel, daneben die Unterseiten, rechts Platz für einen Knopf der Seite (KopfAktion in ui.jsx)
+  const pcTitel = lern ? 'Lernen' : bereich ? 'Einstellungen' : { ueben: 'Üben', klausur: 'Klausur', spiele: 'Freunde', freunde: 'Freunde', scoreboard: 'Freunde', statistik: 'Statistik' }[tab];
+  const reiter = lern ? (
+    <Segmente className="reiter" werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />
+  ) : bereich && bereiche.length > 1 ? (
+    <Segmente werte={bereiche} aktiv={bereich.id} onWahl={(t) => ctx.go(t)} />
+  ) : null;
+  const suchSeiten = [...leiste.filter((l) => l.id !== 'lernen'), ...lernTabs.map((l) => ({ ...l, icon: Layers })), ...bereiche.slice(1).map((b) => ({ ...b, icon: Settings })), { id: 'profil', label: 'Profil', icon: Users }];
   let inhalt;
   if (tab === 'heute') inhalt = antje ? <PfadView ctx={ctx} /> : <Today ctx={ctx} />;
   else if (lern) inhalt = <lern.View ctx={ctx} />;
@@ -259,18 +301,25 @@ export function App({ store }) {
   return (
     <AppKontext.Provider value={ctx}>
       <div className={'app' + (antje ? ' antje-modus' : '') + (platz.breit ? ' breit' : '')} data-bereich={aktiv}>
-        {antje && <AntjeSeiten ctx={ctx} />}
-        <Kopf antje={antje} ctx={ctx} titel={lern ? 'Lernen' : (NAV.find((n) => n.id === aktiv) || { label: 'Profil' }).label} />
+        {!platz.leiste && <Kopf antje={antje} ctx={ctx} titel={lern ? 'Lernen' : (NAV.find((n) => n.id === aktiv) || { label: 'Profil' }).label} />}
         {store.note && <div className="banner">{store.note}</div>}
         <UpdateBanner />
         <NeueFassung />
         {!desktop && store.mode === 'server' && istAdmin(store) && <WebAppBanner />}
-        {lern && <Segmente className="reiter" werte={lernTabs} aktiv={lern.id} onWahl={(t) => ctx.go(t)} />}
-        {bereich && bereiche.length > 1 && <Segmente werte={bereiche} aktiv={bereich.id} onWahl={(t) => ctx.go(t)} />}
-        <main key={BERUF.id + tab} className={'ansicht ' + richtung.current}>
+        {platz.leiste && pcTitel && (
+          <header className="pc-kopf">
+            <h1>{pcTitel}</h1>
+            {reiter}
+            <span className="grow" />
+            <span id="pc-aktion" />
+          </header>
+        )}
+        {!platz.leiste && reiter}
+        <main key={BERUF.id + tab + (sprung.current ? sprungNr : '')} className={'ansicht ' + richtung.current}>
           {inhalt}
         </main>
-        <Seitenleiste ctx={ctx} punkte={leiste} aktiv={bereich ? 'einstellungen' : tab === 'statistik' ? tab : aktiv} />
+        <Seitenleiste ctx={ctx} punkte={leiste} aktiv={bereich ? 'einstellungen' : tab === 'statistik' ? tab : aktiv} onSuche={() => setSuche(true)} />
+        {suche && <Schnellsuche ctx={ctx} seiten={suchSeiten} onClose={() => setSuche(false)} />}
         <nav className="tabs" style={{ '--i': Math.max(0, nav.findIndex((n) => n.id === aktiv)), '--n': nav.length }}>
           {nav.some((n) => n.id === aktiv) && <span className="tab-pille" aria-hidden="true" />}
           {nav.map((t) => (
@@ -304,7 +353,7 @@ function Kopf({ antje, ctx, titel }) {
   }, [antje]);
   return (
     <header ref={ref} className={'top' + (antje ? ' antje-top' : '')}>
-      {!ctx.leiste ? <KopfHandy ctx={ctx} titel={titel} {...seitenKopf(ctx)} /> : antje ? <AntjeKopf ctx={ctx} /> : <KopfOhneAntje ctx={ctx} />}
+      <KopfHandy ctx={ctx} titel={titel} {...seitenKopf(ctx)} />
     </header>
   );
 }

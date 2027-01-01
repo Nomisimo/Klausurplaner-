@@ -18,6 +18,7 @@ import { Video } from './Video.jsx';
 import { Quellen, QuellenKurz } from './Quellen.jsx';
 import { Icon } from '../components/Icon.jsx';
 import { useZurueck } from '../zurueck.js';
+import { useKuerzel } from '../kuerzel.js';
 
 // Eingebaute Einträge plus die vom Server, die zum Beruf passen. Gleiche id ersetzt, aus: true blendet aus.
 export function useNachschlagewerk(store) {
@@ -279,33 +280,24 @@ export function Eintrag({ e, ctx, onUeben, eintraege, onOpen }) {
 }
 
 // Seitenfenster rechts (am Handy über die ganze Breite). Esc schließt. „Siehe auch“ blättert im Fenster weiter.
-// fest: Das Fenster steht am PC neben der Liste statt darüber, beide scrollen für sich.
-export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege, fest }) {
+export function NachschlagPanel({ eintrag, onClose, ctx, onUeben, eintraege }) {
   const [weiter, setWeiter] = useState(null);
   const fenster = useRef(null);
   useEffect(() => setWeiter(null), [eintrag]);
   useEffect(() => void (fenster.current && fenster.current.scrollTo(0, 0)), [weiter]);
-  useOhneScrollen(!!eintrag && !fest);
-  // Ist der Eintrag kürzer als das Fenster, soll das Mausrad darüber nicht die Liste daneben scrollen
-  useEffect(() => {
-    const el = fenster.current;
-    if (!fest || !el) return undefined;
-    const rad = (ev) => el.scrollHeight <= el.clientHeight && !ev.ctrlKey && ev.preventDefault();
-    el.addEventListener('wheel', rad, { passive: false });
-    return () => el.removeEventListener('wheel', rad);
-  }, [fest, !!eintrag]);
+  useOhneScrollen(!!eintrag);
   useEffect(() => {
     const k = (ev) => ev.key === 'Escape' && !document.querySelector('.moodle-pdf') && onClose(); // erst das Arbeitsblatt schließen
     addEventListener('keydown', k);
     return () => removeEventListener('keydown', k);
   }, []);
-  useZurueck(() => (weiter ? setWeiter(null) : onClose()), { aktiv: !!eintrag && !fest, ebene: 1 });
+  useZurueck(() => (weiter ? setWeiter(null) : onClose()), { aktiv: !!eintrag, ebene: 1 });
   if (!eintrag) return null;
   const e = weiter || eintrag;
   return (
     <>
-      {!fest && <div className="panel-bg" onClick={onClose} />}
-      <aside ref={fenster} className={'nach-panel' + (fest ? ' fest' : '')} role={fest ? 'complementary' : 'dialog'} aria-label={'Nachschlagen: ' + e.titel}>
+      <div className="panel-bg" onClick={onClose} />
+      <aside ref={fenster} className="nach-panel" role="dialog" aria-label={'Nachschlagen: ' + e.titel}>
         <button className="icon-btn panel-zu" aria-label="Schließen" onClick={onClose}>
           <X size={20} />
         </button>
@@ -351,11 +343,18 @@ export function Nachschlagen({ ctx }) {
   const alle = useMemo(() => lexikonGesamt(kuratiert, ctx.items), [kuratiert, ctx.items]);
   const [q, setQ] = useState('');
   const [herkunft, setHerkunft] = useState('alle');
-  const [auf, setAuf] = useState(null);
-  // Neben dem Eintrag wird die Liste schmaler und bricht um: den gewählten Eintrag im Blick behalten
+  const [auf, setAuf] = useState(() => {
+    const id = ctx.sprungZu('lexikon');
+    return (id && findeEintrag(alle, id)) || null;
+  });
+  const [verlauf, setVerlauf] = useState([]); // am PC: gelesene Einträge, für „Zurück“
+  const feld = useRef(null);
+  const artikel = useRef(null);
   useEffect(() => {
-    const el = auf && ctx.breit && document.querySelector('.lexikon .field.on');
+    if (!ctx.breit) return;
+    const el = document.querySelector('.pc-namen .on');
     if (el) el.scrollIntoView({ block: 'nearest' });
+    if (artikel.current) artikel.current.scrollTo(0, 0);
   }, [auf, ctx.breit]);
   const s = q.trim().toLowerCase();
   const gefiltert = herkunft === 'alle' ? alle : alle.filter((e) => e.herkunft === herkunft);
@@ -364,30 +363,110 @@ export function Nachschlagen({ ctx }) {
   const tafeln = kuratiert.filter((e) => e.zeichen);
   const gruppen = [...lexikonFaecher().map((f) => [f.name, hits.filter((e) => e.fach === f.id && (s || !e.zeichen))]), ['Sonstiges', hits.filter((e) => !fachById[e.fach])]].filter(([, l]) => l.length);
   const zahl = (h) => (h === 'alle' ? alle.length : alle.filter((e) => e.herkunft === h).length);
+  const flach = gruppen.flatMap(([, l]) => l);
+  const schritt = (n) => {
+    const i = auf ? flach.findIndex((e) => e.id === auf.id) : -1;
+    const e = flach[i < 0 ? 0 : i + n];
+    if (e) setAuf(e), setVerlauf([]);
+  };
+  useKuerzel({ '/': () => feld.current && feld.current.focus(), ArrowDown: () => schritt(1), ArrowUp: () => schritt(-1) }, ctx.breit);
+  const kacheln = (
+    <div className="zeichen-kacheln">
+      {tafeln.map((e) => (
+        <button key={e.id} className={'fach-kachel' + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
+          <img src={svgUrl(zeichenById[e.zeichen[1] || e.zeichen[0]].svg)} alt="" loading="lazy" />
+          <b>{e.titel}</b>
+        </button>
+      ))}
+    </div>
+  );
+  const chips = (
+    <div className="ab-chips lex-herkunft" role="radiogroup" aria-label="Herkunft">
+      {HERKUNFT.filter(([h]) => h === 'alle' || zahl(h)).map(([h, name]) => (
+        <button key={h} role="radio" aria-checked={herkunft === h} className={'chip' + (herkunft === h ? ' an' : '')} onClick={() => setHerkunft(h)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+  // Am PC bleibt die Liste links stehen, rechts der Eintrag. Ohne Auswahl stehen dort die Zeichentafeln.
+  if (ctx.breit) {
+    const waehle = (e) => (setVerlauf([]), setAuf(e));
+    return (
+      <div className="pc-zwei pc-voll lexikon">
+        <section className="pc-karte pc-spalte">
+          <label className="suche">
+            <Search size={16} />
+            <input
+              ref={feld}
+              type="search"
+              id="lex-suche"
+              placeholder="Im Lexikon suchen"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Escape') e.target.blur();
+                if (e.key === 'Enter' && flach[0]) e.target.blur(), waehle(flach[0]);
+                if (e.key === 'ArrowDown' && flach[0]) e.preventDefault(), e.target.blur(), waehle(flach[0]);
+              }}
+            />
+            {!q && <kbd>/</kbd>}
+          </label>
+          {chips}
+          {auf && !s && (
+            <button className="small pc-tafeln" onClick={() => waehle(null)}>
+              Zeichentafeln
+            </button>
+          )}
+          <div className="pc-namen">
+            {zeichenHits.length > 0 && (
+              <section>
+                <h3>Zeichen</h3>
+                <ZeichenTafel zeichen={zeichenHits} onOpen={waehle} abdecken={false} />
+              </section>
+            )}
+            {gruppen.map(([name, l]) => (
+              <section key={name}>
+                <h3>{name}</h3>
+                {l.map((e) => (
+                  <button key={e.id} className={(e.art === 'thema' ? 'lex-thema' : '') + (auf && auf.id === e.id ? ' on' : '')} aria-current={auf && auf.id === e.id ? 'true' : undefined} onClick={() => waehle(e)}>
+                    <span>{e.titel}</span>
+                    {hatVideo(e.id) ? <Icon name="abspielen" label="mit Video" /> : null}
+                  </button>
+                ))}
+              </section>
+            ))}
+            {!hits.length && !zeichenHits.length && <p className="muted">Nichts gefunden.</p>}
+          </div>
+        </section>
+        <section className="pc-karte pc-spalte pc-artikel" ref={artikel} tabIndex={-1}>
+          {verlauf.length > 0 && (
+            <button className="link back" onClick={() => (setAuf(verlauf[verlauf.length - 1]), setVerlauf(verlauf.slice(0, -1)))}>
+              <Icon name="zurueck" /> {verlauf[verlauf.length - 1].titel}
+            </button>
+          )}
+          {auf ? (
+            <Eintrag key={auf.id} e={auf} ctx={ctx} eintraege={kuratiert} onOpen={(e) => (setVerlauf([...verlauf, auf]), setAuf(e))} onUeben={(t, l) => ctx.startSession(t, l)} />
+          ) : (
+            <>
+              <h2>Zeichentafeln</h2>
+              {kacheln}
+            </>
+          )}
+        </section>
+      </div>
+    );
+  }
   return (
-    <div className={'stack-v lexikon' + (auf && ctx.breit ? ' mit-eintrag' : '')}>
-      {ctx.leiste && <h1 className="page">Lexikon</h1>}
+    <div className="stack-v lexikon">
       <label className="suche">
         <Search size={18} />
         <input type="search" id="lex-suche" placeholder="Suchen" value={q} onChange={(e) => setQ(e.target.value)} />
       </label>
-      <div className="ab-chips lex-herkunft" role="radiogroup" aria-label="Herkunft">
-        {HERKUNFT.filter(([h]) => h === 'alle' || zahl(h)).map(([h, name]) => (
-          <button key={h} role="radio" aria-checked={herkunft === h} className={'chip' + (herkunft === h ? ' an' : '')} onClick={() => setHerkunft(h)}>
-            {name}
-          </button>
-        ))}
-      </div>
+      {chips}
       {!s && (herkunft === 'alle' || herkunft === 'eingebaut') && (
         <section>
-          <div className="zeichen-kacheln">
-            {tafeln.map((e) => (
-              <button key={e.id} className={'fach-kachel' + (auf && auf.id === e.id ? ' on' : '')} onClick={() => setAuf(e)}>
-                <img src={svgUrl(zeichenById[e.zeichen[1] || e.zeichen[0]].svg)} alt="" loading="lazy" />
-                <b>{e.titel}</b>
-              </button>
-            ))}
-          </div>
+          {kacheln}
         </section>
       )}
       {zeichenHits.length > 0 && (
@@ -414,7 +493,7 @@ export function Nachschlagen({ ctx }) {
         </section>
       ))}
       {!hits.length && !zeichenHits.length && <p className="muted">Nichts gefunden.</p>}
-      <NachschlagPanel fest={ctx.breit} eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
+      <NachschlagPanel eintrag={auf} ctx={ctx} eintraege={kuratiert} onUeben={(t, l) => (setAuf(null), ctx.startSession(t, l))} onClose={() => setAuf(null)} />
     </div>
   );
 }

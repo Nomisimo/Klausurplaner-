@@ -25,7 +25,6 @@ export function Exam({ ctx }) {
   const tage = Math.max(0, daysUntil(ctx.examDay));
   return (
     <div className="stack-v klausur">
-      {ctx.leiste && <h1 className="page">Klausur</h1>}
       <div className="countdown">
         {ctx.data.settings.antje && <AntjeFigur id="antje_105_vt_ihk_pruefungsboegen" pose="neutral" abwechseln={false} />}
         <b>{tage}</b>

@@ -2,6 +2,12 @@
 
 ## [Unveröffentlicht]
 
+- Am PC ist die App jetzt für den PC gebaut statt eine große Handy-App: links eine Leiste aus Glas, daneben Liste, Inhalt und Einzelheiten nebeneinander, mit kleineren Knöpfen und Zeilen. Am Handy ändert sich nichts.
+- PC: Der Start zeigt links den Lernpfad und rechts die Tagesrunde, deine Woche, offene Spiele und die schwächsten Lernfelder.
+- PC: Bei Themen und Lernfeldern klickst du dich durch, ohne die Seite zu wechseln. Rechts stehen Bild, Stand, Lexikon und Arbeitsblatt zum Thema.
+- PC: In der Lernrunde steht die Frage mit Bild links, Antworten und Erklärung stehen rechts. Nichts verdeckt mehr die Aufgabe.
+- PC: Im Lexikon bleibt die Liste stehen, der Eintrag öffnet sich groß daneben. Beim Üben lassen sich mehrere Lernfelder zusammen wählen. Spiele, Freunde und Bestenliste stehen auf einer Seite, die Statistik passt auf einen Blick.
+- PC: Strg K (Mac: ⌘ K) sucht in Themen, Lexikon, Lernfeldern und Seiten. Dazu kommen Tasten: Enter startet, 1 bis 4 antwortet, T zeigt einen Tipp, W heißt „Weiß ich nicht“, G „Nur geraten“, M markiert, Pfeiltasten wechseln das Thema und / springt in die Lexikon-Suche.
 - Ohne Antje-Modus sieht die Startseite jetzt aus wie mit: eine Karte mit Aufgaben, Serie und Tagen bis zur Prüfung, daneben ein Ring für das Tagesziel. Die Fächer haben eigene Symbole statt Buchstaben, und am Ende einer Runde zeigt ein Ring, wie viel richtig war.
 - Keine Emojis mehr: Flamme, Stern, Pokal, Eiswürfel, Joker und alle anderen sind jetzt eigene, bunt gezeichnete Icons und sehen auf jedem Gerät gleich aus.
 - Android-App: Sie sieht jetzt aus wie eine Android-App. Die Leiste unten sitzt fest am Rand, Titel stehen links neben dem Android-Pfeil, Schalter, Listen, Reiter und Rückfragen folgen Googles Material Design, und die Schrift ist die deines Handys. Farben je Bereich und Antje bleiben. Auf iPhone, PC und im Browser ändert sich nichts.

@@ -1,0 +1,276 @@
+/* ============================================================
+   PC-Ansicht ab 900 px (Maße: breite.js). Steht nach oberflaeche.css. Das Handy bleibt davon unberührt.
+   .breit: Im Inhalt ist Platz für mehrere Spalten. Seiten mit .pc-voll füllen dann genau das Fenster,
+   ihre Spalten scrollen einzeln.
+   ============================================================ */
+@media (min-width: 900px) {
+  .app { --rand: 14px; --leiste-b: 214px; --kopf-h: 0px; --rund: 20px; --inhalt: 1640px; display: block; min-height: 100dvh; padding: var(--rand) var(--rand) var(--rand) calc(var(--leiste-b) + 2 * var(--rand)); font-size: 14.5px; }
+  .app, .session { background-attachment: fixed; }
+  .app > main, .app.antje-modus > main { max-width: var(--inhalt); width: 100%; margin: 0 auto; padding: 0; }
+  .app:not(.breit) > main { max-width: 820px; padding-bottom: 20px; }
+  kbd { font: 600 11px/1.3 inherit; font-family: inherit; padding: 2px 6px; border-radius: 6px; background: color-mix(in srgb, currentColor 15%, transparent); opacity: 0.85; white-space: nowrap; }
+  ::selection { background: color-mix(in srgb, var(--acc2) 45%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink) 24%, transparent) transparent; }
+
+  /* Leiste links aus Glas */
+  .app .seitenleiste { left: var(--rand); top: var(--rand); bottom: var(--rand); width: var(--leiste-b); padding: 12px; gap: 3px; border: 0; border-radius: 24px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.06)); -webkit-backdrop-filter: blur(30px) saturate(1.5); backdrop-filter: blur(30px) saturate(1.5); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 14px 40px rgba(0, 0, 0, 0.28); }
+  :root[data-theme='light'] .app .seitenleiste { background: rgba(255, 255, 255, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.8), 0 10px 30px rgba(0, 0, 0, 0.1); }
+  .app .seitenleiste button { min-height: 38px; padding: 0 12px; gap: 11px; border-radius: 12px; font-size: 14.5px; }
+  .app .seitenleiste button svg { color: inherit; opacity: 0.85; }
+  .app .seitenleiste button.on { background: var(--fuell); font-weight: 650; }
+  .app .seitenleiste .sl-suche { min-height: 36px; margin-bottom: 10px; background: color-mix(in srgb, #000 24%, transparent); color: var(--mute); font-size: 14px; }
+  :root[data-theme='light'] .app .seitenleiste .sl-suche { background: rgba(0, 0, 0, 0.07); }
+  .app .seitenleiste .sl-profil { margin-top: auto; min-height: 54px; padding: 4px 10px 4px 6px; border-radius: 16px; gap: 9px; background: color-mix(in srgb, #000 18%, transparent); }
+  :root[data-theme='light'] .app .seitenleiste .sl-profil { background: rgba(0, 0, 0, 0.05); }
+  .app .seitenleiste .sl-profil.on { background: var(--fuell); }
+  .sl-profil .kopf-bild { position: relative; display: grid; place-items: center; flex: none !important; width: 42px; height: 42px; font-weight: 700; font-size: 17px; }
+  .sl-profil .kopf-bild > * { width: 100%; height: 100%; margin: 0; }
+  .sl-profil b { display: block; font-size: 14px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; }
+  .sl-profil small { color: var(--mute); font-size: 12px; font-weight: 500; }
+  .sl-profil em { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-weight: 700; font-size: 13px; color: var(--mute); }
+  .sl-profil em.an { color: var(--ink); }
+
+  /* Kopf einer Seite */
+  .pc-kopf { display: flex; align-items: center; gap: 20px; min-height: 44px; margin: 0 auto 14px; padding: 0 6px; max-width: var(--inhalt); }
+  .app:not(.breit) .pc-kopf { max-width: 820px; }
+  .pc-kopf h1 { margin: 0; font-size: 25px; letter-spacing: -0.02em; }
+  .pc-kopf .segmente, .pc-kopf .segmente.reiter { width: auto; min-width: 0; margin: 0; padding: 3px; display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; border-radius: 20px; background: var(--karte); }
+  .pc-kopf .segmente button, .pc-kopf .segmente.reiter button { flex: none; min-height: 32px; padding: 0 14px; border-radius: 17px; font-size: 13.5px; font-weight: 550; color: var(--mute); }
+  .pc-kopf .segmente button.on, .pc-kopf .segmente.reiter button.on { border: 0; box-shadow: none; background: var(--fuell); color: var(--ink); }
+  .pc-kopf .segmente button::after, .pc-kopf .segmente .segment-pille { display: none; }
+  #pc-aktion { display: flex; gap: 8px; }
+
+  /* Bausteine */
+  .app button { min-height: 34px; font-size: 14px; }
+  .app button.big { min-height: 42px; font-size: 15px; }
+  .app button.small { min-height: 30px; font-size: 13px; padding-inline: 12px; }
+  .app button.primary kbd { background: rgba(255, 255, 255, 0.2); }
+  .app .card, .app .einstellungen { font-size: 14.5px; }
+  .app .card:not(.challenge-karte, .scoreboard .card, .privat-karte, .freund-suche) { padding: 16px; }
+  .app h2 { font-size: 18px; letter-spacing: -0.015em; }
+  .app .ios-liste button, .app .ios-liste > li { font-size: 14.5px; }
+  .app .ios-liste button { min-height: 42px; }
+  .pc-karte { min-width: 0; padding: 16px; border-radius: 20px; background: var(--karte); }
+  .app .pc-karte h2 { margin: 0; font-size: 19px; }
+  .app .pc-karte h3 { margin: 0 0 8px; font-size: 13px; font-weight: 600; color: var(--mute); }
+  .pc-karte p { margin: 0; }
+  .pc-zeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+  .app .pc-zeile h3 { margin: 0; }
+  .app .pc-zeile .link { min-height: 0; padding: 0; font-size: 13px; }
+  .zahl-punkt { flex: none; display: inline-block; width: auto; min-width: 22px; height: auto; padding: 2px 7px; line-height: 16px; border-radius: 10px; background: #ff9f0a; color: #201300; font-size: 11.5px; font-weight: 700; text-align: center; }
+  .pc-liste { list-style: none; margin: 0; padding: 0; }
+  .pc-liste > li { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+  .pc-liste > li + li { border-top: 1px solid var(--trenn); }
+  .pc-liste .grow { min-width: 0; }
+  .pc-liste b { font-weight: 600; }
+  .pc-liste small { display: block; font-size: 12.5px; }
+  .app .pc-liste > li > button:only-child { width: 100%; min-height: 42px; padding: 4px 0; gap: 10px; border: 0; border-radius: 0; background: none; text-align: left; font-weight: 500; }
+  .app .pc-liste > li > button:only-child:hover { background: none !important; color: color-mix(in srgb, var(--ink) 75%, var(--acc2)); }
+  .pc-liste .bar { margin-top: 5px; }
+  .app .pc-liste .person-knopf { padding: 4px 0; gap: 10px; }
+  .pc-serie { display: inline-flex; align-items: center; gap: 3px; color: var(--mute); font-size: 13px; font-weight: 600; }
+  .pc-serie.heiss { color: #ffb340; }
+  :root[data-theme='light'] .pc-serie.heiss { color: #a55a00; }
+  .pc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .app .pc-chips .chip { min-height: 36px; padding: 0 15px; font-size: 14px; }
+  .app .chip.an { background: var(--ink); color: var(--bg); }
+  .app .suche { flex: none; display: flex; align-items: center; }
+  .app .suche > svg { left: 12px; }
+  .app .suche input { height: 36px; padding: 0 34px 0 36px; border-radius: 12px; background: color-mix(in srgb, #000 25%, transparent); font-size: 14px; }
+  :root[data-theme='light'] .app .suche input { background: rgba(0, 0, 0, 0.06); }
+  .app .suche kbd { position: absolute; right: 9px; }
+  .app .suchfeld input { height: 40px; padding: 0 14px 0 40px; font-size: 14.5px; }
+
+  /* Seiten, die das Fenster füllen */
+  .pc-voll { height: calc(100dvh - 2 * var(--rand) - 58px); min-height: 480px; }
+  .pc-spalte { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+  .app { overflow-x: clip; }
+  .app:not(.breit) .pfad { margin-inline: 0; }
+  .app:not(.breit) .pfad-kopf { margin-inline: 0; }
+
+  /* Start */
+  .pc-start { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 322px; gap: 14px; }
+  .pc-start.pc-voll { height: calc(100dvh - 2 * var(--rand)); }
+  .pc-start > * { grid-row: 2; }
+  .pc-start > :not(.pc-pfad, .pc-spalte) { grid-row: 1; grid-column: 1 / -1; }
+  .pc-pfad { min-height: 0; overflow: hidden auto; overscroll-behavior: contain; border-radius: 24px; background: color-mix(in srgb, #000 20%, transparent); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07); }
+  :root[data-theme='light'] .pc-pfad { background: rgba(255, 255, 255, 0.5); }
+  .pc-pfad .pfad { margin: 0; padding: 14px 0 0; }
+  .pc-pfad .pfad-kopf { margin: 0 14px; padding: 12px 16px 12px 20px; }
+  .pc-pfad .pfad-kopf h2 { font-size: 21px; }
+  .pc-pfad .pfad-knoten { zoom: var(--zoom, 1); }
+  .pc-start .pc-spalte { display: flex; flex-direction: column; gap: 14px; border-radius: 20px; }
+  .pc-start .pc-spalte > * { flex: none; margin: 0; }
+  .pc-start .tages-karte { padding: 16px; gap: 13px; }
+  .pc-start .tages-karte h2 { font-size: 25px; }
+  .pc-start .tages-karte p { font-size: 13.5px; }
+  .pc-woche { grid-column: 1 / -1; display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--trenn); }
+  .app .pc-start .pc-woche p { justify-content: space-between; }
+  .pc-woche .woche { margin: 0; }
+
+  /* Lernen: Liste, Themen, Thema */
+  .pc-drei { display: grid; grid-template-columns: 272px minmax(0, 1fr) 330px; gap: 14px; }
+  .pc-wahl { list-style: none; margin: -6px; padding: 0; display: grid; gap: 3px; }
+  .app .pc-wahl button { width: 100%; min-height: 56px; gap: 11px; padding: 8px 10px; border: 0; border-radius: 14px; background: none; text-align: left; white-space: normal; }
+  .app .pc-wahl button.on { background: var(--fuell); }
+  .pc-wahl .grow { min-width: 0; }
+  .pc-wahl .grow > b { display: block; margin-bottom: 6px; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
+  .pc-wahl .bar, .pc-stand .bar { height: 5px; }
+  .pc-wahl .bar i, .pc-tabelle .bar i { background: var(--lf); }
+  .pc-fach { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 12px; overflow: hidden; background: color-mix(in srgb, var(--lf) 30%, transparent); }
+  .pc-fach .antje-figur { width: 46px; height: 46px; margin: 0; }
+  .pc-wahl + .card { margin: 16px -6px -6px; padding: 12px; background: var(--fuell); }
+  .pc-tabelle { width: calc(100% + 16px); margin: 0 -8px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
+  .pc-tabelle th { padding: 6px 8px; border: 0; border-bottom: 1px solid var(--trenn); background: none; color: var(--mute); font-size: 12px; font-weight: 550; text-align: left; }
+  .pc-tabelle td { height: 44px; padding: 0 8px; border: 0; border-bottom: 1px solid var(--trenn); vertical-align: middle; }
+  .pc-tabelle tbody tr { cursor: pointer; }
+  .pc-tabelle tbody tr:hover td { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+  .pc-tabelle tr.an td, .pc-tabelle tbody tr.an:hover td { background: var(--fuell); }
+  .pc-tabelle tr.an td:first-child { border-radius: 10px 0 0 10px; }
+  .pc-tabelle tr.an td:last-child { border-radius: 0 10px 10px 0; }
+  .pc-tabelle :is(th, td):nth-child(2) { width: 145px; }
+  .pc-tabelle :is(th, td):last-child { width: 62px; text-align: right; }
+  .app .pc-tabelle .pc-thema { width: 100%; min-height: 42px; padding: 6px 0; border: 0; border-radius: 0; background: none !important; font-size: 14px; font-weight: 500; text-align: left; white-space: normal; line-height: 1.25; }
+  .pc-tabelle tr.an .pc-thema { font-weight: 650; }
+  .pc-stand { display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+  .pc-stand { white-space: nowrap; }
+  .pc-stand .bar { width: 74px; }
+  .app .pc-spalte > .pc-tabelle + .card.card { margin: 16px 0 0; padding: 0; background: none; }
+  .pc-detail { display: flex; flex-direction: column; gap: 14px; }
+  .pc-detail > * { flex: none; }
+  .pc-detail .lex-bild { margin: 0; padding: 0; border: 0; background: none; }
+  .pc-detail .lex-bild img { display: block; width: 100%; max-width: none; max-height: 240px; object-fit: contain; border-radius: 14px; }
+  .pc-detail > button.primary { width: 100%; justify-content: center; }
+  .pc-werte { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pc-werte div { padding: 8px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+  .pc-werte b { display: block; font-size: 19px; line-height: 1.25; }
+  .pc-werte small { color: var(--mute); font-size: 12px; }
+
+  /* Lexikon */
+  .pc-zwei { display: grid; grid-template-columns: 312px minmax(0, 1fr); gap: 14px; }
+  .pc-zwei > .pc-spalte:first-child { display: flex; flex-direction: column; gap: 10px; overflow: hidden; }
+  .pc-zwei > .pc-spalte:first-child > * { flex: none; }
+  .pc-zwei .lex-herkunft { margin: 0; padding: 0; flex-wrap: wrap; overflow: visible; }
+  .app .pc-zwei .lex-herkunft .chip { min-height: 28px; padding: 0 11px; font-size: 12.5px; }
+  .pc-zwei > .pc-spalte > .pc-namen { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px -16px; padding-bottom: 12px; }
+  .app .pc-namen h3 { margin: 12px 9px 4px; }
+  .app .pc-namen section:first-child h3 { margin-top: 2px; }
+  .app .pc-namen section > button { width: 100%; min-height: 34px; padding: 5px 9px; gap: 8px; border: 0; border-radius: 10px; background: none; text-align: left; font-size: 13.5px; font-weight: 450; white-space: normal; line-height: 1.25; scroll-margin: 30px; }
+  .pc-namen section > button > span { flex: 1; min-width: 0; overflow-wrap: break-word; }
+  .app .pc-namen button.on { background: var(--fuell); font-weight: 650; }
+  .app .pc-namen button.lex-thema { font-weight: 600; }
+  .pc-namen > p { padding: 0 9px; }
+  .pc-zwei .pc-artikel { padding: 26px 32px; font-size: 16px; line-height: 1.55; }
+  .app .pc-artikel h2 { font-size: 27px; letter-spacing: -0.02em; margin: 0 0 6px; }
+  .pc-artikel .zeichen-kacheln { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+
+  .pc-artikel .lex-bild { float: right; width: 47%; margin: 0 0 16px 30px; padding: 0; border: 0; background: none; }
+  .pc-artikel .lex-bild img { display: block; width: 100%; max-width: none; border-radius: 16px; }
+  .pc-artikel :is(hr, .lex-material, .nach-links, .eintrag-aufgaben) { clear: both; }
+  .pc-artikel .video { max-width: 560px; }
+  .app .pc-namen .zeichen-tafel { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 0 8px; }
+  .app .pc-namen .zeichen-tafel button { border-radius: 14px; padding: 8px; font-size: 12px; }
+
+  .pc-artikel .fach-kachel { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+  /* Üben */
+  .pc-ueben { display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 14px; align-items: start; }
+  .app .pc-ueben .form-kompakt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; max-width: none; padding: 22px; }
+  .pc-felder { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .app .pc-felder button { min-height: 78px; padding: 8px 14px; gap: 12px; justify-content: flex-start; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 7%, transparent); font-size: 14px; font-weight: 550; text-align: left; line-height: 1.25; white-space: normal; }
+  .pc-felder b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--fuell); }
+  .app .pc-felder button.an { background: var(--fuell); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ink) 50%, transparent); }
+  .pc-felder .an b { background: var(--ink); color: var(--bg); }
+  .pc-halb { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .pc-startkarte { position: sticky; top: var(--rand); display: grid; gap: 16px; padding: 20px; text-align: center; }
+  .pc-startkarte > .antje-figur { width: 160px; height: 160px; margin: 0 auto; }
+  .pc-startkarte .stepper b { font-size: 50px; }
+  .app .pc-startkarte .stepper .rund { width: 40px; height: 40px; min-height: 0; padding: 0; }
+  .pc-startkarte .schalter-zeile { padding: 0; text-align: left; }
+  .pc-startkarte .schalter-zeile b { font-weight: 550; }
+  .pc-startkarte .primary { width: 100%; justify-content: center; }
+
+  /* Freunde */
+  .pc-freunde { display: grid; grid-template-columns: minmax(0, 1fr) 342px; gap: 14px; align-items: start; }
+  .breit .freunde-seite .spiel-raster { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .breit .pc-freunde .challenge-karte { display: grid; grid-template-columns: 1.7fr 1fr; gap: 12px; }
+  .pc-freunde .challenge-held { border-radius: 20px; min-height: 140px; }
+  .pc-freunde .challenge-karte > .challenge-zeile { border-radius: 20px; height: 100%; }
+  .pc-freunde .challenge-karte > :only-child, .pc-freunde .challenge-karte > .rangliste { grid-column: 1 / -1; }
+  .pc-beste .rangliste { width: calc(100% + 16px); max-width: none; margin: 0 -8px -8px; }
+  .app .freunde-seite > .back { justify-self: start; min-height: 30px; padding: 0 6px; }
+
+  .breit .rw-karten { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .app .rw-oben h1 { font-size: 24px; }
+  .rw-oben .antje-figur { width: 88px; height: 88px; }
+
+  /* Statistik */
+  .pc-statistik { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+  .pc-ring { display: grid; place-items: center; }
+  .pc-ring .ring-innen b { font-size: 34px; letter-spacing: -0.035em; }
+  .pc-ring .ring-innen small { color: var(--mute); }
+  .pc-statistik > .stat-kacheln { grid-column: span 2; gap: 10px; }
+  .pc-statistik > .stat-kacheln li { align-content: center; border-radius: 18px; padding: 12px 14px; }
+  .pc-statistik > .stat-kacheln small { font-size: 13px; }
+  .pc-statistik > .stat-kacheln b { font-size: 22px; }
+  .pc-weg, .pc-tage, .pc-kalender, .pc-schwach { grid-column: span 3; }
+  .pc-tage { grid-row: span 2; display: flex; flex-direction: column; }
+  .pc-tage .tb-flaeche { height: 250px; }
+  .pc-tage > .tage-balken { margin: auto 0 0; }
+
+  .designer-buehne { top: var(--rand); background: none; }
+
+  /* Lernrunde */
+  .session .s-top { padding: 14px 22px; gap: 16px; background: linear-gradient(color-mix(in srgb, var(--ton) 62%, var(--bg)) 60%, transparent); border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .session .s-top .icon-btn { width: 36px; height: 36px; }
+  .session > .s-zwei { flex: 1 0 auto; max-width: 1280px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 44px; align-content: start; align-items: start; padding: 10vh 32px 56px; }
+  .s-links, .s-rechts { display: grid; gap: 14px; min-width: 0; align-content: start; }
+  .s-links { position: sticky; top: 70px; }
+  .s-zwei .q { margin: 0 0 8px; font-size: 27px; line-height: 1.24; }
+  .s-zwei .ctx { margin: 0; font-size: 14px; }
+  .s-zwei .mc { gap: 10px; }
+  .s-zwei .mc:not(.mit-bildern) button { min-height: 58px; padding: 10px 18px; border-radius: 16px; font-size: 16px; }
+  .s-zwei .mc:not(.mit-bildern) .key { border-radius: 7px; box-shadow: none; background: var(--fuell); font-weight: 600; }
+  .s-zwei .hilfe-zeile { margin: 0; }
+  .s-zwei .hilfe-zeile button { min-height: 36px; padding-inline: 14px; font-size: 14px; }
+  .s-zwei .s-feedback, .s-zwei .s-fuss { position: static; width: 100%; max-width: none; margin: 0; }
+  .s-zwei .s-fuss { padding: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .s-zwei .s-feedback { scroll-margin: 76px 0 20px; padding: 14px 18px 16px; border-radius: 20px; }
+  .s-zwei .s-feedback .feedback-text b { font-size: 21px; }
+  .s-zwei .feedback-erkl { max-height: none; overflow: visible; font-size: 15.5px; line-height: 1.5; }
+  .s-zwei .feedback-antje { width: 72px; height: 72px; }
+  .s-zwei .s-feedback .rate.rate1 button { min-height: 46px; padding: 4px 12px; border-radius: 23px; }
+  .s-zwei .s-feedback .rate.rate1 button b { font-size: 15px; }
+  .session > .s-zwei.t-beschriften { grid-template-columns: minmax(0, 1fr); gap: 14px; max-width: 1060px; padding-top: 2vh; }
+  .t-beschriften .s-rechts { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 12px 28px; }
+  .t-beschriften .s-rechts > *, .t-beschriften .beschriften > * { grid-column: 2; }
+  .t-beschriften .beschriften { display: contents; }
+  .t-beschriften .beschriften .b-bild { grid-column: 1; grid-row: 1 / 30; align-self: start; }
+  .s-zwei.t-beschriften .s-links { position: static; }
+
+  /* Suche über alles */
+  .ps-bg { position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; padding-top: 14vh; background: rgba(0, 0, 0, 0.42); }
+  .ps { width: min(620px, calc(100vw - 40px)); max-height: 66vh; display: flex; flex-direction: column; overflow: hidden; border-radius: 24px; background: color-mix(in srgb, var(--panel) 86%, transparent); -webkit-backdrop-filter: blur(34px) saturate(1.6); backdrop-filter: blur(34px) saturate(1.6); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 12%, transparent), 0 30px 80px rgba(0, 0, 0, 0.5); }
+  .ps-feld { flex: none; display: flex; align-items: center; gap: 12px; padding: 0 18px; border-bottom: 1px solid var(--trenn); color: var(--mute); }
+  .app .ps-feld input { flex: 1; height: 56px; padding: 0; border: 0; outline: 0; background: none; font-size: 18px; color: var(--ink); }
+  .ps-liste { overflow-y: auto; padding: 8px; }
+  .ps-liste h3 { margin: 10px 10px 4px; font-size: 12.5px; font-weight: 600; color: var(--mute); }
+  .app .ps-liste button { width: 100%; min-height: 40px; padding: 6px 10px; gap: 11px; border: 0; border-radius: 12px; background: none; text-align: left; font-size: 14.5px; font-weight: 500; }
+  .app .ps-liste button.on { background: var(--fuell); }
+  .ps-liste button > span { flex: 1; min-width: 0; }
+  .ps-liste button small { color: var(--mute); font-size: 12.5px; }
+}
+@media (min-width: 900px) and (max-width: 1320px) {
+  .pc-drei { grid-template-columns: 224px minmax(0, 1fr) 270px; }
+  .pc-wahl .grow > b { hyphens: auto; }
+  .pc-fach, .pc-fach .antje-figur { width: 38px; height: 38px; }
+  .pc-stand .bar { display: none; }
+  .pc-tabelle :is(th, td):nth-child(2) { width: 62px; }
+  .pc-ring .ring { zoom: 0.8; }
+  .pc-freunde { grid-template-columns: minmax(0, 1fr) 300px; }
+  .pc-freunde .challenge-held b { font-size: 20px; }
+  .pc-freunde .challenge-held .antje-figur { width: 104px; height: 104px; }
+  .pc-start { grid-template-columns: minmax(0, 1fr) 300px; }
+  .pc-halb { grid-template-columns: 1fr; }
+}

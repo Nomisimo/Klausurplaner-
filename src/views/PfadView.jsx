@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Star, Dumbbell, Crown, Lock, Check, X, RotateCcw } from 'lucide-react';
 import * as auswahl from '../auswahl.js';
 import { tagesaufgaben } from '../tagesplan.js';
@@ -13,7 +13,10 @@ import { TruheBild } from '../components/TruheBild.jsx';
 import { TruheDialog } from '../components/Truhe.jsx';
 import { truheOeffnen, geoeffnet, outfitMotiv } from '../truhen.js';
 import { Ring } from '../components/Fortschritt.jsx';
-import { EinstufungErinnerung, KorrekturHinweis, tagesrundeStarten } from './Today.jsx';
+import { EinstufungErinnerung, KorrekturHinweis, Schwaechen, tagesrundeStarten } from './Today.jsx';
+import { DuBistDran } from './Freunde.jsx';
+import { WochenStreifen } from '../components/AntjeOverlay.jsx';
+import { useKuerzel } from '../kuerzel.js';
 import { SerieKarte } from './Profil.jsx';
 import { Bar } from './ui.jsx';
 import { Icon } from '../components/Icon.jsx';
@@ -73,10 +76,18 @@ function Pfad({ ctx }) {
   }
 
   const outfit = outfitMotiv(data.settings);
-  return (
-    <div className="stack-v pfad-seite">
-      <KorrekturHinweis ctx={ctx} />
-      <div className="pfad-oben">
+  const tagLos = () => (!plan.fertig ? plan.round.length && tagesrundeStarten(ctx, plan) : naechster && naechster.art !== 'truhe' && starten(naechster));
+  useKuerzel({ Enter: tagLos }, ctx.breit && !wahl && !truhe);
+  // Am PC füllt der Pfad die Breite seiner Karte: Er wird als Ganzes größer oder kleiner
+  const rahmen = useRef(null);
+  useLayoutEffect(() => {
+    const el = rahmen.current;
+    if (!el || !ctx.breit || typeof ResizeObserver === 'undefined') return undefined;
+    const ro = new ResizeObserver(() => el.style.setProperty('--zoom', Math.max(0.6, Math.min(1.15, el.clientWidth / 920)).toFixed(3)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ctx.breit]);
+  const tagesKarte = (
       <section className="card tages-karte">
         <div className="tk-text">
           <h2>{plan.fertig ? (heute.ziel ? 'Geschafft' : 'Runde fertig') : `${plan.angefangen ? 'Noch ' : ''}${plan.round.length || plan.zurueckgestellt} ${(plan.round.length || plan.zurueckgestellt) === 1 ? 'Aufgabe' : 'Aufgaben'}`}</h2>
@@ -94,17 +105,24 @@ function Pfad({ ctx }) {
         {!plan.fertig ? (
           <button className="primary big" data-rundgang="tagesrunde" disabled={!plan.round.length} onClick={() => tagesrundeStarten(ctx, plan)}>
             {plan.zurueckgestellt && !plan.round.length ? '„Ohne Rechnen“ ist an' : <>{plan.angefangen ? 'Weiter' : 'Tagesrunde starten'}{data.settings.doppelAktiv ? <> <Icon name="funkeln" /> 2×</> : null}</>}
+            {ctx.breit && plan.round.length > 0 && <kbd>↵</kbd>}
           </button>
         ) : naechster && naechster.art !== 'truhe' ? (
           <button className="primary big" onClick={() => starten(naechster)}>
             {naechster.titel}
           </button>
         ) : null}
+        {ctx.breit && (
+          <div className="pc-woche" data-rundgang="serie">
+            <WochenStreifen ctx={ctx} g={g} />
+            <p>
+              <span>Tagesziel</span> <b>{heute.label}</b>
+            </p>
+          </div>
+        )}
       </section>
-      <SerieKarte ctx={ctx} />
-      </div>
-      <EinstufungErinnerung ctx={ctx} />
-
+  );
+  const pfad = (
       <div className="pfad">
         {abschnitte.map((a, ai) => {
           const farbe = FARBEN[ai % FARBEN.length];
@@ -170,8 +188,40 @@ function Pfad({ ctx }) {
         {!abschnitte.length && <p className="muted">Noch keine Aufgaben da. Importiere Aufgaben unter Profil → Material und Import.</p>}
       </div>
 
+  );
+  const fenster = (
+    <>
       {wahl && <KnotenBlatt k={wahl} davor={abschnitte.find((a) => a.lf === wahl.lf).knoten} onStart={() => starten(wahl)} onClose={() => setWahl(null)} />}
       {truhe && <TruheDialog {...truhe} settings={data.settings} onClose={() => setTruhe(null)} />}
+    </>
+  );
+  // Am PC: links der Pfad in seiner eigenen Karte, rechts der Tag, offene Spiele und Schwächen
+  if (ctx.breit)
+    return (
+      <div className="pc-start pc-voll">
+        <KorrekturHinweis ctx={ctx} />
+        <section className="pc-pfad" ref={rahmen} aria-label="Lernpfad" tabIndex={-1}>
+          {pfad}
+        </section>
+        <aside className="pc-spalte">
+          {tagesKarte}
+          <EinstufungErinnerung ctx={ctx} />
+          <DuBistDran ctx={ctx} />
+          <Schwaechen ctx={ctx} />
+        </aside>
+        {fenster}
+      </div>
+    );
+  return (
+    <div className="stack-v pfad-seite">
+      <KorrekturHinweis ctx={ctx} />
+      <div className="pfad-oben">
+        {tagesKarte}
+        <SerieKarte ctx={ctx} />
+      </div>
+      <EinstufungErinnerung ctx={ctx} />
+      {pfad}
+      {fenster}
     </div>
   );
 }
