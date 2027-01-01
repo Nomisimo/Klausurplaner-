@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { fx } from './Formel.jsx';
 import { mehrfach, verbinde, werteAus } from '../verbinden.js';
@@ -40,6 +40,29 @@ export function Verbinden({ it, fertig, onPruefen, loesungZeigen }) {
     o.observe(feld.current);
     for (const k of feld.current.querySelectorAll('[data-seite]')) o.observe(k);
     return () => o.disconnect();
+  }, [it, fertig]);
+
+  // Am Handy: kurz drücken oder zur Seite ziehen zieht den Strich, schnelles Wischen nach oben oder unten scrollt.
+  useEffect(() => {
+    const el = feld.current;
+    if (fertig) return undefined;
+    let t = null;
+    const ab = (e) => {
+      const p = e.touches[0];
+      t = e.touches.length === 1 && e.target.closest('[data-seite]') ? { x: p.clientX, y: p.clientY, zeit: e.timeStamp, zieht: null } : null;
+    };
+    const zieh = (e) => {
+      if (!t) return;
+      const p = e.touches[0];
+      if (t.zieht === null) t.zieht = e.timeStamp - t.zeit > 150 || Math.abs(p.clientX - t.x) * 2 > Math.abs(p.clientY - t.y);
+      if (t.zieht && e.cancelable) e.preventDefault();
+    };
+    el.addEventListener('touchstart', ab, { passive: true });
+    el.addEventListener('touchmove', zieh, { passive: false });
+    return () => {
+      el.removeEventListener('touchstart', ab);
+      el.removeEventListener('touchmove', zieh);
+    };
   }, [it, fertig]);
 
   const setze = (a, b) => {
@@ -107,7 +130,7 @@ export function Verbinden({ it, fertig, onPruefen, loesungZeigen }) {
 
   return (
     <div className="verbinden">
-      {!fertig && <p className="muted small-text">Links antippen, dann rechts. Oder ziehen.{mehrere ? ' Rechts passt manches mehrmals.' : ''}</p>}
+      {!fertig && <p className="muted small-text">Ziehen oder nacheinander antippen.{mehrere ? ' Rechts passt manches mehrmals.' : ''}</p>}
       <div className="v-feld" ref={feld}>
         <ul className="v-seite">
           {links.map((i) => {
