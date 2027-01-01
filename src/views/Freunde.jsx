@@ -273,7 +273,7 @@ export function Rangliste({ liste, wert, bilder, onPerson }) {
     <ol className="rangliste">
       {liste.map((x, i) => (
         <li key={i} className={x.ich ? 'ich' : ''}>
-          <span className={'platz p' + (i + 1)}>{i + 1}</span>
+          <span className={'platz p' + (x.platz || i + 1)}>{x.platz || i + 1}</span>
           {onPerson && x.id ? (
             <button className="person-knopf" onClick={() => onPerson(x)}>
               <FreundBild p={x} />

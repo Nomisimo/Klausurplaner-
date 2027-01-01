@@ -33,6 +33,8 @@ export function liveAnzahlen({ min, max }, da) {
   const l = [5, 10, 15, 20, 30, 40, 50].filter((n) => n >= min && n <= max && n <= da);
   return da < max && da >= min && !l.includes(da) ? [...l, da] : l;
 }
+// Platz je Person aus einer nach Punkten sortierten Liste. Gleich viele Punkte: gleicher Platz (1, 1, 3).
+export const mitPlatz = (liste) => liste.map((p) => ({ ...p, platz: liste.findIndex((x) => x.punkte === p.punkte) + 1 }));
 export const spielVon = (id) => SPIELE.find((s) => s.id === id);
 
 // Sprossen der Karriereleiter

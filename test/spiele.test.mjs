@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WOERTER, TABU, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen } from '../src/spiele.js';
+import { WOERTER, TABU, SPIELE, SPROSSEN, wortFuer, bewerteWort, zufallAus, spielXp, gutschreiben, fehlerMerken, turnierPreis, koSiege, restzeit, liveAnzahlen, mitPlatz } from '../src/spiele.js';
 import { NACHSCHLAGEWERK } from '../src/data/nachschlagewerk.js';
 import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
@@ -121,4 +121,11 @@ test('Live-Quiz: nur so viele Fragen wählbar, wie es gibt', () => {
   assert.deepEqual(liveAnzahlen(g, 20), [5, 10, 15, 20]);
   assert.deepEqual(liveAnzahlen(g, 7), [5, 7]);
   assert.deepEqual(liveAnzahlen(g, 4), []);
+});
+
+test('Siegertreppchen: gleich viele Punkte, gleicher Platz', () => {
+  const plaetze = (...p) => mitPlatz(p.map((punkte) => ({ punkte }))).map((x) => x.platz);
+  assert.deepEqual(plaetze(900, 500, 100), [1, 2, 3]);
+  assert.deepEqual(plaetze(900, 900, 100, 100), [1, 1, 3, 3]);
+  assert.deepEqual(plaetze(900, 500, 500), [1, 2, 2]);
 });

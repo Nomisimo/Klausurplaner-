@@ -3,6 +3,9 @@
 ## [Unveröffentlicht]
 
 - Live-Quiz: Beim Erstellen stellst du 5 bis 50 Fragen ein, bisher waren es immer 10. Zur Wahl steht nur, was es zum Thema wirklich gibt, und jetzt auch kleinere Lernfelder ab 5 Fragen. Im Warteraum sehen alle, wie viele Fragen kommen. Braucht Planer-Server 0.21.0.
+- Live-Quiz: Am Ende kommt ein Siegertreppchen. Platz 3, 2 und 1 erscheinen nacheinander mit ihrer Antje, danach die ganze Rangliste. Tippen überspringt. Wie deine Freunde ihre Antje gestaltet haben, zeigt es ab Planer-Server 0.21.0. Gleich viele Punkte ergeben denselben Platz.
+- Live-Quiz: „Nochmal spielen“ am Ende öffnet gleich die nächste Runde mit denselben Einstellungen und neuen Fragen. Die anderen sehen, dass jemand wartet, und kommen mit demselben Knopf dazu. Braucht Planer-Server 0.21.0.
+- Live-Quiz: Auch Lernfelder aus anderen Berufen gehen jetzt. Wer das Lernfeld nicht hat, bekommt vorher eine Warnung und kann trotzdem mitspielen. Braucht Planer-Server 0.21.0.
 
 ## [0.24.0]
 
