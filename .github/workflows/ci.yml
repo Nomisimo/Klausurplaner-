@@ -77,5 +77,5 @@ jobs:
           if-no-files-found: error
       # Fassung für Google Play: nur prüfen, ob sie baut
       - run: npm run android:play
-      - run: ./gradlew --no-daemon bundleRelease
+      - run: ./gradlew --no-daemon bundleRelease -Pplay
         working-directory: android

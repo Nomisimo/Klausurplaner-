@@ -42,6 +42,10 @@ android {
             }
         }
     }
+    // Fassung für Google Play: bundleRelease -Pplay erlaubt nur https (src/play/res)
+    if (project.hasProperty('play')) {
+        sourceSets.release.res.srcDirs += 'src/play/res'
+    }
     buildTypes {
         release {
             signingConfig keystoreDatei ? signingConfigs.release : signingConfigs.debug

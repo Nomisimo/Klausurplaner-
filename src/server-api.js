@@ -43,6 +43,12 @@ export const token = () => ls.get(TOKEN_KEY);
 export const wantsLocal = () => !sameOrigin() && ls.get(LOCAL_KEY) === '1';
 export const setLocal = (on) => ls.set(LOCAL_KEY, on ? '1' : '');
 
+// Die Fassung aus Google Play verbindet sich nur verschlüsselt (android/app/src/play)
+export const nurHttps = (base, app = desktop) => !!(app && app.play) && !/^https:\/\//i.test(base);
+const pruefeHttps = (base) => {
+  if (nurHttps(base)) throw new ApiError(0, 'Diese App verbindet sich nur verschlüsselt, die Adresse muss mit https:// beginnen');
+};
+
 export class ApiError extends Error {
   constructor(status, message, grund) {
     super(message);
@@ -59,6 +65,7 @@ export async function api(method, path, body, opts = {}) {
 
 // Anfrage an einen beliebigen Server (auch einen anderen als den eigenen, z. B. beim Umzug der Daten).
 export async function anfrage(base, tok, method, path, body, { timeoutMs } = {}) {
+  pruefeHttps(base);
   const init = {
     method,
     headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
@@ -116,6 +123,7 @@ async function alleBytes(r, onAnteil) {
 export async function apiDatei(path, body, onAnteil) {
   const base = serverUrl();
   if (!base) throw new ApiError(0, 'Keine Server-Adresse eingetragen.');
+  pruefeHttps(base);
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token() }, body: JSON.stringify(body) };
   let status, typ, bytes;
   try {

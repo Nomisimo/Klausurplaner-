@@ -134,7 +134,7 @@
     // Bietet der Server die Anmeldung über Zitadel an? → Text für den Knopf oder null
     zitadelInfo: function (url) {
       var s = basis(url);
-      if (!s) return Promise.resolve(null);
+      if (!s || (PLAY && !/^https:/i.test(s))) return Promise.resolve(null);
       return mitZeit(8000, fetch(s + '/lernen/app-info').then(function (r) { return r.ok ? r.json() : null; }))
         .then(function (d) { return d && d.zitadel ? String(d.knopf || 'Mit Zitadel anmelden') : null; })
         .catch(function () { return null; });
