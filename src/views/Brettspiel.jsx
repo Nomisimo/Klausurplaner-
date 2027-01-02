@@ -11,7 +11,7 @@ import { BUEHNE, KABELWEG, PUNKTE } from '../brett/punkte.js';
 import { klang } from '../klang.js';
 import { waehlbareBerufe } from '../beruf.js';
 import { BERUF, berufVonLf } from '../data/curriculum.js';
-import { ZIEL, FRAGE_PLUS, MIN_SPIELER, MAX_SPIELER, PANNEN, bereichVon, passt, neuesSpiel, wuerfeln, ziehen, antworten, weiter, schritte, platzierung, brauchbar } from '../brettspiel.js';
+import { ZIEL, FRAGE_PLUS, MIN_SPIELER, MAX_SPIELER, PANNEN, MERKEN, bereichVon, passt, neuesSpiel, wuerfeln, ziehen, antworten, weiter, schritte, platzierung, brauchbar } from '../brettspiel.js';
 
 export const TITEL = 'Der Weg zur Show';
 
@@ -25,8 +25,18 @@ function laden(store) {
     return null;
   }
 }
+// Zuletzt gestellte Fragen, auch über das Ende eines Spiels hinaus
+const gestellt = (store) => {
+  try {
+    const l = JSON.parse(localStorage.getItem(schluessel(store) + ':fragen'));
+    return Array.isArray(l) ? l : [];
+  } catch (e) {
+    return [];
+  }
+};
 function sichern(store, s) {
   try {
+    if (s && s.benutzt) localStorage.setItem(schluessel(store) + ':fragen', JSON.stringify(s.benutzt.slice(-MERKEN)));
     if (s && s.sieger === null) localStorage.setItem(schluessel(store), JSON.stringify(s));
     else localStorage.removeItem(schluessel(store));
   } catch (e) {
@@ -60,7 +70,7 @@ function EinHandy({ ctx, onClose }) {
         sieg
         lohn={lohn}
         onClose={onClose}
-        nochmal={{ onKlick: () => start(neuesSpiel(spiel.spieler)) }}
+        nochmal={{ onKlick: () => start(neuesSpiel(spiel.spieler, spiel.benutzt)) }}
       >
         <Rangliste liste={l} wert={(p) => (p.feld === ZIEL ? 'Bühne' : `Feld ${p.feld}`)} />
       </Ende>
@@ -99,7 +109,7 @@ function Start({ ctx, onStart, onClose }) {
     }
     return null;
   };
-  const los = () => onStart(neuesSpiel(liste.map((p, i) => ({ ...p, name: p.name.trim() || `Person ${i + 1}` }))));
+  const los = () => onStart(neuesSpiel(liste.map((p, i) => ({ ...p, name: p.name.trim() || `Person ${i + 1}` })), gestellt(ctx.store)));
   return (
     <Rahmen art="brett" titel={TITEL} onZu={onClose} className="brettspiel">
       <Brett frei={frei} spieler={[]} orte={[]} kamera="start" />

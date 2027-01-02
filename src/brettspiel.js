@@ -52,13 +52,15 @@ export function frageFuer(items, feld, benutzt = [], rnd = Math.random) {
 
 // ---------- Spielstand ----------
 // ereignis: was auf dem Feld passiert, bis weiter() es abschließt. null: die Person an der Reihe darf würfeln.
-export function neuesSpiel(personen) {
+// benutzt: Fragen aus früheren Spielen auf diesem Gerät, sie kommen erst wieder, wenn alle anderen durch sind
+export const MERKEN = 80; // mehr nicht, sonst gehen kleinen Bereichen die passenden Fragen aus
+export function neuesSpiel(personen, benutzt = []) {
   return {
     v: 1,
     spieler: personen.map((p) => ({ name: p.name, figur: p.figur, beruf: p.beruf, feld: 0, aussetzen: false, richtig: 0, fragen: 0, fehler: [] })),
     dran: 0,
     ereignis: null,
-    benutzt: [],
+    benutzt: benutzt.slice(-MERKEN),
     ausgesetzt: [],
     sieger: null,
   };
