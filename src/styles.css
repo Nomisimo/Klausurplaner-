@@ -1629,6 +1629,8 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .spiel-uhr i { display: block; height: 100%; background: var(--spiel); transition: width 0.1s linear; }
 .spiel-uhr i.knapp { background: var(--rot); }
 .spiel .frage-text { font-size: 20px; line-height: 1.35; margin: 0; }
+.frage-block { display: grid; gap: 6px; }
+.frage-lage { margin: 0; white-space: pre-line; }
 .spiel-start { display: grid; gap: 12px; text-align: center; padding-top: 6vh; }
 .spiel-start .rangliste { margin: 8px 0; }
 .spiel-feedback { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; border-radius: 14px; }
@@ -1636,7 +1638,9 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .spiel-feedback.nein { background: color-mix(in srgb, var(--rot) 20%, var(--panel)); }
 .themen-wahl button { justify-content: center; text-align: center; }
 .leiter-aktionen { margin-top: 0; justify-content: center; }
-.wort-satz { margin: 0; font-size: 15px; }
+.wort-satz { margin: 0; font-size: 15px; display: grid; gap: 6px; }
+.wort-satz p { margin: 0; }
+.wort-satz p + p { padding-top: 6px; border-top: 1px solid var(--line); }
 .aussage { touch-action: pan-y; display: grid; gap: 12px; text-align: center; min-height: 34vh; align-content: center; }
 .aussage h2 { font-size: 24px; margin: 0; }
 .aussage .muted { font-size: 17px; }
@@ -1649,6 +1653,7 @@ input.luecke { width: auto; max-width: 100%; color: inherit; border-style: solid
 .blitz-nein { background: color-mix(in srgb, var(--rot) 40%, var(--panel2)); }
 .wort-tipp { text-align: center; margin: 0; }
 .wort-gitter { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 46px)); gap: 5px; justify-content: center; }
+@media (max-height: 740px) { .wort-gitter { grid-template-columns: repeat(var(--n), minmax(0, 32px)); } .spiel .tastatur button { min-height: 38px; height: 38px; } } /* kleine Handys: Tastatur bleibt im Bild */
 .wort-gitter span { aspect-ratio: 1; display: grid; place-items: center; border: 2px solid var(--line); border-radius: 8px; font-weight: 700; font-size: clamp(16px, 5.5vw, 24px); }
 .wort-gitter .voll { border-color: var(--mute); }
 .t-da { background: #4f9d69 !important; border-color: #4f9d69 !important; color: #fff; }

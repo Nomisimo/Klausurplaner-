@@ -6,6 +6,7 @@ import { tagesaufgaben, festhalten } from '../src/tagesplan.js';
 import { istAn, schalten } from '../src/mitteilungen.js';
 import { gemeinsam } from '../src/data/faecher.js';
 import { setzeBeruf } from '../src/data/curriculum.js';
+import { TIPPS } from '../src/data/fachwort-tipps.js';
 import { ziehe } from '../src/dynamisch.js';
 
 const heute = new Date(2026, 11, 30, 12);
@@ -150,4 +151,16 @@ test('Spielfarben: jedes Spiel hat eine eigene, weiße Schrift bleibt lesbar', (
 
 test('Fachwort: Überschriften aus dem Lexikon sind kein Tipp', () => {
   for (const w of WOERTER) assert.ok(w.satz && !w.satz.startsWith('#'), w.wort);
+});
+
+test('Fachwort: jedes Wort hat zwei eigene Hinweise, die es nicht verraten', () => {
+  const glatt = (s) => s.toUpperCase().replace(/Ä/g, 'A').replace(/Ö/g, 'O').replace(/Ü/g, 'U');
+  for (const w of WOERTER) {
+    assert.ok(w.tipp && w.tipp2 && w.tipp !== w.tipp2, w.wort);
+    for (const t of [w.tipp, w.tipp2]) assert.ok(t.length <= 95 && !glatt(t).includes(glatt(w.wort)), `${w.wort}: ${t}`);
+  }
+  const da = new Set(WOERTER.map((w) => w.wort));
+  assert.deepEqual(Object.keys(TIPPS).filter((w) => !da.has(w)), [], 'Hinweise ohne Wort');
+  const alle = WOERTER.flatMap((w) => [w.tipp, w.tipp2]);
+  assert.equal(new Set(alle).size, alle.length);
 });

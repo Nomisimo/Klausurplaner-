@@ -4,6 +4,7 @@
 // denn unter Zeitdruck Geratenes sagt wenig darüber, was jemand kann.
 import { NACHSCHLAGEWERK } from './data/nachschlagewerk.js';
 import { KARTEN } from './data/tabu.js';
+import { TIPPS } from './data/fachwort-tipps.js';
 import { fachById, imLexikon, gemeinsam } from './data/faecher.js';
 import { spielstand, serieAktualisieren } from './gamification.js';
 import { oeffnen, geoeffnet } from './truhen.js';
@@ -89,7 +90,7 @@ export const WOERTER = (() => {
     for (const w of [e.titel, ...(e.stichworte || [])]) {
       if (!/^[A-ZÄÖÜ][a-zäöü]{4,8}$/.test(w)) continue;
       const wort = w.toUpperCase();
-      if (!m.has(wort) && !DOPPELT.has(wort)) m.set(wort, { wort, eintrag: e.id, titel: e.titel, satz: satzZu(e.text, w), tipp: satzZu(e.text, w).replace(new RegExp(w, 'gi'), '▁▁▁'), fach: (fachById[e.fach] || {}).name || '', fachId: e.fach });
+      if (!m.has(wort) && !DOPPELT.has(wort)) m.set(wort, { wort, name: w, eintrag: e.id, titel: e.titel, satz: satzZu(e.text, w), tipp: (TIPPS[wort] || [])[0], tipp2: (TIPPS[wort] || [])[1], fach: (fachById[e.fach] || {}).name || '', fachId: e.fach });
     }
   }
   return [...m.values()];

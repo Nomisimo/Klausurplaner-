@@ -16,7 +16,7 @@ import * as speicher from './zwischenspeicher.js';
 export const LISTS = ['state', 'cards', 'lessons', 'materials', 'days'];
 const LS_KEY = 'pruefungsplaner:v1';
 const CACHE_KEY = 'pruefungsplaner:server-cache:';
-const POLL_MS = 30000;
+const POLL_MS = 10000; // kleine Abfrage, auch der Punkt für Spiele und Einladungen hängt daran
 const WARTEN_MS = 700; // so lange wartet der Start mit gespeichertem Stand auf den Abgleich
 const AUFGABEN_ALT_MS = 24 * 3600 * 1000; // Sterne und gemessene Schwierigkeit ändern die Fassung nicht, darum einmal am Tag neu holen
 export const SERVER_ALT = 'Dafür braucht dein Planer-Server Version 0.9.0. Aktualisiere ihn und lade die App dann neu.';
