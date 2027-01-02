@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.28.0]
+
+- Meine Daten: Unter Profil → Konto siehst du, was der Server zu deinem Konto gespeichert hat. Die vollständige Auskunft lässt sich herunterladen oder kopieren. Braucht Planer-Server 0.24.0.
+- Konto löschen: Unter Profil → Konto kannst du dein Konto mit allen Daten selbst löschen, bestätigt mit deinem Passwort. Braucht Planer-Server 0.24.0.
+
 ## [0.27.1]
 
 - Videos laden erst, wenn du sie antippst. Vorher erfährt YouTube oder Vimeo nichts von dir. Wer sie lieber gleich geladen haben will, schaltet das im Lernplan ein.

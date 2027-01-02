@@ -50,6 +50,7 @@ export class Store {
     this.meineSterne = {};
     this.konto = null;
     this.freigabe = false; // kann der Server Meldungen-Pool, Freigabe und Verlauf (ab 0.9.0)?
+    this.selbst = null; // { passwort } Server kann Auskunft und Konto selbst löschen (ab 0.24.0)
     this.superAdmin = false; // kennt der Server Super-Admins (ab 0.17.0)?
     this.berufe = null; // für alle offene Berufe, null: Server kennt nur die Veranstaltungstechnik (vor 0.18.0)
     this.offen = 0; // offene Einträge im Pool (nur für Admins)
@@ -275,14 +276,14 @@ export class Store {
   }
 
   setzeIch(ich) {
-    const neu = { konto: ich.konto, freigabe: !!ich.freigabe, superAdmin: !!ich.superAdmin, berufe: ich.berufe || null };
+    const neu = { konto: ich.konto, freigabe: !!ich.freigabe, superAdmin: !!ich.superAdmin, berufe: ich.berufe || null, selbst: ich.selbst || null };
     const anders = Object.keys(neu).some((k) => JSON.stringify(neu[k]) !== JSON.stringify(this[k]));
     if (anders) Object.assign(this, neu);
     return anders;
   }
 
   ausCache(c) {
-    Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, superAdmin: !!c.superAdmin, berufe: c.berufe || null, rev: c.rev, data: { ...emptyData(), ...c.data }, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand, aufgabenZeit: c.aufgabenZeit || 0 });
+    Object.assign(this, { konto: c.konto, freigabe: !!c.freigabe, superAdmin: !!c.superAdmin, berufe: c.berufe || null, selbst: c.selbst || null, rev: c.rev, data: { ...emptyData(), ...c.data }, tasks: c.tasks, korrekturen: c.korrekturen || [], meineSterne: c.meineSterne || {}, taskStand: c.taskStand, aufgabenZeit: c.aufgabenZeit || 0 });
     this.basis = kopie(c.basis || c.data.settings);
     this.ungeprueft = true;
     for (const p of c.pending || []) this.pending.set(`${p.liste}/${p.id}`, p);
@@ -478,6 +479,18 @@ export class Store {
     this.emit();
   }
 
+  // Das Konto gibt es auf dem Server nicht mehr: abmelden und den Stand auf diesem Gerät löschen
+  async kontoGeloescht() {
+    forgetToken();
+    clearInterval(this.timer);
+    this.mode = 'login';
+    this.pending.clear();
+    this.pendingSettings = false;
+    await this.clearCache();
+    this.loginNote = 'Dein Konto ist gelöscht.';
+    this.emit();
+  }
+
   async readCache() {
     if (speicher.speicherDa()) {
       try {
@@ -509,7 +522,7 @@ export class Store {
     const weg = this.unterwegs || { batch: [], settings: false }; // noch nicht bestätigt: gilt als offen
     const pendingSettings = this.pendingSettings || weg.settings;
     const pending = [...new Map([...weg.batch, ...this.pending.values()].map((p) => [`${p.liste}/${p.id}`, p])).values()];
-    const stand = { marke: this.marke, konto: this.konto, freigabe: this.freigabe, superAdmin: this.superAdmin, berufe: this.berufe, rev: this.rev, data: this.data, basis: pendingSettings ? this.basis : undefined, pending, pendingSettings };
+    const stand = { marke: this.marke, konto: this.konto, freigabe: this.freigabe, superAdmin: this.superAdmin, berufe: this.berufe, selbst: this.selbst, rev: this.rev, data: this.data, basis: pendingSettings ? this.basis : undefined, pending, pendingSettings };
     const aufgaben = () => ({ tasks: this.tasks, korrekturen: this.korrekturen.slice(-50), meineSterne: this.meineSterne, taskStand: this.taskStand, aufgabenZeit: this.aufgabenZeit });
     try {
       if (speicher.speicherDa()) {

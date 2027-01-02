@@ -21,6 +21,8 @@ import {
   School,
   BookOpen,
   KeyRound,
+  FileText,
+  Trash2,
   ArrowRightLeft,
   Flag,
   ListChecks,
@@ -54,6 +56,7 @@ import { Lernzettel, MoodleBlaetter, MitServerVerbinden } from './Material.jsx';
 import { ImportCard, TaskChoice } from './Aufgaben.jsx';
 import { FormulaBook } from './FormulaBook.jsx';
 import { VersionCard, Datenschutz, APP_VERSION } from './Update.jsx';
+import { MeineDaten, KontoLoeschen } from './KontoDaten.jsx';
 import {
   istAdmin,
   istSuper,
@@ -196,6 +199,8 @@ const BEREICHE = [
       { id: 'meldungen', titel: 'Meine Meldungen', icon: Flag, farbe: '#e5484d', wenn: server, View: KontoMeldungen, titelImInhalt: true },
       { id: 'katalog', titel: 'Alle Aufgaben', icon: ListChecks, farbe: '#ff6a2b', wenn: (ctx) => server(ctx) && !istAdmin(ctx.store), View: AufgabenAnsehen, titelImInhalt: true },
       { id: 'blatt', titel: 'Arbeitsblatt einlesen', icon: School, farbe: '#f2b632', wenn: server, View: MoodleBlaetter, titelImInhalt: true },
+      { id: 'daten', titel: 'Meine Daten', icon: FileText, farbe: '#3fa7d6', wenn: (ctx) => server(ctx) && !!ctx.store.selbst, View: MeineDaten, titelImInhalt: true },
+      { id: 'loeschen', titel: 'Konto löschen', icon: Trash2, farbe: '#e5484d', wenn: (ctx) => server(ctx) && !!ctx.store.selbst, View: KontoLoeschen, titelImInhalt: true },
     ],
   },
   {

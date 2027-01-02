@@ -87,16 +87,23 @@ function Banner() {
 // Version der Web-App, beim Bauen aus package.json eingesetzt.
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
 
-export function Datenschutz() {
+export function Datenschutz({ ctx }) {
+  const selbst = ctx.store.mode === 'server' && ctx.store.selbst;
   return (
     <Card>
       <h2>Datenschutz</h2>
-      <p className="muted">Welche Daten App und Server speichern, wer sie sieht und wie du dein Konto löschen lässt.</p>
+      <p className="muted">Welche Daten App und Server speichern, wer sie sieht und wie du sie löschst.</p>
       <p>
         <a href={DATENSCHUTZ_URL} target="_blank" rel="noopener noreferrer">
           Datenschutzerklärung öffnen
         </a>
       </p>
+      {selbst && (
+        <div className="actions">
+          <button onClick={() => ctx.go('konto/daten')}>Meine Daten ansehen</button>
+          <button onClick={() => ctx.go('konto/loeschen')}>Konto löschen</button>
+        </div>
+      )}
     </Card>
   );
 }

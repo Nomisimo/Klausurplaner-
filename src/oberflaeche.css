@@ -519,3 +519,9 @@ button.stufe-wer { background: none; border: 0; padding: 0 0 8px; font-size: 15p
 .wabe-loesung b { display: block; font-size: 22px; margin: 4px 0; overflow-wrap: anywhere; }
 .wabe-loesung p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .wabe-eingabe em { animation: none; } .wabe-feld, .wabe-stufen i { transition: none; } }
+
+/* Auskunft über die eigenen Daten */
+.auskunft dl { margin: 0; display: grid; gap: 10px; }
+.auskunft dl > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 16px; }
+.auskunft dt { color: var(--mute); overflow-wrap: anywhere; }
+.auskunft dd { margin: 0; overflow-wrap: anywhere; }
