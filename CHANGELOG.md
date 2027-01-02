@@ -7,6 +7,7 @@
 - Spiele: Fragen wiederholen sich viel seltener. Der Server merkt sich, welche Fragen du im Spiel schon hattest, und nimmt zuerst neue. Gegen andere Berufe stehen doppelt so viele zur Auswahl. Neu dabei sind vorhandene Verbinden-Aufgaben, je Paar als eine Frage, und kurze Aufgaben mit Ausgangslage. Braucht den nächsten Planer-Server.
 - „Der Weg zur Show“ an einem Handy: Fragen aus den letzten Spielen kommen erst wieder, wenn andere dran waren.
 - Fachwort raten und Wort des Tages: Jedes Wort hat jetzt eigene, verständliche Hinweise. Bisher stand dort ein Satz aus dem Lexikon, der oft gar nichts mit dem Wort zu tun hatte. Er steht von Anfang an da und bleibt bis zum letzten Versuch gleich. Am Ende steht, was das Wort bedeutet.
+- Neue Spielrunden, Einladungen und Freundschaftsanfragen tauchen von selbst auf, ohne Neuladen: auf der Seite „Freunde“ nach höchstens etwa 5 Sekunden und sofort, wenn du in die App zurückkommst. Nur dieser Abschnitt aktualisiert sich, der Rest der Seite bleibt stehen. Der Punkt am Tab „Freunde“ erscheint auf allen anderen Seiten nach höchstens etwa 10 Sekunden.
 
 ## [0.26.0]
 
