@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unveröffentlicht]
+## [0.27.1]
 
 - Videos laden erst, wenn du sie antippst. Vorher erfährt YouTube oder Vimeo nichts von dir. Wer sie lieber gleich geladen haben will, schaltet das im Lernplan ein.
 - Datenschutzerklärung: Der Link steht auf der Anmeldeseite und unter Profil → Einstellungen → Hilfe.
