@@ -35,17 +35,10 @@ export function einbettung(url, start = false) {
 // Die PC-App ist auch eine lokale Datei, dort ergänzt electron/main.cjs die Herkunft.
 export const spieltInApp = (w = window) => !w.claude && (w.location.protocol !== 'file:' || !!w.ppDesktop);
 
-// Darf der Player schon beim Anzeigen laden? Im WLAN ja, mit mobilen Daten oder Datensparmodus nein.
-// Android nennt die Verbindungsart, iPhone und iPad nicht: Dort lädt das Video erst beim Antippen.
-// Am PC gilt die Verbindung als unbegrenzt. immer: Schalter „Videos immer gleich laden“ auf diesem Gerät.
+// Darf der Player schon beim Anzeigen laden? Dabei erfährt YouTube oder Vimeo die IP-Adresse, also nur,
+// wenn die Person den Schalter „Videos immer gleich laden“ auf diesem Gerät eingeschaltet hat. Sonst beim Antippen.
 export function darfVorladen(nav = navigator, immer = videosImmer()) {
-  if (nav.onLine === false) return false;
-  if (immer) return true;
-  const c = nav.connection || {};
-  if (c.saveData || c.type === 'cellular') return false;
-  if (c.type === 'wifi' || c.type === 'ethernet') return true;
-  const ua = nav.userAgent || '';
-  return !(/Android|iPhone|iPad|Mobile/i.test(ua) || (/Macintosh/.test(ua) && nav.maxTouchPoints > 1)); // iPads geben sich als Mac aus
+  return immer && nav.onLine !== false;
 }
 
 const IMMER_KEY = 'pruefungsplaner:videos-immer';
@@ -61,6 +54,6 @@ export function setzeVideosImmer(an) {
     if (an) localStorage.setItem(IMMER_KEY, '1');
     else localStorage.removeItem(IMMER_KEY);
   } catch {
-    /* ohne localStorage bleibt es bei der Automatik */
+    /* ohne localStorage bleibt es beim Antippen */
   }
 }

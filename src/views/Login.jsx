@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { KeyRound, Loader2, LogIn, Server, UserRound } from 'lucide-react';
 import { AntjeFigur } from '../components/AntjeFigur.jsx';
+import { DATENSCHUTZ_URL } from '../datenschutz.js';
 import { desktop, login, sameOrigin, serverUrl, setLocal } from '../server-api.js';
 
 // Anmeldung am Planer-Server. Konten legt der Admin an, es gibt keine Selbstregistrierung.
@@ -93,6 +94,11 @@ export function Login({ store }) {
         </button>
       )}
       <p className="muted small-text">Dein Konto bekommst du vom Admin.</p>
+      <p className="muted small-text">
+        <a href={DATENSCHUTZ_URL} target="_blank" rel="noopener noreferrer">
+          Datenschutz
+        </a>
+      </p>
     </div>
   );
 }

@@ -67,7 +67,7 @@ Ein Release ändert im Play Store nichts. Eine Version kommt erst dorthin, wenn 
 - `beta`: offener Test
 - `production`: alle
 
-Aus einem Test lässt sich eine Version auch in der Play Console weiterreichen. Jede Version nimmt Google nur einmal an. Die Play-Fassung (`npm run android:play`, AAB statt APK) sucht nicht selbst nach Updates, weil Google das verbietet.
+Aus einem Test lässt sich eine Version auch in der Play Console weiterreichen. Jede Version nimmt Google nur einmal an. Die Play-Fassung (`npm run android:play`, AAB statt APK) sucht nicht selbst nach Updates, weil Google das verbietet, und verbindet sich nur über https (`gradlew bundleRelease -Pplay`).
 
 Einmal einrichten:
 

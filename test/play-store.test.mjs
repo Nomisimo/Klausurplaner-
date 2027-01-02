@@ -31,3 +31,15 @@ test('Neuigkeiten: ganze Punkte, höchstens 500 Zeichen', () => {
   for (const n of [240, 244, 245, 246, 247, 250]) assert.ok(neuigkeiten(log('a'.repeat(n), 'b'.repeat(n), 'c'), '1.2.0').length <= 500);
   assert.ok(neuigkeiten(log('Eins'), '9.9.9').length > 0);
 });
+
+test('Google Play: nur https, die übrigen Fassungen dürfen auch http (Server im Heimnetz)', async () => {
+  const { nurHttps } = await import('../src/server-api.js');
+  assert.ok(nurHttps('http://192.168.1.10:3001', { play: true }));
+  assert.ok(!nurHttps('https://planer.example.de', { play: true }));
+  assert.ok(!nurHttps('http://192.168.1.10:3001', { play: false }) && !nurHttps('http://192.168.1.10:3001', null));
+  assert.equal(await bruecke('ja').app.zitadelInfo('http://192.168.1.10:3001'), null);
+  const lies = (p) => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
+  assert.match(lies('android/app/src/play/res/xml/network_security_config.xml'), /cleartextTrafficPermitted="false"/);
+  for (const w of ['ci', 'play-store']) assert.match(lies(`.github/workflows/${w}.yml`), /bundleRelease -Pplay/);
+  assert.match(lies('android/app/src/main/AndroidManifest.xml'), /allowBackup="false"/);
+});

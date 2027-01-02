@@ -96,7 +96,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           npm run android:play
-          (cd android && ./gradlew --no-daemon bundleRelease)
+          (cd android && ./gradlew --no-daemon bundleRelease -Pplay)
           mkdir -p play
           cp android/app/build/outputs/bundle/release/app-release.aab "play/Pruefungsplaner-$V-play.aab"
           cp android/app/build/outputs/mapping/release/mapping.txt play/mapping.txt

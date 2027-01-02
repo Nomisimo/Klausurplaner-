@@ -446,13 +446,13 @@ export function EinstellungenLernplan({ ctx }) {
   );
 }
 
-// Gilt je Gerät. Am PC stehen Videos ohnehin gleich als Player da.
+// Gilt je Gerät. Ohne den Schalter lädt ein Video erst beim Antippen.
 function VideoSchalter() {
   const [an, setAn] = useState(videosImmer);
   return (
     <>
       <label className="schalter-zeile">
-        <span>Videos immer gleich laden, auch mit mobilen Daten</span>
+        <span>Videos immer gleich laden</span>
         <input
           type="checkbox"
           className="ios-schalter"
@@ -465,7 +465,7 @@ function VideoSchalter() {
           }}
         />
       </label>
-      <p className="muted">Gilt nur für dieses Gerät.</p>
+      <p className="muted">Sonst lädt ein Video erst beim Antippen. Beim Laden erfährt der Anbieter (YouTube oder Vimeo) deine IP-Adresse. Gilt nur für dieses Gerät, auch mit mobilen Daten.</p>
     </>
   );
 }

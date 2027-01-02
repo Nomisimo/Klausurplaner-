@@ -2,6 +2,7 @@ import React, { useEffect, useSyncExternalStore } from 'react';
 import { Download, RefreshCw } from 'lucide-react';
 import { desktop } from '../server-api.js';
 import { sucheErgebnis, apkVon, RELEASES_URL } from '../update.js';
+import { DATENSCHUTZ_URL } from '../datenschutz.js';
 import { Card } from './ui.jsx';
 
 // Updates der PC-App wie in der Planer-Familie: beim Start auf GitHub nachsehen,
@@ -85,6 +86,20 @@ function Banner() {
 
 // Version der Web-App, beim Bauen aus package.json eingesetzt.
 export const APP_VERSION = typeof __APP_VERSION__ !== 'undefined' ? __APP_VERSION__ : 'dev';
+
+export function Datenschutz() {
+  return (
+    <Card>
+      <h2>Datenschutz</h2>
+      <p className="muted">Welche Daten App und Server speichern, wer sie sieht und wie du dein Konto löschen lässt.</p>
+      <p>
+        <a href={DATENSCHUTZ_URL} target="_blank" rel="noopener noreferrer">
+          Datenschutzerklärung öffnen
+        </a>
+      </p>
+    </Card>
+  );
+}
 
 export function VersionCard() {
   if (!desktop || !desktop.version)

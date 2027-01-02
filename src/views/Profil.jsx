@@ -53,7 +53,7 @@ import { Statistik, Markiert, EinstellungenLernplan, EinstellungenAntje, Einstel
 import { Lernzettel, MoodleBlaetter, MitServerVerbinden } from './Material.jsx';
 import { ImportCard, TaskChoice } from './Aufgaben.jsx';
 import { FormulaBook } from './FormulaBook.jsx';
-import { VersionCard, APP_VERSION } from './Update.jsx';
+import { VersionCard, Datenschutz, APP_VERSION } from './Update.jsx';
 import {
   istAdmin,
   istSuper,
@@ -164,6 +164,7 @@ const BEREICHE = [
       { ...AUSWAHL, gruppe: 'Aufgaben', wenn: (ctx) => server(ctx) && ctx.allItems.length > 0 },
       { ...FORMELN, gruppe: 'Aufgaben', wenn: (ctx) => server(ctx) && BERUF.rechnen },
       { id: 'rundfuehrung', gruppe: 'Hilfe', titel: 'Rundführung', icon: Compass, farbe: '#3fa7d6', tun: (ctx) => ctx.zeigeRundfuehrung() },
+      { id: 'datenschutz', gruppe: 'Hilfe', titel: 'Datenschutz', icon: ShieldCheck, farbe: '#59a14f', View: Datenschutz, titelImInhalt: true },
       { id: 'version', gruppe: 'Hilfe', titel: 'App-Version', icon: Info, farbe: '#8e8e93', info: () => APP_VERSION, View: VersionCard, titelImInhalt: true },
     ],
   },

@@ -16,7 +16,7 @@ export const VideoKnopf = ({ titel, von }) => (
 );
 
 // Video als Abspielknopf, nach dem Antippen der Player an derselben Stelle. Vorher geht keine Anfrage raus.
-// direkt: im WLAN steht gleich der Player da und wartet auf den Tipp auf Abspielen (siehe darfVorladen).
+// direkt: Mit dem Schalter „Videos immer gleich laden“ steht gleich der Player da (siehe darfVorladen).
 // Lässt sich das Video nicht einbetten, öffnet es der Browser.
 export function Video({ url, titel, direkt = false }) {
   const [an, setAn] = useState(() => (direkt && darfVorladen() ? 'bereit' : ''));

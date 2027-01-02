@@ -72,20 +72,12 @@ test('Material: bekannte Einträge, sichere Links ohne Dopplung, nichts aus der 
   assert.ok(hatVideo('rcd') && !hatVideo('scheinwerfer-sicherheit'));
 });
 
-test('Videos: vorladen nur, wenn die Verbindung sicher nicht mobil ist', async () => {
+test('Videos: laden erst beim Antippen, außer der Schalter ist an', async () => {
   const { darfVorladen } = await import('../src/video.js');
-  const android = 'Mozilla/5.0 (Linux; Android 15) Chrome/150 Mobile Safari/537.36';
-  const nav = (userAgent, connection, rest) => ({ userAgent, connection, onLine: true, maxTouchPoints: 0, ...rest });
-  assert.ok(darfVorladen(nav(android, { type: 'wifi' }), false));
-  assert.ok(!darfVorladen(nav(android, { type: 'cellular' }), false));
-  assert.ok(!darfVorladen(nav(android, { type: 'wifi', saveData: true }), false));
-  assert.ok(!darfVorladen(nav(android, { type: 'unknown' }), false));
-  assert.ok(!darfVorladen(nav('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148'), false));
-  assert.ok(!darfVorladen(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)', undefined, { maxTouchPoints: 5 }), false));
-  assert.ok(darfVorladen(nav('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)'), false));
-  assert.ok(darfVorladen(nav('Mozilla/5.0 (Windows NT 10.0; Win64; x64)', { effectiveType: '4g' }), false));
-  assert.ok(darfVorladen(nav(android, { type: 'cellular' }), true));
-  assert.ok(!darfVorladen(nav(android, { type: 'wifi' }, { onLine: false }), true));
+  assert.ok(!darfVorladen({ onLine: true, connection: { type: 'wifi' } }, false));
+  assert.ok(!darfVorladen({ onLine: true }, false));
+  assert.ok(darfVorladen({ onLine: true, connection: { type: 'cellular' } }, true));
+  assert.ok(!darfVorladen({ onLine: false }, true));
 });
 
 test('Videos: Player-Adressen für YouTube und Vimeo, sonst Link nach außen', async () => {

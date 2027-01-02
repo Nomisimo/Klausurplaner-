@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.27.1]
+
+- Videos laden erst, wenn du sie antippst. Vorher erfährt YouTube oder Vimeo nichts von dir. Wer sie lieber gleich geladen haben will, schaltet das im Lernplan ein.
+- Datenschutzerklärung: Der Link steht auf der Anmeldeseite und unter Profil → Einstellungen → Hilfe.
+- Android-App: Lernstand und Anmeldung landen nicht mehr in der Google-Sicherung des Handys. Mit Server-Konto liegt der Lernstand weiter auf dem Server.
+- Android-App aus Google Play: Sie verbindet sich nur noch verschlüsselt (https). Für einen Server im Heimnetz ohne https gibt es die APK von GitHub.
+
 ## [0.27.0]
 
 - Neues Spiel „Wortwabe“: Aus 5 bis 8 Buchstaben bildest du möglichst viele Wörter, der Buchstabe in der Mitte muss immer dabei sein. In jeder Wabe steckt ein Fachbegriff aus dem Lexikon, der alle Buchstaben benutzt. Fachbegriffe geben Extrapunkte. Du tippst die Buchstaben an oder wischst darüber: abbiegen oder kurz bleiben wählt ein Feld, länger bleiben verdoppelt den Buchstaben, loslassen prüft das Wort. Allein spielst du ohne Zeit und steigst von der Aushilfe zum Meister auf, gegen Freunde habt ihr 3 Minuten für dieselben Buchstaben (braucht Planer-Server 0.23.0).
