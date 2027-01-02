@@ -393,7 +393,11 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
   return (
     <Rahmen art="fachwort" titel={titel} onZu={() => (fertig ? abgeben(geschafft) : setStopp(true))} rechts={<span className="chip">{Math.min(versuche, reihen.length + 1)}/{versuche}</span>}>
       <p className="muted wort-tipp">{w.fach ? `${w.fach}, ` : ''}{n} Buchstaben</p>
-      {!fertig && <p className="tipp wort-satz">{fx(w.tipp)}</p>}
+      {(!fertig || dreht) && (
+        <div className="tipp wort-satz">
+          {[w.tipp, w.tipp2].map((t) => <p key={t}>{fx(t)}</p>)}
+        </div>
+      )}
       <div className="wort-gitter" style={{ '--n': n }} role="img" aria-label={reihen.map((r, i) => `${r}: ${wertung[i].map((x) => ({ da: 'richtig', wo: 'woanders', nein: 'nicht dabei' })[x]).join(', ')}`).join('. ') || 'Noch kein Versuch'}>
         {Array.from({ length: versuche }, (_, i) => {
           const zeile = i < reihen.length ? reihen[i] : i === reihen.length ? text : '';
@@ -432,8 +436,9 @@ function Fachwort({ ctx, titel, schluessel, gemischt, versuche = 6, onFertig }) 
           <SpielAntje settings={ctx.data.settings} pose={geschafft ? 'jubel' : 'trost'} gross />
           <h2>{geschafft ? 'Geschafft!' : `Es war ${w.wort}`}</h2>
           <div className="card">
-            <b>{w.titel}</b>
-            <p>{fx(w.satz)}</p>
+            <b>{w.name}</b>
+            <p>{fx(w.tipp)}</p>
+            <p className="muted">Im Lexikon: {w.titel}</p>
           </div>
           <button className="primary big" onClick={() => abgeben(geschafft)}>
             Weiter
