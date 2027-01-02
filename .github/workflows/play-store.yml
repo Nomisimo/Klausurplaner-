@@ -1,0 +1,122 @@
+# Lädt eine veröffentlichte Version in die Google Play Console. Läuft nur, wenn man ihn startet:
+# Actions → Google Play → „Run workflow“. Releases allein ändern im Play Store nichts.
+# Baut die Play-Fassung (AAB, ohne Update-Suche auf GitHub) aus dem Tag der Version.
+# Braucht die Android-Secrets wie der Release-Workflow und PLAY_SERVICE_ACCOUNT_JSON (README, Google Play).
+# Ohne PLAY_SERVICE_ACCOUNT_JSON wird nur gebaut, die AAB hängt dann am Lauf (für das erste Hochladen von Hand).
+name: Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version, z. B. 0.27.0 (leer = neuestes Release)
+        required: false
+        type: string
+      ziel:
+        description: Wohin
+        type: choice
+        default: internal
+        options:
+          - internal
+          - alpha
+          - beta
+          - production
+      entwurf:
+        description: Nur als Entwurf anlegen (nötig, solange die App im Store noch nicht veröffentlicht ist)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: google-play
+
+jobs:
+  play:
+    name: Google Play
+    runs-on: ubuntu-latest
+    steps:
+      - name: Version bestimmen
+        id: version
+        shell: bash
+        env:
+          EINGABE: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="${EINGABE#v}"
+          if [ -z "$V" ]; then V="$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName -q .tagName)"; V="${V#v}"; fi
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then echo "::error::Keine gültige Version: $V"; exit 1; fi
+          echo "Version $V"
+          echo "v=$V" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/v${{ steps.version.outputs.v }}
+
+      - name: Voraussetzungen prüfen
+        id: key
+        shell: bash
+        env:
+          V: ${{ steps.version.outputs.v }}
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ZUGANG: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if ! grep -q '"android:play"' package.json; then echo "::error::Version $V ist zu alt, sie kennt die Play-Fassung noch nicht."; exit 1; fi
+          if [ -z "$KEYSTORE" ]; then echo "::error::Kein Android-Schlüssel in den Secrets (README, Android-App)."; exit 1; fi
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          if [ -z "$ZUGANG" ]; then
+            echo "::warning::Kein Secret PLAY_SERVICE_ACCOUNT_JSON: Die AAB wird nur gebaut und hängt an diesem Lauf."
+            echo "zugang=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "zugang=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Abhängigkeiten installieren
+        run: npm ci
+        env:
+          ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
+
+      - name: AAB bauen
+        shell: bash
+        env:
+          V: ${{ steps.version.outputs.v }}
+          ANDROID_KEYSTORE_FILE: ${{ runner.temp }}/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          npm run android:play
+          (cd android && ./gradlew --no-daemon bundleRelease)
+          mkdir -p play
+          cp android/app/build/outputs/bundle/release/app-release.aab "play/Pruefungsplaner-$V-play.aab"
+          cp android/app/build/outputs/mapping/release/mapping.txt play/mapping.txt
+          node scripts/play-neuigkeiten.mjs "$V" play/neuigkeiten
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: google-play
+          path: play/
+          if-no-files-found: error
+
+      # Fremde Action mit Zugang zur Play Console: fest auf einen Commit gesetzt (v1.1.5)
+      - uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5
+        if: steps.key.outputs.zugang == 'true'
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: dev.pruefungsplaner
+          releaseFiles: play/*.aab
+          mappingFile: play/mapping.txt
+          whatsNewDirectory: play/neuigkeiten
+          releaseName: ${{ steps.version.outputs.v }}
+          tracks: ${{ inputs.ziel }}
+          status: ${{ inputs.entwurf && 'draft' || 'completed' }}

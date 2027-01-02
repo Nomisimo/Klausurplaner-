@@ -1,5 +1,5 @@
 // Brücke der Android-App (Capacitor), läuft vor der App. scripts/android-web.mjs setzt sie in
-// dist/android/index.html ein und ersetzt __VERSION__. Die App sieht window.ppDesktop wie bei der
+// dist/android/index.html ein und ersetzt __VERSION__ und __PLAY__. Die App sieht window.ppDesktop wie bei der
 // PC-App (Server-Adresse beim ersten Anmelden, Hinweis auf neue Versionen) und dazu android: true.
 // HTTP geht direkt per fetch (der Planer-Server erlaubt CORS), Links nach außen öffnet Android im Browser.
 //
@@ -10,6 +10,8 @@
 //  3. Die App tauscht Code + Geheimnis bei POST <server>/lernen/app-token gegen ihr Token.
 (function () {
   var VERSION = '__VERSION__';
+  // Fassung für Google Play: Updates kommen nur von dort, Google verbietet es, neue Versionen selbst anzubieten.
+  var PLAY = '__PLAY__' === 'ja';
   var RELEASES = 'https://github.com/Nomisimo/Klausurplaner-/releases';
   var API = 'https://api.github.com/repos/Nomisimo/Klausurplaner-/releases';
   var K = { server: 'pruefungsplaner:server', token: 'pruefungsplaner:token', lokal: 'pruefungsplaner:ohne-server', offen: 'pruefungsplaner:app-anmeldung' };
@@ -91,6 +93,7 @@
   window.ppDesktop = {
     desktop: true,
     android: true,
+    play: PLAY,
     version: function () { return Promise.resolve(VERSION); },
     // App-Symbol zum Beruf. Android wechselt es, sobald die App in den Hintergrund geht (AppSymbol.java).
     symbol: function (beruf) {
@@ -100,6 +103,7 @@
     // Release-Liste oder null. Ohne Anmeldung erlaubt die GitHub-API nur 60 Anfragen je Stunde und IP-Adresse,
     // und im Mobilfunk teilen sich viele Handys eine. Klappt sie nicht, geht es ohne API weiter.
     fetchReleases: function () {
+      if (PLAY) return Promise.resolve([]);
       return mitZeit(15000, fetch(API + '?per_page=20', { headers: { Accept: 'application/vnd.github+json' } })
         .then(function (r) { if (!r.ok) throw new Error('GitHub-API: ' + r.status); return r.json(); })
         .then(function (l) { if (!Array.isArray(l)) throw new Error('GitHub-API: keine Liste'); return l; }))
@@ -108,7 +112,7 @@
     },
     checkForUpdates: function () { return Promise.resolve({ auto: false, mac: false }); },
     // Lädt die APK (Adresse aus der Release-Liste) im Browser, danach antippen und installieren. Sonst die Release-Seite.
-    installUpdate: function (apk) { location.href = apk || RELEASES; },
+    installUpdate: function (apk) { if (!PLAY) location.href = apk || RELEASES; },
     onUpdateStatus: function () { return function () {}; },
 
     // Zurück-Geste: fn schließt das Oberste in der App und sagt, ob etwas offen war. Sonst geht die App in den Hintergrund.
