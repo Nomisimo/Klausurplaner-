@@ -64,7 +64,7 @@ function useUpdate() {
 }
 
 export function UpdateBanner() {
-  if (!desktop || !desktop.version) return null;
+  if (!desktop || !desktop.version || desktop.play) return null;
   return <Banner />;
 }
 
@@ -92,6 +92,14 @@ export function VersionCard() {
       <Card>
         <h2>App-Version</h2>
         <p className="muted">Prüfungsplaner {APP_VERSION}</p>
+      </Card>
+    );
+  // Aus dem Play Store: Updates kommen nur von dort
+  if (desktop.play)
+    return (
+      <Card>
+        <h2>Android-App</h2>
+        <p className="muted">Version {APP_VERSION}. Updates kommen über Google Play.</p>
       </Card>
     );
   return <VersionInner />;

@@ -12,6 +12,7 @@
     "dist:mac": "node build.mjs && electron-builder --mac --arm64 --x64",
     "dist:linux": "node build.mjs && electron-builder --linux",
     "android": "node build.mjs && node scripts/android-web.mjs && cap sync android",
+    "android:play": "node build.mjs && node scripts/android-web.mjs --play && cap sync android",
     "dist:android": "npm run android && cd android && ./gradlew assembleRelease"
   },
   "license": "UNLICENSED",

@@ -58,6 +58,28 @@ Die Android-App (Ordner `android/`, [Capacitor](https://capacitorjs.com)) enthä
   Unter Settings → Secrets and variables → Actions anlegen: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` (`pruefungsplaner`), bei abweichendem Schlüssel-Passwort `ANDROID_KEY_PASSWORD`. Ohne diese Secrets veröffentlicht der Release-Workflow keine APK. Wer vorher eine Test-APK aus der CI installiert hat, muss sie einmal deinstallieren.
 - Icons und Startbild in `android/app/src/main/res` sind aus `src/icons/icon-512.png` erzeugt.
 
+### Google Play
+
+Ein Release ändert im Play Store nichts. Eine Version kommt erst dorthin, wenn jemand sie schickt: Actions → **Google Play** → „Run workflow“, Version (leer = neuestes Release) und Ziel wählen:
+
+- `internal`: interner Test (Voreinstellung)
+- `alpha`: geschlossener Test
+- `beta`: offener Test
+- `production`: alle
+
+Aus einem Test lässt sich eine Version auch in der Play Console weiterreichen. Jede Version nimmt Google nur einmal an. Die Play-Fassung (`npm run android:play`, AAB statt APK) sucht nicht selbst nach Updates, weil Google das verbietet.
+
+Einmal einrichten:
+
+1. App in der [Play Console](https://play.google.com/console) anlegen, Standardsprache Deutsch (`de-DE`).
+2. Workflow „Google Play“ starten. Ohne das Secret aus Schritt 6 baut er nur. Am Lauf hängt das Artefakt `google-play`, darin liegt die `.aab`.
+3. **Signatur, vor dem ersten Hochladen:** In der Play Console den vorhandenen Schlüssel (`pruefungsplaner.keystore`) für die App-Signatur hinterlegen statt einen von Google erzeugen zu lassen. Nur dann passen APK von GitHub und App aus dem Play Store zusammen. Sonst muss man beim Wechsel die App deinstallieren. Danach die `.aab` von Hand in den internen Test hochladen.
+4. In der [Google Cloud Console](https://console.cloud.google.com) die „Google Play Android Developer API“ einschalten, ein Dienstkonto ohne Rollen anlegen und dafür einen Schlüssel (JSON) erzeugen.
+5. In der Play Console unter „Nutzer und Berechtigungen“ die E-Mail-Adresse des Dienstkontos einladen, nur für diese App, mit dem Recht, Releases in Test-Tracks zu veröffentlichen (für `production` auch das Recht für die Produktion).
+6. Den Inhalt der JSON-Datei als Secret `PLAY_SERVICE_ACCOUNT_JSON` anlegen und die Datei danach löschen.
+
+Solange die App im Store noch nicht veröffentlicht ist, nimmt Google nur Entwürfe an: beim Starten „Nur als Entwurf“ ankreuzen und das Release in der Play Console freigeben.
+
 ## App-Symbol je Beruf
 
 Bild und Ton hat ein eigenes Symbol. `scripts/app-icons.mjs` zeichnet es in allen Größen aus dem Antje-Motiv 212, auch für den Planer-Server. `src/symbol.js` setzt es passend zum gewählten Beruf: im Browser über `src/symbol-kopf.js` (Favicon, Apple-Symbol, Manifest), in der PC-App über `electron/main.cjs`, unter Android über `AppSymbol.java` und zwei `activity-alias`. Der Alias `.MainActivity` darf nicht umbenannt werden, sonst verschwindet die App beim Update vom Startbildschirm. iOS liest das Symbol nur beim Hinzufügen zum Home-Bildschirm.

@@ -75,3 +75,7 @@ jobs:
           name: pruefungsplaner-android-test
           path: android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
+      # Fassung für Google Play: nur prüfen, ob sie baut
+      - run: npm run android:play
+      - run: ./gradlew --no-daemon bundleRelease
+        working-directory: android
